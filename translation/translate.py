@@ -240,7 +240,7 @@ def _parser() -> argparse.ArgumentParser:
         "--workdir",
         type=Path,
         default=Path("build/translation"),
-        help=f"adresář s {REQUESTS}, kam se zapíšou {OUTPUTS} a {RUNS}",
+        help=f"adresář s {REQUESTS}, kam se zapíšou {OUTPUTS}, {RUNS} a {BATCHES}",
     )
     parser.add_argument(
         "--ids",
