@@ -92,6 +92,19 @@ def test_pilot_rows_count_parts_per_note(workdir: PilotWorkdir) -> None:
     ) == (2, 3, 1, 2, 2)
 
 
+def test_pilot_rows_p95_at_rank_boundary(workdir: PilotWorkdir) -> None:
+    """Devatenáct jedniček a dvojka mají p95 na 19. hodnotě, tedy jedna."""
+    changed = workdir.model_copy(
+        update={
+            "note_ids": (*tuple(f"n{index}" for index in range(19)), "last", "last"),
+            "batches": (workdir.batches[0].model_copy(update={"requests": 21}),),
+        }
+    )
+    (row,) = pilot_rows([changed])
+    assert row.parts_per_note_p95 == 1
+    assert row.parts_per_note_max == 2
+
+
 def test_pilot_rows_take_memory_from_last_resumed_run(workdir: PilotWorkdir) -> None:
     """Čas načtení se sčítá, paměť a cache patří chronologicky poslednímu běhu."""
     early = workdir.runs[0].model_copy(
