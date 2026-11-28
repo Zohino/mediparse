@@ -119,25 +119,32 @@ def test_pilot_rows_take_memory_from_last_resumed_run(workdir: PilotWorkdir) -> 
 
 
 @pytest.mark.parametrize(
-    "case",
+    ("case", "message"),
     [
-        "empty",
-        "hashes",
-        "no_requests",
-        "no_runs",
-        "run_hash",
-        "batches",
-        "gpus",
-        "unknown_run",
-        "incomplete",
+        ("empty", "stejným otiskem"),
+        ("hashes", "stejným otiskem"),
+        ("no_requests", "požadavky i běhy"),
+        ("no_runs", "požadavky i běhy"),
+        ("run_hash", "Otisk požadavků běhu"),
+        ("batches", "stejnou velikost dávky"),
+        ("gpus", "stejnou kartu GPU"),
+        ("unknown_run", "neznámý běh"),
+        ("incomplete", "Počet požadavků dávek"),
     ],
 )
-def test_pilot_rows_refuse_inconsistent_input(workdir: PilotWorkdir, case: str) -> None:
+def test_pilot_rows_refuse_inconsistent_input(
+    workdir: PilotWorkdir, case: str, message: str
+) -> None:
     """Neúplný nebo neporovnatelný pilot se nesmí zveřejnit."""
     run = workdir.runs[0]
     changes = {
-        "hashes": {"requests_sha256": "b" * 64},
-        "no_requests": {"note_ids": ()},
+        "hashes": {
+            "requests_sha256": "b" * 64,
+            "runs": (
+                run.model_copy(update={"requests_sha256": "b" * 64, "batch": 256}),
+            ),
+        },
+        "no_requests": {"note_ids": (), "batches": ()},
         "no_runs": {"runs": ()},
         "run_hash": {"runs": (run.model_copy(update={"requests_sha256": "b" * 64}),)},
         "batches": {
@@ -172,5 +179,5 @@ def test_pilot_rows_refuse_inconsistent_input(workdir: PilotWorkdir, case: str) 
                 update={"runs": (run.model_copy(update={"batch": 25}),)}
             ),
         )
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match=message):
         pilot_rows(workdirs)
