@@ -42,11 +42,11 @@ def request(note_id: str, key: str, source: str) -> Record:
     }
 
 
-def run_line(started: str, requests_sha256: str) -> Record:
-    """Řádek runs.jsonl včetně polí, která provenance nenese.
+def run_base(started: str, requests_sha256: str) -> Record:
+    """Sestaví původní záznam běhu bez metrik pilotu.
 
     Returns:
-        Záznam běhu.
+        Identita běhu a konfigurace prostředí překladu.
     """
     return {
         "started": started,
@@ -57,6 +57,63 @@ def run_line(started: str, requests_sha256: str) -> Record:
         "capability": "8.6",
         "cuda": "13.0",
         "packages": {"vllm": "0.30.0"},
+    }
+
+
+# Parametry odpovídají nezávislým polím záznamu producenta.
+def run_line(  # ruff: ignore[too-many-arguments]
+    started: str,
+    requests_sha256: str,
+    *,
+    batch: int = 25,
+    loaded_seconds: float = 300.0,
+    memory_used_gb: float = 85.2,
+    kv_cache_tokens: int | None = 120000,
+    kv_cache_max_concurrency: float | None = 58.6,
+    max_num_seqs: int = 1024,
+    max_num_batched_tokens: int = 16384,
+    gpu: str = "NVIDIA A40",
+) -> Record:
+    """Řádek runs.jsonl včetně polí, která provenance nenese.
+
+    Returns:
+        Záznam běhu.
+    """
+    return {
+        **run_base(started, requests_sha256),
+        "gpu": gpu,
+        "batch": batch,
+        "loaded_seconds": loaded_seconds,
+        "memory_used_gb": memory_used_gb,
+        "kv_cache_tokens": kv_cache_tokens,
+        "kv_cache_max_concurrency": kv_cache_max_concurrency,
+        "max_num_seqs": max_num_seqs,
+        "max_num_batched_tokens": max_num_batched_tokens,
+    }
+
+
+# Pole dávky se při testování invariantů mění nezávisle.
+def batch_line(  # ruff: ignore[too-many-arguments]
+    run: str,
+    requests: int,
+    seconds: float = 1.0,
+    prompt_tokens: int = 10,
+    output_tokens: int = 20,
+    *,
+    truncated: int = 0,
+) -> Record:
+    """Sestaví řádek batches.jsonl bez identifikátorů zpráv.
+
+    Returns:
+        Agregát dávky.
+    """
+    return {
+        "run": run,
+        "requests": requests,
+        "seconds": seconds,
+        "prompt_tokens": prompt_tokens,
+        "output_tokens": output_tokens,
+        "truncated": truncated,
     }
 
 
@@ -76,12 +133,15 @@ def output(key: str, text: str, started: str) -> Record:
     }
 
 
-def write_workdir(
+# Každý soubor pracovního adresáře má vlastní vstup fixture.
+def write_workdir(  # ruff: ignore[too-many-arguments]
     root: Path,
     requests: Sequence[Record],
     runs: Sequence[Record],
     outputs: Sequence[Record],
     masking: str | None = None,
+    *,
+    batches: Sequence[Record] | None = None,
 ) -> str:
     """Zapíše requests.json, runs.jsonl a outputs.jsonl.
 
@@ -91,6 +151,7 @@ def write_workdir(
         runs: Běhy.
         outputs: Výstupy.
         masking: Hodnota ``masking`` v hlavičce; ``None`` pole vynechá jako starý plán.
+        batches: Volitelné agregáty dávek pro pilot.
 
     Returns:
         SHA-256 zapsaného requests.json.
@@ -111,6 +172,10 @@ def write_workdir(
     for name, records in (("runs.jsonl", runs), ("outputs.jsonl", outputs)):
         (root / name).write_text(
             "".join(f"{json.dumps(record)}\n" for record in records), encoding="utf-8"
+        )
+    if batches is not None:
+        (root / "batches.jsonl").write_text(
+            "".join(f"{json.dumps(record)}\n" for record in batches), encoding="utf-8"
         )
     return sha256_text(content)
 

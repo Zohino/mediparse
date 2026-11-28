@@ -9,24 +9,27 @@ from __future__ import annotations
 import json
 import sys
 import typing
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from mediparse.domain.note_text import deid_markers
+from mediparse.domain.translation_pilot import pilot_rows
+from mediparse.infrastructure.translation_pilot_workdir import read_pilot_workdir
 from mediparse.synthetic.domain.corpus_provenance import Masking
 from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
     restored_markers,
 )
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
-from tests.support import REPOSITORY, load_script
+from tests.support import REPOSITORY, load_script, mark_synthetic
 from tests.workdir_support import (
     LAST_START,
     collect_argv,
     output,
     request,
+    run_base,
     run_line,
     write_single_part_workdir,
     write_workdir,
@@ -145,6 +148,113 @@ def test_translate_reads_missing_outputs_as_empty(
 ) -> None:
     """Bez výstupů z dřívějšího běhu nezbývá nic přeskočit."""
     assert translate.read_records(tmp_path / "outputs.jsonl") == []
+
+
+def test_batch_record_sums_tokens_and_truncation(translate: ModuleType) -> None:
+    """Dvě části dávají osm tokenů promptu, devět výstupu a jedno zkrácení."""
+    batch = [{"prompt_token_ids": [0] * 3}, {"prompt_token_ids": [0] * 5}]
+    results = [
+        SimpleNamespace(
+            outputs=[SimpleNamespace(token_ids=[0] * 7, finish_reason="stop")]
+        ),
+        SimpleNamespace(
+            outputs=[SimpleNamespace(token_ids=[0] * 2, finish_reason="length")]
+        ),
+    ]
+    assert translate.batch_record(
+        batch, results, "2026-11-28T10:00:00.000000+00:00", 1.5
+    ) == {
+        "run": "2026-11-28T10:00:00.000000+00:00",
+        "requests": 2,
+        "seconds": 1.5,
+        "prompt_tokens": 8,
+        "output_tokens": 9,
+        "truncated": 1,
+    }
+
+
+@pytest.fixture
+def measured_llm(
+    translate: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> SimpleNamespace:
+    """Nahradí paměť zařízení a konfiguraci enginu ručním orákulem.
+
+    Returns:
+        Engine s kapacitou cache a limity plánovače.
+    """
+    monkeypatch.setattr(
+        translate.torch,
+        "cuda",
+        SimpleNamespace(mem_get_info=lambda: (10_000_000_000, 95_200_000_000)),
+        raising=False,
+    )
+    return SimpleNamespace(
+        llm_engine=SimpleNamespace(
+            vllm_config=SimpleNamespace(
+                cache_config=SimpleNamespace(
+                    kv_cache_size_tokens=120000, kv_cache_max_concurrency=58.6
+                ),
+                scheduler_config=SimpleNamespace(
+                    max_num_seqs=1024, max_num_batched_tokens=16384
+                ),
+            )
+        )
+    )
+
+
+def test_load_metrics_reads_device_kv_cache_and_scheduler(
+    translate: ModuleType,
+    measured_llm: SimpleNamespace,
+) -> None:
+    """Paměť celého zařízení je 95,2 minus 10,0, tedy 85,2 GB."""
+    assert translate.load_metrics(measured_llm, 300.0004) == {
+        "loaded_seconds": 300.0,
+        "memory_used_gb": 85.2,
+        "kv_cache_tokens": 120000,
+        "kv_cache_max_concurrency": 58.6,
+        "max_num_seqs": 1024,
+        "max_num_batched_tokens": 16384,
+    }
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+def test_batch_option_rejects_non_positive(translate: ModuleType, value: str) -> None:
+    """Velikost dávky musí být kladná."""
+    with pytest.raises(SystemExit):
+        translate._parser().parse_args(["--batch", value])  # ruff: ignore[private-member-access] — kontrakt CLI skriptu
+
+
+def test_batch_option_accepts_one(translate: ModuleType) -> None:
+    """Jednička je nejmenší povolená velikost dávky."""
+    assert translate._parser().parse_args(["--batch", "1"]).batch == 1  # ruff: ignore[private-member-access] — kontrakt CLI skriptu
+
+
+def test_pilot_reads_records_written_by_translate(
+    translate: ModuleType,
+    measured_llm: SimpleNamespace,
+    tmp_path: Path,
+) -> None:
+    """Skutečné zapisovače metrik produkují formát přijatý agregátorem."""
+    requests = [request("n1", "k1", "syntetika"), request("n2", "k2", "syntetika")]
+    digest = write_workdir(tmp_path, requests, [], [])
+    mark_synthetic(tmp_path)
+    results = [
+        SimpleNamespace(
+            outputs=[SimpleNamespace(token_ids=[1, 2], finish_reason="stop")]
+        )
+    ] * 2
+    run = {
+        **run_base(LAST_START, digest),
+        "batch": 25,
+        **translate.load_metrics(measured_llm, 300.0),
+    }
+    batch = translate.batch_record(requests, results, LAST_START, 1.5)
+    (tmp_path / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
+    (tmp_path / "batches.jsonl").write_text(json.dumps(batch), encoding="utf-8")
+    workdir = read_pilot_workdir(tmp_path)
+    assert workdir.runs[0].batch == 25
+    assert workdir.batches[0].requests == 2
+    pilot_rows((workdir,))
 
 
 def test_translate_read_keeps_record_order(
