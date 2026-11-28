@@ -39,8 +39,7 @@ pilot=$repo/resources/mimic/translation/pilot
 umask 077
 nvidia-smi
 
-model=$(pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python -c 'import json, sys; print(json.load(open(sys.argv[1]))["model"])' "$pilot/requests.json")
-revision=$(pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python -c 'import json, sys; print(json.load(open(sys.argv[1]))["revision"])' "$pilot/requests.json")
+read -r model revision < <(pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python -c 'import json, sys; plan = json.load(open(sys.argv[1])); print(plan["model"], plan["revision"])' "$pilot/requests.json")
 # Po stažení vah měří load_seconds obou dávek jen načtení modelu.
 time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate hf download "$model" --revision "$revision"
 # Obě dávky běží ve stejné úloze, aby srovnání používalo tutéž kartu.
