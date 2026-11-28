@@ -14,7 +14,7 @@ from pydantic import (
 )
 
 from mediparse.domain.clinical_text import TextNormalization
-from mediparse.domain.digest import Sha256
+from mediparse.domain.digest import CommitSha, Sha256
 from mediparse.domain.environment import Environment, Hardware
 from mediparse.domain.identity import RowId
 from mediparse.domain.inputs import InvalidInputError
@@ -22,6 +22,7 @@ from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.representation import EncoderSpec, RepresentationName
 from mediparse.domain.seed import Seed
 from mediparse.domain.stage_tuning import BRANCH_KEY
+from mediparse.domain.translation_pilot import TranslationRunLine
 from mediparse.domain.tuning import ParamValue
 
 if TYPE_CHECKING:
@@ -353,3 +354,19 @@ class TransformerPilotManifest(BaseModel):
     diagnostic_strip: DiagnosticStrip | None
     environment: Environment
     hardware: Hardware
+
+
+class TranslationPilotManifest(BaseModel):
+    """Původ měření překladu a otisk veřejné tabulky pilotu."""
+
+    model_config = ConfigDict(
+        frozen=True, strict=True, extra="forbid", allow_inf_nan=False
+    )
+
+    requests_sha256: Sha256
+    model: str
+    revision: CommitSha
+    window: PositiveInt
+    translation_runs: tuple[TranslationRunLine, ...]
+    results_sha256: Sha256
+    environment: Environment

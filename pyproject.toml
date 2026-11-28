@@ -30,6 +30,7 @@ dependencies = [
 ]
 
 [project.scripts]
+mediparse-translation-pilot = "mediparse.entrypoints.translation_pilot:main"
 mediparse-translation-sample = "mediparse.entrypoints.translation_sample:main"
 mediparse-transformer-pilot = "mediparse.entrypoints.transformer_pilot:main"
 mediparse-stage-refinement = "mediparse.entrypoints.stage_refinement:main"
@@ -201,6 +202,8 @@ ignore_imports = [
     "mediparse.domain.** -> math",
     "mediparse.domain.** -> pydantic",
     "mediparse.domain.** -> re",
+    # Identita běhu překladu je čas začátku jako v syntetické provenanci; datetime je čistá stdlib.
+    "mediparse.domain.translation_pilot -> datetime",
     "mediparse.entrypoints.** -> argparse",
     "mediparse.entrypoints.** -> functools",
     "mediparse.entrypoints.** -> logging",

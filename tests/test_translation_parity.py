@@ -15,13 +15,14 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.note_text import deid_markers
+from mediparse.infrastructure.translation_pilot_workdir import read_pilot_workdir
 from mediparse.synthetic.domain.corpus_provenance import Masking
 from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
     restored_markers,
 )
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
-from tests.support import REPOSITORY, load_script
+from tests.support import REPOSITORY, load_script, mark_synthetic
 from tests.workdir_support import (
     LAST_START,
     collect_argv,
@@ -219,6 +220,33 @@ def test_batch_option_rejects_non_positive(translate: ModuleType, value: str) ->
     """Velikost dávky musí být kladná."""
     with pytest.raises(SystemExit):
         translate._parser().parse_args(["--batch", value])  # ruff: ignore[private-member-access] — kontrakt CLI skriptu
+
+
+def test_pilot_reads_records_written_by_translate(
+    translate: ModuleType,
+    measured_llm: SimpleNamespace,
+    tmp_path: Path,
+) -> None:
+    """Skutečné zapisovače metrik produkují formát přijatý agregátorem."""
+    requests = [request("n1", "k1", "syntetika"), request("n2", "k2", "syntetika")]
+    digest = write_workdir(tmp_path, requests, [], [])
+    mark_synthetic(tmp_path)
+    results = [
+        SimpleNamespace(
+            outputs=[SimpleNamespace(token_ids=[1, 2], finish_reason="stop")]
+        )
+    ] * 2
+    run = {
+        **run_line(LAST_START, digest),
+        "batch": 25,
+        **translate.load_metrics(measured_llm, 300.0),
+    }
+    batch = translate.batch_record(requests, results, LAST_START, 1.5)
+    (tmp_path / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
+    (tmp_path / "batches.jsonl").write_text(json.dumps(batch), encoding="utf-8")
+    workdir = read_pilot_workdir(tmp_path)
+    assert workdir.runs[0].batch == 25
+    assert workdir.batches[0].requests == 2
 
 
 def test_translate_read_keeps_record_order(
