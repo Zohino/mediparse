@@ -44,6 +44,8 @@ revision=$(pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate
 # Po stažení vah měří load_seconds obou dávek jen načtení modelu.
 time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate hf download "$model" --revision "$revision"
 # Obě dávky běží ve stejné úloze, aby srovnání používalo tutéž kartu.
+# load_seconds prvního běhu úlohy zahrnuje kompilaci vLLM, druhý ji čte z cache;
+# mezi dávkami se srovnává translate_seconds, ne load_seconds.
 for batch in 25 256; do
     mkdir -p "$pilot/b$batch"
     cp "$pilot/requests.json" "$pilot/b$batch/"
