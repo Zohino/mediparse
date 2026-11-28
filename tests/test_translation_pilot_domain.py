@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json
+from datetime import datetime
 
 import pytest
 
@@ -18,8 +18,6 @@ from tests.workdir_support import (
     FIRST_START,
     LAST_START,
     REVISION,
-    batch_line,
-    run_line,
 )
 
 
@@ -30,21 +28,48 @@ def workdir() -> PilotWorkdir:
     Returns:
         Vstup bez souborů a I/O.
     """
-    record = run_line(LAST_START, "a" * 64, batch=4, gpu="NVIDIA RTX PRO 6000")
-    record.pop("memory_gb")
+    started = datetime.fromisoformat(LAST_START)
     return PilotWorkdir(
         requests_sha256="a" * 64,
         model="model",
         revision=REVISION,
         window=2048,
         note_ids=("a", "b", "b", "b", "c", "c"),
-        runs=(TranslationRunLine.model_validate_json(json.dumps(record)),),
-        batches=tuple(
-            TranslationBatch.model_validate_json(json.dumps(batch))
-            for batch in (
-                batch_line(LAST_START, 4, 10.0, 400, 700, truncated=0),
-                batch_line(LAST_START, 2, 5.5, 150, 260, truncated=1),
-            )
+        runs=(
+            TranslationRunLine(
+                started=started,
+                requests_sha256="a" * 64,
+                script_sha256="5" * 64,
+                gpu="NVIDIA RTX PRO 6000",
+                capability="12.0",
+                cuda="13.0",
+                packages={"vllm": "0.30.0"},
+                batch=4,
+                loaded_seconds=300.0,
+                memory_used_gb=85.2,
+                kv_cache_tokens=120000,
+                kv_cache_max_concurrency=58.6,
+                max_num_seqs=1024,
+                max_num_batched_tokens=16384,
+            ),
+        ),
+        batches=(
+            TranslationBatch(
+                run=started,
+                requests=4,
+                seconds=10.0,
+                prompt_tokens=400,
+                output_tokens=700,
+                truncated=0,
+            ),
+            TranslationBatch(
+                run=started,
+                requests=2,
+                seconds=5.5,
+                prompt_tokens=150,
+                output_tokens=260,
+                truncated=1,
+            ),
         ),
     )
 
@@ -109,9 +134,7 @@ def test_pilot_rows_take_memory_from_last_resumed_run(workdir: PilotWorkdir) -> 
     """Čas načtení se sčítá, paměť a cache patří chronologicky poslednímu běhu."""
     early = workdir.runs[0].model_copy(
         update={
-            "started": TranslationBatch.model_validate_json(
-                json.dumps(batch_line(FIRST_START, 1))
-            ).run,
+            "started": datetime.fromisoformat(FIRST_START),
             "gpu": "NVIDIA H100",
             "batch": 25,
             "memory_used_gb": 80.0,
