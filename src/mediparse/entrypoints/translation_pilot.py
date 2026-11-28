@@ -24,7 +24,10 @@ from mediparse.infrastructure.json_file import write_model
 from mediparse.infrastructure.package_versions import installed_versions
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.translation_pilot_table import write_pilot_table
-from mediparse.infrastructure.translation_pilot_workdir import read_pilot_workdir
+from mediparse.infrastructure.translation_pilot_workdir import (
+    REQUESTS_NAME,
+    read_pilot_workdir,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -67,7 +70,7 @@ def run(
     Returns:
         OK po zápisu, REFUSED pro neplatný pilot nebo zakázaný přístup.
     """
-    check_inputs_access(environ, [workdir / "requests.json" for workdir in workdirs])
+    check_inputs_access(environ, [workdir / REQUESTS_NAME for workdir in workdirs])
     inputs = [read_pilot_workdir(workdir) for workdir in workdirs]
     rows = pilot_rows(inputs)
     write_pilot_table(out, rows)

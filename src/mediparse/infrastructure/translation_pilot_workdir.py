@@ -20,6 +20,10 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
     from pathlib import Path
 
+REQUESTS_NAME: Final = "requests.json"
+RUNS_NAME: Final = "runs.jsonl"
+BATCHES_NAME: Final = "batches.jsonl"
+
 _LENIENT: Final = ConfigDict(
     frozen=True, strict=True, extra="ignore", allow_inf_nan=False
 )
@@ -54,16 +58,16 @@ def read_pilot_workdir(root: Path) -> PilotWorkdir:
     Raises:
         InvalidInputError: Soubor chybí, nelze ho číst nebo neodpovídá schématu.
     """
-    plan = parse_file(root / "requests.json", _Plan.model_validate_json)
-    runs = parse_file(root / "runs.jsonl", parse_lines(_RunLine))
+    plan = parse_file(root / REQUESTS_NAME, _Plan.model_validate_json)
+    runs = parse_file(root / RUNS_NAME, parse_lines(_RunLine))
     return PilotWorkdir(
-        requests_sha256=file_sha256(root / "requests.json"),
+        requests_sha256=file_sha256(root / REQUESTS_NAME),
         model=plan.model,
         revision=plan.revision,
         window=plan.window,
         note_ids=tuple(request.note_id for request in plan.requests),
         runs=tuple(TranslationRunLine(**run.model_dump()) for run in runs),
-        batches=parse_file(root / "batches.jsonl", parse_lines(TranslationBatch)),
+        batches=parse_file(root / BATCHES_NAME, parse_lines(TranslationBatch)),
     )
 
 
