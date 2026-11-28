@@ -4,6 +4,8 @@ Skript nezná zprávy ani jazyky, jen klíče a ID tokenů promptu. Výstupy ka�
 se hned uloží, takže nové spuštění přeloží jen požadavky, jejichž klíč ve výstupech
 ještě není. Každé spuštění připíše do záznamu běhů GPU a verze knihoven, se kterými
 překládalo, a každý výstup nese čas začátku běhu, který ho vytvořil.
+Záznam běhu nese i čas načtení a paměť zařízení po načtení; batches.jsonl
+obsahuje čas a tokeny jednotlivých dávek bez identifikátorů a textů.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ import hashlib
 import itertools
 import json
 import logging
+import time
 from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
@@ -30,6 +33,7 @@ if TYPE_CHECKING:
 REQUESTS: Final = "requests.json"
 OUTPUTS: Final = "outputs.jsonl"
 RUNS: Final = "runs.jsonl"
+BATCHES: Final = "batches.jsonl"
 BATCH: Final = 25
 MIN_MEMORY_GB: Final = 70
 LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
@@ -62,7 +66,7 @@ def main() -> int:
         return 0
     run = _run(hashlib.sha256(raw).hexdigest(), _checked_gpu())
     runs = args.workdir / RUNS
-    _write(runs, [*read_records(runs), run])
+    start = time.perf_counter()
     llm = LLM(
         model=plan["model"],
         revision=plan["revision"],
@@ -72,13 +76,61 @@ def main() -> int:
         seed=0,
         limit_mm_per_prompt={"image": 0},
     )
+    run = {**run, "batch": args.batch, **load_metrics(llm, time.perf_counter() - start)}
+    _write(runs, [*read_records(runs), run])
     translated = 0
-    for batch in itertools.batched(pending, BATCH, strict=False):
-        outputs.extend(_translate(llm, plan, batch, run["started"]))
+    for batch in itertools.batched(pending, args.batch, strict=False):
+        start = time.perf_counter()
+        records, results = _translate(llm, plan, batch, run["started"])
+        outputs.extend(records)
         _write(args.workdir / OUTPUTS, outputs)
+        record = batch_record(
+            batch, results, run["started"], time.perf_counter() - start
+        )
+        path = args.workdir / BATCHES
+        _write(path, [*read_records(path), record])
         translated += len(batch)
         logger.info("Přeloženo %d z %d.", translated, len(pending))
     return 0
+
+
+def load_metrics(llm: LLM, seconds: float) -> Record:
+    """Změří paměť zařízení a přečte kapacitu cache a limity plánovače.
+
+    Returns:
+        Čas načtení, paměť v GB a konfigurace enginu.
+    """
+    # vLLM alokuje paměť předem, takže hodnota po načtení je špička běhu.
+    free, total = torch.cuda.mem_get_info()
+    config = llm.llm_engine.vllm_config
+    return {
+        "loaded_seconds": round(seconds, 3),
+        "memory_used_gb": round((total - free) / 10**9, 1),
+        "kv_cache_tokens": config.cache_config.kv_cache_size_tokens,
+        "kv_cache_max_concurrency": config.cache_config.kv_cache_max_concurrency,
+        "max_num_seqs": config.scheduler_config.max_num_seqs,
+        "max_num_batched_tokens": config.scheduler_config.max_num_batched_tokens,
+    }
+
+
+def batch_record(
+    batch: Sequence[Record], results: Sequence[RequestOutput], run: str, seconds: float
+) -> Record:
+    """Sečte tokeny a zkrácené výstupy dávky bez identifikátorů.
+
+    Returns:
+        Agregát dávky s odkazem na běh.
+    """
+    return {
+        "run": run,
+        "requests": len(batch),
+        "seconds": seconds,
+        "prompt_tokens": sum(len(request["prompt_token_ids"]) for request in batch),
+        "output_tokens": sum(len(result.outputs[0].token_ids) for result in results),
+        "truncated": sum(
+            result.outputs[0].finish_reason == "length" for result in results
+        ),
+    }
 
 
 def _checked_gpu() -> Record:
@@ -115,7 +167,7 @@ def _run(requests_sha256: str, gpu: Record) -> Record:
 
 def _translate(
     llm: LLM, plan: Mapping[str, Any], batch: Sequence[Record], run: str
-) -> list[Record]:
+) -> tuple[list[Record], list[RequestOutput]]:
     prompts = [
         TokensPrompt(prompt_token_ids=request["prompt_token_ids"]) for request in batch
     ]
@@ -130,7 +182,7 @@ def _translate(
     return [
         _output(request, result, run)
         for request, result in zip(batch, results, strict=True)
-    ]
+    ], results
 
 
 def _output(request: Record, result: RequestOutput, run: str) -> Record:
@@ -170,6 +222,19 @@ def _write(path: Path, records: Iterable[Record]) -> None:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
+
+    def positive_batch(value: str) -> int:
+        batch = int(value)
+        if batch < 1:
+            parser.error("Velikost dávky musí být kladná.")
+        return batch
+
+    parser.add_argument(
+        "--batch",
+        type=positive_batch,
+        default=BATCH,
+        help="počet požadavků v jednom volání vLLM a mezi zápisy výstupů",
+    )
     parser.add_argument(
         "--workdir",
         type=Path,

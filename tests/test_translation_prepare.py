@@ -7,6 +7,8 @@ from __future__ import annotations
 import functools
 import hashlib
 import shutil
+import sys
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -50,6 +52,34 @@ def test_parts_reserve_room_after_masking(prepare: ModuleType) -> None:
 
     assert parts == ["a [[1]] [[2]]", "b [[3]] [[4]]"]
     assert all(prepare.fits(tokenizer, part) for part in parts)
+
+
+def test_prepare_logs_counts_without_note_ids(
+    prepare: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Log přípravy dělené syntetické zprávy obsahuje jen počty."""
+    source = tmp_path / "en"
+    source.mkdir()
+    (source / "private-note.txt").write_text("a ___ ___\n\nb ___ ___", encoding="utf-8")
+    monkeypatch.setattr(
+        prepare.AutoTokenizer, "from_pretrained", lambda *_a, **_k: marker_tokenizer()
+    )
+    monkeypatch.setattr(
+        prepare.GenerationConfig,
+        "from_pretrained",
+        lambda *_a, **_k: SimpleNamespace(eos_token_id=2),
+    )
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["prepare", "--source", str(source), "--workdir", str(tmp_path / "work")],
+    )
+    assert prepare.main() == 0
+    assert "private-note" not in caplog.text
+    assert "Požadavků 2" in caplog.text
 
 
 def test_prompts_use_masked_split_with_original_digest(

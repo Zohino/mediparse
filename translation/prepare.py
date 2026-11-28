@@ -78,8 +78,9 @@ def main() -> int:
             prompts.extend(note_prompts(tokenizer, path))
         except UnsplittableError:
             unsplittable.append(path.stem)
+    # Příprava běží nad MIMIC a terminál nesmí nést identifikátory zpráv.
     if unsplittable:
-        logger.error("Nejde rozdělit: %s", ", ".join(unsplittable))
+        logger.error("Nejde rozdělit %d zpráv.", len(unsplittable))
         return 1
     lengths = [len(prompt.token_ids) for prompt in prompts]
     logger.info(
@@ -91,12 +92,10 @@ def main() -> int:
     )
     divided = [prompt for prompt in prompts if prompt.request_id != prompt.note_id]
     notes = {prompt.note_id for prompt in divided}
-    listed = ", ".join(prompt.request_id for prompt in divided)
     logger.info(
-        "Rozděleno %d zpráv na %d částí (%s) z %d zpráv.",
+        "Rozděleno %d zpráv na %d částí z %d zpráv.",
         len(notes),
         len(divided),
-        listed,
         len(paths),
     )
     path = args.workdir / REQUESTS
