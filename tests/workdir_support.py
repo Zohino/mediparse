@@ -42,6 +42,24 @@ def request(note_id: str, key: str, source: str) -> Record:
     }
 
 
+def run_base(started: str, requests_sha256: str) -> Record:
+    """Sestaví původní záznam běhu bez metrik pilotu.
+
+    Returns:
+        Identita běhu a konfigurace prostředí překladu.
+    """
+    return {
+        "started": started,
+        "requests_sha256": requests_sha256,
+        "script_sha256": "5" * 64,
+        "gpu": "NVIDIA A40",
+        "memory_gb": 47.7,
+        "capability": "8.6",
+        "cuda": "13.0",
+        "packages": {"vllm": "0.30.0"},
+    }
+
+
 # Parametry odpovídají nezávislým polím záznamu producenta.
 def run_line(  # ruff: ignore[too-many-arguments]
     started: str,
@@ -62,14 +80,8 @@ def run_line(  # ruff: ignore[too-many-arguments]
         Záznam běhu.
     """
     return {
-        "started": started,
-        "requests_sha256": requests_sha256,
-        "script_sha256": "5" * 64,
+        **run_base(started, requests_sha256),
         "gpu": gpu,
-        "memory_gb": 47.7,
-        "capability": "8.6",
-        "cuda": "13.0",
-        "packages": {"vllm": "0.30.0"},
         "batch": batch,
         "loaded_seconds": loaded_seconds,
         "memory_used_gb": memory_used_gb,

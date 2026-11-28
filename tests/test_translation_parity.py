@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.note_text import deid_markers
+from mediparse.domain.translation_pilot import pilot_rows
 from mediparse.infrastructure.translation_pilot_workdir import read_pilot_workdir
 from mediparse.synthetic.domain.corpus_provenance import Masking
 from mediparse.synthetic.domain.translation_consistency import (
@@ -28,6 +29,7 @@ from tests.workdir_support import (
     collect_argv,
     output,
     request,
+    run_base,
     run_line,
     write_single_part_workdir,
     write_workdir,
@@ -237,7 +239,7 @@ def test_pilot_reads_records_written_by_translate(
         )
     ] * 2
     run = {
-        **run_line(LAST_START, digest),
+        **run_base(LAST_START, digest),
         "batch": 25,
         **translate.load_metrics(measured_llm, 300.0),
     }
@@ -247,6 +249,7 @@ def test_pilot_reads_records_written_by_translate(
     workdir = read_pilot_workdir(tmp_path)
     assert workdir.runs[0].batch == 25
     assert workdir.batches[0].requests == 2
+    pilot_rows((workdir,))
 
 
 def test_translate_read_keeps_record_order(
