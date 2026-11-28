@@ -16,8 +16,9 @@
 # pixi run --frozen bash scripts/metacentrum-fetch.sh translation-pilot resources/mimic/translation/pilot
 # pixi run --frozen mediparse-translation-pilot --workdirs resources/mimic/translation/pilot/b25 resources/mimic/translation/pilot/b256 --out results/pilot/translation_pilot.parquet --manifest results/pilot/translation_pilot_manifest.json
 # Oba řádky musí mít notes = 1000 a parts = 7259.
-# Pokud obnova po přerušení dostane jinou kartu, agregátor běh odmítne:
-# smažte adresář b<dávka> a spusťte jej znovu.
+# Odmítne-li agregátor pilot kvůli různé kartě, smažte b25 i b256 a odešlete úlohu znovu.
+# Odmítne-li adresář kvůli součtu požadavků (přerušení mezi zápisem výstupů a dávky),
+# smažte jen ten adresář.
 set -euo pipefail
 
 repo=$PBS_O_WORKDIR/repo
