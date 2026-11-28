@@ -220,18 +220,19 @@ def _write(path: Path, records: Iterable[Record]) -> None:
     temporary.replace(path)
 
 
+def _positive_batch(value: str) -> int:
+    batch = int(value)
+    if batch < 1:
+        msg = "Velikost dávky musí být kladná."
+        raise argparse.ArgumentTypeError(msg)
+    return batch
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-
-    def positive_batch(value: str) -> int:
-        batch = int(value)
-        if batch < 1:
-            parser.error("Velikost dávky musí být kladná.")
-        return batch
-
     parser.add_argument(
         "--batch",
-        type=positive_batch,
+        type=_positive_batch,
         default=BATCH,
         help="počet požadavků v jednom volání vLLM a mezi zápisy výstupů",
     )

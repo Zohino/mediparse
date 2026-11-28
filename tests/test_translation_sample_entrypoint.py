@@ -17,6 +17,8 @@ from tests.support import mark_synthetic
 if TYPE_CHECKING:
     from pathlib import Path
 
+SAMPLE_NOTES = (*NOTES, ("n5", "38 °C"))
+
 
 @pytest.fixture
 def parquet(tmp_path: Path) -> Path:
@@ -30,28 +32,33 @@ def parquet(tmp_path: Path) -> Path:
     mark_synthetic(directory)
     pq.write_table(
         pa.table({
-            "note_id": [row[0] for row in NOTES],
-            "text": [row[1] for row in NOTES],
+            "note_id": [row[0] for row in SAMPLE_NOTES],
+            "text": [row[1] for row in SAMPLE_NOTES],
         }),
         directory / "discharge.parquet",
     )
     return directory
 
 
+@pytest.mark.parametrize(
+    "existing", [False, True], ids=["missing-parents", "empty-directory"]
+)
 def test_sample_writes_texts_of_sampled_notes(
-    parquet: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    parquet: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture, *, existing: bool
 ) -> None:
     """Export vynechá prázdnou n2 a zachová UTF-8 texty i whitespace."""
-    out = tmp_path / "en"
+    out = tmp_path / "pilot" / "en"
+    if existing:
+        out.mkdir(parents=True)
     caplog.set_level(logging.INFO)
     assert (
         run(parquet=parquet, out=out, environ={"CODEX_THREAD_ID": "x"}) == ExitCode.OK
     )
-    assert {
-        path.name: path.read_text(encoding="utf-8") for path in out.glob("*.txt")
-    } == {f"{note_id}.txt": text for note_id, text in NOTES if text}
-    assert "3" in caplog.text
-    assert all(note_id not in caplog.text for note_id, _ in NOTES)
+    assert {path.name: path.read_bytes() for path in out.glob("*.txt")} == {
+        f"{note_id}.txt": text.encode("utf-8") for note_id, text in SAMPLE_NOTES if text
+    }
+    assert "Zapsáno 4 zpráv." in caplog.messages
+    assert all(note_id not in caplog.text for note_id, _ in SAMPLE_NOTES)
 
 
 def test_sample_refuses_nonempty_out(parquet: Path, tmp_path: Path) -> None:

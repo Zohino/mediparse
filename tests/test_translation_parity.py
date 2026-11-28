@@ -224,6 +224,11 @@ def test_batch_option_rejects_non_positive(translate: ModuleType, value: str) ->
         translate._parser().parse_args(["--batch", value])  # ruff: ignore[private-member-access] — kontrakt CLI skriptu
 
 
+def test_batch_option_accepts_one(translate: ModuleType) -> None:
+    """Jednička je nejmenší povolená velikost dávky."""
+    assert translate._parser().parse_args(["--batch", "1"]).batch == 1  # ruff: ignore[private-member-access] — kontrakt CLI skriptu
+
+
 def test_pilot_reads_records_written_by_translate(
     translate: ModuleType,
     measured_llm: SimpleNamespace,
