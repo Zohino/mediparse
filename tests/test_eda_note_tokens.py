@@ -660,3 +660,24 @@ def test_measure_returns_total_across_tables_and_batches(
         lexicon=REPOSITORY_LEXICON,
     )
     assert use_case.run([]) == expected
+
+
+def test_cli_uses_repository_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    """CLI vyžaduje jen proměnlivé cesty tabulek a cache."""
+    monkeypatch.chdir(REPOSITORY)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["mediparse-eda-note-tokens", "--parquet", "tables", "--out", "cache"],
+    )
+    run = Mock()
+    monkeypatch.setattr(eda_note_tokens, "run", run)
+    assert eda_note_tokens.main() is ExitCode.OK
+    assert run.call_args.kwargs["paths"] == NoteTokensPaths(
+        parquet=Path("tables"),
+        out=Path("cache"),
+        translation=Path("translation"),
+        english=Path("resources/synthetic/en"),
+        czech=Path("resources/synthetic/cs"),
+        lexicon=Path("config/section_headers.json"),
+    )

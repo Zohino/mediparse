@@ -141,8 +141,15 @@ def main() -> ExitCode:
 @refusing_invalid_input
 def _run_cli() -> ExitCode:
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("parquet", "translation", "english", "czech", "out", "lexicon"):
+    for name in ("parquet", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    for name, default in {
+        "translation": "translation",
+        "english": "resources/synthetic/en",
+        "czech": "resources/synthetic/cs",
+        "lexicon": "config/section_headers.json",
+    }.items():
+        parser.add_argument(f"--{name}", type=Path, default=Path(default))
     args = parser.parse_args()
     run(
         paths=NoteTokensPaths(
