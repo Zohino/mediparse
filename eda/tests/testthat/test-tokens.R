@@ -473,3 +473,14 @@ test_that("split_parts měří rozpočet a přeseknutí podle ručního orákula
   expect_true(is.na(empty$max_prompt))
   expect_true(is.na(empty$min_zbytek))
 })
+
+
+test_that("split_parts nepočítá přesnou hranici jako překročený rozpočet", {
+  con <- mimic_con()
+  token_cache()
+  write_token_input(con, "translation_parts.parquet", data.frame(
+    note_table = "discharge", note_id = "n1", part = 1L,
+    prompt_tokens = 10L, source_tokens = 10L, mid_section = FALSE
+  ))
+  expect_equal(split_parts(con, "discharge", window = 20, split_ratio = 1.0)$nad_rozpoctem, 0)
+})
