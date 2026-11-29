@@ -121,12 +121,12 @@ def mid_section_parts(
     Returns:
         Příznaky začátků uvnitř sekce v pořadí částí.
     """
-    sections = split_sections(text, lexicon)
-    starts = tuple(
-        accumulate((len(s.header) + len(s.body) for s in sections), initial=0)
-    )
-    result = []
-    for start in part_starts(text, parts):
-        section_start = max(boundary for boundary in starts if boundary <= start)
-        result.append(bool(text[section_start:start].strip()))
-    return tuple(result)
+    chunks = [
+        section.header + section.body for section in split_sections(text, lexicon)
+    ]
+    offsets = accumulate(map(len, chunks), initial=0)
+    content_starts = {
+        offset + len(chunk) - len(chunk.lstrip())
+        for offset, chunk in zip(offsets, chunks, strict=False)
+    }
+    return tuple(start not in content_starts for start in part_starts(text, parts))
