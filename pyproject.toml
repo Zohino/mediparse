@@ -434,6 +434,7 @@ convention = "google"
 
 [tool.ruff.lint.pylint]
 max-args = 5
+max-positional-args = 5
 max-nested-blocks = 3
 
 [tool.ruff.format]
