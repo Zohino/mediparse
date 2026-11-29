@@ -180,53 +180,51 @@ forbidden_modules = [
 allow_indirect_imports = true
 unmatched_ignore_imports_alerting = "none"
 ignore_imports = [
+    # Čistá stdlib je společná vrstvám; I/O, procesy, síť a prostředí vyžadují adaptér.
     "mediparse.** -> __future__",
+    "mediparse.** -> abc",
+    "mediparse.** -> bisect",
     "mediparse.** -> collections",
+    "mediparse.** -> contextlib",
+    "mediparse.** -> copy",
     "mediparse.** -> dataclasses",
+    "mediparse.** -> datetime",
+    "mediparse.** -> decimal",
     "mediparse.** -> enum",
+    "mediparse.** -> fractions",
+    "mediparse.** -> functools",
+    "mediparse.** -> hashlib",
+    "mediparse.** -> heapq",
     "mediparse.** -> itertools",
+    "mediparse.** -> math",
+    "mediparse.** -> numbers",
+    "mediparse.** -> operator",
+    "mediparse.** -> random",
+    "mediparse.** -> re",
+    "mediparse.** -> statistics",
+    "mediparse.** -> string",
+    "mediparse.** -> textwrap",
     "mediparse.** -> types",
     "mediparse.** -> typing",
+    "mediparse.** -> unicodedata",
     "mediparse.application.** -> logging",
     # Vlákna jen orchestrují pokusy; procesy a GPU zůstávají v infrastructure (D44).
     "mediparse.application.stage_tuning -> concurrent",
-    # Jen typy pod TYPE_CHECKING; po modulech, ne po vrstvě, protože import-linter
-    # typový import od běhového nerozliší a ruff S311 nechytí random.shuffle ani seed.
-    "mediparse.application.cohort -> contextlib",
-    "mediparse.synthetic.application.corpus_audit -> datetime",
-    "mediparse.synthetic.application.plan_sampling -> random",
-    "mediparse.synthetic.domain.mentions -> random",
-    "mediparse.synthetic.domain.note_structure -> random",
-    "mediparse.synthetic.domain.synthetic_patients -> random",
-    "mediparse.domain.** -> hashlib",
-    "mediparse.domain.** -> math",
     "mediparse.domain.** -> pydantic",
-    "mediparse.domain.** -> re",
-    # Identita běhu překladu je čas začátku jako v syntetické provenanci; datetime je čistá stdlib.
-    "mediparse.domain.translation_pilot -> datetime",
     "mediparse.entrypoints.** -> argparse",
-    "mediparse.entrypoints.** -> functools",
     "mediparse.entrypoints.** -> logging",
     "mediparse.entrypoints.** -> os",
     "mediparse.entrypoints.** -> pathlib",
+    "mediparse.entrypoints.** -> sys",
     "mediparse.synthetic.application.** -> logging",
-    "mediparse.synthetic.domain.** -> datetime",
-    "mediparse.synthetic.domain.** -> hashlib",
-    "mediparse.synthetic.domain.** -> math",
     "mediparse.synthetic.domain.** -> pydantic",
-    "mediparse.synthetic.domain.** -> re",
-    "mediparse.synthetic.domain.** -> statistics",
-    "mediparse.synthetic.domain.** -> string",
-    "mediparse.synthetic.domain.** -> unicodedata",
     "mediparse.synthetic.entrypoints.** -> argparse",
-    "mediparse.synthetic.entrypoints.** -> datetime",
     "mediparse.synthetic.entrypoints.** -> logging",
     "mediparse.synthetic.entrypoints.** -> os",
     "mediparse.synthetic.entrypoints.** -> pathlib",
-    "mediparse.synthetic.entrypoints.** -> random",
     "mediparse.synthetic.entrypoints.** -> sys",
 ]
-broken_contract_guidance = "Knihovny, soubory, síť a procesy patří do infrastructure; doména a use casy k nim přistupují přes porty. Modul, který je opravdu čistý, přidej do ignore_imports vědomě a s důvodem v těle commitu."
+broken_contract_guidance = "Knihovny, soubory, síť a procesy patří do infrastructure; doména a use casy k nim přistupují přes porty. Stdlib bez I/O, procesů, sítě a prostředí patří do seznamu čisté stdlib; ostatní výjimka jen s důvodem v těle commitu."
 
 [[tool.importlinter.contracts]]
 name = "Do jádra se vstupuje jen přes entrypoints"
@@ -418,6 +416,7 @@ runtime-evaluated-base-classes = ["pydantic.BaseModel"]  # pydantic čte anotace
 convention = "google"
 
 [tool.ruff.lint.pylint]
+max-args = 5
 max-nested-blocks = 3
 
 [tool.ruff.format]
