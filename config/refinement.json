@@ -4,6 +4,8 @@
     "nb_svm.C": {"low": 1e-5},
     "word.ngram_max": {"high": 4},
     "word2vec.epochs": {"low": 1},
+    "word2vec.sample": {"low": 1e-7},
+    "word2vec.vector_size": {"choices": [100, 200, 300, 500, 700]},
     "fasttext.lr": {"high": 10.0},
     "fasttext.word_ngrams": {"high": 3}
   }
