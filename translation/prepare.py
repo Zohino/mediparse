@@ -159,9 +159,22 @@ def fits(tokenizer: PreTrainedTokenizerBase, text: str) -> bool:
     Returns:
         Zda v okně zbývá požadovaná rezerva na překlad.
     """
-    room = WINDOW - len(prompt_ids(tokenizer, text))
-    source = len(tokenizer(text.strip(), add_special_tokens=False)["input_ids"])
-    return room >= SPLIT_RATIO * source
+    prompt, source = budget(tokenizer, text)
+    return WINDOW - prompt >= SPLIT_RATIO * source
+
+
+def budget(tokenizer: PreTrainedTokenizerBase, text: str) -> tuple[int, int]:
+    """Spočítá tokeny připraveného promptu a zdroje.
+
+    EDA ji volá přes TranslationScript.budget.
+
+    Returns:
+        Počet tokenů promptu a ořezaného zdroje bez speciálních tokenů.
+    """
+    return (
+        len(prompt_ids(tokenizer, text)),
+        len(tokenizer(text.strip(), add_special_tokens=False)["input_ids"]),
+    )
 
 
 def prompt_ids(tokenizer: PreTrainedTokenizerBase, text: str) -> list[int]:

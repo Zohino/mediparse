@@ -38,6 +38,11 @@ def prepare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     return load_script(path, monkeypatch)
 
 
+def test_budget_counts_prompt_and_masked_source(prepare: ModuleType) -> None:
+    """Sedm tokenů maskovaného bloku a tři tokeny chatu dávají prompt deset."""
+    assert prepare.budget(marker_tokenizer(), "a [[1]] [[2]]") == (10, 7)
+
+
 def test_parts_reserve_room_after_masking(prepare: ModuleType) -> None:
     """Maskování vynutí dvě části s rezervou a číslováním přes hranici bloků."""
     tokenizer = marker_tokenizer()
