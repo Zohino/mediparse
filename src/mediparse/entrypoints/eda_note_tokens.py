@@ -1,4 +1,4 @@
-"""Připraví cache délek tokenů, přesného dělení a syntetických párů pro sešit 4."""
+"""Připraví cache délek tokenů, přesného dělení, částí a syntetických párů pro sešit 4."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from mediparse.infrastructure.note_tokens_table import (
     tokens_key,
 )
 from mediparse.infrastructure.parallel_texts import read_parallel
+from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.infrastructure.translation_script import ScriptSplitter, load_translation
 
 if TYPE_CHECKING:
@@ -49,6 +50,7 @@ class NoteTokensPaths:
     english: Path
     czech: Path
     out: Path
+    lexicon: Path
 
 
 def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
@@ -70,7 +72,11 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
     script = load_translation(paths.translation)
     translation_model = (script.model, script.revision, script.window)
     key = tokens_key(
-        views, paths.translation, paths.english, paths.czech, translation_model
+        views,
+        paths.translation,
+        (paths.english, paths.czech),
+        translation_model=translation_model,
+        lexicon=paths.lexicon,
     )
     directory = paths.out / "tokens"
     artifacts = tuple(name for name, _ in ARTIFACTS)
@@ -113,6 +119,7 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
             parallel_counters,
             ScriptSplitter(script, loaded["translategemma"]),
             sink,
+            load_section_lexicon(paths.lexicon),
         ).run(pairs)
     logger.info("Délky tokenů zapsány: %d zpráv.", total)
     return True
@@ -131,7 +138,7 @@ def main() -> ExitCode:
 @refusing_invalid_input
 def _run_cli() -> ExitCode:
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("parquet", "translation", "english", "czech", "out"):
+    for name in ("parquet", "translation", "english", "czech", "out", "lexicon"):
         parser.add_argument(f"--{name}", type=Path, required=True)
     args = parser.parse_args()
     run(
@@ -141,6 +148,7 @@ def _run_cli() -> ExitCode:
             english=args.english,
             czech=args.czech,
             out=args.out,
+            lexicon=args.lexicon,
         ),
         environ=os.environ,
     )

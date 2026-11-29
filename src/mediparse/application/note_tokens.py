@@ -5,12 +5,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from mediparse.domain.note_tokens import NoteTokens, ParallelTokens, SplitSample
+from mediparse.domain.note_tokens import (
+    NoteSplit,
+    NoteTokens,
+    ParallelTokens,
+    SplitSample,
+    TranslationPart,
+    mid_section_parts,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.application.ports.corpus import NoteTexts
+    from mediparse.domain.section_headers import SectionLexicon
 
 
 class TokenLengths(Protocol):
@@ -28,8 +36,12 @@ class TranslationSplitter(Protocol):
         """Určí, zda se zpráva vejde bez dělení."""
         ...
 
-    def parts(self, text: str) -> int | None:
-        """Vrátí počet částí, nebo None pro nedělitelnou zprávu."""
+    def split(self, text: str) -> NoteSplit | None:
+        """Vrátí maskovaný text a části, nebo None pro nedělitelnou zprávu."""
+        ...
+
+    def budget(self, part: str) -> tuple[int, int]:
+        """Vrátí tokeny promptu a zdroje připravené části."""
         ...
 
 
@@ -42,6 +54,10 @@ class NoteTokenSink(Protocol):
 
     def sample(self, rows: Sequence[SplitSample]) -> None:
         """Zapíše fakta o přesném dělení vzorku."""
+        ...
+
+    def parts(self, rows: Sequence[TranslationPart]) -> None:
+        """Zapíše rozpočet a přeseknutí sekcí jednotlivých částí."""
         ...
 
     def parallel(self, rows: Sequence[ParallelTokens]) -> None:
@@ -61,6 +77,7 @@ class MeasureNoteTokens:
     parallel_tokenizers: Sequence[tuple[str, TokenLengths]]
     splitter: TranslationSplitter
     sink: NoteTokenSink
+    lexicon: SectionLexicon
 
     def run(self, pairs: Sequence[tuple[str, str, str]]) -> int:
         """Zapíše délky všech zpráv, dělení vzorku a délky syntetických párů.
@@ -103,15 +120,30 @@ class MeasureNoteTokens:
     def _sample(self, table: str, source: NoteTexts) -> None:
         for batch in source.batches():
             rows = []
+            part_rows = []
             for note_id, text in batch:
-                parts = self.splitter.parts(text)
+                split = self.splitter.split(text)
                 rows.append(
                     SplitSample(
                         table,
                         note_id,
                         self.splitter.fits(text),
-                        0 if parts is None else parts,
-                        parts is None,
+                        0 if split is None else len(split.parts),
+                        split is None,
                     )
                 )
+                if split is not None:
+                    part_rows.extend(self._parts(table, note_id, split))
             self.sink.sample(rows)
+            self.sink.parts(part_rows)
+
+    def _parts(
+        self, table: str, note_id: str, split: NoteSplit
+    ) -> list[TranslationPart]:
+        mid = mid_section_parts(split.masked, split.parts, self.lexicon)
+        return [
+            TranslationPart(table, note_id, index, *self.splitter.budget(part), inside)
+            for index, (part, inside) in enumerate(
+                zip(split.parts, mid, strict=True), start=1
+            )
+        ]
