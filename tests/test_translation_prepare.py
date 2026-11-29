@@ -129,13 +129,18 @@ def test_parts_without_markers_keep_original_split(
     assert prepare.parts(tokenizer, text) == expected
 
 
-@pytest.mark.usefixtures("prepare")
 def test_fits_includes_exact_budget_boundary(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Zbytek 11 minus prompt 7 se rovná čtyřem tokenům zdroje."""
-    script = load_script(
-        copy_prepare(tmp_path / "translation", window=11, split_ratio=1.0),
-        monkeypatch,
+    directory = tmp_path / "translation"
+    shutil.copytree(
+        REPOSITORY / "translation",
+        directory,
+        ignore=shutil.ignore_patterns("__pycache__"),
     )
+    script = load_script(
+        copy_prepare(directory, window=11, split_ratio=1.0), monkeypatch
+    )
+    assert script.WINDOW == 11
     assert script.fits(word_tokenizer(), "a b c a") is True
