@@ -37,7 +37,11 @@ from mediparse.infrastructure.hf_tokenizers import (
 )
 from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
-from mediparse.infrastructure.note_tokens_table import ARTIFACTS, ParquetNoteTokens
+from mediparse.infrastructure.note_tokens_table import (
+    ARTIFACTS,
+    ParquetNoteTokens,
+    tokens_key,
+)
 from mediparse.infrastructure.parallel_texts import read_parallel
 from mediparse.infrastructure.translation_script import ScriptSplitter, load_translation
 from tests.note_tokens_support import (
@@ -238,6 +242,26 @@ def test_each_scientific_input_invalidates_cache(
         )
     assert eda_note_tokens.run(paths=inputs, environ={}) is True
     assert old != (inputs.out / "tokens/cache.json").read_bytes()
+
+
+def test_cache_key_tracks_directory_after_file_source(inputs: NoteTokensPaths) -> None:
+    """Změna adresáře za souborovým zdrojem zneplatní klíč cache."""
+    views = {
+        table: inputs.parquet / f"{table}.parquet"
+        for table in ("discharge", "radiology")
+    }
+    sources = {
+        "lexicon": inputs.lexicon,
+        "english": inputs.english,
+        "czech": inputs.czech,
+        "translation": inputs.translation,
+    }
+    translation_model = ("test/model", "revision", 2048)
+    before = tokens_key(views, sources, translation_model)
+
+    (inputs.english / "a.txt").write_bytes(b"changed")
+
+    assert tokens_key(views, sources, translation_model) != before
 
 
 def test_guard_precedes_hashing_and_parquet_open(
