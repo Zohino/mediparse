@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.note_tokens_support import copy_prepare, marker_tokenizer
+from tests.note_tokens_support import copy_prepare, marker_tokenizer, word_tokenizer
 from tests.support import REPOSITORY, load_script
 
 if TYPE_CHECKING:
@@ -36,6 +36,11 @@ def prepare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     )
     path = copy_prepare(directory, window=25, split_ratio=1.0)
     return load_script(path, monkeypatch)
+
+
+def test_budget_counts_prompt_and_masked_source(prepare: ModuleType) -> None:
+    """Sedm tokenů maskovaného bloku a tři tokeny chatu dávají prompt deset."""
+    assert prepare.budget(marker_tokenizer(), "a [[1]] [[2]]") == (10, 7)
 
 
 def test_parts_reserve_room_after_masking(prepare: ModuleType) -> None:
@@ -122,3 +127,20 @@ def test_parts_without_markers_keep_original_split(
     expected = prepare.split(text, functools.partial(prepare.fits, tokenizer))
 
     assert prepare.parts(tokenizer, text) == expected
+
+
+def test_fits_includes_exact_budget_boundary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Zbytek 11 minus prompt 7 se rovná čtyřem tokenům zdroje."""
+    directory = tmp_path / "translation"
+    shutil.copytree(
+        REPOSITORY / "translation",
+        directory,
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
+    script = load_script(
+        copy_prepare(directory, window=11, split_ratio=1.0), monkeypatch
+    )
+    assert script.WINDOW == 11
+    assert script.fits(word_tokenizer(), "a b c a") is True

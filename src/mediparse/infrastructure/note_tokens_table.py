@@ -1,4 +1,4 @@
-"""Parquet artefakty délek tokenů s pevným kontraktem Python → R."""
+"""Parquet artefakty délek tokenů a částí překladu s pevným kontraktem Python → R."""
 
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ if TYPE_CHECKING:
         ParallelTokens,
         SplitSample,
         TokenizerInfo,
+        TranslationPart,
         TranslationPrompt,
     )
 
@@ -56,6 +57,14 @@ SAMPLE_SCHEMA: Final = pa.schema([
     pa.field("parts", pa.int32(), nullable=False),
     pa.field("unsplittable", pa.bool_(), nullable=False),
 ])
+PARTS_SCHEMA: Final = pa.schema([
+    pa.field("note_table", pa.string(), nullable=False),
+    pa.field("note_id", pa.string(), nullable=False),
+    pa.field("part", pa.int32(), nullable=False),
+    pa.field("prompt_tokens", pa.int32(), nullable=False),
+    pa.field("source_tokens", pa.int32(), nullable=False),
+    pa.field("mid_section", pa.bool_(), nullable=False),
+])
 PARALLEL_SCHEMA: Final = pa.schema([
     pa.field("pair_id", pa.string(), nullable=False),
     pa.field("tokenizer", pa.string(), nullable=False),
@@ -67,6 +76,7 @@ ARTIFACTS: Final = (
     ("tokenizers.parquet", TOKENIZERS_SCHEMA),
     ("translation_prompt.parquet", PROMPT_SCHEMA),
     ("translation_sample.parquet", SAMPLE_SCHEMA),
+    ("translation_parts.parquet", PARTS_SCHEMA),
     ("parallel_tokens.parquet", PARALLEL_SCHEMA),
 )
 
@@ -82,6 +92,10 @@ class _TokenWriter:
     def sample(self, rows: Sequence[SplitSample]) -> None:
         """Zapíše přesné dělení vzorku."""
         self._write("translation_sample.parquet", rows)
+
+    def parts(self, rows: Sequence[TranslationPart]) -> None:
+        """Zapíše rozpočet a hranice sekcí částí."""
+        self._write("translation_parts.parquet", rows)
 
     def parallel(self, rows: Sequence[ParallelTokens]) -> None:
         """Zapíše délky paralelních syntetických textů."""
@@ -103,6 +117,7 @@ class _TokenWriter:
             | ParallelTokens
             | TokenizerInfo
             | TranslationPrompt
+            | TranslationPart
         ],
     ) -> None:
         writer = self.writers[name]
@@ -146,12 +161,10 @@ class ParquetNoteTokens:
 
 def tokens_key(
     views: Mapping[str, Path],
-    translation: Path,
-    english: Path,
-    czech: Path,
+    sources: Mapping[str, Path],
     translation_model: tuple[str, str, int],
 ) -> str:
-    """Otiskne tabulky, skripty, páry, revize a verze tokenizace.
+    """Otiskne tabulky, skripty, páry, lexikon, revize a verze tokenizace.
 
     Returns:
         Klíč skupiny tokens se stejnou konstrukcí jako cache sešitu 9.
@@ -161,15 +174,7 @@ def tokens_key(
     """
     try:
         inputs = [(name, file_sha256(views[name]).encode()) for name in TOKEN_TABLES]
-        inputs.extend(
-            (f"translation/{path.name}", path.read_bytes())
-            for path in sorted(translation.glob("*.py"))
-        )
-        for label, directory in (("english", english), ("czech", czech)):
-            inputs.extend(
-                (f"{label}/{path.name}", path.read_bytes())
-                for path in sorted(directory.glob("*.txt"))
-            )
+        inputs.extend(_source_bytes(sources))
         inputs.append((
             "tokenizers",
             json.dumps(tokenizer_specs(*translation_model), sort_keys=True).encode(),
@@ -179,3 +184,18 @@ def tokens_key(
     except OSError as error:
         msg = f"Vstup klíče cache nelze přečíst: {type(error).__name__}."
         raise InvalidInputError(msg) from None
+
+
+def _source_bytes(sources: Mapping[str, Path]) -> Generator[tuple[str, bytes]]:
+    """Pojmenuje bajty souborů a přímých souborů vstupních adresářů.
+
+    Yields:
+        Klíč vstupu nebo klíč se jménem souboru a jeho bajty.
+    """
+    for name, source in sources.items():
+        if source.is_file():
+            yield name, source.read_bytes()
+            continue
+        for path in sorted(source.iterdir()):
+            if path.is_file():
+                yield f"{name}/{path.name}", path.read_bytes()

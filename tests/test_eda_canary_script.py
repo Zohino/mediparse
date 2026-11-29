@@ -249,9 +249,10 @@ def test_render_script_prepares_cache_for_its_consumer(
             assert f"--candidates {root / 'config/diagnosis_candidates.json'}" in line
             assert "--variants" not in line
         if number == "4":
-            assert f"--translation {root / 'translation'}" in line
-            assert f"--english {root / 'resources/synthetic/en'}" in line
-            assert f"--czech {root / 'resources/synthetic/cs'}" in line
+            assert (
+                line
+                == f"tokens --parquet {tmp_path / 'tables'} --out {tmp_path / 'cache'}\n"
+            )
 
 
 @EDA_PRESENT

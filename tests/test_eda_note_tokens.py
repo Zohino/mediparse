@@ -19,7 +19,7 @@ import pytest
 from mediparse.application.note_tokens import MeasureNoteTokens
 from mediparse.domain.data_access import DataAccessError
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.note_tokens import TokenizerInfo
+from mediparse.domain.note_tokens import NoteSplit, TokenizerInfo
 from mediparse.entrypoints import eda_note_tokens
 from mediparse.entrypoints.eda_note_tokens import NoteTokensPaths
 from mediparse.entrypoints.exit_code import ExitCode
@@ -37,7 +37,11 @@ from mediparse.infrastructure.hf_tokenizers import (
 )
 from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
-from mediparse.infrastructure.note_tokens_table import ARTIFACTS, ParquetNoteTokens
+from mediparse.infrastructure.note_tokens_table import (
+    ARTIFACTS,
+    ParquetNoteTokens,
+    tokens_key,
+)
 from mediparse.infrastructure.parallel_texts import read_parallel
 from mediparse.infrastructure.translation_script import ScriptSplitter, load_translation
 from tests.note_tokens_support import (
@@ -48,7 +52,8 @@ from tests.note_tokens_support import (
     whitespace_tokenizer,
     word_tokenizer,
 )
-from tests.support import REPOSITORY, load_script
+from tests.section_support import REPOSITORY_LEXICON
+from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
 
 
 @pytest.fixture
@@ -56,7 +61,7 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
     """Připraví syntetické tabulky a nahradí stahování lokálním tokenizérem.
 
     Returns:
-        Pět cest pro run nástroje podle jména parametru.
+        Vstupní cesty včetně lexikonu a výstupní adresář nástroje.
     """
     parquet = tmp_path / "tables"
     parquet.mkdir()
@@ -82,7 +87,10 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
     (czech / "a.txt").write_bytes("a b č\r\n".encode())
     monkeypatch.setattr(eda_note_tokens, "load_tokenizer", lambda *_: word_tokenizer())
     monkeypatch.setattr(eda_note_tokens, "ScriptSplitter", lambda *_: FakeSplitter())
+    lexicon = tmp_path / "lexicon.json"
+    shutil.copyfile(REPOSITORY_SECTION_HEADERS, lexicon)
     return NoteTokensPaths(
+        lexicon=lexicon,
         parquet=parquet,
         translation=translation,
         english=english,
@@ -151,6 +159,27 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
     assert {
         (r["note_id"], r["fits"], r["parts"], r["unsplittable"]) for r in sample
     } == {("n1", False, 0, True), ("n3", True, 1, False), ("n4", False, 3, False)}
+    parts = pq.read_table(directory / "translation_parts.parquet").to_pylist()
+    assert {
+        (
+            r["note_table"],
+            r["note_id"],
+            r["part"],
+            r["prompt_tokens"],
+            r["source_tokens"],
+            r["mid_section"],
+        )
+        for r in parts
+    } == {
+        (table, *row)
+        for table in ("discharge", "radiology")
+        for row in (
+            ("n3", 1, 5, 2, False),
+            ("n4", 1, 4, 1, False),
+            ("n4", 2, 4, 1, True),
+            ("n4", 3, 4, 1, True),
+        )
+    }
     assert pq.read_table(directory / "parallel_tokens.parquet").to_pydict() == {
         "pair_id": ["a"] * 3,
         "tokenizer": ["xlmr", "mdeberta", "translategemma"],
@@ -163,7 +192,9 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
     "changed",
     [
         "radiology",
+        "lexicon",
         "script",
+        "shell",
         "pair",
         "czech_pair",
         "revision",
@@ -174,7 +205,7 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
 def test_each_scientific_input_invalidates_cache(
     inputs: NoteTokensPaths, changed: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Klíč zachytí tabulky, Python překladu, pár, model i obě knihovny."""
+    """Klíč zachytí tabulky, skripty překladu, páry, lexikon, model i knihovny."""
     eda_note_tokens.run(paths=inputs, environ={})
     old = (inputs.out / "tokens/cache.json").read_bytes()
     if changed == "radiology":
@@ -182,9 +213,13 @@ def test_each_scientific_input_invalidates_cache(
         pq.write_table(
             pq.read_table(path).replace_schema_metadata({b"changed": b"1"}), path
         )
+    elif changed == "lexicon":
+        inputs.lexicon.write_bytes(inputs.lexicon.read_bytes() + b"\n")
     elif changed == "script":
         path = inputs.translation / "note_parts.py"
         path.write_bytes(path.read_bytes() + b"\n")
+    elif changed == "shell":
+        (inputs.translation / "extra.sh").write_bytes(b"#!/bin/sh\n")
     elif changed == "pair":
         (inputs.english / "a.txt").write_bytes(b"a\n")
     elif changed == "czech_pair":
@@ -207,6 +242,26 @@ def test_each_scientific_input_invalidates_cache(
         )
     assert eda_note_tokens.run(paths=inputs, environ={}) is True
     assert old != (inputs.out / "tokens/cache.json").read_bytes()
+
+
+def test_cache_key_tracks_directory_after_file_source(inputs: NoteTokensPaths) -> None:
+    """Změna adresáře za souborovým zdrojem zneplatní klíč cache."""
+    views = {
+        table: inputs.parquet / f"{table}.parquet"
+        for table in ("discharge", "radiology")
+    }
+    sources = {
+        "lexicon": inputs.lexicon,
+        "english": inputs.english,
+        "czech": inputs.czech,
+        "translation": inputs.translation,
+    }
+    translation_model = ("test/model", "revision", 2048)
+    before = tokens_key(views, sources, translation_model)
+
+    (inputs.english / "a.txt").write_bytes(b"changed")
+
+    assert tokens_key(views, sources, translation_model) != before
 
 
 def test_guard_precedes_hashing_and_parquet_open(
@@ -286,10 +341,13 @@ def test_real_script_splitter_handles_fitting_divided_and_unsplittable(
     script = load_translation(inputs.translation)
     splitter = ScriptSplitter(script, word_tokenizer())
     assert splitter.fits("a b c")
-    assert splitter.parts("a b c") == 1
+    assert splitter.split("a b c") == NoteSplit("a b c", ("a b c",))
+    assert splitter.budget("a b c") == (6, 3)
     assert not splitter.fits("a b c\n\na b c")
-    assert splitter.parts("a b c\n\na b c") == 2
-    assert splitter.parts("a b c a b c") is None
+    divided = splitter.split("a b c\n\na b c")
+    assert divided is not None
+    assert divided.parts == ("a b c", "a b c")
+    assert splitter.split("a b c a b c") is None
 
 
 def test_script_splitter_uses_masked_preparation(
@@ -305,7 +363,10 @@ def test_script_splitter_uses_masked_preparation(
     assert prepare.fits(tokenizer, text)
     assert splitter.fits(text) is False
     assert splitter.fits(text) == prepare.note_fits(tokenizer, text)
-    assert splitter.parts(text) == len(prepare.parts(tokenizer, text))
+    split = splitter.split(text)
+    assert split is not None
+    assert split.parts == tuple(prepare.parts(tokenizer, text))
+    assert split.masked == "a [[1]] [[2]]\n\nb [[3]] [[4]]"
 
 
 @pytest.mark.parametrize(
@@ -620,5 +681,62 @@ def test_measure_returns_total_across_tables_and_batches(
         parallel_tokenizers=(),
         splitter=FakeSplitter(),
         sink=Mock(),
+        lexicon=REPOSITORY_LEXICON,
     )
     assert use_case.run([]) == expected
+
+
+def test_cli_uses_repository_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    """CLI vyžaduje jen proměnlivé cesty tabulek a cache."""
+    monkeypatch.chdir(REPOSITORY)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["mediparse-eda-note-tokens", "--parquet", "tables", "--out", "cache"],
+    )
+    run = Mock()
+    monkeypatch.setattr(eda_note_tokens, "run", run)
+    assert eda_note_tokens.main() is ExitCode.OK
+    assert run.call_args.kwargs["paths"] == NoteTokensPaths(
+        parquet=Path("tables"),
+        out=Path("cache"),
+        translation=Path("translation"),
+        english=Path("resources/synthetic/en"),
+        czech=Path("resources/synthetic/cs"),
+        lexicon=Path("config/section_headers.json"),
+    )
+
+
+def test_whitespace_note_writes_one_part(
+    inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Skutečné dělení zapíše jednu část zprávy tvořené jen bílými znaky."""
+    pq.write_table(
+        pa.table({"note_id": ["blank"], "text": ["  \n"]}),
+        inputs.parquet / "discharge.parquet",
+    )
+    monkeypatch.setattr(eda_note_tokens, "ScriptSplitter", ScriptSplitter)
+    assert eda_note_tokens.run(paths=inputs, environ={})
+    rows = pq.read_table(inputs.out / "tokens/translation_parts.parquet").to_pylist()
+    assert [row for row in rows if row["note_table"] == "discharge"] == [
+        {
+            "note_table": "discharge",
+            "note_id": "blank",
+            "part": 1,
+            "prompt_tokens": 3,
+            "source_tokens": 0,
+            "mid_section": False,
+        }
+    ]
+
+
+def test_invalid_lexicon_precedes_tokenizer_loading(
+    inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Neplatný lexikon odmítne vstup ještě před načítáním tokenizérů."""
+    inputs.lexicon.write_text("{}", encoding="utf-8")
+    loader = Mock(return_value=word_tokenizer())
+    monkeypatch.setattr(eda_note_tokens, "load_tokenizer", loader)
+    with pytest.raises(InvalidInputError):
+        eda_note_tokens.run(paths=inputs, environ={})
+    loader.assert_not_called()

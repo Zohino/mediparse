@@ -10,6 +10,7 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import Split, Whitespace, WhitespaceSplit
 from tokenizers.processors import TemplateProcessing
 
+from mediparse.domain.note_tokens import NoteSplit
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
@@ -94,16 +95,27 @@ class FakeSplitter:
         """
         return len(text.split()) <= self.capacity
 
-    def parts(self, text: str) -> int | None:
-        """Vrátí počet bloků jen tehdy, pokud se každý vejde.
+    def split(self, text: str) -> NoteSplit | None:
+        """Rozdělí zprávu po blocích, pokud se každý vejde.
 
         Returns:
-            Počet částí nebo None pro nedělitelný řádek.
+            Text a bloky nebo None pro nedělitelnou zprávu.
         """
-        if self.fits(text):
-            return 1
-        blocks = text.split("\n\n")
-        return len(blocks) if all(self.fits(block) for block in blocks) else None
+        blocks = tuple(block.strip() for block in text.split("\n\n") if block.strip())
+        return (
+            NoteSplit(text, blocks)
+            if all(self.fits(block) for block in blocks)
+            else None
+        )
+
+    @staticmethod
+    def budget(part: str) -> tuple[int, int]:
+        """Spočítá slova s režií tří tokenů chatu.
+
+        Returns:
+            Počet slov plus tři a počet slov.
+        """
+        return len(part.split()) + 3, len(part.split())
 
 
 def marker_tokenizer() -> PreTrainedTokenizerFast:

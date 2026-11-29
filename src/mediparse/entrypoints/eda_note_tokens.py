@@ -1,4 +1,4 @@
-"""Připraví cache délek tokenů, přesného dělení a syntetických párů pro sešit 4."""
+"""Připraví cache délek tokenů, přesného dělení, částí a syntetických párů pro sešit 4."""
 
 from __future__ import annotations
 
@@ -32,6 +32,7 @@ from mediparse.infrastructure.note_tokens_table import (
     tokens_key,
 )
 from mediparse.infrastructure.parallel_texts import read_parallel
+from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.infrastructure.translation_script import ScriptSplitter, load_translation
 
 if TYPE_CHECKING:
@@ -49,6 +50,7 @@ class NoteTokensPaths:
     english: Path
     czech: Path
     out: Path
+    lexicon: Path
 
 
 def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
@@ -70,7 +72,14 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
     script = load_translation(paths.translation)
     translation_model = (script.model, script.revision, script.window)
     key = tokens_key(
-        views, paths.translation, paths.english, paths.czech, translation_model
+        views,
+        {
+            "translation": paths.translation,
+            "english": paths.english,
+            "czech": paths.czech,
+            "lexicon": paths.lexicon,
+        },
+        translation_model,
     )
     directory = paths.out / "tokens"
     artifacts = tuple(name for name, _ in ARTIFACTS)
@@ -78,6 +87,7 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
         logger.info("cache tokenů platí")
         return False
     pairs = read_parallel(paths.english, paths.czech)
+    lexicon = load_section_lexicon(paths.lexicon)
     loaded = {
         key: load_tokenizer(model, revision)
         for key, model, revision, _ in tokenizer_specs(*translation_model)
@@ -87,10 +97,6 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
         info.tokenizer: counter_for(info, loaded[info.tokenizer], parallel=False)
         for info in infos
     }
-    parallel_counters = tuple(
-        (info.tokenizer, counter_for(info, loaded[info.tokenizer], parallel=True))
-        for info in infos
-    )
     prompt = TranslationPrompt(
         prompt_overhead(
             script.prompt_ids(loaded["translategemma"], OVERHEAD_SENTENCE),
@@ -110,9 +116,16 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
             counters["xlmr"],
             counters["mdeberta"],
             counters["translategemma"],
-            parallel_counters,
+            tuple(
+                (
+                    info.tokenizer,
+                    counter_for(info, loaded[info.tokenizer], parallel=True),
+                )
+                for info in infos
+            ),
             ScriptSplitter(script, loaded["translategemma"]),
             sink,
+            lexicon,
         ).run(pairs)
     logger.info("Délky tokenů zapsány: %d zpráv.", total)
     return True
@@ -131,8 +144,15 @@ def main() -> ExitCode:
 @refusing_invalid_input
 def _run_cli() -> ExitCode:
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("parquet", "translation", "english", "czech", "out"):
+    for name in ("parquet", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    for name, default in {
+        "translation": "translation",
+        "english": "resources/synthetic/en",
+        "czech": "resources/synthetic/cs",
+        "lexicon": "config/section_headers.json",
+    }.items():
+        parser.add_argument(f"--{name}", type=Path, default=Path(default))
     args = parser.parse_args()
     run(
         paths=NoteTokensPaths(
@@ -141,6 +161,7 @@ def _run_cli() -> ExitCode:
             english=args.english,
             czech=args.czech,
             out=args.out,
+            lexicon=args.lexicon,
         ),
         environ=os.environ,
     )

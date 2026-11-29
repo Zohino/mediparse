@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.note_tokens import NoteSplit
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -62,17 +63,27 @@ class TranslationScript:
         # aby sešit 4 držel vlastní kopii maskování.
         return self._prepare.note_fits(tokenizer, text)
 
-    def parts(self, tokenizer: PreTrainedTokenizerBase, text: str) -> int | None:
+    def split(self, tokenizer: PreTrainedTokenizerBase, text: str) -> NoteSplit | None:
         """Použije přípravu překladu včetně maskování před dělením.
 
         Returns:
-            Počet částí nebo None pro nedělitelný řádek.
+            Maskovaný text a části nebo None pro nedělitelný řádek.
         """
         try:
             # PEP 723 příprava je jediným zdrojem pořadí maskování a dělení.
-            return len(self._prepare.parts(tokenizer, text))
+            return NoteSplit(
+                self._prepare.mask(text), tuple(self._prepare.parts(tokenizer, text))
+            )
         except self._note_parts.UnsplittableError:
             return None
+
+    def budget(self, tokenizer: PreTrainedTokenizerBase, text: str) -> tuple[int, int]:
+        """Změří rozpočet původní přípravou překladu.
+
+        Returns:
+            Počty tokenů promptu a zdroje.
+        """
+        return self._prepare.budget(tokenizer, text)
 
 
 @dataclass(frozen=True)
@@ -90,13 +101,21 @@ class ScriptSplitter:
         """
         return self.script.fits(self.tokenizer, text)
 
-    def parts(self, text: str) -> int | None:
+    def split(self, text: str) -> NoteSplit | None:
         """Rozdělí zprávu původní přípravou překladu.
 
         Returns:
-            Počet částí nebo None pro nedělitelnou zprávu.
+            Maskovaný text a části nebo None pro nedělitelnou zprávu.
         """
-        return self.script.parts(self.tokenizer, text)
+        return self.script.split(self.tokenizer, text)
+
+    def budget(self, part: str) -> tuple[int, int]:
+        """Změří rozpočet připravené části.
+
+        Returns:
+            Počty tokenů promptu a zdroje.
+        """
+        return self.script.budget(self.tokenizer, part)
 
 
 def load_translation(directory: Path) -> TranslationScript:
