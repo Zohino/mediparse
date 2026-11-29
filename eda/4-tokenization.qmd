@@ -1,7 +1,7 @@
 ---
 title: "Explorační analýza datové sady: tokenizace"
 abstract: |
-  Dokument přepočítává délky propouštěcích a radiologických zpráv na tokeny modelů, které práce používá: encodery XLM-R a mDeBERTa a překladový model translategemma, každý s vlastním oknem. Uvádí rozdělení délky v tokenech, podíl zpráv, které se vejdou do okna celé, a počet částí, na něž se zbytek rozpadne, u překladu i přesným dělením na vzorku. Z veřejné paralelní syntetiky odhaduje, o kolik tokenů má čeština víc než angličtina. Výsledky podkládají rozpočet požadavků na překlad, volbu mezi chunkováním a ořezem u encoderů a volbu primárního korpusu.
+  Dokument přepočítává délky propouštěcích a radiologických zpráv na tokeny modelů, které práce používá: encodery XLM-R a mDeBERTa a překladový model translategemma, každý s vlastním oknem. Uvádí rozdělení délky v tokenech, podíl zpráv, které se vejdou do okna celé, a počet částí, na něž se zbytek rozpadne, u překladu i přesným dělením na vzorku. Na vzorku měří také rozpočet jednotlivých částí překladu a hranice sekcí. Z veřejné paralelní syntetiky odhaduje, o kolik tokenů má čeština víc než angličtina. Výsledky podkládají rozpočet požadavků na překlad, volbu mezi chunkováním a ořezem u encoderů a volbu primárního korpusu.
 ---
 
 ```{r}
@@ -37,6 +37,8 @@ hist <- token_histogram(con, tables, keys)
 windows <- token_windows(specials, c(translategemma = limit), encoder_capacity)
 win <- window_summary(con, tables, windows)
 samples <- do.call(rbind, lapply(tables, function(table) split_sample(con, table, limit)))
+parts <- do.call(rbind, lapply(tables, function(table) split_parts(con, table, settings$window, settings$split_ratio)))
+parts_discharge <- parts[parts$tabulka == "discharge", ]
 ratio <- parallel_ratio(con, windows)
 pair_count <- ratio$zprav[1]
 scales <- setNames(ratio$median, ratio$tokenizer)
@@ -139,7 +141,7 @@ Délky se definují takto:
 - *délka pro překlad* `s` je počet tokenů nemaskovaného zdroje bez speciálních tokenů po ořezu okrajových mezer. Vzorec `okno − (s + režie) ≥ poměr · s` proto posuzuje vejití nemaskovaného textu. Režie chat šablony se změřila jednou na pevné neklinické větě a je `r overhead` tokenů, poměr dělení je `r format(settings$split_ratio, decimal.mark = ",")` a okno `r format_number(settings$window)`. Hranice `r format(floor(limit), decimal.mark = ",")` tokenů nemaskovaného zdroje slouží jen pro spodní mez počtu dělených zpráv a částí. Skutečné vejití ověřuje `prepare.note_fits` nad maskovaným textem, kde značky `[[n]]` přidají tokeny; zpráva pod touto hranicí se proto přesto nemusí vejít,
 - *spodní mez částí překladu* je `ceil(s / limit)` s `limit = (okno − režie) / (1 + poměr)`, vychází na `r format(round(limit, 1), decimal.mark = ",")` tokenu. Prázdná zpráva má nula částí, takže součet částí nepočítá prázdné zprávy.
 
-Spodní mez se ověřuje přesným dělením maskovaného textu (`prepare.parts`) na deterministickém vzorku `r format_number(prompt$sample_limit)` zpráv na tabulku, vybraném podle `hash(note_id)`. Dělení celého korpusu by trvalo hodiny. Verdikty na konci sešitu se řídí dvěma pravidly. Encoder vystačí s ořezem, když se do okna vejde aspoň `r share_text(ENCODER_FULL_SHARE)` propouštěcích zpráv, protože ořez pak zasáhne nejvýš `r share_text(1 - ENCODER_FULL_SHARE)` zpráv; jinak se rozhoduje podle mediánu délky. Čeština snižuje podíl v okně, když je anglický podíl větší než odhadovaný český o víc než `r percent_text(CZECH_TOLERANCE, 1)` procentního bodu.
+Spodní mez se ověřuje přesným dělením maskovaného textu (`prepare.parts`) na deterministickém vzorku `r format_number(prompt$sample_limit)` zpráv na tabulku, vybraném podle `hash(note_id)`. Na témže vzorku se měří rozpočet jednotlivých částí a přeseknutí sekcí parseru nad maskovanou zprávou. Dělení celého korpusu by trvalo hodiny. Verdikty na konci sešitu se řídí dvěma pravidly. Encoder vystačí s ořezem, když se do okna vejde aspoň `r share_text(ENCODER_FULL_SHARE)` propouštěcích zpráv, protože ořez pak zasáhne nejvýš `r share_text(1 - ENCODER_FULL_SHARE)` zpráv; jinak se rozhoduje podle mediánu délky. Čeština snižuje podíl v okně, když je anglický podíl větší než odhadovaný český o víc než `r percent_text(CZECH_TOLERANCE, 1)` procentního bodu.
 
 Zprávy se v tokenech uvádějí v logaritmických koších o šířce 0,1 dekády a percentily se počítají stejně jako v sešitu o délce (`quantile_disc`).
 
@@ -241,6 +243,24 @@ export_table(
 
 *Zdroj:* `prepare.parts` včetně maskování nad vzorkem vybraným podle `hash(note_id)`.
 
+## Rozpočet a hranice sekcí {#sec-casti}
+
+Část se vejde, když zbytek okna po promptu je aspoň poměr dělení krát počet tokenů zdroje. Část začíná uprostřed sekce, když před ní v téže sekci parseru sekcí leží text, včetně hlavičky ponechané v předchozí části. Sekce určuje parser nad maskovanou zprávou; opakovaná hlavička je text těla. Lexikon popisuje šablonu propouštěcí zprávy, proto je podíl u radiologie orientační. @tbl-casti uvádí rozpočet a počet přeseknutých sekcí na vzorku.
+
+```{r}
+#| label: tbl-casti
+#| tbl-cap: "Rozpočet částí překladu a hranice sekcí na deterministickém vzorku zpráv; podíl přeseknutých sekcí z hranic mezi částmi."
+#| tbl-colwidths: [13, 9, 9, 17, 7, 15, 18, 12]
+export_table(
+  parts_table(parts),
+  col.names = c("Tabulka", "Částí", "Hranic", "Přeseknutých sekcí", "%", "Nejdelší prompt", "Nejmenší zbytek okna", "Nad rozpočtem"),
+  align = "lrrrrrrr",
+  code = "tabulka"
+)
+```
+
+*Zdroj:* tokeny promptu a zdroje z `prepare.budget`, části z `prepare.parts`, sekce parseru S29 nad maskovaným textem vzorku.
+
 ## Čeština jako odhad {#sec-cestina}
 
 @tbl-cestina-pomer uvádí poměr CS/EN na paralelní syntetice. Poměr je odhad z `r pair_count` syntetických zpráv, ne měření na překladu MIMIC.
@@ -279,11 +299,14 @@ export_table(
 Dokument přepočítal délky zpráv na tokeny tří tokenizérů. Pro další práci z toho plyne:
 
 - **Dělení při překladu.** `r switch(translation_choice, nedeli = "Podle nemaskovaných délek je spodní mez počtu dělených propouštěcích zpráv nulová; maskování může dělení přesto vyžadovat.", deli = sprintf("Překlad musí dělit aspoň %s propouštěcích zpráv (podle nemaskovaných délek; %s). Spodní mez počtu požadavků na propouštěcí zprávy je %s částí; po přepočtu poměrem přesného dělení ke spodní mezi na vzorku (%s) vychází odhad %s požadavků.", divided_text, divided_share, parts_text, ratio_text(sample_d$pomer), requests_text), nelze = "Počet zpráv nestačí na odhad.")`
+- **Hranice sekcí při překladu.** Ve vzorku propouštěcích zpráv: přeseknutých sekcí `r format_number(parts_discharge$preseknuto)` z `r format_number(parts_discharge$hranic)` hranic (`r percent_text(parts_discharge$preseknuto, parts_discharge$hranic)` %); částí nad rozpočtem `r format_number(parts_discharge$nad_rozpoctem)`; nejdelší prompt `r format_number(parts_discharge$max_prompt)` tokenů z okna `r format_number(settings$window)` tokenů.
 - **Encodery.** `r encoder_sentence("xlmr")` `r encoder_sentence("mdeberta")`
 - **Čeština.** `r czech_sentence("xlmr")` `r czech_sentence("mdeberta")` Odhad vychází z paralelní syntetiky, ne z překladu MIMIC.
 - **Volba korpusu.** Medián propouštěcí zprávy je `r format_number(median_gemma_d)` tokenů, radiologické `r format_number(median_gemma_r)` tokenů (translategemma). `r switch(corpus_choice, radiologie_kratsi = "Radiologické zprávy jsou kratší, takže se do okna vejdou častěji a překlad je dělí méně.", propousteci_kratsi = "Propouštěcí zprávy jsou kratší než radiologické.", stejne = "Mediány jsou stejné.", nelze = "Počet zpráv nestačí na srovnání.")` Počty zpráv v okně a částí obou korpusů jsou v @tbl-okno a slouží jako podklad pro volbu primárního korpusu a splitu.
 
 # Omezení {#sec-omezeni}
+
+Začátek části se určuje z jejího prvního neprázdného řádku a sekce parserem S29 nad maskovaným textem.
 
 Počty částí encoderů předpokládají dělení bez překryvu; politika chunkování ještě není rozhodnutá, takže jde o odhad. Spodní mez částí překladu podhodnocuje skutečný počet, protože příprava dělí po blocích a navíc maskuje značky, které mohou přidat tokeny; rozsah rozdílu ukazují sloupce vzorku, který pokrývá `r format_number(prompt$sample_limit)` zpráv na tabulku, nikoli celý korpus. Součet částí nepočítá prázdné zprávy. Odhad pro češtinu vychází z `r pair_count` syntetických zpráv a z jediného měřítka pro všechny zprávy, i když poměr CS/EN se mezi zprávami liší (95. percentil je v @tbl-cestina-pomer); syntetika navíc nemusí mít stejný slovník jako klinické zprávy. U mDeBERTa je okno `r encoder_capacity` délka předtrénování, ne technický limit. Délka v tokenech se měří na nemaskovaném textu, který vidí encodery. Příprava překladu nejprve nahradí značky `___` číslovanými `[[n]]` a pak dělí maskovaný text; spodní mez nad nemaskovanými délkami proto podhodnocuje počet částí i kvůli maskování. Metriky tokenů jsou metriky textu, a proto se zveřejňují přesně, bez potlačení malých počtů. Z textu zpráv se nezveřejňuje žádný řetězec ani kontext.
 

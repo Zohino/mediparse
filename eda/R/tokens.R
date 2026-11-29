@@ -18,6 +18,7 @@ TOKENIZER_COLUMNS <- c(
 )
 PROMPT_COLUMNS <- c(prompt_overhead = "INTEGER", split_ratio = "DOUBLE", sample_limit = "INTEGER")
 SPLIT_COLUMNS <- c(note_table = "VARCHAR", note_id = "VARCHAR", fits = "BOOLEAN", parts = "INTEGER", unsplittable = "BOOLEAN")
+PART_COLUMNS <- c(note_table = "VARCHAR", note_id = "VARCHAR", part = "INTEGER", prompt_tokens = "INTEGER", source_tokens = "INTEGER", mid_section = "BOOLEAN")
 PARALLEL_COLUMNS <- c(pair_id = "VARCHAR", tokenizer = "VARCHAR", english = "INTEGER", czech = "INTEGER")
 
 tokens_source <- function(con, file, columns) {
@@ -157,6 +158,38 @@ split_sample <- function(con, table, limit) {
     casti_dolni = lower,
     pomer = if (lower > 0) sum(exact) / lower else NA_real_,
     neshod = sum((lengths <= limit) != notes$fits),
+    stringsAsFactors = FALSE
+  )
+}
+
+split_parts <- function(con, table, window, split_ratio) {
+  source <- tokens_source(con, "translation_parts.parquet", PART_COLUMNS)
+  parts <- DBI::dbGetQuery(con, sprintf(
+    "SELECT * FROM %s WHERE note_table = %s", source, DBI::dbQuoteString(con, table)
+  ))
+  zbytek <- window - parts$prompt_tokens
+  data.frame(
+    tabulka = table,
+    casti = nrow(parts),
+    hranic = sum(parts$part > 1),
+    preseknuto = sum(parts$mid_section),
+    max_prompt = if (nrow(parts)) max(parts$prompt_tokens) else NA_integer_,
+    min_zbytek = if (nrow(parts)) min(zbytek) else NA_real_,
+    nad_rozpoctem = sum(zbytek < split_ratio * parts$source_tokens),
+    stringsAsFactors = FALSE
+  )
+}
+
+parts_table <- function(parts) {
+  data.frame(
+    tabulka = parts$tabulka,
+    casti = format_number(parts$casti),
+    hranic = format_number(parts$hranic),
+    preseknuto = format_number(parts$preseknuto),
+    podil = percent_text(parts$preseknuto, parts$hranic),
+    max_prompt = format_number(parts$max_prompt),
+    min_zbytek = format_number(parts$min_zbytek),
+    nad_rozpoctem = format_number(parts$nad_rozpoctem),
     stringsAsFactors = FALSE
   )
 }

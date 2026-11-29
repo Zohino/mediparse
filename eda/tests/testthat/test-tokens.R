@@ -399,7 +399,7 @@ test_that("corpus_verdict porovná mediány délky v tokenech obou korpusů", {
 test_that("tokenové fixtury Pythonu splňují všechny kontrakty konzumenta", {
   con <- mimic_con()
   directory <- token_cache()
-  files <- c("note_tokens_discharge.parquet", "note_tokens_radiology.parquet", "tokenizers.parquet", "translation_prompt.parquet", "translation_sample.parquet", "parallel_tokens.parquet")
+  files <- c("note_tokens_discharge.parquet", "note_tokens_radiology.parquet", "tokenizers.parquet", "translation_prompt.parquet", "translation_sample.parquet", "translation_parts.parquet", "parallel_tokens.parquet")
   file.copy(file.path(CONTRACT_FIXTURES, files), directory)
   expect_identical(note_tokens(con, "discharge"), "note_tokens_discharge")
   expect_identical(note_tokens(con, "radiology"), "note_tokens_radiology")
@@ -408,6 +408,8 @@ test_that("tokenové fixtury Pythonu splňují všechny kontrakty konzumenta", {
   expect_equal(translation_prompt(con)$sample_limit, 1000)
   source <- tokens_source(con, "translation_sample.parquet", SPLIT_COLUMNS)
   expect_equal(DBI::dbGetQuery(con, sprintf("SELECT count(*) AS n FROM %s", source))$n, 6)
+  source <- tokens_source(con, "translation_parts.parquet", PART_COLUMNS)
+  expect_equal(DBI::dbGetQuery(con, sprintf("SELECT count(*) AS n FROM %s", source))$n, 8)
   windows <- token_windows(c(xlmr = 2, mdeberta = 2), c(translategemma = 600), encoder_window = 512)
   expect_equal(parallel_ratio(con, windows)$median, c(1.5, 1.5, 1.5))
   expect_equal(split_sample(con, "discharge", 2)$nedelitelnych, 1)
@@ -447,4 +449,27 @@ test_that("okno encoderů přebírá metadata a odmítá rozporná okna", {
   settings$window[2] <- 512L
   expect_error(encoder_window(settings), "jediné společné okno")
   expect_error(encoder_window(settings[FALSE, ]), "jediné společné okno")
+})
+
+test_that("split_parts měří rozpočet a přeseknutí podle ručního orákula", {
+  con <- mimic_con()
+  token_cache()
+  write_token_input(con, "translation_parts.parquet", data.frame(
+    note_table = rep("discharge", 3), note_id = c("n1", "n1", "n2"),
+    part = c(1L, 2L, 1L), prompt_tokens = c(10L, 12L, 8L),
+    source_tokens = c(5L, 9L, 3L), mid_section = c(FALSE, TRUE, FALSE)
+  ))
+  out <- split_parts(con, "discharge", window = 20, split_ratio = 1.0)
+  expect_equal(out, data.frame(
+    tabulka = "discharge", casti = 3L, hranic = 1L, preseknuto = 1L,
+    max_prompt = 12L, min_zbytek = 8, nad_rozpoctem = 1L
+  ))
+  shown <- parts_table(out)
+  expect_equal(shown$preseknuto, "1")
+  expect_equal(shown$podil, "100,0")
+  expect_equal(shown$nad_rozpoctem, "1")
+  empty <- split_parts(con, "radiology", window = 20, split_ratio = 1.0)
+  expect_equal(c(empty$casti, empty$hranic, empty$preseknuto, empty$nad_rozpoctem), rep(0, 4))
+  expect_true(is.na(empty$max_prompt))
+  expect_true(is.na(empty$min_zbytek))
 })
