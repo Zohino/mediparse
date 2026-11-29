@@ -249,7 +249,7 @@ export_table(
 
 ```{r}
 #| label: tbl-casti
-#| tbl-cap: "Rozpočet částí překladu a hranice sekcí na deterministickém vzorku zpráv; podíl přeseknutých sekcí z hranic mezi částmi."
+#| tbl-cap: "Rozpočet částí překladu a hranice sekcí na deterministickém vzorku zpráv; podíl přeseknutých sekcí z hranic mezi částmi."
 #| tbl-colwidths: [13, 9, 9, 17, 7, 15, 18, 12]
 export_table(
   parts_table(parts),
