@@ -30,7 +30,7 @@ class TokenLengths(Protocol):
 
 
 class TranslationSplitter(Protocol):
-    """Přesné rozhodnutí o okně a počet částí překladu."""
+    """Přesné rozhodnutí o okně, části překladu a jejich rozpočet."""
 
     def fits(self, text: str) -> bool:
         """Určí, zda se zpráva vejde bez dělení."""

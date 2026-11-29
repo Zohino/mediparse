@@ -57,7 +57,7 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
     """Připraví syntetické tabulky a nahradí stahování lokálním tokenizérem.
 
     Returns:
-        Pět cest pro run nástroje podle jména parametru.
+        Vstupní cesty včetně lexikonu a výstupní adresář nástroje.
     """
     parquet = tmp_path / "tables"
     parquet.mkdir()

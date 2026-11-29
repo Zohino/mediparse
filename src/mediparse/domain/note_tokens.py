@@ -125,11 +125,8 @@ def mid_section_parts(
     starts = tuple(
         accumulate((len(s.header) + len(s.body) for s in sections), initial=0)
     )
-    return tuple(
-        bool(
-            text[
-                starts[sum(boundary <= start for boundary in starts) - 1] : start
-            ].strip()
-        )
-        for start in part_starts(text, parts)
-    )
+    result = []
+    for start in part_starts(text, parts):
+        section_start = max(boundary for boundary in starts if boundary <= start)
+        result.append(bool(text[section_start:start].strip()))
+    return tuple(result)
