@@ -704,3 +704,15 @@ def test_whitespace_note_writes_one_part(
             "mid_section": False,
         }
     ]
+
+
+def test_invalid_lexicon_precedes_tokenizer_loading(
+    inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Neplatný lexikon odmítne vstup ještě před načítáním tokenizérů."""
+    inputs.lexicon.write_text("{}", encoding="utf-8")
+    loader = Mock(return_value=word_tokenizer())
+    monkeypatch.setattr(eda_note_tokens, "load_tokenizer", loader)
+    with pytest.raises(InvalidInputError):
+        eda_note_tokens.run(paths=inputs, environ={})
+    loader.assert_not_called()

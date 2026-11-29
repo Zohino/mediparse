@@ -87,6 +87,7 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
         logger.info("cache tokenů platí")
         return False
     pairs = read_parallel(paths.english, paths.czech)
+    lexicon = load_section_lexicon(paths.lexicon)
     loaded = {
         key: load_tokenizer(model, revision)
         for key, model, revision, _ in tokenizer_specs(*translation_model)
@@ -96,10 +97,6 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
         info.tokenizer: counter_for(info, loaded[info.tokenizer], parallel=False)
         for info in infos
     }
-    parallel_counters = tuple(
-        (info.tokenizer, counter_for(info, loaded[info.tokenizer], parallel=True))
-        for info in infos
-    )
     prompt = TranslationPrompt(
         prompt_overhead(
             script.prompt_ids(loaded["translategemma"], OVERHEAD_SENTENCE),
@@ -119,10 +116,16 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
             counters["xlmr"],
             counters["mdeberta"],
             counters["translategemma"],
-            parallel_counters,
+            tuple(
+                (
+                    info.tokenizer,
+                    counter_for(info, loaded[info.tokenizer], parallel=True),
+                )
+                for info in infos
+            ),
             ScriptSplitter(script, loaded["translategemma"]),
             sink,
-            load_section_lexicon(paths.lexicon),
+            lexicon,
         ).run(pairs)
     logger.info("Délky tokenů zapsány: %d zpráv.", total)
     return True
