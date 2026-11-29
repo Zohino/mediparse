@@ -382,6 +382,14 @@ ignore = [
     "suspicious-non-cryptographic-random-usage", # seedovaná simulace plánů, ne kryptografie
 ]
 
+"src/mediparse/synthetic/entrypoints/corpus_audit.py" = [
+    "TID251", # entrypoint pořizuje čas auditu pro manifest
+]
+
+"translation/translate.py" = [
+    "TID251", # překladový skript pořizuje čas začátku běhu pro provenanci
+]
+
 "src/mediparse/infrastructure/source_revision.py" = [
     "suspicious-subprocess-import",           # git je pevný příkaz bez shellu a bez vstupu od uživatele
     "subprocess-without-shell-equals-true",   # argumenty jdou jako seznam, shell se nepoužívá
@@ -407,6 +415,14 @@ ignore = [
 "tests/test_download_script.py" = [
     "hardcoded-password-string",              # heslo lokálního testovacího serveru, ne přihlášení k PhysioNetu
 ]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"random.shuffle".msg = "Použij seedovaný Random předaný zvenku."
+"random.sample".msg = "Použij seedovaný Random předaný zvenku."
+"random.seed".msg = "Použij seedovaný Random předaný zvenku."
+"random.SystemRandom".msg = "Použij seedovaný Random předaný zvenku."
+"datetime.datetime.now".msg = "Čas jde přes port Clock nebo ho bere entrypoint."
+"contextlib.chdir".msg = "Prostředí procesu patří do entrypointu."
 
 [tool.ruff.lint.flake8-type-checking]
 runtime-evaluated-base-classes = ["pydantic.BaseModel"]  # pydantic čte anotace za běhu
