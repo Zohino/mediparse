@@ -201,7 +201,7 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
 def test_each_scientific_input_invalidates_cache(
     inputs: NoteTokensPaths, changed: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Klíč zachytí tabulky, Python překladu, pár, model i obě knihovny."""
+    """Klíč zachytí tabulky, skripty překladu, páry, lexikon, model i knihovny."""
     eda_note_tokens.run(paths=inputs, environ={})
     old = (inputs.out / "tokens/cache.json").read_bytes()
     if changed == "radiology":

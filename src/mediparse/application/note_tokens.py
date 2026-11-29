@@ -80,7 +80,7 @@ class MeasureNoteTokens:
     lexicon: SectionLexicon
 
     def run(self, pairs: Sequence[tuple[str, str, str]]) -> int:
-        """Zapíše délky všech zpráv, dělení vzorku a délky syntetických párů.
+        """Zapíše délky zpráv a párů, dělení vzorku, rozpočet a přeseknutí částí.
 
         Returns:
             Počet zpráv celých tabulek.
