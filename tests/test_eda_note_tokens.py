@@ -681,3 +681,26 @@ def test_cli_uses_repository_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
         czech=Path("resources/synthetic/cs"),
         lexicon=Path("config/section_headers.json"),
     )
+
+
+def test_whitespace_note_writes_one_part(
+    inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Skutečné dělení zapíše jednu část zprávy tvořené jen bílými znaky."""
+    pq.write_table(
+        pa.table({"note_id": ["blank"], "text": ["  \n"]}),
+        inputs.parquet / "discharge.parquet",
+    )
+    monkeypatch.setattr(eda_note_tokens, "ScriptSplitter", ScriptSplitter)
+    assert eda_note_tokens.run(paths=inputs, environ={})
+    rows = pq.read_table(inputs.out / "tokens/translation_parts.parquet").to_pylist()
+    assert [row for row in rows if row["note_table"] == "discharge"] == [
+        {
+            "note_table": "discharge",
+            "note_id": "blank",
+            "part": 1,
+            "prompt_tokens": 3,
+            "source_tokens": 0,
+            "mid_section": False,
+        }
+    ]

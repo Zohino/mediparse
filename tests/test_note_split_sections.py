@@ -118,3 +118,10 @@ def test_starts_locate_real_split(text: str, limit: int) -> None:
         first = next(line.strip() for line in part.split("\n") if line.strip())
         assert text[start:].startswith(first)
     assert mid_section_parts(text, parts, REPOSITORY_LEXICON)[0] is False
+
+
+@pytest.mark.parametrize("text", [" ", "\n", " \r\n ", " \n "])
+def test_whitespace_part_starts_at_cursor(text: str) -> None:
+    """Zpráva z bílých znaků má jednu část bez přeseknutí sekce."""
+    assert part_starts(text, [text]) == (0,)
+    assert mid_section_parts(text, [text], REPOSITORY_LEXICON) == (False,)

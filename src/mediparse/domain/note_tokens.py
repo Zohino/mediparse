@@ -91,7 +91,7 @@ def part_starts(text: str, parts: Sequence[str]) -> tuple[int, ...]:
     """Najde začátky částí postupným hledáním neprázdných řádků.
 
     Returns:
-        Offset prvního neprázdného znaku každé části.
+        Offset prvního neprázdného znaku části, u bílé části aktuální kurzor.
 
     Raises:
         ValueError: Řádek části není v textu za předchozím řádkem.
@@ -109,7 +109,7 @@ def part_starts(text: str, parts: Sequence[str]) -> tuple[int, ...]:
                 raise ValueError(msg)
             positions.append(position)
             cursor = position + len(line)
-        starts.append(positions[0])
+        starts.append(positions[0] if positions else cursor)
     return tuple(starts)
 
 
@@ -121,6 +121,8 @@ def mid_section_parts(
     Returns:
         Příznaky začátků uvnitř sekce v pořadí částí.
     """
+    if not text.strip():
+        return (False,) * len(parts)
     chunks = [
         section.header + section.body for section in split_sections(text, lexicon)
     ]
