@@ -49,7 +49,7 @@ from tests.note_tokens_support import (
     word_tokenizer,
 )
 from tests.section_support import REPOSITORY_LEXICON
-from tests.support import REPOSITORY, load_script
+from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
 
 
 @pytest.fixture
@@ -84,7 +84,7 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
     monkeypatch.setattr(eda_note_tokens, "load_tokenizer", lambda *_: word_tokenizer())
     monkeypatch.setattr(eda_note_tokens, "ScriptSplitter", lambda *_: FakeSplitter())
     lexicon = tmp_path / "lexicon.json"
-    shutil.copyfile(REPOSITORY / "config/section_headers.json", lexicon)
+    shutil.copyfile(REPOSITORY_SECTION_HEADERS, lexicon)
     return NoteTokensPaths(
         lexicon=lexicon,
         parquet=parquet,
