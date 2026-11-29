@@ -187,8 +187,8 @@ parts_table <- function(parts) {
     hranic = format_number(parts$hranic),
     preseknuto = format_number(parts$preseknuto),
     podil = percent_text(parts$preseknuto, parts$hranic),
-    max_prompt = format_number(parts$max_prompt),
-    min_zbytek = format_number(parts$min_zbytek),
+    max_prompt = number_text(parts$max_prompt),
+    min_zbytek = number_text(parts$min_zbytek),
     nad_rozpoctem = format_number(parts$nad_rozpoctem),
     stringsAsFactors = FALSE
   )

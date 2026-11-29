@@ -472,6 +472,9 @@ test_that("split_parts měří rozpočet a přeseknutí podle ručního orákula
   expect_equal(c(empty$casti, empty$hranic, empty$preseknuto, empty$nad_rozpoctem), rep(0, 4))
   expect_true(is.na(empty$max_prompt))
   expect_true(is.na(empty$min_zbytek))
+  shown_empty <- parts_table(empty)
+  expect_equal(shown_empty$max_prompt, "–")
+  expect_equal(shown_empty$min_zbytek, "–")
 })
 
 
