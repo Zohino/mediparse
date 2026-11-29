@@ -73,10 +73,13 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
     translation_model = (script.model, script.revision, script.window)
     key = tokens_key(
         views,
-        paths.translation,
-        (paths.english, paths.czech),
-        translation_model=translation_model,
-        lexicon=paths.lexicon,
+        {
+            "translation": paths.translation,
+            "english": paths.english,
+            "czech": paths.czech,
+            "lexicon": paths.lexicon,
+        },
+        translation_model,
     )
     directory = paths.out / "tokens"
     artifacts = tuple(name for name, _ in ARTIFACTS)

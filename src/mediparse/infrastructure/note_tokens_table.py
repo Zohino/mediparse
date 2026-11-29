@@ -161,13 +161,10 @@ class ParquetNoteTokens:
 
 def tokens_key(
     views: Mapping[str, Path],
-    translation: Path,
-    parallel: tuple[Path, Path],
-    *,
+    sources: Mapping[str, Path],
     translation_model: tuple[str, str, int],
-    lexicon: Path,
 ) -> str:
-    """Otiskne tabulky, skripty, páry, revize a verze tokenizace.
+    """Otiskne tabulky, skripty, páry, lexikon, revize a verze tokenizace.
 
     Returns:
         Klíč skupiny tokens se stejnou konstrukcí jako cache sešitu 9.
@@ -177,26 +174,28 @@ def tokens_key(
     """
     try:
         inputs = [(name, file_sha256(views[name]).encode()) for name in TOKEN_TABLES]
-        inputs.extend(
-            (f"translation/{path.name}", path.read_bytes())
-            for path in sorted(translation.glob("*.py"))
-        )
-        for label, directory in zip(("english", "czech"), parallel, strict=True):
-            inputs.extend(
-                (f"{label}/{path.name}", path.read_bytes())
-                for path in sorted(directory.glob("*.txt"))
-            )
-        inputs.extend([
-            (
-                "tokenizers",
-                json.dumps(
-                    tokenizer_specs(*translation_model), sort_keys=True
-                ).encode(),
-            ),
-            ("lexicon", lexicon.read_bytes()),
-            *library_versions(),
-        ])
+        inputs.extend(_source_bytes(sources))
+        inputs.append((
+            "tokenizers",
+            json.dumps(tokenizer_specs(*translation_model), sort_keys=True).encode(),
+        ))
+        inputs.extend(library_versions())
         return cache_key(inputs)
     except OSError as error:
         msg = f"Vstup klíče cache nelze přečíst: {type(error).__name__}."
         raise InvalidInputError(msg) from None
+
+
+def _source_bytes(sources: Mapping[str, Path]) -> Generator[tuple[str, bytes]]:
+    """Pojmenuje bajty souborů a přímých souborů vstupních adresářů.
+
+    Yields:
+        Klíč vstupu nebo klíč se jménem souboru a jeho bajty.
+    """
+    for name, source in sources.items():
+        if source.is_file():
+            yield name, source.read_bytes()
+            continue
+        for path in sorted(source.iterdir()):
+            if path.is_file():
+                yield f"{name}/{path.name}", path.read_bytes()

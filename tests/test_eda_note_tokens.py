@@ -190,6 +190,7 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
         "radiology",
         "lexicon",
         "script",
+        "shell",
         "pair",
         "czech_pair",
         "revision",
@@ -213,6 +214,8 @@ def test_each_scientific_input_invalidates_cache(
     elif changed == "script":
         path = inputs.translation / "note_parts.py"
         path.write_bytes(path.read_bytes() + b"\n")
+    elif changed == "shell":
+        (inputs.translation / "extra.sh").write_bytes(b"#!/bin/sh\n")
     elif changed == "pair":
         (inputs.english / "a.txt").write_bytes(b"a\n")
     elif changed == "czech_pair":
