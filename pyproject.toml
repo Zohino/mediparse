@@ -180,7 +180,8 @@ forbidden_modules = [
 allow_indirect_imports = true
 unmatched_ignore_imports_alerting = "none"
 ignore_imports = [
-    # Čistá stdlib je společná vrstvám; I/O, procesy, síť a prostředí vyžadují adaptér.
+    # Čistá stdlib je společná vrstvám. Nepatří sem I/O, procesy, síť, prostředí,
+    # formáty souborů (json, csv, io patří adaptérům) ani náhodnost bez seedu (secrets, uuid).
     "mediparse.** -> __future__",
     "mediparse.** -> abc",
     "mediparse.** -> bisect",
@@ -224,7 +225,7 @@ ignore_imports = [
     "mediparse.synthetic.entrypoints.** -> pathlib",
     "mediparse.synthetic.entrypoints.** -> sys",
 ]
-broken_contract_guidance = "Knihovny, soubory, síť a procesy patří do infrastructure; doména a use casy k nim přistupují přes porty. Stdlib bez I/O, procesů, sítě a prostředí patří do seznamu čisté stdlib; ostatní výjimka jen s důvodem v těle commitu."
+broken_contract_guidance = "Knihovny, soubory, síť a procesy patří do infrastructure; doména a use casy k nim přistupují přes porty. Do seznamu čisté stdlib patří jen stdlib bez I/O, procesů, sítě, prostředí, formátů souborů a náhodnosti bez seedu; ostatní výjimka jen s důvodem v těle commitu."
 
 [[tool.importlinter.contracts]]
 name = "Do jádra se vstupuje jen přes entrypoints"
