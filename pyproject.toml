@@ -180,53 +180,52 @@ forbidden_modules = [
 allow_indirect_imports = true
 unmatched_ignore_imports_alerting = "none"
 ignore_imports = [
+    # Čistá stdlib je společná vrstvám. Nepatří sem I/O, procesy, síť, prostředí,
+    # formáty souborů (json, csv, io patří adaptérům) ani náhodnost bez seedu (secrets, uuid).
     "mediparse.** -> __future__",
+    "mediparse.** -> abc",
+    "mediparse.** -> bisect",
     "mediparse.** -> collections",
+    "mediparse.** -> contextlib",
+    "mediparse.** -> copy",
     "mediparse.** -> dataclasses",
+    "mediparse.** -> datetime",
+    "mediparse.** -> decimal",
     "mediparse.** -> enum",
+    "mediparse.** -> fractions",
+    "mediparse.** -> functools",
+    "mediparse.** -> hashlib",
+    "mediparse.** -> heapq",
     "mediparse.** -> itertools",
+    "mediparse.** -> math",
+    "mediparse.** -> numbers",
+    "mediparse.** -> operator",
+    "mediparse.** -> random",
+    "mediparse.** -> re",
+    "mediparse.** -> statistics",
+    "mediparse.** -> string",
+    "mediparse.** -> textwrap",
     "mediparse.** -> types",
     "mediparse.** -> typing",
+    "mediparse.** -> unicodedata",
     "mediparse.application.** -> logging",
     # Vlákna jen orchestrují pokusy; procesy a GPU zůstávají v infrastructure (D44).
     "mediparse.application.stage_tuning -> concurrent",
-    # Jen typy pod TYPE_CHECKING; po modulech, ne po vrstvě, protože import-linter
-    # typový import od běhového nerozliší a ruff S311 nechytí random.shuffle ani seed.
-    "mediparse.application.cohort -> contextlib",
-    "mediparse.synthetic.application.corpus_audit -> datetime",
-    "mediparse.synthetic.application.plan_sampling -> random",
-    "mediparse.synthetic.domain.mentions -> random",
-    "mediparse.synthetic.domain.note_structure -> random",
-    "mediparse.synthetic.domain.synthetic_patients -> random",
-    "mediparse.domain.** -> hashlib",
-    "mediparse.domain.** -> math",
     "mediparse.domain.** -> pydantic",
-    "mediparse.domain.** -> re",
-    # Identita běhu překladu je čas začátku jako v syntetické provenanci; datetime je čistá stdlib.
-    "mediparse.domain.translation_pilot -> datetime",
     "mediparse.entrypoints.** -> argparse",
-    "mediparse.entrypoints.** -> functools",
     "mediparse.entrypoints.** -> logging",
     "mediparse.entrypoints.** -> os",
     "mediparse.entrypoints.** -> pathlib",
+    "mediparse.entrypoints.** -> sys",
     "mediparse.synthetic.application.** -> logging",
-    "mediparse.synthetic.domain.** -> datetime",
-    "mediparse.synthetic.domain.** -> hashlib",
-    "mediparse.synthetic.domain.** -> math",
     "mediparse.synthetic.domain.** -> pydantic",
-    "mediparse.synthetic.domain.** -> re",
-    "mediparse.synthetic.domain.** -> statistics",
-    "mediparse.synthetic.domain.** -> string",
-    "mediparse.synthetic.domain.** -> unicodedata",
     "mediparse.synthetic.entrypoints.** -> argparse",
-    "mediparse.synthetic.entrypoints.** -> datetime",
     "mediparse.synthetic.entrypoints.** -> logging",
     "mediparse.synthetic.entrypoints.** -> os",
     "mediparse.synthetic.entrypoints.** -> pathlib",
-    "mediparse.synthetic.entrypoints.** -> random",
     "mediparse.synthetic.entrypoints.** -> sys",
 ]
-broken_contract_guidance = "Knihovny, soubory, síť a procesy patří do infrastructure; doména a use casy k nim přistupují přes porty. Modul, který je opravdu čistý, přidej do ignore_imports vědomě a s důvodem v těle commitu."
+broken_contract_guidance = "Knihovny, soubory, síť a procesy patří do infrastructure; doména a use casy k nim přistupují přes porty. Do seznamu čisté stdlib patří jen stdlib bez I/O, procesů, sítě, prostředí, formátů souborů a náhodnosti bez seedu; ostatní výjimka jen s důvodem v těle commitu."
 
 [[tool.importlinter.contracts]]
 name = "Do jádra se vstupuje jen přes entrypoints"
@@ -384,6 +383,14 @@ ignore = [
     "suspicious-non-cryptographic-random-usage", # seedovaná simulace plánů, ne kryptografie
 ]
 
+"src/mediparse/synthetic/entrypoints/corpus_audit.py" = [
+    "TID251", # entrypoint pořizuje čas auditu pro manifest
+]
+
+"translation/translate.py" = [
+    "TID251", # překladový skript pořizuje čas začátku běhu pro provenanci
+]
+
 "src/mediparse/infrastructure/source_revision.py" = [
     "suspicious-subprocess-import",           # git je pevný příkaz bez shellu a bez vstupu od uživatele
     "subprocess-without-shell-equals-true",   # argumenty jdou jako seznam, shell se nepoužívá
@@ -410,6 +417,14 @@ ignore = [
     "hardcoded-password-string",              # heslo lokálního testovacího serveru, ne přihlášení k PhysioNetu
 ]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"random.shuffle".msg = "Použij seedovaný Random předaný zvenku."
+"random.sample".msg = "Použij seedovaný Random předaný zvenku."
+"random.seed".msg = "Použij seedovaný Random předaný zvenku."
+"random.SystemRandom".msg = "Použij seedovaný Random předaný zvenku."
+"datetime.datetime.now".msg = "Čas jde přes port Clock nebo ho bere entrypoint."
+"contextlib.chdir".msg = "Prostředí procesu patří do entrypointu."
+
 [tool.ruff.lint.flake8-type-checking]
 runtime-evaluated-base-classes = ["pydantic.BaseModel"]  # pydantic čte anotace za běhu
 
@@ -418,6 +433,8 @@ runtime-evaluated-base-classes = ["pydantic.BaseModel"]  # pydantic čte anotace
 convention = "google"
 
 [tool.ruff.lint.pylint]
+max-args = 5
+max-positional-args = 5
 max-nested-blocks = 3
 
 [tool.ruff.format]
