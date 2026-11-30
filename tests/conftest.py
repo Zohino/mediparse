@@ -6,6 +6,7 @@ import csv
 import gzip
 import json
 import os
+import shutil
 from dataclasses import dataclass
 from multiprocessing import active_children
 from typing import TYPE_CHECKING, Final
@@ -238,12 +239,27 @@ class AuditFiles:
         generation = GENERATION_ARGS | overrides
         return [
             *(f"--{name}={value}" for name, value in generation.items()),
-            f"--corpus={corpus}",
-            f"--config={REPOSITORY_CONFIG}",
-            f"--template={REPOSITORY_TEMPLATE}",
-            f"--plans={REPOSITORY_PLANS}",
-            f"--tables={self.tables}",
+            f"--root={self.repository_sources(corpus)}",
         ]
+
+    def repository_sources(self, corpus: Path) -> Path:
+        """Připraví konvenční vstupy příkazů pod společným kořenem.
+
+        Returns:
+            Kořen repozitáře syntetického korpusu.
+        """
+        repository = corpus.parent.parent
+        sources = {
+            "config/synthetic_plan.json": REPOSITORY_CONFIG,
+            "config/verbalization_template.md": REPOSITORY_TEMPLATE,
+            "resources/synthetic/plans.jsonl": REPOSITORY_PLANS,
+            "config/mimic_tables.json": self.tables,
+        }
+        for relative, source in sources.items():
+            target = repository / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+        return repository
 
     def audit_argv(
         self, corpus: Path, references: Sequence[Path], report: Path
@@ -254,11 +270,9 @@ class AuditFiles:
             Argumenty vstupního bodu auditu.
         """
         return [
-            "--corpus",
-            str(corpus),
+            "--root",
+            str(self.repository_sources(corpus)),
             *(f"--reference={path}" for path in references),
-            "--tables",
-            str(self.tables),
             "--report",
             str(report),
             "--commit",

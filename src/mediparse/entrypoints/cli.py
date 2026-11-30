@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 import functools
 import logging
 from pathlib import Path
@@ -60,17 +59,17 @@ def refusing_invalid_input[**P](run: Callable[P, ExitCode]) -> Callable[P, ExitC
 
 
 def argument[T](parse: Callable[[str], T]) -> Callable[[str], T]:
-    """Typ argumentu pro argparse z doménové validace; hláška domény jde do chyby argparse.
+    """Parser Typer z doménové validace se zachováním hlášky domény.
 
     Returns:
-        Funkce pro ``type=`` u ``add_argument``.
+        Funkce pro ``parser=`` u volby Typer.
     """
 
     def checked(value: str) -> T:
         try:
             return parse(value)
         except ValueError as error:
-            raise argparse.ArgumentTypeError(str(error)) from error
+            raise typer.BadParameter(str(error)) from error
 
     return checked
 

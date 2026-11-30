@@ -213,7 +213,6 @@ ignore_imports = [
     # Vlákna jen orchestrují pokusy; procesy a GPU zůstávají v infrastructure (D44).
     "mediparse.application.stage_tuning -> concurrent",
     "mediparse.domain.** -> pydantic",
-    "mediparse.entrypoints.** -> argparse",
     "mediparse.entrypoints.** -> typer",
     "mediparse.entrypoints.** -> logging",
     "mediparse.entrypoints.** -> os",
@@ -221,7 +220,6 @@ ignore_imports = [
     "mediparse.entrypoints.** -> sys",
     "mediparse.synthetic.application.** -> logging",
     "mediparse.synthetic.domain.** -> pydantic",
-    "mediparse.synthetic.entrypoints.** -> argparse",
     "mediparse.synthetic.entrypoints.** -> typer",
     "mediparse.synthetic.entrypoints.** -> logging",
     "mediparse.synthetic.entrypoints.** -> os",
@@ -391,10 +389,6 @@ ignore = [
 
 "src/mediparse/synthetic/entrypoints/synthetic_plans.py" = [
     "suspicious-non-cryptographic-random-usage", # seedovaná simulace plánů, ne kryptografie
-]
-
-"src/mediparse/synthetic/entrypoints/corpus_audit.py" = [
-    "TID251", # entrypoint pořizuje čas auditu pro manifest
 ]
 
 "translation/translate.py" = [

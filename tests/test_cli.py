@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import argparse
 import contextlib
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+import typer
 
 from mediparse.domain.digest import commit_sha
 from mediparse.entrypoints.cli import argument, configure_logging, invoke
@@ -18,19 +18,22 @@ from mediparse.synthetic.entrypoints import (
     corpus_consistency,
     corpus_gate,
     corpus_provenance,
+    eda_synthetic_tables,
+    synthetic_parameters,
     synthetic_plans,
+    translation_provenance,
     verbalization_prompt,
 )
 from tests.support import (
     COMMIT,
     GENERATION_ARGS,
     REPOSITORY_PLANS,
-    REPOSITORY_TABLES,
     REPOSITORY_TEMPLATE,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
+    from types import ModuleType
 
 PROVENANCE = [f"--{name}={value}" for name, value in GENERATION_ARGS.items()]
 
@@ -59,9 +62,8 @@ def _commands(root: Path, missing: Path) -> dict[str, Callable[[], ExitCode]]:
         ]),
         "corpus-audit": lambda: corpus_audit.run(
             [
-                f"--corpus={root}",
+                f"--root={root}",
                 f"--reference={root / 'discharge.csv.gz'}",
-                f"--tables={missing}",
                 f"--report={root / 'report.json'}",
                 f"--commit={COMMIT}",
             ],
@@ -69,11 +71,7 @@ def _commands(root: Path, missing: Path) -> dict[str, Callable[[], ExitCode]]:
         ),
         "corpus-provenance": lambda: corpus_provenance.run([
             *PROVENANCE,
-            f"--corpus={root}",
-            f"--config={missing}",
-            f"--plans={REPOSITORY_PLANS}",
-            f"--template={REPOSITORY_TEMPLATE}",
-            f"--tables={REPOSITORY_TABLES}",
+            f"--root={root}",
         ]),
     }
 
@@ -86,15 +84,19 @@ def test_missing_input_file_is_refused(
     missing = tmp_path / "missing.json"
 
     assert _commands(tmp_path, missing)[command]() == ExitCode.REFUSED
+    expected = {
+        "corpus-audit": tmp_path / "config/mimic_tables.json",
+        "corpus-provenance": tmp_path / "config/synthetic_plan.json",
+    }.get(command, missing)
     assert any(
-        record.levelno == logging.ERROR and str(missing) in record.getMessage()
+        record.levelno == logging.ERROR and str(expected) in record.getMessage()
         for record in caplog.records
     )
 
 
 def test_argument_reports_domain_message() -> None:
-    """Chyba doménové validace se v argparse ukáže s hláškou domény."""
-    with pytest.raises(argparse.ArgumentTypeError, match="SHA-1"):
+    """Chyba doménové validace se v Typeru ukáže s hláškou domény."""
+    with pytest.raises(typer.BadParameter, match="SHA-1"):
         argument(commit_sha)("abc123")
 
 
@@ -171,3 +173,25 @@ def test_invoke_propagates_exceptions(error: BaseException) -> None:
     else:
         with pytest.raises(RuntimeError, match="chyba"):
             invoke(command, [])
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        corpus_audit,
+        corpus_consistency,
+        corpus_gate,
+        corpus_provenance,
+        synthetic_plans,
+        verbalization_prompt,
+        synthetic_parameters,
+        translation_provenance,
+        eda_synthetic_tables,
+    ],
+)
+def test_corpus_help_keeps_runtime_annotations(module: ModuleType) -> None:
+    """Každý korpusový příkaz načte anotace při sestavení nápovědy."""
+    if module is corpus_audit:
+        assert module.run(["--help"], {}) == ExitCode.OK
+    else:
+        assert module.run(["--help"]) == ExitCode.OK

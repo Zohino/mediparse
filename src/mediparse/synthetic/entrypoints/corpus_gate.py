@@ -7,23 +7,24 @@ proto smí běžet i ve veřejném CI.
 
 from __future__ import annotations
 
-import argparse
 import sys
-from typing import TYPE_CHECKING
+from collections.abc import Sequence
 
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+from mediparse.entrypoints.cli import configure_logging, invoke, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure.mimic_tables import TABLES_PATH
 from mediparse.synthetic.application.corpus_gate import CorpusGate
 from mediparse.synthetic.entrypoints.corpus_cli import (
-    add_corpus_option,
-    add_sampler_config_option,
-    add_tables_option,
+    CorpusOption,
+    SamplerConfigOption,
+    TablesOption,
 )
 from mediparse.synthetic.infrastructure.audit_pin import load_audit_pin
-from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
-
-if TYPE_CHECKING:
-    from collections.abc import Sequence
+from mediparse.synthetic.infrastructure.sampler_config import SAMPLER_CONFIG_PATH
+from mediparse.synthetic.infrastructure.synthetic_corpus import (
+    CORPUS_ROOT,
+    CorpusDirectory,
+)
 
 
 def main() -> ExitCode:
@@ -44,21 +45,24 @@ def run(argv: Sequence[str]) -> ExitCode:
         OK, když korpus neexistuje nebo odpovídá auditu i provenance, jinak BLOCKED;
         REFUSED pro chybějící nebo neplatný config tabulek či vzorkovače.
     """
-    args = _parser().parse_args(argv)
-    gate = CorpusGate(CorpusDirectory(args.corpus))
+    return invoke(_command, argv, description=__doc__)
+
+
+@refusing_invalid_input
+def _command(
+    *,
+    corpus: CorpusOption = CORPUS_ROOT,
+    tables: TablesOption = TABLES_PATH,
+    config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
+) -> ExitCode:
+    """Složí korpusový příkaz z typovaných voleb.
+
+    Returns:
+        Návratový kód kontroly nebo zápisu.
+    """
+    gate = CorpusGate(CorpusDirectory(corpus))
     violations = gate.run(
-        load_audit_pin(args.tables, args.config),
+        load_audit_pin(tables, config),
     )
     sys.stdout.writelines(f"{violation}\n" for violation in violations)
     return ExitCode.BLOCKED if violations else ExitCode.OK
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mediparse-corpus-gate",
-        description="Brána: korpus v repozitáři odpovídá svému auditu.",
-    )
-    add_corpus_option(parser)
-    add_tables_option(parser)
-    add_sampler_config_option(parser)
-    return parser

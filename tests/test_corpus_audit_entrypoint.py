@@ -5,8 +5,6 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
-import pytest
-
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.entrypoints.corpus_audit import run
 from mediparse.synthetic.infrastructure.mimic_reference import MimicReference
@@ -18,6 +16,8 @@ from tests.support import NOTE, NOTE_ID, SENTENCE, SHORT_NOTE
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    import pytest
 
     from tests.conftest import AuditFiles, Rows
 
@@ -153,7 +153,7 @@ def test_corpus_outside_repository_is_refused(
     audit_files: AuditFiles, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Bez repozitáře nejde ověřit, že report leží mimo něj."""
-    root = audit_files.root / "loose"
+    root = audit_files.root / "loose/resources/synthetic"
     (root / "en").mkdir(parents=True)
     (root / NOTE).write_text(SHORT_NOTE[NOTE], encoding="utf-8")
     references = audit_files.pinned_references([("10000032", SENTENCE)])
@@ -184,7 +184,4 @@ def test_malformed_commit_is_rejected(audit_files: AuditFiles) -> None:
         "abc123",
     ]
 
-    with pytest.raises(SystemExit) as raised:
-        run(argv, {})
-
-    assert raised.value.code == ExitCode.REFUSED
+    assert run(argv, {}) == ExitCode.REFUSED
