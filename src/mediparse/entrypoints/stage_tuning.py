@@ -31,13 +31,15 @@ from mediparse.entrypoints.model_corpus import (
     model_corpus,
 )
 from mediparse.entrypoints.stage_composition import (
-    JobsOption,
-    ScratchOption,
-    StageTuningPaths,
     check_work_paths,
     stage_normalizations,
     stage_packages,
     stage_scorer,
+)
+from mediparse.entrypoints.stage_paths import (
+    JobsOption,
+    ScratchOption,
+    StageTuningPaths,
 )
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import file_sha256
