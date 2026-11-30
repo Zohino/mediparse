@@ -28,7 +28,8 @@ from mediparse.entrypoints.cli import (
     refusing_invalid_input,
 )
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.entrypoints.model_corpus import ModelCorpusPaths, model_corpus
+from mediparse.entrypoints.model_corpus import model_corpus
+from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.hf_encoder import ENCODER_PACKAGES

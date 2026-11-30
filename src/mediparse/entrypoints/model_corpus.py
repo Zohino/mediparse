@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING
 
 from mediparse.application.diagnostic_strip import DiagnosticStripTable
 from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.infrastructure.code_fingerprint import code_key
-from mediparse.infrastructure.diagnosis_candidates_file import CANDIDATES_PATH
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.section_lexicon_config import (
-    SECTION_LEXICON_PATH,
     load_section_lexicon,
 )
 from mediparse.infrastructure.split_table import ParquetSplitTable
@@ -22,38 +20,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from mediparse.application.ports.experiment import PatientNoteTable, SplitSource
-
-
-@dataclass(frozen=True, kw_only=True)
-class ModelCorpusPaths:
-    """Sdílené cesty korpusu; konfigurace jsou relativní ke kořeni repa."""
-
-    cohort: Path
-    candidates: Path
-    lexicon: Path
-    split: Path
-
-    @classmethod
-    def by_convention(cls, *, data: Path) -> Self:
-        """Odvodí vstupy modelových kroků z kořene dat.
-
-        Returns:
-            Cesty korpusu a konfigurací repozitáře.
-        """
-        return cls(
-            cohort=data / "cohort.parquet",
-            split=data / "splits.parquet",
-            candidates=CANDIDATES_PATH,
-            lexicon=SECTION_LEXICON_PATH,
-        )
-
-    @property
-    def data(self) -> tuple[Path, Path]:
-        """Vrátí vstupy pod DUA; stráž volá vstupní bod před načtením configu.
-
-        Lexikon a kandidáti jsou konfigurace z repozitáře.
-        """
-        return self.cohort, self.split
+    from mediparse.entrypoints.model_corpus_paths import (
+        ModelCorpusPaths,
+    )
 
 
 @dataclass(frozen=True)

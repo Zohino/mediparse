@@ -12,7 +12,7 @@ import typer
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.cli import check_private_paths
-from mediparse.entrypoints.model_corpus import ModelCorpusPaths
+from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.diagnosis_candidates_file import (
     text_normalization,
 )
