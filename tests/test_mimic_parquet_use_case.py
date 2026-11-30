@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from unittest.mock import Mock
 
 import pytest
@@ -33,9 +33,11 @@ class _Fixed:
         return self.shape
 
 
-def _conversion(inventory: TableShape, converted: TableShape) -> MimicParquetConversion:
+def _conversion(
+    inventory: TableShape, converted: TableShape, digest: str = "a" * 64
+) -> MimicParquetConversion:
     table = Mock(source="table.csv")
-    table.sha256.return_value = "a" * 64
+    table.sha256.return_value = digest
     return MimicParquetConversion(_Fixed(inventory), _Fixed(converted), table, Mock())
 
 
@@ -59,23 +61,24 @@ def test_different_columns_are_refused(columns: tuple[str, ...]) -> None:
         _conversion(SHAPE, converted).run()
 
 
-@pytest.mark.parametrize("digest", ["a" * 64, "b" * 64])
-def test_csv_digest_controls_provenance_write(digest: str) -> None:
-    """Jen CSV odpovídající inventáři dostane vazbu na otisk inventáře."""
-    table = Mock(source="table.csv")
-    table.sha256.return_value = digest
+def test_matching_csv_digest_writes_inventory_digest() -> None:
+    """Shodné CSV zapíše otisk inventáře do provenance."""
     sink = Mock()
-    conversion = MimicParquetConversion(_Fixed(SHAPE), _Fixed(SHAPE), table, sink)
-    if digest == "a" * 64:
-        assert conversion.run() == SHAPE
-        sink.write.assert_called_once_with("a" * 64)
-    else:
-        with pytest.raises(
-            InvalidInputError,
-            match=r"^Soubor table.csv se od validace změnil; spusťte validaci znovu\.$",
-        ):
-            conversion.run()
-        sink.write.assert_not_called()
+    conversion = replace(_conversion(SHAPE, SHAPE), provenance=sink)
+    conversion.run()
+    sink.write.assert_called_once_with("a" * 64)
+
+
+def test_changed_csv_is_refused_without_provenance() -> None:
+    """Změněné CSV se odmítne bez zápisu provenance."""
+    sink = Mock()
+    conversion = replace(_conversion(SHAPE, SHAPE, "b" * 64), provenance=sink)
+    with pytest.raises(
+        InvalidInputError,
+        match=r"^Soubor table.csv se od validace změnil; spusťte validaci znovu\.$",
+    ):
+        conversion.run()
+    sink.write.assert_not_called()
 
 
 def test_shape_mismatch_precedes_csv_digest() -> None:
