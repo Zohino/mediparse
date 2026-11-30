@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Final
@@ -12,7 +13,8 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.code_fingerprint import code_key
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Sequence
+    from collections.abc import Callable, Generator, Sequence
+    from contextlib import AbstractContextManager
 
 FORMAT_VERSION: Final = "1"
 CACHE_FILE: Final = "cache.json"
@@ -78,3 +80,51 @@ def _publish(
     (directory / CACHE_FILE).unlink(missing_ok=True)
     for name in [*artifacts, CACHE_FILE]:
         (staging / name).replace(directory / name)
+
+
+@dataclass(frozen=True)
+class EdaCache[S]:
+    """Souborová cache s transakčním zapisovačem artefaktů."""
+
+    directory: Path
+    artifacts: tuple[str, ...]
+    key_of: Callable[[], str]
+    writer: Callable[[Path], AbstractContextManager[S]]
+
+    @property
+    def source(self) -> str:
+        """Vrátí cestu cache pro log.
+
+        Returns:
+            Textová cesta.
+        """
+        return str(self.directory)
+
+    def key(self) -> str:
+        """Spočte klíč vstupů.
+
+        Returns:
+            Aktuální klíč.
+        """
+        return self.key_of()
+
+    def is_current(self, key: str) -> bool:
+        """Ověří přítomnost artefaktů a jejich klíč.
+
+        Returns:
+            Zda lze cache použít.
+        """
+        return is_current(self.directory, key, self.artifacts)
+
+    @contextmanager
+    def pending(self, key: str) -> Generator[S]:
+        """Uzavře zapisovač před publikací hotových artefaktů.
+
+        Yields:
+            Zapisovač do dočasného adresáře.
+        """
+        with (
+            pending_cache(self.directory, key, self.artifacts) as temporary,
+            self.writer(temporary) as sink,
+        ):
+            yield sink

@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
 
     from mediparse.application.ports.corpus import NoteTexts
+    from mediparse.application.ports.provenance import LoadedInput
     from mediparse.domain.clinical_text import TextNormalization
     from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.section_headers import SectionLexicon
@@ -96,3 +97,27 @@ class ComputeNoteFeatures:
             self.sink.write(sections, preprocessing, acronyms, variant_rows)
             total += len(batch)
         return total
+
+
+@dataclass(frozen=True)
+class NoteFeaturesMeasurement:
+    """Načte pravidla a složí výpočet měření zpráv."""
+
+    texts: NoteTexts
+    lexicon: LoadedInput[SectionLexicon]
+    normalization: LoadedInput[TextNormalization]
+    variants: LoadedInput[Mapping[str, Diagnosis]]
+    analyzer: Callable[[TextNormalization | None], Callable[[str], list[str]]]
+
+    def measure(self, sink: NoteFeatureSink) -> int:
+        """Načte konfiguraci a zapíše měření do cache.
+
+        Returns:
+            Počet změřených zpráv.
+        """
+        lexicon = self.lexicon.read().value
+        normalization = self.normalization.read().value
+        variants = self.variants.read().value
+        return ComputeNoteFeatures(
+            self.texts, sink, self.analyzer(None), self.analyzer(normalization)
+        ).run(lexicon, normalization, variants)
