@@ -10,6 +10,8 @@ from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.svm import LinearSVC
 from sklearn.utils.validation import check_is_fitted, validate_data
 
+from mediparse.infrastructure.binary_classes import binary_classes
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -51,10 +53,7 @@ class NbSvmClassifier(ClassifierMixin, BaseEstimator):
             ValueError: Vstup neobsahuje právě dvě třídy nebo má neplatný tvar.
         """
         features, labels = validate_data(self, features, labels, accept_sparse="csr")
-        self.classes_ = np.unique(labels)
-        if len(self.classes_) != 2:  # ruff: ignore[magic-value-comparison]
-            msg = "NB-SVM vyžaduje právě dvě třídy."
-            raise ValueError(msg)
+        self.classes_ = binary_classes(labels, "NB-SVM")
         binary = _binarized(features)
         positive = self.alpha + binary.T @ (labels == self.classes_[1])
         negative = self.alpha + binary.T @ (labels == self.classes_[0])

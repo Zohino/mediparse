@@ -361,6 +361,12 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = [
     "assert",                     # pytest staví na holém assert
+    "suspicious-subprocess-import", # testy spouštějí pevné příkazy projektu a gitu
+    "subprocess-without-shell-equals-true", # pevné argumenty jdou jako seznam bez shellu
+    "start-process-with-partial-path", # nástroje projektu a git se hledají v PATH
+    "suspicious-pickle-import",    # testy serializují jen vlastní objekty
+    "suspicious-pickle-usage",     # testy načítají jen vlastní serializované objekty
+    "private-member-access",      # testy ověřují i hranice bez veřejného vstupu
     "implicit-namespace-package", # --import-mode=importlib nepotřebuje __init__.py
     "magic-value-comparison",     # test porovnává s očekávaným literálem, jméno konstanty by nic nepřidalo
     "suspicious-non-cryptographic-random-usage", # seedovaná simulace, ne kryptografie
@@ -372,6 +378,7 @@ ignore = [
 ]
 
 "translation/**" = [
+    "banned-module-level-imports", # skripty mají vlastní prostředí a knihovny potřebují hned
     "implicit-namespace-package", # skripty spouští pixi po souborech, nejsou balíček
 ]
 
@@ -401,20 +408,27 @@ ignore = [
     "too-many-arguments", # builder nese pole Prediction; ta, na kterých test nestojí, mají výchozí hodnotu
 ]
 
-"tests/git_support.py" = [
-    "suspicious-subprocess-import",           # test zakládá repo pevným příkazem git bez shellu
-    "subprocess-without-shell-equals-true",   # argumenty jdou jako seznam, shell se nepoužívá
-    "start-process-with-partial-path",        # git se hledá v PATH, stejně jako v testovaném adaptéru
-]
-
-"tests/test_*_script.py" = [
-    "suspicious-subprocess-import",           # test spouští pevný shellový skript projektu, jinak ho pokrýt nejde
-    "subprocess-without-shell-equals-true",   # argumenty jdou jako seznam, shell se nepoužívá
-    "start-process-with-partial-path",        # bash nebo sh se hledá v PATH, stejně jako při spuštění skriptu mimo test
-]
-
 "tests/test_download_script.py" = [
     "hardcoded-password-string",              # heslo lokálního testovacího serveru, ne přihlášení k PhysioNetu
+]
+
+"src/mediparse/infrastructure/multirescnn.py" = [
+    "banned-module-level-imports", # modul se sám importuje líně
+]
+
+"tests/test_{multirescnn,hf_classifier}.py" = [
+    "banned-module-level-imports", # importorskip ověří torch před importem testovaných sítí
+]
+
+[tool.ruff.lint.flake8-tidy-imports]
+# Těžké knihovny a modul se sítí se importují až ve funkci; torch v default není.
+# Ruff pro ně vyjme PLC0415 a zakáže import nahoře. Výjimka z TID253 ruší i vyjmutí PLC0415.
+banned-module-level-imports = [
+    "torch",
+    "transformers",
+    "tokenizers",
+    "huggingface_hub",
+    "mediparse.infrastructure.multirescnn",
 ]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
@@ -440,6 +454,10 @@ max-nested-blocks = 3
 [tool.ruff.format]
 docstring-code-format = true
 
+[tool.ty.analysis]
+# Torch není v prostředí default, ve kterém běží kontrola typů.
+allowed-unresolved-imports = ["torch"]
+
 [[tool.ty.overrides]]
 include = ["workflow/scripts/**"]
 
@@ -451,11 +469,6 @@ include = ["translation/**"]
 
 [tool.ty.overrides.analysis]
 allowed-unresolved-imports = ["torch", "transformers", "vllm", "vllm.**"]
-
-[[tool.ty.overrides]]
-include = ["src/mediparse/infrastructure/multirescnn.py", "src/mediparse/infrastructure/torch_device.py", "src/mediparse/infrastructure/sklearn_stage.py", "tests/test_multirescnn.py", "src/mediparse/infrastructure/hf_encoder.py", "tests/hf_encoder_support.py", "tests/test_hf_encoder.py", "src/mediparse/infrastructure/hf_classifier.py", "tests/test_hf_classifier.py"]
-[tool.ty.overrides.analysis]
-allowed-unresolved-imports = ["torch"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]

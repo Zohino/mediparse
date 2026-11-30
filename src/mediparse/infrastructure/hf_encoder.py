@@ -84,8 +84,7 @@ class HfMeanEncoder:
         Raises:
             InvalidInputError: Tokenizace nebo forward selhaly.
         """
-        # Torch chybí v default.
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         with _encoder_errors():
             total = torch.zeros(
@@ -127,7 +126,7 @@ def pinned_snapshot(model: str, revision: str) -> str:
     Returns:
         Lokální adresář snapshotu.
     """
-    from huggingface_hub import snapshot_download  # ruff: ignore[import-outside-top-level]
+    from huggingface_hub import snapshot_download
 
     return snapshot_download(
         model,
@@ -161,8 +160,8 @@ def load_parts(
     """
     require_device(spec.device)
     # Odložené importy zachovají default bez torch a pořadí skops/transformers.
-    import torch  # ruff: ignore[import-outside-top-level]
-    from transformers import AutoModel  # ruff: ignore[import-outside-top-level]
+    import torch
+    from transformers import AutoModel
 
     with _encoder_errors():
         model_options.setdefault("dtype", getattr(torch, spec.dtype))
@@ -179,8 +178,7 @@ def load_parts(
 
 @contextmanager
 def _encoder_errors() -> Generator[None]:
-    # Torch chybí v default.
-    import torch  # ruff: ignore[import-outside-top-level]
+    import torch
 
     try:
         yield

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Self
 
-import numpy as np
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.naive_bayes import ComplementNB
 from sklearn.utils.validation import check_is_fitted, validate_data
+
+from mediparse.infrastructure.binary_classes import binary_classes
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -35,10 +36,7 @@ class ComplementNbLogOdds(ClassifierMixin, BaseEstimator):
             ValueError: Vstup nemá právě dvě třídy nebo platný tvar.
         """
         features, labels = validate_data(self, features, labels, accept_sparse="csr")
-        self.classes_ = np.unique(labels)
-        if len(self.classes_) != 2:  # ruff: ignore[magic-value-comparison]
-            msg = "Complement NB vyžaduje právě dvě třídy."
-            raise ValueError(msg)
+        self.classes_ = binary_classes(labels, "Complement NB")
         self.model_ = ComplementNB(alpha=self.alpha).fit(features, labels)
         return self
 

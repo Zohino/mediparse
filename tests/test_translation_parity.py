@@ -221,12 +221,12 @@ def test_load_metrics_reads_device_kv_cache_and_scheduler(
 def test_batch_option_rejects_non_positive(translate: ModuleType, value: str) -> None:
     """Velikost dávky musí být kladná."""
     with pytest.raises(SystemExit):
-        translate._parser().parse_args(["--batch", value])  # ruff: ignore[private-member-access] — kontrakt CLI skriptu
+        translate._parser().parse_args(["--batch", value])
 
 
 def test_batch_option_accepts_one(translate: ModuleType) -> None:
     """Jednička je nejmenší povolená velikost dávky."""
-    assert translate._parser().parse_args(["--batch", "1"]).batch == 1  # ruff: ignore[private-member-access] — kontrakt CLI skriptu
+    assert translate._parser().parse_args(["--batch", "1"]).batch == 1
 
 
 def test_pilot_reads_records_written_by_translate(

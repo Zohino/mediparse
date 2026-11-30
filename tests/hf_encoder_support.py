@@ -34,12 +34,12 @@ def encoder_parts(
         Model v eval režimu a tokenizér s obalem bos/eos.
     """
     # Torch je jen v prostředí test, transformers musí následovat až po skops.
-    import torch  # ruff: ignore[import-outside-top-level]
-    from tokenizers import Tokenizer  # ruff: ignore[import-outside-top-level]
-    from tokenizers.models import WordLevel  # ruff: ignore[import-outside-top-level]
-    from tokenizers.pre_tokenizers import WhitespaceSplit  # ruff: ignore[import-outside-top-level]
-    from tokenizers.processors import TemplateProcessing  # ruff: ignore[import-outside-top-level]
-    from transformers import AutoModel, ModernBertConfig, PreTrainedTokenizerFast  # ruff: ignore[import-outside-top-level]
+    import torch
+    from tokenizers import Tokenizer
+    from tokenizers.models import WordLevel
+    from tokenizers.pre_tokenizers import WhitespaceSplit
+    from tokenizers.processors import TemplateProcessing
+    from transformers import AutoModel, ModernBertConfig, PreTrainedTokenizerFast
 
     vocabulary = [
         "<pad>",

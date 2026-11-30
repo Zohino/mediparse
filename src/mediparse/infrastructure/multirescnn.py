@@ -143,6 +143,7 @@ class MultiResCnnClassifier(BaseEstimator):
         stop_labels: np.ndarray,
     ) -> Self:
         # Skops musí předcházet transformers: opačné pořadí selhává při hledání důvěryhodných typů.
+        # Líný import zachovává i patch rozvrhu v testu; vypnutí TID253 zde ruší vyjmutí PLC0415.
         from transformers import get_linear_schedule_with_warmup  # ruff: ignore[import-outside-top-level]
 
         vectors = trained_vectors(

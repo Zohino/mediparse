@@ -101,7 +101,7 @@ def test_label_word_in_text_is_not_a_label(
 
 def test_single_class_is_rejected(tmp_path: Path) -> None:
     """Binární estimator odmítne jedinou tréninkovou třídu."""
-    with pytest.raises(ValueError, match="právě dvě třídy"):
+    with pytest.raises(ValueError, match=r"^fastText vyžaduje právě dvě třídy\.$"):
         FastTextClassifier(tmp_path / "scratch").fit(np.array(["clinic"]), [True])
 
 

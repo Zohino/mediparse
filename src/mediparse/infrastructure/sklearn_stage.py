@@ -507,7 +507,7 @@ def _transformer_scores(  # ruff: ignore[too-many-arguments]
     validation: Sequence[str],
 ) -> ValidationScores:
     if model.device.startswith("cuda:"):
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         # Knihovny používající aktuální zařízení nesmí založit všem dětem kontext na cuda:0.
         torch.cuda.set_device(model.device)

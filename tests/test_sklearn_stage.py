@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-import pickle  # ruff: ignore[suspicious-pickle-import]
+import pickle
 import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
@@ -1245,8 +1245,8 @@ def test_network_fold_scores_do_not_depend_on_jobs(tmp_path: Path) -> None:
 
 def _pickle_isolate(function: Callable[[], GroupScores]) -> GroupScores:
     # Jen vlastní funkce a syntetické výsledky; round-trip ověřuje přenos spawnem.
-    restored = pickle.loads(pickle.dumps(function))  # ruff: ignore[suspicious-pickle-usage]
-    return pickle.loads(pickle.dumps(restored()))  # ruff: ignore[suspicious-pickle-usage]
+    restored = pickle.loads(pickle.dumps(function))
+    return pickle.loads(pickle.dumps(restored()))
 
 
 @pytest.mark.usefixtures("torch_runtime")
@@ -1371,7 +1371,7 @@ def test_transformer_selects_only_explicit_cuda_device(
     model.decision_function.return_value = np.zeros((1, 5))
     labels = np.zeros((1, 5), dtype=bool)
     # Hranici dítěte ověřujeme bez skutečného kontextu CUDA.
-    sklearn_stage._transformer_scores(  # ruff: ignore[private-member-access]
+    sklearn_stage._transformer_scores(
         model,
         train=["syntetický fit"],
         labels=labels,

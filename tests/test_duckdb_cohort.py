@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess  # ruff: ignore[suspicious-subprocess-import]
+import subprocess
 import sys
 from operator import itemgetter
 from textwrap import dedent
@@ -272,7 +272,7 @@ def test_select_and_write_work_in_ascii_locale(tmp_path: Path) -> None:
             selected.write()
         """)
     # Bez -X utf8=0 by Python v locale C sám zapnul režim UTF-8 (PEP 540).
-    result = subprocess.run(  # ruff: ignore[subprocess-without-shell-equals-true]
+    result = subprocess.run(
         [
             sys.executable,
             "-X",
