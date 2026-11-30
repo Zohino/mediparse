@@ -35,7 +35,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from mediparse.application.ports.experiment import (
+    from mediparse.application.ports.stage import (
         StageProgress,
         StageSearch,
         TrialScorer,

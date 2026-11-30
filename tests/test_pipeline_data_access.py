@@ -25,6 +25,7 @@ from mediparse.entrypoints import (
     stage_tuning,
 )
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.entrypoints.stage_composition import StageProcess
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.table_provenance import write_table_provenance
@@ -111,9 +112,9 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 embeddings=root / "embeddings",
                 scratch=root / "scratch",
             ),
-            revision=fixed_revision,
-            clock=PerfCounterClock(),
-            environ=environ,
+            process=StageProcess(
+                revision=fixed_revision, clock=PerfCounterClock(), environ=environ
+            ),
         ),
         "stage_tuning": partial(
             stage_tuning.run,
@@ -127,9 +128,9 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 embeddings=root / "stage/embeddings",
                 scratch=root / "stage/scratch",
             ),
-            revision=fixed_revision,
-            clock=PerfCounterClock(),
-            environ=environ,
+            process=StageProcess(
+                revision=fixed_revision, clock=PerfCounterClock(), environ=environ
+            ),
         ),
         "model_evaluation": partial(
             model_evaluation.run,

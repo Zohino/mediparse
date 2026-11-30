@@ -2,28 +2,28 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, Sequence
+    from collections.abc import Iterator, Sequence
+    from contextlib import AbstractContextManager
 
+    from mediparse.domain.clinical_text import TextNormalization
+    from mediparse.domain.environment import Hardware
     from mediparse.domain.evaluation import BinaryMetrics, Classification, Prediction
     from mediparse.domain.identity import SubjectId
     from mediparse.domain.input_note import InputNote
+    from mediparse.domain.model_input import TextPreprocessing
+    from mediparse.domain.run_manifest import DiagnosticStrip
     from mediparse.domain.seed import Seed
-    from mediparse.domain.split import Holdout, SharedSplit
-    from mediparse.domain.stage_tuning import (
-        StageFoldResult,
-        StageTrialRecord,
-        StageTuningConfig,
-    )
+    from mediparse.domain.split import SharedSplit
     from mediparse.domain.transformer_pilot import (
         PilotEpoch,
         PilotRecord,
         PilotRun,
         PilotTraining,
     )
-    from mediparse.domain.tuning import ParamValue, Trial, ValidationScores
 
 
 class InputTable(Protocol):
@@ -100,53 +100,6 @@ class Clock(Protocol):
         """Vrátí čas v sekundách s libovolným pevným počátkem."""
 
 
-class StageSearch(Protocol):
-    """Návrhy větví s výchozími body a obnovou historie."""
-
-    def ask(self) -> Trial:
-        """Navrhne parametry nového pokusu."""
-
-    def complete(self, trial: Trial, value: float) -> None:
-        """Uzavře pokus s cílovou hodnotou."""
-
-    def enqueue(self, params: Mapping[str, ParamValue]) -> None:
-        """Vloží parametry následujícího pokusu."""
-
-    def restore(self, trials: Sequence[tuple[Trial, float]]) -> None:
-        """Obnoví dokončené pokusy v pořadí čísel."""
-
-
-class StageProgress(Protocol):
-    """Trvalé pokusy a jejich validační predikce."""
-
-    def completed(self) -> tuple[StageTrialRecord, ...]:
-        """Ověří klíč a vrátí dokončené pokusy."""
-
-    def write(
-        self, record: StageTrialRecord, results: Sequence[StageFoldResult]
-    ) -> None:
-        """Zapíše jeden pokus se všemi foldy a diagnózami."""
-
-    def finish(self) -> None:
-        """Složí výstupy a uklidí checkpoint."""
-
-
-class TrialScorer(Protocol):
-    """Skóre validačních zpráv jednoho pokusu."""
-
-    def score_folds(
-        self, params: Mapping[str, ParamValue], folds: Sequence[Holdout]
-    ) -> tuple[ValidationScores, ...]:
-        """Fitne modely a vrátí skóre všech foldů v pořadí vstupu."""
-
-
-class StageSearches(Protocol):
-    """Továrna studií vznikajících po kontrole kandidátů."""
-
-    def create(self, config: StageTuningConfig) -> StageSearch:
-        """Vytvoří prázdnou studii zadané větve."""
-
-
 class PilotTrainer(Protocol):
     """Trénink jedné varianty bez přístupu k labelům validace."""
 
@@ -166,3 +119,41 @@ class PilotSink(Protocol):
 
     def write(self, records: Sequence[PilotRecord]) -> None:
         """Přepíše tabulku všemi dosavadními záznamy."""
+
+
+@dataclass(frozen=True)
+class ModelCorpus:
+    """Složené adaptéry korpusu a jeho záznamy pro manifest."""
+
+    table: PatientNoteTable
+    strip: DiagnosticStrip | None
+    split: SplitSource
+    dataset_sha256: str
+
+
+class ModelCorpora(Protocol):
+    """Zdroj korpusu modelových kroků."""
+
+    def load(self, *, strip_diagnostic_sections: bool) -> ModelCorpus:
+        """Složí korpus s požadovaným odstraněním diagnostických sekcí."""
+
+
+class TextNormalizations(Protocol):
+    """Zdroj normalizací textu pro reprezentace."""
+
+    def load(self, level: TextPreprocessing) -> TextNormalization | None:
+        """Načte normalizaci dané úrovně."""
+
+
+class HardwareObserver(Protocol):
+    """Pozorování hardwaru po dobu výpočtu."""
+
+    def observe(self) -> AbstractContextManager[Hardware]:
+        """Otevře okno pozorování hardwaru."""
+
+
+class ManifestSink[M](Protocol):
+    """Výstup manifestu běhu."""
+
+    def write(self, manifest: M) -> None:
+        """Zapíše manifest."""

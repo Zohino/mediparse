@@ -25,7 +25,8 @@ from mediparse.domain.run_manifest import StageTuningManifest
 from mediparse.domain.stage_tuning import StageLsa, StageNetwork, StageTuningConfig
 from mediparse.entrypoints import stage_composition, stage_tuning
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure import sklearn_stage
+from mediparse.entrypoints.stage_composition import StageProcess
+from mediparse.infrastructure import nvml_gpu, sklearn_stage
 from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
 from mediparse.infrastructure.hf_encoder import ENCODER_PACKAGES, HfMeanEncoder
 from mediparse.infrastructure.note_table import ParquetNoteTable
@@ -63,9 +64,11 @@ def _paths(root: Path) -> stage_tuning.StageTuningPaths:
 def _run(paths: stage_tuning.StageTuningPaths, jobs: int = 1) -> ExitCode:
     return stage_tuning.run(
         paths=paths,
-        environ={"CODEX_THREAD_ID": "test"},
-        revision=fixed_revision,
-        clock=StepClock(),
+        process=StageProcess(
+            environ={"CODEX_THREAD_ID": "test"},
+            revision=fixed_revision,
+            clock=StepClock(),
+        ),
         jobs=jobs,
     )
 
@@ -221,10 +224,12 @@ def test_encoder_stage_records_encoder_provenance(tmp_path: Path) -> None:
     assert (
         stage_tuning.run(
             paths=paths,
-            environ={"CODEX_THREAD_ID": "test"},
-            revision=fixed_revision,
-            clock=StepClock(),
-            encoders=factory,
+            process=StageProcess(
+                environ={"CODEX_THREAD_ID": "test"},
+                revision=fixed_revision,
+                clock=StepClock(),
+                encoders=factory,
+            ),
         )
         is ExitCode.OK
     )
@@ -444,18 +449,20 @@ def test_manifest_records_monitored_gpu(
     """Manifest obsahuje zařízení z monitoru s viditelností předanou prostředím."""
     device = GpuDevice(name="synthetic", memory_total_bytes=1024)
     monitor = Mock(return_value=nullcontext(SimpleNamespace(devices=(device,))))
-    monkeypatch.setattr(stage_tuning, "gpu_monitor", monitor)
+    monkeypatch.setattr(nvml_gpu, "gpu_monitor", monitor)
     paths = _paths(tmp_path)
     assert (
         stage_tuning.run(
             paths=paths,
-            environ={
-                "CODEX_THREAD_ID": "test",
-                "CUDA_VISIBLE_DEVICES": "0",
-                "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
-            },
-            revision=fixed_revision,
-            clock=StepClock(),
+            process=StageProcess(
+                environ={
+                    "CODEX_THREAD_ID": "test",
+                    "CUDA_VISIBLE_DEVICES": "0",
+                    "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
+                },
+                revision=fixed_revision,
+                clock=StepClock(),
+            ),
         )
         is ExitCode.OK
     )

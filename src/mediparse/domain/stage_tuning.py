@@ -395,3 +395,19 @@ class StageTuningReport:
     development_patients: int
     split_config: SplitConfig
     split_sha256: str
+
+
+@dataclass(frozen=True)
+class StageOutputs:
+    """Otisky výsledků a predikcí stupně."""
+
+    results_sha256: str
+    predictions_sha256: str
+
+
+@dataclass(frozen=True)
+class SearchDescription:
+    """Popis algoritmů studie pro manifest."""
+
+    sampler: str
+    pruner: str

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.application.diagnostic_strip import DiagnosticStripTable
+from mediparse.application.ports.experiment import ModelCorpus
 from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.infrastructure.code_fingerprint import code_key
 from mediparse.infrastructure.file_digest import file_sha256
@@ -17,20 +18,10 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from mediparse.application.ports.experiment import PatientNoteTable, SplitSource
+    from mediparse.application.ports.experiment import PatientNoteTable
     from mediparse.entrypoints.model_corpus_paths import (
         ModelCorpusPaths,
     )
-
-
-@dataclass(frozen=True)
-class ModelCorpus:
-    """Složené adaptéry korpusu a jeho záznamy pro manifest."""
-
-    table: PatientNoteTable
-    strip: DiagnosticStrip | None
-    split: SplitSource
-    dataset_sha256: str
 
 
 def model_corpus(
@@ -106,3 +97,20 @@ def checkpoint_key(
         *((f"extra/{i}", file_sha256(path).encode()) for i, path in enumerate(extra)),
         *((f"packages/{name}", value.encode()) for name, value in packages.items()),
     ])
+
+
+@dataclass(frozen=True)
+class FileModelCorpora:
+    """Skládání korpusu ze souborových cest."""
+
+    paths: ModelCorpusPaths
+
+    def load(self, *, strip_diagnostic_sections: bool) -> ModelCorpus:
+        """Složí korpus s požadovanou úpravou textu.
+
+        Returns:
+            Korpus a jeho provenance.
+        """
+        return model_corpus(
+            self.paths, strip_diagnostic_sections=strip_diagnostic_sections
+        )

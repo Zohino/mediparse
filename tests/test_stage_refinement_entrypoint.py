@@ -11,116 +11,47 @@ from unittest.mock import Mock
 import pytest
 from pydantic import ValidationError
 
-from mediparse.domain.run_manifest import StageRefinementManifest
-from mediparse.domain.stage_tuning import StageTuningConfig
-from mediparse.entrypoints import stage_refinement, stage_tuning
+from mediparse.domain.run_manifest import StageRefinementManifest, StageTuningManifest
+from mediparse.entrypoints import stage_composition, stage_refinement
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.note_table import ParquetNoteTable
-from mediparse.infrastructure.split_table import ParquetSplitTable
+from mediparse.entrypoints.stage_composition import StageProcess
 from mediparse.infrastructure.stage_trials_table import read_trial_records
-from tests.screening_support import SHARED, notes
-from tests.stage_support import StepClock, stage_config
+from tests.screening_support import SHARED
+from tests.stage_entrypoint_support import refinement_paths
+from tests.stage_support import StepClock
 from tests.support import (
-    REPOSITORY_MATRIX,
     fixed_revision,
-    mark_synthetic,
-    repository_corpus,
 )
-
-
-def _paths(root: Path) -> stage_refinement.StageRefinementPaths:
-    mark_synthetic(root)
-    corpus = repository_corpus(root / "cohort.parquet", root / "split.parquet")
-    ParquetNoteTable(corpus.cohort).write(notes(visits=10))
-    ParquetSplitTable(corpus.split).write(SHARED)
-    data = stage_config(random_startup_trials=3, trials=8).model_dump(mode="json")
-    data["families"] = [
-        {
-            "family": "linear_svm",
-            "space": {
-                "params": [
-                    {
-                        "kind": "float",
-                        "name": "C",
-                        "low": 0.5,
-                        "high": 0.51,
-                        "log": True,
-                    }
-                ]
-            },
-            "default": {"C": 0.5},
-        },
-        data["families"][0],
-    ]
-    config = root / "stage.json"
-    config.write_text(
-        StageTuningConfig.model_validate_json(json.dumps(data)).model_dump_json(),
-        encoding="utf-8",
-    )
-    screening = stage_tuning.StageTuningPaths(
-        corpus=corpus,
-        config=config,
-        out=root / "screening/trials",
-        predictions=root / "screening/predictions",
-        checkpoint=root / "screening/parts",
-        manifest=root / "screening/manifest",
-        embeddings=root / "embeddings",
-        scratch=root / "scratch",
-    )
-    assert (
-        stage_tuning.run(
-            environ={"CODEX_THREAD_ID": "test"},
-            paths=screening,
-            revision=fixed_revision,
-            clock=StepClock(),
-        )
-        is ExitCode.OK
-    )
-    refinement = root / "refinement.json"
-    refinement.write_text(
-        json.dumps({
-            "random_startup_trials": 1,
-            "widened": {"linear_svm.C": {"high": 100.0}},
-        }),
-        encoding="utf-8",
-    )
-    matrix = root / "matrix.json"
-    matrix_data = json.loads(REPOSITORY_MATRIX.read_text(encoding="utf-8"))
-    for row in matrix_data["rows"]:
-        row["tuning_trials"] = 6
-    matrix.write_text(json.dumps(matrix_data), encoding="utf-8")
-    return stage_refinement.StageRefinementPaths(
-        corpus=corpus,
-        config=config,
-        stage_results=screening.out,
-        stage_manifest=screening.manifest,
-        refinement=refinement,
-        matrix=matrix,
-        out=root / "refined/trials",
-        predictions=root / "refined/predictions",
-        checkpoint=root / "refined/parts",
-        manifest=root / "refined/manifest",
-        embeddings=root / "embeddings",
-        scratch=root / "scratch",
-    )
 
 
 def _run(paths: stage_refinement.StageRefinementPaths) -> ExitCode:
     return stage_refinement.run(
-        environ={"CODEX_THREAD_ID": "test"},
+        process=StageProcess(
+            environ={"CODEX_THREAD_ID": "test"},
+            revision=fixed_revision,
+            clock=StepClock(),
+        ),
         paths=paths,
-        revision=fixed_revision,
-        clock=StepClock(),
     )
 
 
 def test_refinement_uses_widened_space_budget_sampler_and_lineage(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Rozšíření se projeví v návrzích, rozpočet i sampler pocházejí z doladění."""
-    paths = _paths(tmp_path)
+    paths = refinement_paths(tmp_path)
+    checkpoint_key = Mock(wraps=stage_refinement.checkpoint_key)
+    monkeypatch.setattr(stage_refinement, "checkpoint_key", checkpoint_key)
     assert _run(paths) is ExitCode.OK
     manifest = StageRefinementManifest.model_validate_json(paths.manifest.read_bytes())
+    assert checkpoint_key.call_args.kwargs["extra"] == (
+        paths.refinement,
+        paths.matrix,
+        paths.stage_results,
+        paths.stage_manifest,
+    )
+    assert checkpoint_key.call_args.args[3] == manifest.environment.packages
     records = read_trial_records(paths.out)
     assert manifest.completed_trials == manifest.tuning_trials + 1 == 7
     assert manifest.winner_branch == "r1/linear_svm"
@@ -186,7 +117,7 @@ def test_refinement_refuses_foreign_screening_before_outputs(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Každá neshoda předkola zabrání fitu i vzniku výstupů."""
-    paths = _paths(tmp_path)
+    paths = refinement_paths(tmp_path)
     if field == "text_normalization":
         candidates = tmp_path / "candidates.json"
         data = json.loads(paths.corpus.candidates.read_text(encoding="utf-8"))
@@ -201,7 +132,7 @@ def test_refinement_refuses_foreign_screening_before_outputs(
             manifest[field] = 999 if field == "best_trial" else "f" * 64
         paths.stage_manifest.write_text(json.dumps(manifest), encoding="utf-8")
     scorer = Mock()
-    monkeypatch.setattr(stage_refinement, "stage_scorer", scorer)
+    monkeypatch.setattr(stage_composition, "SklearnStageScorer", scorer)
     assert _run(paths) is ExitCode.REFUSED
     assert field in caplog.text
     scorer.assert_not_called()
@@ -225,7 +156,7 @@ def test_refinement_refuses_invalid_study_before_scoring(
     case: str,
 ) -> None:
     """Chybný prostor i rozpočet se odmítnou ještě před prvním bodem kontroly."""
-    paths = _paths(tmp_path)
+    paths = refinement_paths(tmp_path)
     if case == "budget":
         data = json.loads(paths.matrix.read_text(encoding="utf-8"))
         for row in data["rows"]:
@@ -239,8 +170,12 @@ def test_refinement_refuses_invalid_study_before_scoring(
         paths.refinement.write_text(json.dumps(data), encoding="utf-8")
     scorer = Mock()
     scorer.score_folds.side_effect = AssertionError("Neplatná studie nesmí fitovat.")
-    monkeypatch.setattr(stage_refinement, "stage_scorer", Mock(return_value=scorer))
+    monkeypatch.setattr(
+        stage_composition, "SklearnStageScorer", Mock(return_value=scorer)
+    )
     assert _run(paths) is ExitCode.REFUSED
+    if case == "invalid_widening":
+        assert f"Config doladění {paths.refinement}: " in caplog.text
     if case == "budget":
         assert "Config větve doladění není platný" in caplog.text
     scorer.score_folds.assert_not_called()
@@ -364,3 +299,27 @@ def test_main_refuses_missing_stage(
     monkeypatch.setattr("sys.argv", ["command", "nope"])
     assert stage_refinement.main() is ExitCode.REFUSED
     assert "config/stage_nope.json" in caplog.text
+
+
+@pytest.mark.parametrize("strip_diagnostic_sections", [False, True])
+def test_refinement_preserves_diagnostic_strip(
+    tmp_path: Path, *, strip_diagnostic_sections: bool
+) -> None:
+    """Doladění zachovává strip i otisk lexikonu ověřeného předkola."""
+    paths = refinement_paths(
+        tmp_path, strip_diagnostic_sections=strip_diagnostic_sections
+    )
+    assert _run(paths) is ExitCode.OK
+    manifest = StageRefinementManifest.model_validate_json(paths.manifest.read_bytes())
+    screening = StageTuningManifest.model_validate_json(
+        paths.stage_manifest.read_bytes()
+    )
+    assert manifest.diagnostic_strip == screening.diagnostic_strip
+    if strip_diagnostic_sections:
+        assert manifest.diagnostic_strip is not None
+        assert (
+            manifest.diagnostic_strip.lexicon_sha256
+            == hashlib.sha256(paths.corpus.lexicon.read_bytes()).hexdigest()
+        )
+    else:
+        assert manifest.diagnostic_strip is None

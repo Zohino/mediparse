@@ -17,6 +17,9 @@ from mediparse.domain.stage_tuning import BRANCH_KEY, StageTuningConfig
 from mediparse.domain.tuning import CategoricalParam, Parameter, ParamValue, SearchSpace
 
 if TYPE_CHECKING:
+    from mediparse.domain.digest import Loaded
+    from mediparse.domain.matrix import ExperimentMatrix
+    from mediparse.domain.run_manifest import StageTuningManifest
     from mediparse.domain.split import SplitConfig
     from mediparse.domain.stage_tuning import StageTrialRecord
 
@@ -169,3 +172,14 @@ class StageRefinementReport:
     development_patients: int
     split_config: SplitConfig
     split_sha256: str
+
+
+@dataclass(frozen=True)
+class RefinementInputs:
+    """Vstupy doladění s otisky a zdroji."""
+
+    stage: Loaded[StageTuningConfig]
+    refinement: Loaded[RefinementConfig]
+    matrix: Loaded[ExperimentMatrix]
+    screening: Loaded[tuple[StageTrialRecord, ...]]
+    screening_manifest: Loaded[StageTuningManifest]

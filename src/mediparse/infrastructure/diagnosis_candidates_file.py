@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
@@ -231,3 +232,18 @@ def text_normalization(
     if not level.normalizes:
         return None
     return load_text_normalization(candidates, variants=level.rewrites_variants)
+
+
+@dataclass(frozen=True)
+class CandidatesNormalizations:
+    """Normalizace podle souboru kandidátů diagnóz."""
+
+    candidates: Path
+
+    def load(self, level: TextPreprocessing) -> TextNormalization | None:
+        """Načte normalizaci požadované úrovně.
+
+        Returns:
+            Normalizace nebo None pro neupravený text.
+        """
+        return text_normalization(self.candidates, level)

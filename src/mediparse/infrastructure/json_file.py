@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from pydantic import RootModel
@@ -43,3 +44,14 @@ def parse_lines[T: BaseModel](model: type[T]) -> Callable[[str], tuple[T, ...]]:
         )
 
     return parse
+
+
+@dataclass(frozen=True)
+class JsonModelFile:
+    """Souborový výstup manifestu ve formátu JSON."""
+
+    path: Path
+
+    def write(self, manifest: BaseModel) -> None:
+        """Zapíše manifest jednotným formátem."""
+        write_model(self.path, manifest)

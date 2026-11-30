@@ -22,8 +22,10 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
 from mediparse.application.patient_cv import patient_holdouts
+from mediparse.application.stage_tuning_run import stage_normalizations
 from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.environment import Environment
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.representation import (
     ClassifierFamily,
@@ -33,7 +35,7 @@ from mediparse.domain.representation import (
 from mediparse.domain.split import Holdout
 from mediparse.domain.stage_tuning import StageLsa
 from mediparse.domain.tuning import ValidationScores
-from mediparse.entrypoints.stage_composition import stage_normalizations, stage_scorer
+from mediparse.entrypoints.stage_composition import SklearnStageWorkspace
 from mediparse.infrastructure import (
     hf_classifier,
     sklearn_classifier,
@@ -41,7 +43,10 @@ from mediparse.infrastructure import (
     torch_device,
     word2vec,
 )
-from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
+from mediparse.infrastructure.diagnosis_candidates_file import (
+    CandidatesNormalizations,
+    load_text_normalization,
+)
 from mediparse.infrastructure.fasttext_classifier import FastTextClassifier
 from mediparse.infrastructure.sklearn_classifier import (
     TfidfParameters,
@@ -70,7 +75,7 @@ from tests.stage_support import (
     transformer_stage_config,
     word2vec_stage_config,
 )
-from tests.support import REPOSITORY, REPOSITORY_DIAGNOSIS_CANDIDATES
+from tests.support import REPOSITORY, REPOSITORY_DIAGNOSIS_CANDIDATES, fixed_revision
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -703,7 +708,9 @@ def test_stage_inputs_follow_representation(
     ).reshape(len(texts), 4)
     scorer = SklearnStageScorer(
         config,
-        stage_normalizations(REPOSITORY_DIAGNOSIS_CANDIDATES, config),
+        stage_normalizations(
+            CandidatesNormalizations(REPOSITORY_DIAGNOSIS_CANDIDATES), config
+        ),
         7,
         tmp_path,
         embeddings,
@@ -767,7 +774,9 @@ def _golden_scores(scratch: Path, jobs: int = 1) -> dict:
     for name, config in configurations.items():
         scorer = SklearnStageScorer(
             config,
-            stage_normalizations(REPOSITORY_DIAGNOSIS_CANDIDATES, config),
+            stage_normalizations(
+                CandidatesNormalizations(REPOSITORY_DIAGNOSIS_CANDIDATES), config
+            ),
             7,
             scratch,
             embeddings,
@@ -833,7 +842,9 @@ def test_preprocessing_runs_once_per_text_and_representation(
     )
     scorer = SklearnStageScorer(
         config,
-        stage_normalizations(REPOSITORY_DIAGNOSIS_CANDIDATES, config),
+        stage_normalizations(
+            CandidatesNormalizations(REPOSITORY_DIAGNOSIS_CANDIDATES), config
+        ),
         7,
         tmp_path,
         Mock(),
@@ -1340,20 +1351,40 @@ def test_stage_scorer_device_pool(tmp_path: Path, *, transformer: bool) -> None:
     config = (
         transformer_stage_config(concurrent_trials=2) if transformer else stage_config()
     )
-    scorer = stage_scorer(
-        config,
-        dict.fromkeys(config.text_preprocessing),
+    scorer = SklearnStageWorkspace(
         embeddings=tmp_path / "embeddings",
         scratch=tmp_path / "scratch",
-        versions=VERSIONS,
         encoders=Mock(),
         jobs=1,
+        checkpoint_key=Mock(),
+        checkpoint=Mock(),
+    ).scorer(
+        config,
+        Environment(packages=VERSIONS, source=fixed_revision()),
+        dict.fromkeys(config.text_preprocessing),
     )
     if transformer:
         assert scorer.devices is not None
         assert scorer.devices.free.qsize() == 2
     else:
         assert scorer.devices is None
+
+
+def test_stage_checkpoint_uses_dataset_and_packages(tmp_path: Path) -> None:
+    """Checkpoint se váže na otisk korpusu a přesné verze prostředí."""
+    checkpoint_key = Mock(return_value="k")
+    checkpoint = Mock()
+    progress = SklearnStageWorkspace(
+        embeddings=tmp_path / "embeddings",
+        scratch=tmp_path / "scratch",
+        encoders=Mock(),
+        jobs=1,
+        checkpoint_key=checkpoint_key,
+        checkpoint=checkpoint,
+    ).progress("d", Environment(packages=VERSIONS, source=fixed_revision()))
+    checkpoint_key.assert_called_once_with("d", VERSIONS)
+    checkpoint.assert_called_once_with("k")
+    assert progress is checkpoint.return_value
 
 
 @pytest.mark.parametrize(("device", "expected"), [("cuda:1", ["cuda:1"]), ("cpu", [])])
