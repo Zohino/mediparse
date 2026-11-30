@@ -99,3 +99,26 @@ class FilePilotWorkdirs:
             Vstupy pilotu s provenancí.
         """
         return [read_pilot_workdir(root) for root in self.roots]
+
+
+@dataclass(frozen=True)
+class NoteTextDirectory:
+    """Adresář samostatných textových souborů vzorku."""
+
+    directory: Path
+
+    def has_texts(self) -> bool:
+        """Zjistí, zda adresář obsahuje texty.
+
+        Returns:
+            Přítomnost alespoň jednoho souboru s příponou txt.
+        """
+        return any(self.directory.glob("*.txt"))
+
+    def write(self, notes: Iterable[tuple[str, str]]) -> int:
+        """Zapíše texty do adresáře.
+
+        Returns:
+            Počet zapsaných zpráv.
+        """
+        return write_note_texts(self.directory, notes)
