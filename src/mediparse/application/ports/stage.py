@@ -76,6 +76,10 @@ class StageSearches(Protocol):
     def create(self, config: StageTuningConfig) -> StageSearch:
         """Vytvoří prázdnou studii zadané větve."""
 
+
+class DescribedStageSearches(StageSearches, Protocol):
+    """Továrna studií s popisem algoritmů pro manifest."""
+
     def describe(self, config: StageTuningConfig) -> SearchDescription:
         """Popíše sampler a pruner studie."""
 
@@ -138,6 +142,6 @@ class StageServices:
     environments: StageEnvironments
     hardware: HardwareObserver
     workspace: StageWorkspace
-    searches: StageSearches
+    searches: DescribedStageSearches
     partitioner: PatientPartitioner
     clock: Clock
