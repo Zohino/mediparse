@@ -605,6 +605,8 @@ def test_main_conventional_paths(
     "args",
     [
         ["--data", "results/x"],
+        ["--data", "results/x", "--results", "R"],
+        ["--data", "D", "--results", "D/screening", "--scratch", "S"],
         ["--data", "R/x", "--results", "R"],
         ["--scratch", "results/tmp"],
         ["../x"],

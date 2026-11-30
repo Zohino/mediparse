@@ -165,7 +165,13 @@ def test_main_conventional_paths(
 
 
 @pytest.mark.parametrize(
-    "args", [["--data", "results/x"], ["--data", "R/x", "--results", "R"]]
+    "args",
+    [
+        ["--data", "results/x"],
+        ["--data", "R/x", "--results", "R"],
+        ["--data", "results/x", "--results", "R"],
+        ["--data", "D/x", "--results", "D"],
+    ],
 )
 def test_main_refuses_public_private_paths(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]

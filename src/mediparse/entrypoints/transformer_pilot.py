@@ -63,13 +63,14 @@ class TransformerPilotPaths:
         Returns:
             Úplné cesty pilotu.
         """
-        check_private_paths(data, results=results)
-        return cls(
+        paths = cls(
             corpus=ModelCorpusPaths.by_convention(data=data),
             config=Path("config/transformer_pilot.json"),
             out=results / "pilot/transformer_pilot.parquet",
             manifest=results / "pilot/transformer_pilot_manifest.json",
         )
+        check_private_paths(*paths.corpus.data, results=results)
+        return paths
 
 
 def main() -> ExitCode:

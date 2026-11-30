@@ -171,8 +171,7 @@ class StageTuningPaths:
             msg = f"Neplatné jméno stupně: {stage}"
             raise InvalidInputError(msg)
         scratch = scratch if scratch is not None else data / "screening/scratch"
-        check_private_paths(data, scratch, results=results)
-        return cls(
+        paths = cls(
             corpus=ModelCorpusPaths.by_convention(data=data),
             config=Path(f"config/stage_{stage}.json"),
             out=results / f"screening/{stage}_trials.parquet",
@@ -182,6 +181,15 @@ class StageTuningPaths:
             embeddings=data / "screening/embeddings",
             scratch=scratch,
         )
+        check_private_paths(
+            *paths.corpus.data,
+            paths.predictions,
+            paths.checkpoint,
+            paths.embeddings,
+            paths.scratch,
+            results=results,
+        )
+        return paths
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -214,7 +222,7 @@ class StageRefinementPaths:
         paths = StageTuningPaths.by_convention(
             stage=stage, data=data, results=results, scratch=scratch
         )
-        return cls(
+        refined = cls(
             corpus=paths.corpus,
             config=paths.config,
             stage_results=paths.out,
@@ -228,3 +236,12 @@ class StageRefinementPaths:
             embeddings=paths.embeddings,
             scratch=paths.scratch,
         )
+        check_private_paths(
+            *refined.corpus.data,
+            refined.predictions,
+            refined.checkpoint,
+            refined.embeddings,
+            refined.scratch,
+            results=results,
+        )
+        return refined
