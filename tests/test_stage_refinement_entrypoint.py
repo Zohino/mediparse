@@ -241,6 +241,8 @@ def test_refinement_refuses_invalid_study_before_scoring(
     scorer.score_folds.side_effect = AssertionError("Neplatná studie nesmí fitovat.")
     monkeypatch.setattr(stage_refinement, "stage_scorer", Mock(return_value=scorer))
     assert _run(paths) is ExitCode.REFUSED
+    if case == "invalid_widening":
+        assert f"Config doladění {paths.refinement}: " in caplog.text
     if case == "budget":
         assert "Config větve doladění není platný" in caplog.text
     scorer.score_folds.assert_not_called()
