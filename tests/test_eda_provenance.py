@@ -270,9 +270,7 @@ def test_main_exit_codes(
     assert out.exists() is valid
 
 
-def test_run_preserves_json_bytes(
-    tmp_path: Path,
-) -> None:
+def test_run_preserves_json_bytes(tmp_path: Path) -> None:
     """Zápis zachovává konkrétní bajty UTF-8, pořadí, odsazení i koncový řádek."""
     details = {
         "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",

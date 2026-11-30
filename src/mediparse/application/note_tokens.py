@@ -161,31 +161,31 @@ class Tokenization(Protocol):
 
     @property
     def infos(self) -> Sequence[TokenizerInfo]:
-        """Vrátí nastavení infos."""
+        """Vrátí metadata použitých tokenizérů."""
 
     @property
     def prompt(self) -> TranslationPrompt:
-        """Vrátí nastavení prompt."""
+        """Vrátí režii a rozpočet překladového promptu."""
 
     @property
     def xlmr(self) -> TokenLengths:
-        """Vrátí nastavení xlmr."""
+        """Vrátí počítadlo tokenů XLM-R."""
 
     @property
     def mdeberta(self) -> TokenLengths:
-        """Vrátí nastavení mdeberta."""
+        """Vrátí počítadlo tokenů mDeBERTa."""
 
     @property
     def translategemma(self) -> TokenLengths:
-        """Vrátí nastavení translategemma."""
+        """Vrátí počítadlo tokenů TranslateGemma."""
 
     @property
     def parallel(self) -> Sequence[tuple[str, TokenLengths]]:
-        """Vrátí nastavení parallel."""
+        """Vrátí pojmenovaná počítadla paralelních textů."""
 
     @property
     def splitter(self) -> TranslationSplitter:
-        """Vrátí nastavení splitter."""
+        """Vrátí přesné dělení podle překladového skriptu."""
 
 
 class TokenizationSource(Protocol):
