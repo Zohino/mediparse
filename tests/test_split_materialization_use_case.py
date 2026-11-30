@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 import pytest
 from hypothesis import given
@@ -37,8 +38,10 @@ NOTES = (
 @dataclass
 class _FakeTable:
     notes: Sequence[InputNote]
+    reads: int = 0
 
     def read(self) -> tuple[InputNote, ...]:
+        self.reads += 1
         return tuple(self.notes)
 
 
@@ -161,3 +164,22 @@ def test_materialization_partitions_all_patient_notes(
             sum(any(note.subject_id == subject for note in part) for part in note_parts)
             == 1
         )
+
+
+def test_invalid_config_stops_before_reading_table() -> None:
+    """Chybná konfigurace zastaví běh před čtením kohorty, dělením i zápisem."""
+    table, partitioner, sink = _FakeTable(NOTES), _FakePartitioner(), _FakeSink()
+    step = SplitMaterialization(
+        table=table,
+        partitioner=partitioner,
+        sink=sink,
+        config=Mock(read=Mock(side_effect=InvalidInputError("config"))),
+        output=FixedArtifact(),
+    )
+
+    with pytest.raises(InvalidInputError, match=r"^config$"):
+        step.run()
+
+    assert table.reads == 0
+    assert partitioner.calls == []
+    assert sink.written == []
