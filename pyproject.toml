@@ -420,10 +420,6 @@ ignore = [
     "banned-module-level-imports", # importorskip ověří torch před importem testovaných sítí
 ]
 
-"tests/note_tokens_support.py" = [
-    "banned-module-level-imports", # pomocník potřebuje tokenizéry hned
-]
-
 [tool.ruff.lint.flake8-tidy-imports]
 # Těžké knihovny a modul se sítí se importují až ve funkci; torch v default není.
 # Ruff pro ně vyjme PLC0415 a zakáže import nahoře. Výjimka z TID253 ruší i vyjmutí PLC0415.

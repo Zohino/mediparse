@@ -5,17 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from tokenizers import Tokenizer
-from tokenizers.models import WordLevel
-from tokenizers.pre_tokenizers import Split, Whitespace, WhitespaceSplit
-from tokenizers.processors import TemplateProcessing
-from transformers import PreTrainedTokenizerFast
-
 from mediparse.domain.note_tokens import NoteSplit
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from transformers import PreTrainedTokenizerFast
 
 UNKNOWN = "<unk>"
 BOS = "<bos>"
@@ -50,6 +46,12 @@ def word_tokenizer() -> PreTrainedTokenizerFast:
     Returns:
         WordLevel s chat režií BOS, x a y, tedy tři tokeny.
     """
+    from tokenizers import Tokenizer
+    from tokenizers.models import WordLevel
+    from tokenizers.pre_tokenizers import WhitespaceSplit
+    from tokenizers.processors import TemplateProcessing
+    from transformers import PreTrainedTokenizerFast
+
     backend = Tokenizer(
         WordLevel(
             {
@@ -121,6 +123,8 @@ def marker_tokenizer() -> PreTrainedTokenizerFast:
     Returns:
         WordLevel s chat režií tří tokenů a dělením slov a interpunkce.
     """
+    from tokenizers.pre_tokenizers import Whitespace
+
     tokenizer = word_tokenizer()
     tokenizer.backend_tokenizer.pre_tokenizer = Whitespace()
     return tokenizer
@@ -132,6 +136,8 @@ def whitespace_tokenizer() -> PreTrainedTokenizerFast:
     Returns:
         WordLevel, kde dvě slova a nový řádek mají bez ořezu tři tokeny.
     """
+    from tokenizers.pre_tokenizers import Split
+
     tokenizer = word_tokenizer()
     tokenizer.backend_tokenizer.pre_tokenizer = Split(" ", behavior="removed")
     return tokenizer
