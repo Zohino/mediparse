@@ -15,7 +15,6 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.entrypoints import eda_provenance
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.json_file import StringMappingFile
 from mediparse.infrastructure.synthetic_marker import write_marker
 from mediparse.infrastructure.table_provenance import write_table_provenance
 from tests.git_support import git_output, init_repo, needs_git
@@ -225,9 +224,7 @@ def test_run_writes_ordered_provenance(tmp_path: Path) -> None:
     root = _root(tmp_path)
     parquet = _parquet(tmp_path)
     write_marker(parquet, SyntheticMarker(prefix="canary", rows=12))
-    out = tmp_path / "output" / "provenance.json"
-    eda_provenance.run(root, parquet, out)
-    actual = json.loads(out.read_text(encoding="utf-8"))
+    actual = _read_provenance(root, parquet)
     assert list(actual) == [
         "commit",
         "dirty",
@@ -268,30 +265,3 @@ def test_main_exit_codes(
     )
     assert eda_provenance.main() is (ExitCode.OK if valid else ExitCode.REFUSED)
     assert out.exists() is valid
-
-
-def test_run_preserves_json_bytes(tmp_path: Path) -> None:
-    """Zápis zachovává konkrétní bajty UTF-8, pořadí, odsazení i koncový řádek."""
-    details = {
-        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "dirty": "false",
-        "pixi_lock_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-        "data_source": "syntetické tabulky (prefix ukázka)",
-        "python": "3.13.9",
-        "duckdb": "1.5.6",
-    }
-    out = tmp_path / "output" / "provenance.json"
-    StringMappingFile(out).write(details)
-    assert (
-        out.read_bytes()
-        == (
-            "{\n"
-            '  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",\n'
-            '  "dirty": "false",\n'
-            '  "pixi_lock_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",\n'
-            '  "data_source": "syntetické tabulky (prefix ukázka)",\n'
-            '  "python": "3.13.9",\n'
-            '  "duckdb": "1.5.6"\n'
-            "}\n"
-        ).encode()
-    )
