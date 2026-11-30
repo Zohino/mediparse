@@ -33,6 +33,7 @@ from mediparse.infrastructure.diagnosis_candidates_file import load_text_normali
 from mediparse.infrastructure.sklearn_classifier import (
     TRUSTED_FUNCTIONS,
     LinearSvmTrainer,
+    LinearSvmTrainers,
     SkopsModelFile,
     tfidf_preprocessor,
     tfidf_vectorizer,
@@ -44,6 +45,7 @@ from tests.model_support import (
     NEGATIVE_CONTROL,
     SPELLING_VOCABULARY,
     VARIANT_VOCABULARY,
+    parsed_training_config,
     separable_notes,
 )
 from tests.section_support import REPOSITORY_LEXICON, mimic_shaped_notes
@@ -725,3 +727,12 @@ def test_char_ngrams_apply_shared_preprocessor() -> None:
     assert "cop" not in vocabulary
     minimum, maximum = 3, 5
     assert all(minimum <= len(feature) <= maximum for feature in vocabulary)
+
+
+def test_trainer_factory_preserves_seed_and_configuration() -> None:
+    """Továrna předá seed, parametry, normalizaci i počet foldů prahu."""
+    config = parsed_training_config(seed=7, threshold_folds=3)
+
+    assert LinearSvmTrainers().create(config, _NORMALIZATION) == LinearSvmTrainer(
+        FIXED_SVM_PARAMS, 7, normalization=_NORMALIZATION, threshold_folds=3
+    )
