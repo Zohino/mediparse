@@ -10,7 +10,7 @@ from dataclasses import fields, replace
 from pathlib import Path
 from types import ModuleType
 from typing import Literal
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -572,6 +572,28 @@ def cli_args(inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch) -> None:
     for field in fields(inputs):
         argv.extend((f"--{field.name}", str(getattr(inputs, field.name))))
     monkeypatch.setattr(sys, "argv", argv)
+
+
+def test_tokenizer_loading_preserves_revision() -> None:
+    """Načtení předá model i pevnou revizi a vrátí získaný tokenizér."""
+    model, revision = "synthetic/tokenizer", "a" * 40
+    tokenizer = Mock()
+    with patch(
+        "transformers.AutoTokenizer.from_pretrained", return_value=tokenizer
+    ) as loader:
+        assert hf_tokenizers.load_tokenizer(model, revision) is tokenizer
+    loader.assert_called_once_with(model, revision=revision)
+
+
+def test_tokenizer_loading_error_preserves_model_revision_and_type() -> None:
+    """Chyba načtení obsahuje model, revizi a skutečný typ výjimky."""
+    model, revision = "synthetic/tokenizer", "b" * 40
+    message = f"Tokenizér {model}@{revision} nelze načíst: OSError."
+    with (
+        patch("transformers.AutoTokenizer.from_pretrained", side_effect=OSError),
+        pytest.raises(InvalidInputError, match=f"^{re.escape(message)}$"),
+    ):
+        hf_tokenizers.load_tokenizer(model, revision)
 
 
 def test_missing_tokenizer_is_refused_offline(monkeypatch: pytest.MonkeyPatch) -> None:
