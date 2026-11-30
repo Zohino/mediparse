@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
@@ -240,6 +239,18 @@ def test_evaluation_manifest_records_digests_and_is_deterministic(
     first = inputs.manifest.read_bytes()
     manifest = EvaluationManifest.model_validate_json(first)
 
+    assert (
+        len({
+            path.read_bytes()
+            for path in (
+                inputs.metrics,
+                inputs.training_manifest,
+                inputs.predictions,
+                inputs.notes,
+            )
+        })
+        == 4
+    )
     for field, path in (
         ("metrics_sha256", inputs.metrics),
         ("training_manifest_sha256", inputs.training_manifest),
@@ -248,8 +259,7 @@ def test_evaluation_manifest_records_digests_and_is_deterministic(
     ):
         assert getattr(manifest, field) == hashlib.sha256(path.read_bytes()).hexdigest()
     assert (
-        manifest.split_sha256
-        == json.loads(inputs.training_manifest.read_bytes())["split_sha256"]
+        manifest.split_sha256 == ParquetSplitTable(inputs.split).read().split.sha256()
     )
     assert manifest.row_id == "row"
     assert manifest.environment.source == REVISION

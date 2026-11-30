@@ -86,6 +86,7 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         "kv_cache_tokens",
         "kv_cache_max_concurrency",
     ]
+    assert out.read_bytes() != (workdirs[0] / "requests.json").read_bytes()
     saved = json.loads(manifest.read_text(encoding="utf-8"))
     assert saved["results_sha256"] == hashlib.sha256(out.read_bytes()).hexdigest()
     assert (

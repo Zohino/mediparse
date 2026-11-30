@@ -106,6 +106,12 @@ def test_writes_cohort_and_manifest(tmp_path: Path) -> None:
         manifest.read_text(encoding="utf-8"), strict=False
     )
     assert code is ExitCode.OK
+    assert (
+        len({
+            path.read_bytes() for path in (out, candidates, rule, discharge, diagnoses)
+        })
+        == 5
+    )
     assert written.cohort_sha256 == hashlib.sha256(out.read_bytes()).hexdigest()
     assert written.config_sha256 == hashlib.sha256(candidates.read_bytes()).hexdigest()
     assert written.input_corpus_sha256 == hashlib.sha256(rule.read_bytes()).hexdigest()

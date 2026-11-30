@@ -139,12 +139,25 @@ def test_writes_model_and_predictions(tmp_path: Path) -> None:
     written = RunManifest.model_validate_json(
         outputs.manifest.read_text(encoding="utf-8")
     )
-    assert written.dataset_sha256 == file_sha256(paths.corpus.cohort)
+    assert (
+        len({
+            paths.corpus.cohort.read_bytes(),
+            outputs.predictions.read_bytes(),
+            paths.config.read_bytes(),
+        })
+        == 3
+    )
+    assert (
+        written.dataset_sha256
+        == hashlib.sha256(paths.corpus.cohort.read_bytes()).hexdigest()
+    )
     assert (
         written.predictions_sha256
         == hashlib.sha256(outputs.predictions.read_bytes()).hexdigest()
     )
-    assert written.config_sha256 == file_sha256(paths.config)
+    assert (
+        written.config_sha256 == hashlib.sha256(paths.config.read_bytes()).hexdigest()
+    )
     assert (
         written.parameters
         == json.loads(paths.config.read_text(encoding="utf-8"))["parameters"]

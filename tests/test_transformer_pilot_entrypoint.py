@@ -78,6 +78,12 @@ def test_end_to_end_manifest_preserves_diagnostic_strip(
     assert table.num_rows == 6
     assert all(row["macro_f1"] == pytest.approx(0.8) for row in table.to_pylist())
     manifest = TransformerPilotManifest.model_validate_json(paths.manifest.read_bytes())
+    assert (
+        len({
+            path.read_bytes() for path in (paths.out, paths.config, paths.corpus.cohort)
+        })
+        == 3
+    )
     for field, path in (
         ("results_sha256", paths.out),
         ("config_sha256", paths.config),
