@@ -32,13 +32,8 @@ from mediparse.infrastructure.section_lexicon_config import (
     load_section_lexicon,
 )
 from mediparse.infrastructure.synthetic_marker import SyntheticMarker, write_marker
-from mediparse.synthetic.domain.corpus_tables import corpus_tables
-from mediparse.synthetic.domain.synthetic_bhc import bhc_rows
+from mediparse.synthetic.domain.eda_tables import EdaInputs, eda_tables
 from mediparse.synthetic.domain.synthetic_mimic import input_notes
-from mediparse.synthetic.domain.synthetic_sentinel import (
-    section_tokens,
-    sentinel_tables,
-)
 from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH, PlansFile
 from mediparse.synthetic.infrastructure.synthetic_corpus import (
     CORPUS_ROOT,
@@ -46,13 +41,8 @@ from mediparse.synthetic.infrastructure.synthetic_corpus import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Sequence
 
-    from mediparse.domain.icd import DiagnosisCodes
-    from mediparse.domain.input_note import InputNote
-    from mediparse.domain.mimic_table import TableShape
-    from mediparse.domain.section_headers import SectionLexicon
-    from mediparse.synthetic.domain.note_plan import NotePlan
 
 logger = logging.getLogger(__name__)
 
@@ -95,10 +85,7 @@ def _command(
     )
     lexicon = load_section_lexicon(root / SECTION_LEXICON_PATH)
     tables = eda_tables(
-        plans,
-        notes,
-        load_diagnosis_codes(root / CANDIDATES_PATH),
-        lexicon,
+        EdaInputs(plans, notes, load_diagnosis_codes(root / CANDIDATES_PATH), lexicon),
         shapes,
         prefix=prefix,
         text_chars=load_input_corpus_rule(root / CORPUS_RULE_PATH).min_chars,
@@ -108,30 +95,3 @@ def _command(
     write_marker(out, SyntheticMarker(prefix=prefix, rows=len(notes)))
     logger.info("%d syntetických tabulek v %s", len(shapes), out)
     return ExitCode.OK
-
-
-# Vstupy kompozice zůstávají explicitní, bez konfiguračního typu jen pro předávání polí.
-def eda_tables(  # ruff: ignore[too-many-arguments]
-    plans: Sequence[NotePlan],
-    notes: Sequence[InputNote],
-    codes: DiagnosisCodes,
-    lexicon: SectionLexicon,
-    shapes: Mapping[str, TableShape],
-    *,
-    prefix: str,
-    text_chars: int,
-) -> dict[str, list[dict[str, str]]]:
-    """Složí tabulky EDA s tokeny částí a targety BHC bez čtení či zápisu souborů.
-
-    Returns:
-        Nové tabulky s kanárkem a sloupci v pořadí manifestu.
-
-    Raises:
-        InvalidInputError: Plány, pokrytí, prefix, lexikon nebo manifest jsou neplatné.
-    """
-    corpus = corpus_tables(plans, notes, codes)
-    corpus["discharge"] = section_tokens(corpus["discharge"], lexicon, prefix)
-    # Target má nést token, aby kanárek zachytil i výpis targetu jediné zprávy.
-    corpus["mimic-iv-bhc"] = bhc_rows(plans, corpus["discharge"], lexicon)
-    # Úplná validace před prvním zápisem brání napůl zapsanému adresáři při odmítnutí.
-    return sentinel_tables(corpus, shapes, prefix, text_chars)
