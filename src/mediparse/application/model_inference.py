@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from mediparse.domain.costs import BatchThroughput, latency
 from mediparse.domain.inputs import InvalidInputError
@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from mediparse.application.ports.experiment import (
         Clock,
         InputTable,
+        ModelSource,
         PredictionSink,
         PredictionSource,
         TextClassifier,
@@ -26,19 +27,8 @@ if TYPE_CHECKING:
     from mediparse.domain.evaluation import Prediction
 
 
-class ModelSource(Protocol):
-    """Zdroj uloženého modelu."""
-
-    def load(self) -> TextClassifier:
-        """Načte uložený klasifikátor.
-
-        Raises:
-            InvalidInputError: Model chybí, nelze ho načíst nebo nemá podporovaný tvar.
-        """
-
-
 @dataclass(frozen=True)
-class InferenceRun:
+class InferenceResult:
     """Predikce uloženého modelu s latencí zpráv a měřením celé dávky."""
 
     predictions: tuple[Prediction, ...]
@@ -57,7 +47,7 @@ class ModelInference:
     clock: Clock
     plan: LatencyPlan
 
-    def run(self) -> InferenceRun:
+    def run(self) -> InferenceResult:
         """Ověří a zapíše predikce načteného modelu a změří dávku i zahřátou inferenci.
 
         Returns:
@@ -91,7 +81,7 @@ class ModelInference:
             for item, result in zip(expected, actual, strict=True)
         )
         self.inference.write(predictions)
-        return InferenceRun(
+        return InferenceResult(
             predictions, self._measure_latency(classifier, ordered_texts), batch
         )
 

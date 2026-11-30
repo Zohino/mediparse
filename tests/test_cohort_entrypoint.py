@@ -25,13 +25,14 @@ from tests.cohort_support import (
     EXPECTED_FUNNEL,
     EXPECTED_INVALID_CODES,
     EXPECTED_POSITIVES,
+    base_notes,
     icd,
     note,
     text,
     write_candidates,
     write_tables,
 )
-from tests.support import REVISION, fixed_revision, missing_revision
+from tests.support import REVISION, fixed_revision, logged, missing_revision
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -87,9 +88,17 @@ def _cohort(
     )
 
 
-def test_writes_cohort_and_manifest(tmp_path: Path) -> None:
+def test_writes_cohort_and_manifest(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     """Kohorta a manifest vzniknou; otisky odpovídají skutečně čteným parquetům a ověřeným CSV."""
-    discharge, diagnoses = _tables(tmp_path)
+    caplog.set_level(logging.INFO, logger="mediparse.application.cohort_run")
+    # Duplicita jiného pacienta odliší poslední dva kroky i počtem pacientů.
+    notes = [
+        note("91-DS-1", 91, 80, text("a")) if row["note_id"] == "1-DS-2" else row
+        for row in base_notes()
+    ]
+    discharge, diagnoses = _tables(tmp_path, notes=notes)
     candidates, rule = _configs(tmp_path)
     out = tmp_path / "resources" / "cohort.parquet"
     manifest = tmp_path / "results" / "cohort" / "manifest.json"
@@ -105,7 +114,16 @@ def test_writes_cohort_and_manifest(tmp_path: Path) -> None:
     written = CohortManifest.model_validate_json(
         manifest.read_text(encoding="utf-8"), strict=False
     )
+    assert logged(caplog, "mediparse.application.cohort_run") == [
+        f"Kohorta: {pq.read_metadata(out).num_rows} zpráv a {EXPECTED_FUNNEL[FunnelStepName.UNIQUE][1]} pacientů v {out}, neplatných kódů {EXPECTED_INVALID_CODES}."
+    ]
     assert code is ExitCode.OK
+    assert (
+        len({
+            path.read_bytes() for path in (out, candidates, rule, discharge, diagnoses)
+        })
+        == 5
+    )
     assert written.cohort_sha256 == hashlib.sha256(out.read_bytes()).hexdigest()
     assert written.config_sha256 == hashlib.sha256(candidates.read_bytes()).hexdigest()
     assert written.input_corpus_sha256 == hashlib.sha256(rule.read_bytes()).hexdigest()

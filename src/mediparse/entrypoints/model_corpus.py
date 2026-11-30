@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from mediparse.application.ports.experiment import PatientNoteTable
+    from mediparse.application.ports.experiment import InputTable, PatientNoteTable
     from mediparse.entrypoints.model_corpus_paths import (
         ModelCorpusPaths,
     )
@@ -114,3 +114,23 @@ class FileModelCorpora:
         return model_corpus(
             self.paths, strip_diagnostic_sections=strip_diagnostic_sections
         )
+
+
+@dataclass(frozen=True)
+class FileInputTables:
+    """Vstupní tabulky inference se společnou volbou stripu."""
+
+    cohort: Path
+    lexicon: Path
+
+    def load(self, *, strip_diagnostic_sections: bool) -> InputTable:
+        """Složí tabulku se zvoleným odstraněním sekcí.
+
+        Returns:
+            Tabulka vstupního textu.
+        """
+        return model_input_table(
+            cohort=self.cohort,
+            lexicon=self.lexicon,
+            strip_diagnostic_sections=strip_diagnostic_sections,
+        )[0]

@@ -41,11 +41,12 @@ from mediparse.entrypoints.stage_paths import (
 )
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.diagnosis_candidates_file import CandidatesNormalizations
+from mediparse.infrastructure.file_digest import LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.repository_layout import DATA_ROOT, RESULTS_ROOT
 from mediparse.infrastructure.source_revision import revision_source
-from mediparse.infrastructure.stage_inputs import StageConfigFile
+from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.stage_trials_table import ParquetStageCheckpoint
 
 
@@ -98,7 +99,7 @@ def run(paths: StageTuningPaths, process: StageProcess, *, jobs: int = 1) -> Exi
         scratch=paths.scratch, embeddings=paths.embeddings, checkpoint=paths.checkpoint
     )
     StageTuningRun(
-        inputs=StageConfigFile(paths.config),
+        inputs=LoadedFile(paths.config, load_stage_config),
         services=stage_services(
             process,
             corpora=FileModelCorpora(paths.corpus),

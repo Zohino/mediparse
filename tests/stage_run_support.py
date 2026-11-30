@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -25,6 +26,7 @@ from tests.stage_support import (
 
 if TYPE_CHECKING:
     from mediparse.domain.run_manifest import (
+        DiagnosticStrip,
         StageRefinementManifest,
         StageTuningManifest,
     )
@@ -64,7 +66,7 @@ def encoder_stage_config() -> StageTuningConfig:
     )
 
 
-def run_services() -> tuple[StageServices, Mock]:
+def run_services(*, strip: DiagnosticStrip | None = None) -> tuple[StageServices, Mock]:
     """Složí paměťový korpus, scorer, checkpoint a zachytávající pracovní port.
 
     Returns:
@@ -79,7 +81,7 @@ def run_services() -> tuple[StageServices, Mock]:
                 )
             ),
         ),
-        strip=None,
+        strip=strip,
         split=Mock(read=Mock(return_value=SHARED)),
         dataset_sha256="a" * 64,
     )
@@ -99,7 +101,9 @@ def run_services() -> tuple[StageServices, Mock]:
             )
         ),
         environments=Mock(prepare=Mock(return_value=ENVIRONMENT)),
-        hardware=Mock(observe=Mock(return_value=nullcontext(HARDWARE))),
+        hardware=Mock(
+            observe=Mock(return_value=nullcontext(SimpleNamespace(hardware=HARDWARE)))
+        ),
         workspace=workspace,
         searches=Mock(
             create=Mock(

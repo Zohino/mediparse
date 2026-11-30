@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.digest import Loaded
 from mediparse.domain.environment import SourceRevision
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
@@ -279,3 +280,45 @@ def repository_corpus(cohort: Path, split: Path) -> ModelCorpusPaths:
         candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
         lexicon=REPOSITORY_SECTION_HEADERS,
     )
+
+
+@dataclass(frozen=True)
+class FixedInput[T]:
+    """Paměťový vstup s pevnou provenancí."""
+
+    value: T
+    sha256: str = "a" * 64
+    source: str = "syntetický vstup"
+
+    def read(self) -> Loaded[T]:
+        """Vrátí hodnotu s provenancí.
+
+        Returns:
+            Pevný vstup.
+        """
+        return Loaded(self.value, self.sha256, self.source)
+
+
+@dataclass(frozen=True)
+class FixedArtifact:
+    """Paměťový artefakt s pevným otiskem."""
+
+    source: str = "syntetický výstup"
+    digest: str = "b" * 64
+
+    def sha256(self) -> str:
+        """Vrátí pevný otisk.
+
+        Returns:
+            Otisk artefaktu.
+        """
+        return self.digest
+
+
+def logged(caplog: pytest.LogCaptureFixture, logger: str) -> list[str]:
+    """Vybere celé zprávy daného loggeru.
+
+    Returns:
+        Zprávy v pořadí vydání.
+    """
+    return [record.getMessage() for record in caplog.records if record.name == logger]

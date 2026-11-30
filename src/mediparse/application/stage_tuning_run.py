@@ -10,8 +10,9 @@ from mediparse.application.stage_tuning import StageTuning
 from mediparse.domain.run_manifest import StageTuningManifest
 
 if TYPE_CHECKING:
-    from mediparse.application.ports.experiment import ManifestSink, TextNormalizations
-    from mediparse.application.ports.stage import StageServices, StageTuningInputs
+    from mediparse.application.ports.experiment import TextNormalizations
+    from mediparse.application.ports.provenance import LoadedInput, ManifestSink
+    from mediparse.application.ports.stage import StageServices
     from mediparse.domain.clinical_text import TextNormalization
     from mediparse.domain.stage_tuning import StageTuningConfig
 
@@ -36,7 +37,7 @@ def stage_normalizations(
 class StageTuningRun:
     """Načtení vstupů, výpočet a zápis provenance ladění."""
 
-    inputs: StageTuningInputs
+    inputs: LoadedInput[StageTuningConfig]
     services: StageServices
     manifest: ManifestSink[StageTuningManifest]
 
@@ -50,7 +51,7 @@ class StageTuningRun:
             strip_diagnostic_sections=config.strip_diagnostic_sections
         )
         normalizations = stage_normalizations(services.normalizations, config)
-        with services.hardware.observe() as hardware:
+        with services.hardware.observe() as observed:
             search = services.searches.create(config)
             scorer = services.workspace.scorer(config, environment, normalizations)
             progress = services.workspace.progress(corpus.dataset_sha256, environment)
@@ -96,7 +97,7 @@ class StageTuningRun:
                 text_preprocessing=config.text_preprocessing,
                 text_normalization=normalizations,
                 environment=environment,
-                hardware=hardware,
+                hardware=observed.hardware,
             ),
         )
         logger.info(

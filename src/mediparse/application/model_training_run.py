@@ -1,0 +1,114 @@
+"""Orchestrace tréninku modelu a zápis jeho provenance a nákladů."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol
+
+from mediparse.application.model_training import ModelTraining
+from mediparse.application.ports.experiment import TrainedClassifier
+from mediparse.domain.costs import TrainingCosts
+from mediparse.domain.run_manifest import RunManifest
+
+if TYPE_CHECKING:
+    from mediparse.application.ports.experiment import (
+        ClassifierTrainer,
+        HardwareObserver,
+        ModelCorpora,
+        ModelStore,
+        PredictionSink,
+        TextNormalizations,
+    )
+    from mediparse.application.ports.provenance import (
+        Artifact,
+        EnvironmentSource,
+        LoadedInput,
+        ManifestSink,
+    )
+    from mediparse.domain.clinical_text import TextNormalization
+    from mediparse.domain.training import TrainingConfig
+
+logger = logging.getLogger(__name__)
+
+
+class ClassifierTrainers[C: TrainedClassifier](Protocol):
+    """Továrna trenérů a jméno jejich estimátoru."""
+
+    @property
+    def estimator(self) -> str:
+        """Vrátí jméno estimátoru pro manifest."""
+
+    def create(
+        self, config: TrainingConfig, normalization: TextNormalization | None
+    ) -> ClassifierTrainer[C]:
+        """Složí trenéra podle konfigurace a normalizace."""
+
+
+@dataclass(frozen=True)
+class ModelTrainingRun[C: TrainedClassifier]:
+    """Příprava korpusu a trénink klasifikátoru se záznamem běhu."""
+
+    config: LoadedInput[TrainingConfig]
+    environment: EnvironmentSource
+    corpora: ModelCorpora
+    normalizations: TextNormalizations
+    trainers: ClassifierTrainers[C]
+    store: ModelStore[C]
+    predictions: PredictionSink
+    hardware: HardwareObserver
+    predictions_file: Artifact
+    model_file: Artifact
+    manifest: ManifestSink[RunManifest]
+    costs: ManifestSink[TrainingCosts]
+
+    def run(self) -> None:
+        """Načte config a korpus, natrénuje model v okně HW a zapíše manifest i náklady."""
+        loaded = self.config.read()
+        training = loaded.value
+        environment = self.environment.capture()
+        corpus = self.corpora.load(
+            strip_diagnostic_sections=training.input.strip_diagnostic_sections
+        )
+        normalization = self.normalizations.load(training.input.text_preprocessing)
+        step = ModelTraining(
+            table=corpus.table,
+            split=corpus.split,
+            trainer=self.trainers.create(training, normalization),
+            store=self.store,
+            predictions=self.predictions,
+        )
+        with self.hardware.observe() as observed:
+            report = step.run(training)
+        self.manifest.write(
+            RunManifest(
+                row_id=training.row_id,
+                dataset_sha256=corpus.dataset_sha256,
+                predictions_sha256=self.predictions_file.sha256(),
+                config_sha256=loaded.sha256,
+                parameters=training.parameters,
+                threshold=report.threshold,
+                threshold_folds=training.threshold_folds,
+                converged=report.converged,
+                seed=training.seed,
+                split_seed=report.split_config.seed,
+                split_folds=report.split_config.folds,
+                split_sha256=report.split_sha256,
+                diagnostic_strip=corpus.strip,
+                text_preprocessing=training.input.text_preprocessing,
+                text_normalization=normalization,
+                model=self.trainers.estimator,
+                model_revision=None,
+                tokenizer_revision=None,
+                hardware=observed.hardware,
+                environment=environment,
+            ),
+        )
+        self.costs.write(TrainingCosts(gpu=observed.measurement()))
+        logger.info(
+            "Model diagnózy %s: %d trénovacích a %d testovacích zpráv, uložen do %s.",
+            report.diagnosis,
+            report.train_notes,
+            report.test_notes,
+            self.model_file.source,
+        )

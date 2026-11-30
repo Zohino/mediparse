@@ -17,13 +17,13 @@ from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_co
 from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.synthetic.domain.corpus_tables import corpus_tables
+from mediparse.synthetic.domain.eda_tables import EdaInputs, eda_tables
 from mediparse.synthetic.domain.synthetic_bhc import bhc_rows
 from mediparse.synthetic.domain.synthetic_mimic import input_notes
 from mediparse.synthetic.domain.synthetic_sentinel import (
     section_tokens,
     sentinel_tables,
 )
-from mediparse.synthetic.entrypoints.eda_synthetic_tables import eda_tables
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
 from tests.support import (
@@ -249,10 +249,12 @@ def section_corpus() -> dict[str, list[dict[str, str]]]:
         plans, CorpusDirectory(REPOSITORY_CORPUS).notes(Language.EN), Language.EN
     )
     return eda_tables(
-        plans,
-        notes,
-        load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
-        load_section_lexicon(REPOSITORY_SECTION_HEADERS),
+        EdaInputs(
+            plans,
+            notes,
+            load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
+            load_section_lexicon(REPOSITORY_SECTION_HEADERS),
+        ),
         SHAPES,
         prefix=PREFIX,
         text_chars=TEXT_CHARS,

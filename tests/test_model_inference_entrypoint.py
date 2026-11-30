@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import shutil
 from contextlib import contextmanager
 from dataclasses import replace
@@ -18,6 +19,7 @@ from mediparse.domain.costs import GpuMeasurement, GpuUsage, InferenceCosts, Lat
 from mediparse.domain.environment import GpuDevice
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure import nvml_gpu
 from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
@@ -36,6 +38,7 @@ from tests.support import (
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_SECTION_HEADERS,
     fixed_revision,
+    logged,
     repository_corpus,
 )
 
@@ -137,8 +140,11 @@ def _infer(
     )
 
 
-def test_writes_all_held_out_predictions(tmp_path: Path) -> None:
+def test_writes_all_held_out_predictions(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     """Uložený model reprodukuje predikce všech odložených zpráv."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.model_inference_run")
     trained = _train(tmp_path)
     inference = tmp_path / "build" / "inference.parquet"
 
@@ -146,6 +152,9 @@ def test_writes_all_held_out_predictions(tmp_path: Path) -> None:
 
     rows = ParquetPredictionTable(inference).read()
     expected = ParquetPredictionTable(trained.predictions).read()
+    assert logged(caplog, "mediparse.application.model_inference_run") == [
+        f"Uložený model {trained.model} dává stejné predikce jako trénink, predikcí: {len(expected)}."
+    ]
     assert code is ExitCode.OK
     assert [
         (row.row_id, row.fold, row.note_id, row.subject_id, row.diagnosis)
@@ -331,7 +340,7 @@ def test_inference_records_visible_gpu_and_measurement(
             "Inference musí běžet uvnitř okna."
         )
 
-    monkeypatch.setattr(model_inference, "gpu_monitor", monitor)
+    monkeypatch.setattr(nvml_gpu, "gpu_monitor", monitor)
     code = _infer(trained, tmp_path)
 
     assert code is ExitCode.OK

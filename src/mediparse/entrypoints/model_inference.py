@@ -6,20 +6,19 @@ Cesty určuje pravidlo; skript workflow jen rozbalí objekt ``snakemake`` a zavo
 
 from __future__ import annotations
 
-import logging
 import os
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from mediparse.application.model_inference import ModelInference
-from mediparse.domain.costs import InferenceCosts, LatencyPlan
+from mediparse.application.model_inference_run import ModelInferenceRun
+from mediparse.domain.costs import LatencyPlan
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.entrypoints.model_corpus import model_input_table
+from mediparse.entrypoints.model_corpus import FileInputTables
 from mediparse.infrastructure.data_access_guard import check_inputs_access
-from mediparse.infrastructure.json_file import write_model
-from mediparse.infrastructure.machine_hardware import machine_hardware
-from mediparse.infrastructure.nvml_gpu import gpu_monitor
+from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
+from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.nvml_gpu import MonitoredHardware
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.sklearn_classifier import SkopsModelFile
@@ -28,8 +27,6 @@ from mediparse.infrastructure.training_config import load_training_config
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
-
-logger = logging.getLogger(__name__)
 
 LATENCY_PLAN: Final = LatencyPlan(warmup=10, samples=100)
 
@@ -78,37 +75,16 @@ def run(
         a pro neoznačená data v prostředí, které nesmí číst MIMIC.
     """
     check_inputs_access(environ, (paths.cohort, paths.model, paths.predictions))
-    table, _ = model_input_table(
-        cohort=paths.cohort,
-        strip_diagnostic_sections=load_training_config(
-            paths.config
-        ).input.strip_diagnostic_sections,
-        lexicon=paths.lexicon,
-    )
-    step = ModelInference(
-        table=table,
+    ModelInferenceRun(
+        config=LoadedFile(paths.config, load_training_config),
+        tables=FileInputTables(paths.cohort, paths.lexicon),
         predictions=ParquetPredictionTable(paths.predictions),
         model=SkopsModelFile(paths.model),
         inference=ParquetPredictionTable(paths.inference),
         clock=PerfCounterClock(),
         plan=LATENCY_PLAN,
-    )
-    with gpu_monitor(cuda_visible_devices, cuda_device_order) as monitor:
-        hardware = machine_hardware(monitor.devices)
-        inferred = step.run()
-    write_model(
-        paths.costs,
-        InferenceCosts(
-            plan=LATENCY_PLAN,
-            latency=inferred.latency,
-            batch=inferred.batch,
-            hardware=hardware,
-            gpu=monitor.measurement(),
-        ),
-    )
-    logger.info(
-        "Uložený model %s dává stejné predikce jako trénink, predikcí: %d.",
-        paths.model,
-        len(inferred.predictions),
-    )
+        hardware=MonitoredHardware(cuda_visible_devices, cuda_device_order),
+        model_file=FileArtifact(paths.model),
+        costs=JsonModelFile(paths.costs),
+    ).run()
     return ExitCode.OK

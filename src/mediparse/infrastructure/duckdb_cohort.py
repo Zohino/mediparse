@@ -20,7 +20,7 @@ from mediparse.domain.cohort import (
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.infrastructure.duckdb_parquet import create_parquet_view
+from mediparse.infrastructure.duckdb_parquet import SPILL_DIRECTORY, create_parquet_view
 from mediparse.infrastructure.note_table import SCHEMA
 from mediparse.infrastructure.parquet_file import COMPRESSION
 
@@ -235,3 +235,26 @@ def _stream(con: duckdb.DuckDBPyConnection, out: Path) -> None:
     with pq.ParquetWriter(out, SCHEMA, compression=COMPRESSION) as writer:
         for batch in cohort.to_arrow_reader(BATCH_ROWS):
             writer.write_batch(batch.cast(SCHEMA), row_group_size=BATCH_ROWS)
+
+
+@dataclass(frozen=True)
+class DuckDbCohortSources:
+    """Továrna zdroje kohorty s pravidlem délky zprávy."""
+
+    discharge: Path
+    diagnoses: Path
+    cohort: Path
+
+    def connect(self, *, min_chars: int) -> DuckDbCohort:
+        """Složí zdroj se spillem vedle kohorty.
+
+        Returns:
+            Zdroj kohorty pro předané pravidlo.
+        """
+        return DuckDbCohort(
+            self.discharge,
+            self.diagnoses,
+            self.cohort,
+            self.cohort.parent / SPILL_DIRECTORY,
+            min_chars=min_chars,
+        )

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-import json
+import logging
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
@@ -21,7 +21,7 @@ from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.split_table import ParquetSplitTable
 from tests.manifest_support import training_manifest
 from tests.model_support import prediction, separable_notes, split_config, write_split
-from tests.support import REVISION, fixed_revision, missing_revision
+from tests.support import REVISION, fixed_revision, logged, missing_revision
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -107,13 +107,17 @@ def _rewrite_predictions(inputs: _Inputs, items: Sequence[Prediction]) -> None:
     _record_training(inputs)
 
 
-def test_writes_metrics_row(tmp_path: Path) -> None:
+def test_writes_metrics_row(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """Predikce testu foldu 0 dají metrics.parquet s jedním řádkem a hodnotami v [0, 1]."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.model_evaluation_run")
     inputs = _inputs(tmp_path)
 
     code = inputs.run()
 
     rows = pq.read_table(inputs.metrics).to_pylist()
+    assert logged(caplog, "mediparse.application.model_evaluation_run") == [
+        f"Řádek row, diagnóza diabetes: F1 1.000, ROC-AUC 1.000, PR-AUC 1.000 na {len(inputs.test_predictions)} zprávách."
+    ]
     assert code is ExitCode.OK
     assert len(rows) == 1
     assert (rows[0]["row_id"], rows[0]["diagnosis"]) == ("row", "diabetes")
@@ -240,6 +244,18 @@ def test_evaluation_manifest_records_digests_and_is_deterministic(
     first = inputs.manifest.read_bytes()
     manifest = EvaluationManifest.model_validate_json(first)
 
+    assert (
+        len({
+            path.read_bytes()
+            for path in (
+                inputs.metrics,
+                inputs.training_manifest,
+                inputs.predictions,
+                inputs.notes,
+            )
+        })
+        == 4
+    )
     for field, path in (
         ("metrics_sha256", inputs.metrics),
         ("training_manifest_sha256", inputs.training_manifest),
@@ -248,8 +264,7 @@ def test_evaluation_manifest_records_digests_and_is_deterministic(
     ):
         assert getattr(manifest, field) == hashlib.sha256(path.read_bytes()).hexdigest()
     assert (
-        manifest.split_sha256
-        == json.loads(inputs.training_manifest.read_bytes())["split_sha256"]
+        manifest.split_sha256 == ParquetSplitTable(inputs.split).read().split.sha256()
     )
     assert manifest.row_id == "row"
     assert manifest.environment.source == REVISION

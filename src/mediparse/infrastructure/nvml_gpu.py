@@ -333,11 +333,20 @@ class MonitoredHardware:
     cuda_device_order: str | None
 
     @contextmanager
-    def observe(self) -> Generator[Hardware]:
+    def observe(self) -> Generator[_Observation]:
         """Drží monitor otevřený po dobu výpočtu.
 
         Yields:
-            Popis hardwaru z monitorovaných zařízení.
+            Pozorování s hardwarem a měřením GPU po zavření okna.
         """
         with gpu_monitor(self.cuda_visible_devices, self.cuda_device_order) as monitor:
-            yield machine_hardware(monitor.devices)
+            yield _Observation(machine_hardware(monitor.devices), monitor)
+
+
+@dataclass(frozen=True)
+class _Observation:
+    hardware: Hardware
+    monitor: GpuMonitor
+
+    def measurement(self) -> GpuMeasurement:
+        return self.monitor.measurement()

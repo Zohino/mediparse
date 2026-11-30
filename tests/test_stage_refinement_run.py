@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock
+
+import pytest
 
 from mediparse.application.stage_refinement_run import StageRefinementRun
 from mediparse.application.stage_tuning_run import StageTuningRun
 from mediparse.domain.digest import Loaded
-from mediparse.domain.stage_refinement import RefinementConfig, RefinementInputs
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.run_manifest import DiagnosticStrip
+from mediparse.domain.stage_refinement import Bounds, RefinementConfig, RefinementInputs
+from mediparse.domain.stage_tuning import StageTuningConfig
 from mediparse.infrastructure.matrix_manifest import load_matrix
 from tests.stage_run_support import (
+    ENVIRONMENT,
     assert_run_provenance,
     encoder_stage_config,
     run_services,
@@ -18,23 +25,29 @@ from tests.stage_run_support import (
 from tests.support import REPOSITORY_MATRIX
 
 if TYPE_CHECKING:
-    import pytest
-
     from mediparse.domain.run_manifest import (
         StageRefinementManifest,
         StageTuningManifest,
     )
 
 
-def screening_inputs() -> RefinementInputs:
+def screening_inputs(
+    *, strip: DiagnosticStrip | None = None, min_df_high: int = 3
+) -> RefinementInputs:
     """Připraví předkolo na paměťových portech se specifikací encoderu.
 
     Returns:
         Vstupy doladění s konzistentní návazností a rozpočtem tří pokusů.
     """
-    services, workspace = run_services()
+    services, workspace = run_services(strip=strip)
     manifests: list[StageTuningManifest] = []
-    stage = Loaded(encoder_stage_config(), "b" * 64, "stage")
+    stage = Loaded(
+        encoder_stage_config().model_copy(
+            update={"strip_diagnostic_sections": strip is not None}
+        ),
+        "b" * 64,
+        "stage",
+    )
     StageTuningRun(
         inputs=Mock(read=Mock(return_value=stage)),
         services=services,
@@ -51,7 +64,9 @@ def screening_inputs() -> RefinementInputs:
     return RefinementInputs(
         stage=stage,
         refinement=Loaded(
-            RefinementConfig(random_startup_trials=1, widened={}),
+            RefinementConfig(
+                random_startup_trials=1, widened={"r1.min_df": Bounds(high=min_df_high)}
+            ),
             "c" * 64,
             "refinement",
         ),
@@ -63,13 +78,32 @@ def screening_inputs() -> RefinementInputs:
     )
 
 
+@pytest.mark.parametrize(
+    "strip",
+    [None, DiagnosticStrip(sections=("discharge_diagnosis",), lexicon_sha256="e" * 64)],
+)
 def test_refinement_preserves_port_values_and_logs_summary(
     caplog: pytest.LogCaptureFixture,
+    strip: DiagnosticStrip | None,
 ) -> None:
     """Doladění zachová encoder, předané prostředí, normalizace a výstupní otisky."""
-    inputs = screening_inputs()
+    inputs = screening_inputs(strip=strip)
+    expected_body = encoder_stage_config().model_dump(mode="json")
+    expected_body["strip_diagnostic_sections"] = strip is not None
+    expected_body["representations"][1]["space"]["params"][2]["high"] = 3
+    expected_config = StageTuningConfig.model_validate_json(json.dumps(expected_body))
+    expected_study = expected_config.model_copy(
+        update={
+            "representations": (expected_config.representations[0],),
+            "families": (expected_config.families[0],),
+            "subsample_parts": 1,
+            "concurrent_trials": 1,
+            "trials": 3,
+            "random_startup_trials": 1,
+        }
+    )
     caplog.set_level("INFO", logger="mediparse.application.stage_refinement_run")
-    services, workspace = run_services()
+    services, workspace = run_services(strip=strip)
     manifests: list[StageRefinementManifest] = []
     StageRefinementRun(
         inputs=Mock(read=Mock(return_value=inputs)),
@@ -78,8 +112,37 @@ def test_refinement_preserves_port_values_and_logs_summary(
     ).run()
     (manifest,) = manifests
     assert_run_provenance(manifest, workspace)
+    cast("Mock", services.corpora.load).assert_called_once_with(
+        strip_diagnostic_sections=strip is not None
+    )
+    cast("Mock", services.environments.prepare).assert_called_once_with(expected_config)
+    assert workspace.scorer.call_args.args[0] == expected_config
+    workspace.progress.assert_called_once_with("a" * 64, ENVIRONMENT)
+    cast("Mock", services.searches.describe).assert_called_once_with(expected_study)
+    assert manifest.diagnostic_strip == strip
     assert [
         record.getMessage()
         for record in caplog.records
         if record.name == "mediparse.application.stage_refinement_run"
     ] == ["Doladění stupně: 4 pokusů, vítěz 0 (test/logreg), čas 4.000 s."]
+
+
+def test_invalid_widened_config_reports_refinement_source() -> None:
+    """Zúžení prostoru se odmítne celou hláškou se zdrojem konfigurace."""
+    inputs = screening_inputs(min_df_high=1)
+    services, _ = run_services()
+    manifest = Mock()
+
+    with pytest.raises(InvalidInputError) as error:
+        StageRefinementRun(
+            inputs=Mock(read=Mock(return_value=inputs)),
+            services=services,
+            manifest=manifest,
+        ).run()
+
+    assert (
+        str(error.value)
+        == "Config doladění refinement: Meze min_df musí rozšířit původní prostor."
+    )
+    cast("Mock", services.environments.prepare).assert_not_called()
+    manifest.write.assert_not_called()

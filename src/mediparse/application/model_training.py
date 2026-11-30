@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
-from mediparse.application.ports.experiment import TextClassifier
+from mediparse.application.ports.experiment import TrainedClassifier
 from mediparse.domain.evaluation import Prediction
 from mediparse.domain.split import ensure_patients_per_class
 from mediparse.domain.training import TrainingReport
@@ -14,49 +14,19 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from mediparse.application.ports.experiment import (
+        ClassifierTrainer,
         InputTable,
+        ModelStore,
         PredictionSink,
         SplitSource,
     )
     from mediparse.domain.diagnosis import Diagnosis
-    from mediparse.domain.identity import SubjectId
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.training import TrainingConfig
 
 
 def _labels(notes: Sequence[InputNote], diagnosis: Diagnosis) -> list[bool]:
     return [note.has_label(diagnosis) for note in notes]
-
-
-class TrainedClassifier(TextClassifier, Protocol):
-    """Výsledek tréninku s prahem a konvergencí pro provenance běhu."""
-
-    @property
-    def threshold(self) -> float:
-        """Konečný práh na stejné škále jako rozhodovací skóre."""
-
-    @property
-    def converged(self) -> bool:
-        """Zda konvergovaly všechny fity včetně vnitřní CV."""
-
-
-class ClassifierTrainer[C: TrainedClassifier](Protocol):
-    """Trénink klasifikátoru textu."""
-
-    def fit(
-        self,
-        texts: Sequence[str],
-        labels: Sequence[bool],
-        subjects: Sequence[SubjectId],
-    ) -> C:
-        """Natrénuje klasifikátor na textech a labelech."""
-
-
-class ModelStore[C: TextClassifier](Protocol):
-    """Úložiště modelu, které umí uložit klasifikátor typu ``C``."""
-
-    def save(self, classifier: C) -> None:
-        """Uloží klasifikátor."""
 
 
 @dataclass(frozen=True)

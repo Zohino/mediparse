@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -11,16 +12,18 @@ from unittest.mock import Mock
 import pyarrow.parquet as pq
 import pytest
 
+import mediparse.entrypoints.model_corpus as corpus_module
 from mediparse.domain.run_manifest import TransformerPilotManifest
 from mediparse.entrypoints import transformer_pilot
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure import package_versions
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.split_table import ParquetSplitTable
 from mediparse.infrastructure.synthetic_marker import MARKER_NAME
 from mediparse.infrastructure.transformer_pilot_table import PILOT_SCHEMA
 from tests.pilot_support import Source, Trainer, corpus, pilot_config
 from tests.stage_support import StepClock
-from tests.support import fixed_revision, mark_synthetic, repository_corpus
+from tests.support import fixed_revision, logged, mark_synthetic, repository_corpus
 
 
 def _paths(
@@ -46,31 +49,44 @@ def _paths(
     )
 
 
-def _run(paths: transformer_pilot.TransformerPilotPaths) -> ExitCode:
-    return transformer_pilot.run(
+def _run(paths: transformer_pilot.TransformerPilotPaths) -> tuple[ExitCode, Mock]:
+    factory = Mock(return_value=Trainer())
+    code = transformer_pilot.run(
         environ={"CODEX_THREAD_ID": "test"},
         paths=paths,
         revision=fixed_revision,
         clock=StepClock(),
-        trainer_factory=lambda _seed: Trainer(),
+        trainer_factory=factory,
     )
+    return code, factory
 
 
 @pytest.mark.parametrize("strip", [False, True])
 def test_end_to_end_manifest_preserves_diagnostic_strip(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, strip: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    *,
+    strip: bool,
 ) -> None:
     """Parquet obsahuje jen agregáty a manifest skutečné otisky i volbu stripu."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.transformer_pilot")
     paths = _paths(tmp_path, strip=strip)
     monkeypatch.setattr(transformer_pilot, "require_device", lambda _device: None)
     monkeypatch.setattr(
-        transformer_pilot,
+        package_versions,
         "installed_versions",
         lambda packages: dict.fromkeys(packages, "test"),
     )
-    loader = Mock(wraps=transformer_pilot.model_corpus)
-    monkeypatch.setattr(transformer_pilot, "model_corpus", loader)
-    assert _run(paths) is ExitCode.OK
+    loader = Mock(wraps=corpus_module.model_corpus)
+    monkeypatch.setattr(corpus_module, "model_corpus", loader)
+    code, factory = _run(paths)
+    assert code is ExitCode.OK
+    factory.assert_called_once_with(0)
+    assert logged(caplog, "mediparse.application.transformer_pilot") == [
+        "Pilot run0: 3 epoch, macro-F1 0.8000, 6.0 s.",
+        "Pilot run1: 3 epoch, macro-F1 0.8000, 6.0 s.",
+    ]
     assert loader.call_args.kwargs["strip_diagnostic_sections"] is strip
     table = pq.read_table(paths.out)
     assert table.schema == PILOT_SCHEMA
@@ -78,6 +94,12 @@ def test_end_to_end_manifest_preserves_diagnostic_strip(
     assert table.num_rows == 6
     assert all(row["macro_f1"] == pytest.approx(0.8) for row in table.to_pylist())
     manifest = TransformerPilotManifest.model_validate_json(paths.manifest.read_bytes())
+    assert (
+        len({
+            path.read_bytes() for path in (paths.out, paths.config, paths.corpus.cohort)
+        })
+        == 3
+    )
     for field, path in (
         ("results_sha256", paths.out),
         ("config_sha256", paths.config),
@@ -108,7 +130,8 @@ def test_access_is_refused_before_reading(tmp_path: Path) -> None:
     """Blokující prostředí odmítne neoznačený korpus bez výstupů."""
     paths = _paths(tmp_path)
     (tmp_path / MARKER_NAME).unlink()
-    assert _run(paths) is ExitCode.REFUSED
+    code, _ = _run(paths)
+    assert code is ExitCode.REFUSED
     assert not paths.out.exists()
     assert not paths.manifest.exists()
 
@@ -123,9 +146,10 @@ def test_missing_torch_is_refused(
         paths, corpus=replace(paths.corpus, cohort=tmp_path / "missing.parquet")
     )
     packages, reader = Mock(), Mock()
-    monkeypatch.setattr(transformer_pilot, "installed_versions", packages)
-    monkeypatch.setattr(transformer_pilot, "model_corpus", reader)
-    assert _run(paths) is ExitCode.REFUSED
+    monkeypatch.setattr(package_versions, "installed_versions", packages)
+    monkeypatch.setattr(corpus_module, "model_corpus", reader)
+    code, _ = _run(paths)
+    assert code is ExitCode.REFUSED
     assert "spusť příkaz v prostředí pixi -e gpu" in caplog.text
     packages.assert_not_called()
     reader.assert_not_called()

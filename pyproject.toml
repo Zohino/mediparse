@@ -433,7 +433,7 @@ banned-module-level-imports = [
 "random.sample".msg = "Použij seedovaný Random předaný zvenku."
 "random.seed".msg = "Použij seedovaný Random předaný zvenku."
 "random.SystemRandom".msg = "Použij seedovaný Random předaný zvenku."
-"datetime.datetime.now".msg = "Čas jde přes port Clock nebo ho bere entrypoint."
+"datetime.datetime.now".msg = "Datum a čas pořizuje entrypoint a předává je jako hodnotu; port Clock měří jen trvání."
 "contextlib.chdir".msg = "Prostředí procesu patří do entrypointu."
 
 [tool.ruff.lint.flake8-type-checking]

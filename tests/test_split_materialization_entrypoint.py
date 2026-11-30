@@ -18,6 +18,7 @@ from tests.model_support import (
     split_config,
     split_config_json,
 )
+from tests.support import logged
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -52,16 +53,15 @@ def test_writes_split_readable_by_adapter(
         code = _run(notes, config, output)
 
     shared = ParquetSplitTable(output).read()
+    assert logged(caplog, "mediparse.application.split_materialization") == [
+        f"Split do 2 foldů, pacientů na fold: [5, 3], vývojových pacientů: 4, uložen do {output}."
+    ]
     assert code is ExitCode.OK
     assert shared.config == split_config(seed=0)
     assert frozenset().union(*shared.split.folds, shared.split.development) == set(
         range(1, PATIENTS + 1)
     )
     assert shared.split.development
-    assert (
-        f"pacientů na fold: {[len(fold) for fold in shared.split.folds]}" in caplog.text
-    )
-    assert f"vývojových pacientů: {len(shared.split.development)}" in caplog.text
 
 
 @pytest.mark.parametrize("missing", ["notes", "config"])

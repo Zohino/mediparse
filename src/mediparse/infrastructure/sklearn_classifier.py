@@ -34,6 +34,7 @@ if TYPE_CHECKING:
 
     from mediparse.domain.identity import SubjectId
     from mediparse.domain.seed import Seed
+    from mediparse.domain.training import TrainingConfig
     from mediparse.domain.tuning import ParamValue
 
 
@@ -340,3 +341,33 @@ def fit_converged(fit: Callable[[], object]) -> bool:
                 item.message, item.category, item.filename, item.lineno
             )
     return not any(issubclass(item.category, ConvergenceWarning) for item in caught)
+
+
+@dataclass(frozen=True)
+class LinearSvmTrainers:
+    """Továrna lineárního SVM podle konfigurace tréninku."""
+
+    @property
+    def estimator(self) -> str:
+        """Vrátí jméno algoritmu pro manifest.
+
+        Returns:
+            Jméno estimátoru.
+        """
+        return ESTIMATOR
+
+    @staticmethod
+    def create(
+        config: TrainingConfig, normalization: TextNormalization | None
+    ) -> LinearSvmTrainer:
+        """Složí trenéra z parametrů a normalizace.
+
+        Returns:
+            Nenatrénovaný adaptér klasifikátoru.
+        """
+        return LinearSvmTrainer(
+            config.parameters,
+            config.seed,
+            normalization=normalization,
+            threshold_folds=config.threshold_folds,
+        )

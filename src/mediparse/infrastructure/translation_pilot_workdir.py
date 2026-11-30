@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, ConfigDict, PositiveInt
@@ -17,7 +18,7 @@ from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
     from pathlib import Path
 
 REQUESTS_NAME: Final = "requests.json"
@@ -83,3 +84,18 @@ def write_note_texts(directory: Path, notes: Iterable[tuple[str, str]]) -> int:
         (directory / f"{note_id}.txt").write_text(text, encoding="utf-8")
         count += 1
     return count
+
+
+@dataclass(frozen=True)
+class FilePilotWorkdirs:
+    """Souborové pracovní adresáře pilotu překladu."""
+
+    roots: Sequence[Path]
+
+    def read(self) -> Sequence[PilotWorkdir]:
+        """Načte adresáře ve vstupním pořadí.
+
+        Returns:
+            Vstupy pilotu s provenancí.
+        """
+        return [read_pilot_workdir(root) for root in self.roots]

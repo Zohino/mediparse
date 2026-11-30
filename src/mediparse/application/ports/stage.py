@@ -15,8 +15,8 @@ if TYPE_CHECKING:
         PatientPartitioner,
         TextNormalizations,
     )
+    from mediparse.application.ports.provenance import EnvironmentPreparation
     from mediparse.domain.clinical_text import TextNormalization
-    from mediparse.domain.digest import Loaded
     from mediparse.domain.environment import Environment
     from mediparse.domain.split import Holdout
     from mediparse.domain.stage_refinement import RefinementInputs
@@ -84,13 +84,6 @@ class DescribedStageSearches(StageSearches, Protocol):
         """Popíše sampler a pruner studie."""
 
 
-class StageEnvironments(Protocol):
-    """Příprava prostředí výpočtu stupně."""
-
-    def prepare(self, config: StageTuningConfig) -> Environment:
-        """Ověří zařízení a zjistí balíčky i revizi zdrojů."""
-
-
 class StageOutputProgress(StageProgress, Protocol):
     """Checkpoint s otisky dokončených výstupů."""
 
@@ -119,13 +112,6 @@ class StageWorkspace(Protocol):
         """Složí checkpoint svázaný se vstupy a prostředím."""
 
 
-class StageTuningInputs(Protocol):
-    """Vstup konfigurace ladění s provenancí."""
-
-    def read(self) -> Loaded[StageTuningConfig]:
-        """Načte konfiguraci a její otisk."""
-
-
 class StageRefinementInputs(Protocol):
     """Zdroj všech vstupů doladění."""
 
@@ -139,7 +125,7 @@ class StageServices:
 
     corpora: ModelCorpora
     normalizations: TextNormalizations
-    environments: StageEnvironments
+    environments: EnvironmentPreparation[StageTuningConfig]
     hardware: HardwareObserver
     workspace: StageWorkspace
     searches: DescribedStageSearches
