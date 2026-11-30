@@ -310,12 +310,15 @@ def test_main_conventional_paths(
 @pytest.mark.parametrize(
     "args",
     [
-        ["--data", "results/x"],
-        ["--data", "results/x", "--results", "R"],
-        ["--data", "D", "--results", "D/refinement", "--scratch", "S"],
-        ["--data", "R/x", "--results", "R"],
-        ["--scratch", "results/tmp"],
+        ["classical", "--data", "results/x"],
+        ["classical", "--data", "results/x", "--results", "R"],
+        ["classical", "--data", "D", "--results", "D/refinement", "--scratch", "S"],
+        ["classical", "--data", "R/x", "--results", "R"],
+        ["classical", "--scratch", "results/tmp"],
         ["../x"],
+        ["classical/../x"],
+        ["Classical"],
+        ["a.b"],
     ],
 )
 def test_main_refuses_public_private_paths(
@@ -325,14 +328,7 @@ def test_main_refuses_public_private_paths(
     monkeypatch.chdir(tmp_path)
     run = Mock()
     monkeypatch.setattr(stage_refinement, "run", run)
-    monkeypatch.setattr(
-        "sys.argv",
-        [
-            "mediparse-stage-refinement",
-            *(["classical"] if args != ["../x"] else []),
-            *args,
-        ],
-    )
+    monkeypatch.setattr("sys.argv", ["mediparse-stage-refinement", *args])
     assert stage_refinement.main() is ExitCode.REFUSED
     run.assert_not_called()
     assert not list(tmp_path.iterdir())
