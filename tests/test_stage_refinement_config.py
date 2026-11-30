@@ -62,15 +62,8 @@ def test_repository_refinement_config() -> None:
     assert config.widened["word.ngram_max"].high == 4
     assert config.widened["word2vec.epochs"].low == 1
     assert config.widened["word2vec.sample"].low == pytest.approx(1e-7)
-    assert config.widened["word2vec.vector_size"].choices == (
-        100,
-        200,
-        300,
-        500,
-        700,
-        1000,
-        1500,
-    )
+    vector_size = config.widened["word2vec.vector_size"]
+    assert vector_size.choices == (100, 200, 300, 500, 700, 1000, 1500)
     assert "word2vec.negative" not in config.widened
     assert config.widened["fasttext.lr"].high == pytest.approx(10.0)
     assert config.widened["fasttext.word_ngrams"].high == 3
