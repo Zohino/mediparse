@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import TYPE_CHECKING
+from pathlib import Path
+from unittest.mock import Mock
 
 import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.environment import SourceRevision
+from mediparse.entrypoints import translation_pilot
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_pilot import run
 from tests.support import mark_synthetic
@@ -20,9 +22,6 @@ from tests.workdir_support import (
     run_line,
     write_workdir,
 )
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 @pytest.fixture
@@ -121,3 +120,22 @@ def test_pilot_refuses_invalid_workdir_or_real_data(
     )
     assert not out.exists()
     assert not manifest.exists()
+
+
+@pytest.mark.parametrize("options", [[], ["--results", "R"]])
+def test_main_uses_conventional_outputs(
+    monkeypatch: pytest.MonkeyPatch, options: list[str]
+) -> None:
+    """CLI přijme dva poziční adresáře a odvodí výstupy pilotu."""
+    monkeypatch.setattr("sys.argv", ["command", "a", "b", *options])
+    run = Mock(return_value=ExitCode.OK)
+    monkeypatch.setattr(translation_pilot, "run", run)
+    assert translation_pilot.main() is ExitCode.OK
+    assert run.call_args.kwargs["workdirs"] == [Path("a"), Path("b")]
+    root = "R" if options else "results"
+    assert run.call_args.kwargs["out"] == Path(
+        root + "/pilot/translation_pilot.parquet"
+    )
+    assert run.call_args.kwargs["manifest"] == Path(
+        root + "/pilot/translation_pilot_manifest.json"
+    )

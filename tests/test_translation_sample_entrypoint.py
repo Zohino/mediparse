@@ -3,19 +3,18 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from pathlib import Path
+from unittest.mock import Mock
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from mediparse.entrypoints import translation_sample
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_sample import run
 from tests.note_tokens_support import NOTES
 from tests.support import mark_synthetic
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 SAMPLE_NOTES = (*NOTES, ("n5", "38 °C"))
 
@@ -79,3 +78,20 @@ def test_sample_refuses_real_data(parquet: Path, tmp_path: Path) -> None:
         == ExitCode.REFUSED
     )
     assert not any(out.glob("*.txt"))
+
+
+@pytest.mark.parametrize("options", [[], ["--parquet", "P", "--out", "O"]])
+def test_main_uses_conventional_paths(
+    monkeypatch: pytest.MonkeyPatch, options: list[str]
+) -> None:
+    """CLI předá defaulty nebo explicitní přesměrování vzorku."""
+    monkeypatch.setattr("sys.argv", ["command", *options])
+    run = Mock(return_value=ExitCode.OK)
+    monkeypatch.setattr(translation_sample, "run", run)
+    assert translation_sample.main() is ExitCode.OK
+    assert run.call_args.kwargs["parquet"] == Path(
+        "P" if options else "resources/mimic/parquet"
+    )
+    assert run.call_args.kwargs["out"] == Path(
+        "O" if options else "resources/mimic/translation/pilot/en"
+    )

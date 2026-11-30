@@ -1,38 +1,40 @@
 """Agregace pilotu překladu; nad MIMIC spouští jen uživatel.
 
-pixi run --frozen mediparse-translation-pilot
---workdirs resources/mimic/translation/pilot/b25 resources/mimic/translation/pilot/b256
---out results/pilot/translation_pilot.parquet
---manifest results/pilot/translation_pilot_manifest.json
+Spuštění z kořene repa: pixi run --frozen mediparse-translation-pilot
+resources/mimic/translation/pilot/b25 resources/mimic/translation/pilot/b256
+Agregáty a manifest se uloží do pilot/ pod --results (results).
 """
 
 from __future__ import annotations
 
-import argparse
 import os
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Annotated
 
-from mediparse.domain.environment import Environment
+import typer
+
+from mediparse.domain.environment import Environment, SourceRevision
 from mediparse.domain.run_manifest import TranslationPilotManifest
 from mediparse.domain.translation_pilot import pilot_rows
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    ResultsOption,
+    configure_logging,
+    invoke,
+    refusing_invalid_input,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.json_file import write_model
 from mediparse.infrastructure.package_versions import installed_versions
+from mediparse.infrastructure.repository_layout import RESULTS_ROOT
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.translation_pilot_table import write_pilot_table
 from mediparse.infrastructure.translation_pilot_workdir import (
     REQUESTS_NAME,
     read_pilot_workdir,
 )
-
-if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
-
-    from mediparse.domain.environment import SourceRevision
 
 
 def main() -> ExitCode:
@@ -42,15 +44,24 @@ def main() -> ExitCode:
         Návratový kód agregátoru.
     """
     configure_logging()
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--workdirs", type=Path, nargs="+", required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--manifest", type=Path, required=True)
-    args = parser.parse_args()
+    return invoke(_command, description=__doc__)
+
+
+@refusing_invalid_input
+def _command(
+    workdirs: Annotated[list[Path], typer.Argument()],
+    *,
+    results: ResultsOption = RESULTS_ROOT,
+) -> ExitCode:
+    """Předá pracovní adresáře a konvenční veřejné výstupy.
+
+    Returns:
+        Návratový kód agregátoru.
+    """
     return run(
-        workdirs=args.workdirs,
-        out=args.out,
-        manifest=args.manifest,
+        workdirs=workdirs,
+        out=results / "pilot/translation_pilot.parquet",
+        manifest=results / "pilot/translation_pilot_manifest.json",
         environ=os.environ,
         revision=revision_source(os.environ, Path.cwd()),
     )

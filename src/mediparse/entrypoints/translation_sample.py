@@ -1,27 +1,31 @@
 """Export vzorku překladu; nad MIMIC spouští jen uživatel.
 
-pixi run --frozen mediparse-translation-sample --parquet resources/mimic/parquet
---out resources/mimic/translation/pilot/en
+Spuštění z kořene repa: pixi run --frozen mediparse-translation-sample
+Vstup resources/mimic/parquet, export resources/mimic/translation/pilot/en.
 """
 
 from __future__ import annotations
 
-import argparse
 import itertools
 import logging
 import os
+from collections.abc import Mapping
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Annotated
+
+import typer
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    configure_logging,
+    invoke,
+    refusing_invalid_input,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.eda_duckdb import EdaDatabase
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
+from mediparse.infrastructure.repository_layout import DATA_ROOT
 from mediparse.infrastructure.translation_pilot_workdir import write_note_texts
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping
 
 logger = logging.getLogger(__name__)
 
@@ -33,11 +37,21 @@ def main() -> ExitCode:
         Návratový kód exportu.
     """
     configure_logging()
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--parquet", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    return run(parquet=args.parquet, out=args.out, environ=os.environ)
+    return invoke(_command, description=__doc__)
+
+
+@refusing_invalid_input
+def _command(
+    *,
+    parquet: Annotated[Path, typer.Option()] = DATA_ROOT / "parquet",
+    out: Annotated[Path, typer.Option()] = DATA_ROOT / "translation/pilot/en",
+) -> ExitCode:
+    """Předá cesty exportu vzorku.
+
+    Returns:
+        Návratový kód exportu.
+    """
+    return run(parquet=parquet, out=out, environ=os.environ)
 
 
 @refusing_invalid_input

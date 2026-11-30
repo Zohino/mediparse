@@ -5,7 +5,6 @@
 # S21c: ~2,9 s na požadavek při dávce 25 znamená ~6 h pro 7 259 částí;
 # další čas potřebuje b256, stažení vah a delší reálné části.
 # Spouští jen uživatel, z kořene hlavního checkoutu:
-# pixi run --frozen mediparse-translation-sample --parquet resources/mimic/parquet --out resources/mimic/translation/pilot/en
 # pixi run --frozen python translation/prepare.py --source resources/mimic/translation/pilot/en --workdir resources/mimic/translation/pilot
 # Výstup prepare.py do chatu ani PR nekopírujte. Orákulum zkontrolujte přes počty:
 # pixi run --frozen jq '.requests | length' resources/mimic/translation/pilot/requests.json  # 7259
@@ -14,7 +13,6 @@
 # Odesílejte až po merge, nebo s REV=origin/s50a-nastroje-pilotu-prekladu před příkazem;
 # klon na uzlu musí znát --batch.
 # pixi run --frozen bash scripts/metacentrum-fetch.sh translation-pilot resources/mimic/translation/pilot
-# pixi run --frozen mediparse-translation-pilot --workdirs resources/mimic/translation/pilot/b25 resources/mimic/translation/pilot/b256 --out results/pilot/translation_pilot.parquet --manifest results/pilot/translation_pilot_manifest.json
 # Oba řádky musí mít notes = 1000 a parts = 7259.
 # Odmítne-li agregátor pilot kvůli různé kartě, smažte b25 i b256 a odešlete úlohu znovu.
 # Odmítne-li adresář kvůli součtu požadavků (přerušení mezi zápisem výstupů a dávky),
