@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 from typing import Literal
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -777,3 +777,21 @@ def test_invalid_lexicon_precedes_tokenizer_loading(
     with pytest.raises(InvalidInputError):
         eda_note_tokens.run(paths=inputs, environ={})
     loader.assert_not_called()
+
+
+def test_measurement_tokenizers_load_with_fixed_model_revisions(
+    inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Načtené tokenizéry odpovídají deklarovaným modelům a pevným revizím."""
+    loader = Mock(return_value=word_tokenizer())
+    monkeypatch.setattr(note_tokenization, "load_tokenizer", loader)
+
+    note_tokenization.HfTokenization(inputs.translation).load()
+
+    assert loader.call_args_list == [
+        call("FacebookAI/xlm-roberta-base", "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"),
+        call("microsoft/mdeberta-v3-base", "a0484667b22365f84929a935b5e50a51f71f159d"),
+        call(
+            "google/translategemma-27b-it", "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2"
+        ),
+    ]
