@@ -52,7 +52,7 @@ class ModelInferenceRun:
     costs: ManifestSink[InferenceCosts]
 
     def run(self) -> None:
-        """Ověří shodu predikcí uloženého modelu s tréninkem a zapíše náklady."""
+        """Ověří soulad predikcí uloženého modelu s tréninkem a zapíše náklady."""
         config = self.config.read().value
         table = self.tables.load(
             strip_diagnostic_sections=config.input.strip_diagnostic_sections
