@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 import pyarrow as pa
@@ -40,9 +41,17 @@ PILOT_SCHEMA: Final = pa.schema([
 ])
 
 
-def write_pilot_table(path: Path, rows: Sequence[TranslationPilotRow]) -> None:
-    """Zapíše agregáty pilotu s explicitním veřejným schématem."""
-    write_arrow(
-        path,
-        pa.Table.from_pylist([row.model_dump() for row in rows], schema=PILOT_SCHEMA),
-    )
+@dataclass(frozen=True)
+class ParquetTranslationPilotTable:
+    """Veřejná tabulka agregátů pilotu překladu."""
+
+    path: Path
+
+    def write(self, rows: Sequence[TranslationPilotRow]) -> None:
+        """Zapíše agregáty pilotu s explicitním veřejným schématem."""
+        write_arrow(
+            self.path,
+            pa.Table.from_pylist(
+                [row.model_dump() for row in rows], schema=PILOT_SCHEMA
+            ),
+        )

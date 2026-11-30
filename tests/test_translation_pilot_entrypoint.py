@@ -14,7 +14,7 @@ from mediparse.domain.environment import SourceRevision
 from mediparse.entrypoints import translation_pilot
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_pilot import run
-from tests.support import mark_synthetic
+from tests.support import mark_synthetic, missing_revision
 from tests.workdir_support import (
     LAST_START,
     batch_line,
@@ -140,3 +140,22 @@ def test_main_uses_conventional_outputs(
     assert run.call_args.kwargs["manifest"] == Path(
         root + "/pilot/translation_pilot_manifest.json"
     )
+
+
+def test_unreadable_revision_is_refused_before_table(
+    workdirs: list[Path], tmp_path: Path
+) -> None:
+    """Nečitelná revize odmítne pilot před zápisem veřejné tabulky i manifestu."""
+    out, manifest = tmp_path / "pilot.parquet", tmp_path / "manifest.json"
+    assert (
+        run(
+            workdirs=workdirs,
+            out=out,
+            manifest=manifest,
+            environ={"CODEX_THREAD_ID": "test"},
+            revision=missing_revision,
+        )
+        is ExitCode.REFUSED
+    )
+    assert not out.exists()
+    assert not manifest.exists()

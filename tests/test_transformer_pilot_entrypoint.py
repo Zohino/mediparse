@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import sys
 from dataclasses import replace
 from pathlib import Path
@@ -11,9 +12,11 @@ from unittest.mock import Mock
 import pyarrow.parquet as pq
 import pytest
 
+import mediparse.entrypoints.model_corpus as corpus_module
 from mediparse.domain.run_manifest import TransformerPilotManifest
 from mediparse.entrypoints import transformer_pilot
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure import package_versions
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.split_table import ParquetSplitTable
 from mediparse.infrastructure.synthetic_marker import MARKER_NAME
@@ -58,19 +61,29 @@ def _run(paths: transformer_pilot.TransformerPilotPaths) -> ExitCode:
 
 @pytest.mark.parametrize("strip", [False, True])
 def test_end_to_end_manifest_preserves_diagnostic_strip(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, strip: bool
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    *,
+    strip: bool,
 ) -> None:
     """Parquet obsahuje jen agregáty a manifest skutečné otisky i volbu stripu."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.transformer_pilot")
     paths = _paths(tmp_path, strip=strip)
     monkeypatch.setattr(transformer_pilot, "require_device", lambda _device: None)
     monkeypatch.setattr(
-        transformer_pilot,
+        package_versions,
         "installed_versions",
         lambda packages: dict.fromkeys(packages, "test"),
     )
-    loader = Mock(wraps=transformer_pilot.model_corpus)
-    monkeypatch.setattr(transformer_pilot, "model_corpus", loader)
+    loader = Mock(wraps=corpus_module.model_corpus)
+    monkeypatch.setattr(corpus_module, "model_corpus", loader)
     assert _run(paths) is ExitCode.OK
+    assert any(
+        record.name == "mediparse.application.transformer_pilot"
+        and record.message.startswith("Pilot ")
+        for record in caplog.records
+    )
     assert loader.call_args.kwargs["strip_diagnostic_sections"] is strip
     table = pq.read_table(paths.out)
     assert table.schema == PILOT_SCHEMA
@@ -129,8 +142,8 @@ def test_missing_torch_is_refused(
         paths, corpus=replace(paths.corpus, cohort=tmp_path / "missing.parquet")
     )
     packages, reader = Mock(), Mock()
-    monkeypatch.setattr(transformer_pilot, "installed_versions", packages)
-    monkeypatch.setattr(transformer_pilot, "model_corpus", reader)
+    monkeypatch.setattr(package_versions, "installed_versions", packages)
+    monkeypatch.setattr(corpus_module, "model_corpus", reader)
     assert _run(paths) is ExitCode.REFUSED
     assert "spusť příkaz v prostředí pixi -e gpu" in caplog.text
     packages.assert_not_called()
