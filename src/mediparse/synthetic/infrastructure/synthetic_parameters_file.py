@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.repository_layout import RESULTS_ROOT
 from mediparse.synthetic.domain.synthetic_parameters import SyntheticParameters
 
-PARAMETERS_PATH: Final = Path("results/eda/8-mentions/parametry-syntetiky.json")
+if TYPE_CHECKING:
+    from pathlib import Path
+
+PARAMETERS_PATH: Final = RESULTS_ROOT / "eda/8-mentions/parametry-syntetiky.json"
 
 
 @dataclass(frozen=True)

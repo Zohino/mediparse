@@ -2,20 +2,36 @@
 
 from __future__ import annotations
 
-import argparse
 import logging
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
+
+import typer
 
 from mediparse.domain.language import Language
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    RootOption,
+    configure_logging,
+    invoke,
+    refusing_invalid_input,
+)
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
-from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
-from mediparse.infrastructure.mimic_inventory import read_manifest
+from mediparse.infrastructure.diagnosis_candidates_file import (
+    CANDIDATES_PATH,
+    load_diagnosis_codes,
+)
+from mediparse.infrastructure.input_corpus_rule import (
+    CORPUS_RULE_PATH,
+    load_input_corpus_rule,
+)
+from mediparse.infrastructure.mimic_inventory import MIMIC_MANIFEST_PATH, read_manifest
 from mediparse.infrastructure.parquet_file import write_string_table
-from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
+from mediparse.infrastructure.section_lexicon_config import (
+    SECTION_LEXICON_PATH,
+    load_section_lexicon,
+)
 from mediparse.infrastructure.synthetic_marker import SyntheticMarker, write_marker
 from mediparse.synthetic.domain.corpus_tables import corpus_tables
 from mediparse.synthetic.domain.synthetic_bhc import bhc_rows
@@ -24,11 +40,14 @@ from mediparse.synthetic.domain.synthetic_sentinel import (
     section_tokens,
     sentinel_tables,
 )
-from mediparse.synthetic.infrastructure.plans_file import PlansFile
-from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
+from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH, PlansFile
+from mediparse.synthetic.infrastructure.synthetic_corpus import (
+    CORPUS_ROOT,
+    CorpusDirectory,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
 
     from mediparse.domain.icd import DiagnosisCodes
     from mediparse.domain.input_note import InputNote
@@ -56,26 +75,40 @@ def run(argv: Sequence[str]) -> ExitCode:
     Returns:
         OK po zápisu; REFUSED pro chybějící či neplatný vstup nebo nespárovaný korpus.
     """
-    args = _parser().parse_args(argv)
-    shapes = read_manifest(args.manifest)
-    plans = PlansFile(args.plans).load()
+    return invoke(_command, argv, description=__doc__)
+
+
+@refusing_invalid_input
+def _command(
+    *,
+    out: Annotated[Path, typer.Option()],
+    prefix: Annotated[str, typer.Option()],
+    root: RootOption = Path(),
+) -> ExitCode:
+    """Zapíše tabulky ze zdrojů pod kořenem repozitáře.
+
+    Returns:
+        OK po zápisu všech tabulek.
+    """
+    shapes = read_manifest(root / MIMIC_MANIFEST_PATH)
+    plans = PlansFile(root / PLANS_PATH).load()
     notes = input_notes(
-        plans, CorpusDirectory(args.corpus).notes(Language.EN), Language.EN
+        plans, CorpusDirectory(root / CORPUS_ROOT).notes(Language.EN), Language.EN
     )
-    lexicon = load_section_lexicon(args.lexicon)
+    lexicon = load_section_lexicon(root / SECTION_LEXICON_PATH)
     tables = eda_tables(
         plans,
         notes,
-        load_diagnosis_codes(args.candidates),
+        load_diagnosis_codes(root / CANDIDATES_PATH),
         lexicon,
         shapes,
-        prefix=args.prefix,
-        text_chars=load_input_corpus_rule(args.corpus_rule).min_chars,
+        prefix=prefix,
+        text_chars=load_input_corpus_rule(root / CORPUS_RULE_PATH).min_chars,
     )
     for table, rows in tables.items():
-        write_string_table(args.out / f"{table}.parquet", shapes[table].columns, rows)
-    write_marker(args.out, SyntheticMarker(prefix=args.prefix, rows=len(notes)))
-    logger.info("%d syntetických tabulek v %s", len(shapes), args.out)
+        write_string_table(out / f"{table}.parquet", shapes[table].columns, rows)
+    write_marker(out, SyntheticMarker(prefix=prefix, rows=len(notes)))
+    logger.info("%d syntetických tabulek v %s", len(shapes), out)
     return ExitCode.OK
 
 
@@ -104,22 +137,3 @@ def eda_tables(  # ruff: ignore[too-many-arguments]
     corpus["mimic-iv-bhc"] = bhc_rows(plans, corpus["discharge"], lexicon)
     # Úplná validace před prvním zápisem brání napůl zapsanému adresáři při odmítnutí.
     return sentinel_tables(corpus, shapes, prefix, text_chars)
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mediparse-eda-synthetic-tables",
-        description="Syntetické tabulky ve tvaru MIMIC pro render EDA.",
-    )
-    for name in (
-        "plans",
-        "corpus",
-        "manifest",
-        "candidates",
-        "corpus-rule",
-        "lexicon",
-        "out",
-    ):
-        parser.add_argument(f"--{name}", type=Path, required=True)
-    parser.add_argument("--prefix", required=True)
-    return parser

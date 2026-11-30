@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from typing import TYPE_CHECKING, Final
 
 import pyarrow as pa
@@ -15,12 +16,9 @@ from mediparse.infrastructure.synthetic_marker import SyntheticMarker, read_mark
 from mediparse.synthetic.entrypoints.eda_synthetic_tables import run
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from tests.support import (
+    REPOSITORY,
     REPOSITORY_CORPUS,
-    REPOSITORY_DIAGNOSIS_CANDIDATES,
-    REPOSITORY_INPUT_CORPUS,
     REPOSITORY_MIMIC_MANIFEST,
-    REPOSITORY_PLANS,
-    REPOSITORY_SECTION_HEADERS,
 )
 from tests.synthetic_support import PLANS, PREFIX, TOKEN_PATTERN, remove_section_tokens
 
@@ -31,20 +29,26 @@ EXPECTED_NOTES: Final = 400
 
 
 def _arguments(out: Path, **overrides: Path) -> list[str]:
-    paths = {
-        "plans": REPOSITORY_PLANS,
-        "corpus": REPOSITORY_CORPUS,
-        "manifest": REPOSITORY_MIMIC_MANIFEST,
-        "candidates": REPOSITORY_DIAGNOSIS_CANDIDATES,
-        "corpus-rule": REPOSITORY_INPUT_CORPUS,
-        "lexicon": REPOSITORY_SECTION_HEADERS,
-        "out": out,
-    } | overrides
-    return [
-        argument
-        for name, path in paths.items()
-        for argument in (f"--{name}", str(path))
-    ] + ["--prefix", PREFIX]
+    root = out.parent / "repo"
+    if overrides:
+        shutil.copytree(REPOSITORY / "config", root / "config")
+        shutil.copytree(REPOSITORY_CORPUS, root / "resources/synthetic")
+        manifest = root / "results/mimic/manifest.json"
+        manifest.parent.mkdir(parents=True)
+        shutil.copyfile(REPOSITORY_MIMIC_MANIFEST, manifest)
+        destinations = {
+            "manifest": manifest,
+            "lexicon": root / "config/section_headers.json",
+            "plans": root / "resources/synthetic/plans.jsonl",
+        }
+        for name, path in overrides.items():
+            destination = destinations[name]
+            destination.unlink()
+            if path.exists():
+                shutil.copyfile(path, destination)
+    else:
+        root = REPOSITORY
+    return ["--root", str(root), "--out", str(out), "--prefix", PREFIX]
 
 
 def test_writes_manifest_tables_and_marker(tmp_path: Path) -> None:

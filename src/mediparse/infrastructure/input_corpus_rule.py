@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 from mediparse.domain.cohort import InputCorpusRule
 from mediparse.infrastructure.input_file import parse_file
 
-if TYPE_CHECKING:
-    from pathlib import Path
+CORPUS_RULE_PATH = Path("config/input_corpus.json")
 
 
 def load_input_corpus_rule(path: Path) -> InputCorpusRule:

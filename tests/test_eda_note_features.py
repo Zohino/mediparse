@@ -45,7 +45,11 @@ def inputs(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
         }),
         parquet / "discharge.parquet",
     )
-    lexicon, candidates = tmp_path / "lexicon.json", tmp_path / "candidates.json"
+    lexicon, candidates = (
+        tmp_path / "config/section_headers.json",
+        tmp_path / "config/diagnosis_candidates.json",
+    )
+    lexicon.parent.mkdir()
     lexicon.write_bytes(REPOSITORY_SECTION_HEADERS.read_bytes())
     candidates.write_bytes(REPOSITORY_DIAGNOSIS_CANDIDATES.read_bytes())
     return parquet, lexicon, candidates, tmp_path / "cache"
@@ -250,12 +254,19 @@ def cli_args(
     inputs: tuple[Path, Path, Path, Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Předá konzolovému vstupu explicitní syntetické cesty z fixtury."""
-    command_argv = ["mediparse-eda-note-features"]
-    for name, path in zip(
-        ("parquet", "lexicon", "candidates", "out"), inputs, strict=True
-    ):
-        command_argv.extend((f"--{name}", str(path)))
-    monkeypatch.setattr(sys, "argv", command_argv)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "mediparse-eda-note-features",
+            "--parquet",
+            str(inputs[0]),
+            "--out",
+            str(inputs[3]),
+            "--root",
+            str(inputs[1].parent.parent),
+        ],
+    )
 
 
 @pytest.mark.parametrize(

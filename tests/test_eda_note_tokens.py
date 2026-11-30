@@ -6,7 +6,7 @@ import json
 import re
 import shutil
 import sys
-from dataclasses import fields, replace
+from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 from typing import Literal
@@ -80,14 +80,18 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
         translation,
         ignore=shutil.ignore_patterns("__pycache__"),
     )
-    english, czech = tmp_path / "en", tmp_path / "cs"
-    english.mkdir()
+    english, czech = (
+        tmp_path / "resources/synthetic/en",
+        tmp_path / "resources/synthetic/cs",
+    )
+    english.mkdir(parents=True)
     czech.mkdir()
     (english / "a.txt").write_bytes(b"a b\r\n")
     (czech / "a.txt").write_bytes("a b č\r\n".encode())
     monkeypatch.setattr(eda_note_tokens, "load_tokenizer", lambda *_: word_tokenizer())
     monkeypatch.setattr(eda_note_tokens, "ScriptSplitter", lambda *_: FakeSplitter())
-    lexicon = tmp_path / "lexicon.json"
+    lexicon = tmp_path / "config/section_headers.json"
+    lexicon.parent.mkdir()
     shutil.copyfile(REPOSITORY_SECTION_HEADERS, lexicon)
     return NoteTokensPaths(
         lexicon=lexicon,
@@ -568,10 +572,19 @@ def test_translation_import_cleans_new_modules_and_precedes_decoy(
 @pytest.fixture
 def cli_args(inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch) -> None:
     """Předá CLI výhradně explicitní syntetické cesty fixtury."""
-    argv = ["mediparse-eda-note-tokens"]
-    for field in fields(inputs):
-        argv.extend((f"--{field.name}", str(getattr(inputs, field.name))))
-    monkeypatch.setattr(sys, "argv", argv)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "mediparse-eda-note-tokens",
+            "--parquet",
+            str(inputs.parquet),
+            "--out",
+            str(inputs.out),
+            "--root",
+            str(inputs.translation.parent),
+        ],
+    )
 
 
 def test_tokenizer_loading_preserves_revision() -> None:
