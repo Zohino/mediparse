@@ -14,7 +14,7 @@ from tests.support import FixedArtifact, FixedInput
 
 def test_changed_digest_stops_before_prediction_read_and_manifest() -> None:
     """Jiný otisk predikcí zastaví evaluaci a hláška jmenuje načtený manifest."""
-    training = training_manifest()
+    training = training_manifest(split_sha256=Source().read().split.sha256())
     predictions, table, metrics, manifest = Mock(), Mock(), Mock(), Mock()
     evaluation = ModelEvaluation(predictions, table, Source(), Mock(), metrics)
     step = ModelEvaluationRun(

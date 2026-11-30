@@ -50,6 +50,16 @@ if TYPE_CHECKING:
     from mediparse.domain.transformer_pilot import TransformerPilotConfig
 
 
+PACKAGES: Final = (
+    "python",
+    "numpy",
+    "scikit-learn",
+    "pyarrow",
+    "pydantic",
+    *ENCODER_PACKAGES,
+)
+
+
 @dataclass(frozen=True, kw_only=True)
 class TransformerPilotPaths:
     """Konvenční vstupy korpusu a veřejné agregáty pilotu."""
@@ -136,16 +146,6 @@ def run(
         manifest=JsonModelFile(paths.manifest),
     ).run()
     return ExitCode.OK
-
-
-PACKAGES: Final = (
-    "python",
-    "numpy",
-    "scikit-learn",
-    "pyarrow",
-    "pydantic",
-    *ENCODER_PACKAGES,
-)
 
 
 @dataclass(frozen=True)

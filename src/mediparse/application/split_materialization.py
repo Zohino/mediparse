@@ -30,7 +30,6 @@ class SplitMaterialization:
     table: InputTable
     partitioner: PatientPartitioner
     sink: SplitSink
-
     config: LoadedInput[SplitConfig]
     output: Artifact
 
