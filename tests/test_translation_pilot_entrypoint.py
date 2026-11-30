@@ -5,16 +5,16 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
 import pyarrow.parquet as pq
 import pytest
 
-from mediparse.domain.environment import SourceRevision
 from mediparse.entrypoints import translation_pilot
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_pilot import run
-from tests.support import mark_synthetic, missing_revision
+from tests.support import fixed_revision, mark_synthetic, missing_revision
 from tests.workdir_support import (
     LAST_START,
     batch_line,
@@ -22,6 +22,27 @@ from tests.workdir_support import (
     run_line,
     write_workdir,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from mediparse.domain.environment import SourceRevision
+
+
+def _run(
+    workdirs: list[Path],
+    tmp_path: Path,
+    revision: Callable[[], SourceRevision] = fixed_revision,
+) -> tuple[ExitCode, Path, Path]:
+    out, manifest = tmp_path / "pilot.parquet", tmp_path / "manifest.json"
+    code = run(
+        workdirs=workdirs,
+        out=out,
+        manifest=manifest,
+        environ={"CODEX_THREAD_ID": "test"},
+        revision=revision,
+    )
+    return code, out, manifest
 
 
 @pytest.fixture
@@ -51,17 +72,8 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     workdirs: list[Path], tmp_path: Path
 ) -> None:
     """Schéma je veřejné, hashe pocházejí z bajtů a manifest nese oba běhy."""
-    out, manifest = tmp_path / "pilot.parquet", tmp_path / "manifest.json"
-    assert (
-        run(
-            workdirs=workdirs,
-            out=out,
-            manifest=manifest,
-            environ={"CODEX_THREAD_ID": "x"},
-            revision=lambda: SourceRevision(commit="c" * 40, dirty=False),
-        )
-        == ExitCode.OK
-    )
+    code, out, manifest = _run(workdirs, tmp_path)
+    assert code is ExitCode.OK
     assert pq.read_schema(out).names == [
         "batch",
         "gpu",
@@ -108,17 +120,8 @@ def test_pilot_refuses_invalid_workdir_or_real_data(
         )
     else:
         (root / "synthetic.json").unlink()
-    out, manifest = tmp_path / "pilot.parquet", tmp_path / "manifest.json"
-    assert (
-        run(
-            workdirs=workdirs,
-            out=out,
-            manifest=manifest,
-            environ={"CODEX_THREAD_ID": "x"},
-            revision=lambda: SourceRevision(commit="c" * 40, dirty=False),
-        )
-        == ExitCode.REFUSED
-    )
+    code, out, manifest = _run(workdirs, tmp_path)
+    assert code is ExitCode.REFUSED
     assert not out.exists()
     assert not manifest.exists()
 
@@ -146,16 +149,7 @@ def test_unreadable_revision_is_refused_before_table(
     workdirs: list[Path], tmp_path: Path
 ) -> None:
     """Nečitelná revize odmítne pilot před zápisem veřejné tabulky i manifestu."""
-    out, manifest = tmp_path / "pilot.parquet", tmp_path / "manifest.json"
-    assert (
-        run(
-            workdirs=workdirs,
-            out=out,
-            manifest=manifest,
-            environ={"CODEX_THREAD_ID": "test"},
-            revision=missing_revision,
-        )
-        is ExitCode.REFUSED
-    )
+    code, out, manifest = _run(workdirs, tmp_path, revision=missing_revision)
+    assert code is ExitCode.REFUSED
     assert not out.exists()
     assert not manifest.exists()
