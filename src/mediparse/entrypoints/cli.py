@@ -12,6 +12,7 @@ import typer
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure.repository_layout import RESULTS_ROOT
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
@@ -113,3 +114,18 @@ def invoke[**P](
         return ExitCode(stop.code)
     msg = "Samostatný příkaz Typer musí skončit SystemExit."
     raise AssertionError(msg)
+
+
+def check_private_paths(*paths: Path, results: Path) -> None:
+    """Odmítne řádková data nebo scratch pod veřejnými výsledky.
+
+    Raises:
+        InvalidInputError: Soukromá cesta leží pod výsledky.
+    """
+    for path in paths:
+        if any(
+            path.resolve().is_relative_to(root.resolve())
+            for root in (results, RESULTS_ROOT)
+        ):
+            msg = f"Řádková data a scratch musí ležet mimo veřejné výsledky: {path}"
+            raise InvalidInputError(msg)

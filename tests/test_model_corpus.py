@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
 
 import pytest
@@ -10,40 +9,15 @@ import pytest
 from mediparse.entrypoints import model_corpus
 
 
-@pytest.mark.parametrize("missing", ["cohort", "split", "candidates", "lexicon"])
-def test_corpus_arguments_are_required(
-    missing: str, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """Parser odmítne vynechání kterékoli cesty korpusu."""
-    parser = argparse.ArgumentParser()
-    model_corpus.ModelCorpusPaths.add_arguments(parser)
-    argv = []
-    for name in ("cohort", "split", "candidates", "lexicon"):
-        if name != missing:
-            argv.extend((f"--{name}", name))
-    with pytest.raises(SystemExit):
-        parser.parse_args(argv)
-    assert f"--{missing}" in capsys.readouterr().err
-
-
-def test_corpus_paths_from_arguments() -> None:
-    """Úplné argumenty sestaví všechny cesty se správným přiřazením a typem."""
-    parser = argparse.ArgumentParser()
-    model_corpus.ModelCorpusPaths.add_arguments(parser)
-    args = parser.parse_args([
-        "--cohort",
-        "c",
-        "--split",
-        "s",
-        "--candidates",
-        "k",
-        "--lexicon",
-        "l",
-    ])
-    assert model_corpus.ModelCorpusPaths.from_arguments(args) == (
-        model_corpus.ModelCorpusPaths(
-            cohort=Path("c"), split=Path("s"), candidates=Path("k"), lexicon=Path("l")
-        )
+def test_corpus_paths_by_convention() -> None:
+    """Kořen dat mění kohortu a split, konfigurace zůstávají v repu."""
+    assert model_corpus.ModelCorpusPaths.by_convention(
+        data=Path("D")
+    ) == model_corpus.ModelCorpusPaths(
+        cohort=Path("D/cohort.parquet"),
+        split=Path("D/splits.parquet"),
+        candidates=Path("config/diagnosis_candidates.json"),
+        lexicon=Path("config/section_headers.json"),
     )
 
 

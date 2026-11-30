@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -26,9 +26,6 @@ from tests.support import (
     mark_synthetic,
     repository_corpus,
 )
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def _paths(root: Path) -> stage_refinement.StageRefinementPaths:
@@ -220,45 +217,6 @@ def test_refinement_refuses_foreign_screening_before_outputs(
     )
 
 
-def test_main_passes_all_required_paths(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """CLI předá cesty, hodiny a výchozí počet procesů."""
-    names = (
-        "cohort",
-        "split",
-        "candidates",
-        "lexicon",
-        "config",
-        "stage-results",
-        "stage-manifest",
-        "refinement",
-        "matrix",
-        "out",
-        "predictions",
-        "checkpoint",
-        "manifest",
-        "embeddings",
-        "scratch",
-    )
-    argv = ["mediparse-stage-refinement"]
-    for name in names:
-        argv.extend((f"--{name}", str(tmp_path / name)))
-    monkeypatch.setattr("sys.argv", argv)
-    run = Mock(return_value=ExitCode.REFUSED)
-    monkeypatch.setattr(stage_refinement, "run", run)
-    assert stage_refinement.main() is ExitCode.REFUSED
-    assert run.call_args.kwargs["jobs"] == 3
-    paths = run.call_args.kwargs["paths"]
-    for name in names:
-        owner = (
-            paths.corpus
-            if name in {"cohort", "split", "candidates", "lexicon"}
-            else paths
-        )
-        assert getattr(owner, name.replace("-", "_")) == tmp_path / name
-
-
 @pytest.mark.parametrize("case", ["invalid_widening", "empty_bounds", "budget"])
 def test_refinement_refuses_invalid_study_before_scoring(
     tmp_path: Path,
@@ -296,3 +254,114 @@ def test_refinement_refuses_invalid_study_before_scoring(
             paths.out.parent,
         )
     )
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        [],
+        ["--data", "D", "--results", "R"],
+        ["--data", "D", "--results", "R", "--scratch", "S", "--jobs", "4"],
+    ],
+)
+def test_main_conventional_paths(
+    monkeypatch: pytest.MonkeyPatch, options: list[str]
+) -> None:
+    """Celé CLI předá cesty podle nezávislého orákula briefu."""
+    monkeypatch.setattr(
+        "sys.argv", ["mediparse-stage-refinement", "networks", *options]
+    )
+    run = Mock(return_value=ExitCode.OK)
+    monkeypatch.setattr(stage_refinement, "run", run)
+    assert stage_refinement.main() is ExitCode.OK
+    paths = run.call_args.kwargs["paths"]
+    expected = {
+        "corpus.cohort": "D/cohort.parquet",
+        "corpus.split": "D/splits.parquet",
+        "corpus.candidates": "config/diagnosis_candidates.json",
+        "corpus.lexicon": "config/section_headers.json",
+        "config": "config/stage_networks.json",
+        "out": "R/refinement/networks_trials.parquet",
+        "predictions": "D/refinement/networks_trial_predictions.parquet",
+        "checkpoint": "D/refinement/networks_checkpoint",
+        "manifest": "R/refinement/networks_manifest.json",
+        "embeddings": "D/screening/embeddings",
+        "scratch": "D/refinement/scratch",
+        "stage_results": "R/screening/networks_trials.parquet",
+        "stage_manifest": "R/screening/networks_trials_manifest.json",
+        "refinement": "config/refinement.json",
+        "matrix": "config/matrix.json",
+    }
+    for name, template in expected.items():
+        value = template
+        owner, field = (
+            (paths.corpus, name.split(".")[1])
+            if name.startswith("corpus.")
+            else (paths, name)
+        )
+        if not options:
+            value = value.replace("D/", "resources/mimic/").replace("R/", "results/")
+        if name == "scratch" and "--scratch" in options:
+            value = "S"
+        assert getattr(owner, field) == Path(value)
+    assert run.call_args.kwargs["jobs"] == (4 if "--jobs" in options else 3)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--data", "results/x"],
+        ["--data", "R/x", "--results", "R"],
+        ["--scratch", "results/tmp"],
+        ["../x"],
+    ],
+)
+def test_main_refuses_public_private_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]
+) -> None:
+    """Odmítnutí před run nevytvoří soubor ani adresář."""
+    monkeypatch.chdir(tmp_path)
+    run = Mock()
+    monkeypatch.setattr(stage_refinement, "run", run)
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "mediparse-stage-refinement",
+            *(["classical"] if args != ["../x"] else []),
+            *args,
+        ],
+    )
+    assert stage_refinement.main() is ExitCode.REFUSED
+    run.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+def test_main_refuses_blocked_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stráž CLI odmítne korpus v blokovaném prostředí bez zápisu."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CODEX_THREAD_ID", "test")
+    monkeypatch.setattr("sys.argv", ["mediparse-stage-refinement", "classical"])
+    assert stage_refinement.main() is ExitCode.REFUSED
+    assert not list(tmp_path.iterdir())
+
+
+def test_main_refuses_invalid_jobs(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Rozsah jobs odmítne nulu ještě před během."""
+    monkeypatch.setattr("sys.argv", ["command", "classical", "--jobs", "0"])
+    assert stage_refinement.main() is ExitCode.REFUSED
+    assert "--jobs" in capsys.readouterr().err
+
+
+def test_main_refuses_missing_stage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Neexistující stupeň uvede jméno chybějícího configu."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(stage_refinement, "check_inputs_access", lambda *_args: None)
+    monkeypatch.setattr("sys.argv", ["command", "nope"])
+    assert stage_refinement.main() is ExitCode.REFUSED
+    assert "config/stage_nope.json" in caplog.text

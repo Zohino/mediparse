@@ -2,28 +2,31 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields
-from pathlib import Path
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
 
 from mediparse.application.diagnostic_strip import DiagnosticStripTable
 from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.infrastructure.code_fingerprint import code_key
+from mediparse.infrastructure.diagnosis_candidates_file import CANDIDATES_PATH
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.note_table import ParquetNoteTable
-from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
+from mediparse.infrastructure.section_lexicon_config import (
+    SECTION_LEXICON_PATH,
+    load_section_lexicon,
+)
 from mediparse.infrastructure.split_table import ParquetSplitTable
 
 if TYPE_CHECKING:
-    import argparse
     from collections.abc import Mapping, Sequence
+    from pathlib import Path
 
     from mediparse.application.ports.experiment import PatientNoteTable, SplitSource
 
 
 @dataclass(frozen=True, kw_only=True)
 class ModelCorpusPaths:
-    """Sdílené cesty ke korpusu modelových kroků."""
+    """Sdílené cesty korpusu; konfigurace jsou relativní ke kořeni repa."""
 
     cohort: Path
     candidates: Path
@@ -31,26 +34,18 @@ class ModelCorpusPaths:
     split: Path
 
     @classmethod
-    def add_arguments(cls, parser: argparse.ArgumentParser) -> None:
-        """Přidá povinné argumenty cest korpusu do parseru.
-
-        Args:
-            parser: Parser příkazové řádky modelového kroku.
-        """
-        for field in fields(cls):
-            parser.add_argument(f"--{field.name}", type=Path, required=True)
-
-    @classmethod
-    def from_arguments(cls, args: argparse.Namespace) -> Self:
-        """Sestaví cesty korpusu z argumentů příkazové řádky.
-
-        Args:
-            args: Naparsované argumenty modelového kroku.
+    def by_convention(cls, *, data: Path) -> Self:
+        """Odvodí vstupy modelových kroků z kořene dat.
 
         Returns:
-            Sdílené cesty ke korpusu.
+            Cesty korpusu a konfigurací repozitáře.
         """
-        return cls(**{field.name: getattr(args, field.name) for field in fields(cls)})
+        return cls(
+            cohort=data / "cohort.parquet",
+            split=data / "splits.parquet",
+            candidates=CANDIDATES_PATH,
+            lexicon=SECTION_LEXICON_PATH,
+        )
 
     @property
     def data(self) -> tuple[Path, Path]:

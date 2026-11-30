@@ -1,22 +1,32 @@
 """Pilot transformeru mimo Snakemake.
 
-Doporučené výstupy: results/pilot/transformer_pilot.parquet a
-results/pilot/transformer_pilot_manifest.json. Tabulka obsahuje jen agregáty.
-Nad MIMIC spouští jen uživatel; pixi run --frozen -e gpu mediparse-transformer-pilot …
+Vstupy konfigurace jsou v config/, řádková data pod --data (resources/mimic),
+agregáty pod --results (results).
+Spuštění z kořene repa: pixi run --frozen -e gpu mediparse-transformer-pilot
+Nad MIMIC spouští jen uživatel.
 """
 
 from __future__ import annotations
 
-import argparse
 import os
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import Self
 
+from mediparse.application.ports.experiment import Clock, PilotTrainer
 from mediparse.application.transformer_pilot import TransformerPilot
-from mediparse.domain.environment import Environment
+from mediparse.domain.environment import Environment, SourceRevision
 from mediparse.domain.run_manifest import TransformerPilotManifest
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+from mediparse.domain.seed import Seed
+from mediparse.entrypoints.cli import (
+    DataOption,
+    ResultsOption,
+    check_private_paths,
+    configure_logging,
+    invoke,
+    refusing_invalid_input,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus import ModelCorpusPaths, model_corpus
 from mediparse.infrastructure.data_access_guard import check_inputs_access
@@ -28,18 +38,12 @@ from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.nvml_gpu import gpu_monitor
 from mediparse.infrastructure.package_versions import installed_versions
 from mediparse.infrastructure.perf_clock import PerfCounterClock
+from mediparse.infrastructure.repository_layout import DATA_ROOT, RESULTS_ROOT
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.stage_config import load_pilot_config
 from mediparse.infrastructure.torch_device import require_device
 from mediparse.infrastructure.transformer_pilot_table import ParquetPilotSink
-
-if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
-
-    from mediparse.application.ports.experiment import Clock, PilotTrainer
-    from mediparse.domain.environment import SourceRevision
-    from mediparse.domain.seed import Seed
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -51,31 +55,44 @@ class TransformerPilotPaths:
     out: Path
     manifest: Path
 
+    @classmethod
+    def by_convention(cls, *, data: Path, results: Path) -> Self:
+        """Odvodí cesty pilotu z kořenů dat a výsledků.
+
+        Returns:
+            Úplné cesty pilotu.
+        """
+        check_private_paths(data, results=results)
+        return cls(
+            corpus=ModelCorpusPaths.by_convention(data=data),
+            config=Path("config/transformer_pilot.json"),
+            out=results / "pilot/transformer_pilot.parquet",
+            manifest=results / "pilot/transformer_pilot_manifest.json",
+        )
+
 
 def main() -> ExitCode:
-    """Načte cesty a nastaví logování.
+    """Spustí příkaz s konvenčními cestami.
 
     Returns:
-        Návratový kód pilotu.
+        Návratový kód kroku.
     """
     configure_logging()
-    parser = argparse.ArgumentParser(description=__doc__)
-    ModelCorpusPaths.add_arguments(parser)
-    for name in (
-        "config",
-        "out",
-        "manifest",
-    ):
-        parser.add_argument(f"--{name}", type=Path, required=True)
-    args = parser.parse_args()
+    return invoke(_command, description=__doc__)
+
+
+@refusing_invalid_input
+def _command(
+    *, data: DataOption = DATA_ROOT, results: ResultsOption = RESULTS_ROOT
+) -> ExitCode:
+    """Sestaví cesty a předá běh kroku.
+
+    Returns:
+        Návratový kód kroku.
+    """
     return run(
         environ=os.environ,
-        paths=TransformerPilotPaths(
-            corpus=ModelCorpusPaths.from_arguments(args),
-            config=args.config,
-            out=args.out,
-            manifest=args.manifest,
-        ),
+        paths=TransformerPilotPaths.by_convention(data=data, results=results),
         revision=revision_source(os.environ, Path.cwd()),
         clock=PerfCounterClock(),
     )
