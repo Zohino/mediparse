@@ -37,11 +37,21 @@ def _run(paths: stage_refinement.StageRefinementPaths) -> ExitCode:
 
 def test_refinement_uses_widened_space_budget_sampler_and_lineage(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Rozšíření se projeví v návrzích, rozpočet i sampler pocházejí z doladění."""
     paths = refinement_paths(tmp_path)
+    checkpoint_key = Mock(wraps=stage_refinement.checkpoint_key)
+    monkeypatch.setattr(stage_refinement, "checkpoint_key", checkpoint_key)
     assert _run(paths) is ExitCode.OK
     manifest = StageRefinementManifest.model_validate_json(paths.manifest.read_bytes())
+    assert checkpoint_key.call_args.kwargs["extra"] == (
+        paths.refinement,
+        paths.matrix,
+        paths.stage_results,
+        paths.stage_manifest,
+    )
+    assert checkpoint_key.call_args.args[3] == manifest.environment.packages
     records = read_trial_records(paths.out)
     assert manifest.completed_trials == manifest.tuning_trials + 1 == 7
     assert manifest.winner_branch == "r1/linear_svm"

@@ -1370,6 +1370,23 @@ def test_stage_scorer_device_pool(tmp_path: Path, *, transformer: bool) -> None:
         assert scorer.devices is None
 
 
+def test_stage_checkpoint_uses_dataset_and_packages(tmp_path: Path) -> None:
+    """Checkpoint se váže na otisk korpusu a přesné verze prostředí."""
+    checkpoint_key = Mock(return_value="k")
+    checkpoint = Mock()
+    progress = SklearnStageWorkspace(
+        embeddings=tmp_path / "embeddings",
+        scratch=tmp_path / "scratch",
+        encoders=Mock(),
+        jobs=1,
+        checkpoint_key=checkpoint_key,
+        checkpoint=checkpoint,
+    ).progress("d", Environment(packages=VERSIONS, source=fixed_revision()))
+    checkpoint_key.assert_called_once_with("d", VERSIONS)
+    checkpoint.assert_called_once_with("k")
+    assert progress is checkpoint.return_value
+
+
 @pytest.mark.parametrize(("device", "expected"), [("cuda:1", ["cuda:1"]), ("cpu", [])])
 def test_transformer_selects_only_explicit_cuda_device(
     monkeypatch: pytest.MonkeyPatch,
