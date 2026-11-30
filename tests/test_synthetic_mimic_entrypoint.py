@@ -10,9 +10,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.entrypoints import cohort
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.synthetic_marker import SyntheticMarker, read_marker
+from mediparse.infrastructure.synthetic_marker import read_marker
 from mediparse.infrastructure.table_provenance import provenance_path
 from mediparse.synthetic.entrypoints import synthetic_mimic
 from mediparse.synthetic.infrastructure.plans_file import PlansFile

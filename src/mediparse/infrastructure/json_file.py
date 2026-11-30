@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from pydantic import RootModel
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
     from pathlib import Path
 
     from pydantic import BaseModel
@@ -55,3 +55,14 @@ class JsonModelFile:
     def write(self, manifest: BaseModel) -> None:
         """Zapíše manifest jednotným formátem."""
         write_model(self.path, manifest)
+
+
+@dataclass(frozen=True)
+class StringMappingFile:
+    """JSON soubor uspořádaného mapování řetězců."""
+
+    path: Path
+
+    def write(self, manifest: Mapping[str, str]) -> None:
+        """Zapíše mapování ve vstupním pořadí."""
+        write_model(self.path, StringMapping(dict(manifest)))

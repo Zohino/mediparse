@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.infrastructure.synthetic_marker import (
     MARKER_NAME,
-    SyntheticMarker,
     read_marker,
     write_marker,
 )
@@ -51,3 +51,13 @@ def test_shared_marker_cases(tmp_path: Path, case: dict[str, str | bool]) -> Non
     else:
         with pytest.raises(InvalidInputError, match=r"synthetic\.json"):
             read_marker(tmp_path)
+
+
+@pytest.mark.parametrize("rows", [4.0, "4", True])
+def test_marker_rejects_non_integer_rows(tmp_path: Path, rows: object) -> None:
+    """Počet řádků značky nepřijme konverzi z jiného JSON typu."""
+    (tmp_path / MARKER_NAME).write_text(
+        json.dumps({"prefix": "X", "rows": rows}), encoding="utf-8"
+    )
+    with pytest.raises(InvalidInputError):
+        read_marker(tmp_path)

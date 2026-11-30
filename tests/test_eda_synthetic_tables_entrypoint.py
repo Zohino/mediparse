@@ -10,9 +10,10 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.mimic_inventory import read_manifest
-from mediparse.infrastructure.synthetic_marker import SyntheticMarker, read_marker
+from mediparse.infrastructure.synthetic_marker import read_marker
 from mediparse.synthetic.entrypoints.eda_synthetic_tables import run
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from tests.support import (

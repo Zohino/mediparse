@@ -10,18 +10,16 @@ from mediparse.application.cohort import CohortMaterialization
 from mediparse.domain.cohort import CohortManifest
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from mediparse.application.ports.corpus import CohortSource
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,
         LoadedInput,
         ManifestSink,
+        TableSources,
     )
     from mediparse.domain.cohort import InputCorpusRule
     from mediparse.domain.icd import DiagnosisCodes
-    from mediparse.domain.mimic_table import TableProvenance
 
 logger = logging.getLogger(__name__)
 
@@ -31,13 +29,6 @@ class CohortSources(Protocol):
 
     def connect(self, *, min_chars: int) -> CohortSource:
         """Složí zdroj s minimální délkou zprávy."""
-
-
-class TableSources(Protocol):
-    """Provenance ověřených vstupních tabulek."""
-
-    def read(self) -> Mapping[str, TableProvenance]:
-        """Ověří a vrátí vazby vstupních tabulek."""
 
 
 @dataclass(frozen=True)
