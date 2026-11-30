@@ -18,9 +18,7 @@ from mediparse.domain.environment import Environment
 from mediparse.domain.run_manifest import RunManifest
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.entrypoints.model_corpus import (
-    model_corpus,
-)
+from mediparse.entrypoints.model_corpus import model_corpus
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.diagnosis_candidates_file import text_normalization
 from mediparse.infrastructure.file_digest import file_sha256

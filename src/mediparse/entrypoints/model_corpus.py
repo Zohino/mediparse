@@ -10,9 +10,7 @@ from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.infrastructure.code_fingerprint import code_key
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.note_table import ParquetNoteTable
-from mediparse.infrastructure.section_lexicon_config import (
-    load_section_lexicon,
-)
+from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.infrastructure.split_table import ParquetSplitTable
 
 if TYPE_CHECKING:

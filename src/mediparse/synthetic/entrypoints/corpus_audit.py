@@ -98,7 +98,6 @@ def _command(
         OK bez shod, BLOCKED při shodě, REFUSED při neplatném vstupu nebo přístupu.
     """
     corpus = root / CORPUS_ROOT
-    tables = root / TABLES_PATH
     config = root / SAMPLER_CONFIG_PATH
     # Context je jediný kanál pro prostředí mimo signaturu příkazu.
     environ = ctx.obj
@@ -114,7 +113,7 @@ def _command(
         environ,
         commit,
         datetime.now(tz=UTC),  # ruff: ignore[banned-api] — entrypoint pořizuje čas auditu pro manifest
-        load_audit_pin(tables, config),
+        load_audit_pin(root / TABLES_PATH, config),
     )
     return _present(outcome, report)
 

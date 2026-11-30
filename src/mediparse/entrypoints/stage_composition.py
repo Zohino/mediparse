@@ -5,9 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.diagnosis_candidates_file import (
-    text_normalization,
-)
+from mediparse.infrastructure.diagnosis_candidates_file import text_normalization
 from mediparse.infrastructure.hf_encoder import ENCODER_PACKAGES, HfMeanEncoder
 from mediparse.infrastructure.note_embeddings import NoteEmbeddings
 from mediparse.infrastructure.package_versions import installed_versions

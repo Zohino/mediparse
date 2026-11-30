@@ -21,9 +21,7 @@ from mediparse.entrypoints.cli import (
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.application.synthetic_parameters import ParameterTransfer
-from mediparse.synthetic.entrypoints.corpus_cli import (
-    SamplerConfigOption,
-)
+from mediparse.synthetic.entrypoints.corpus_cli import SamplerConfigOption
 from mediparse.synthetic.infrastructure.sampler_config import (
     SAMPLER_CONFIG_PATH,
     SamplerConfigFile,

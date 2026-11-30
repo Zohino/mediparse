@@ -25,9 +25,7 @@ from mediparse.entrypoints.cli import (
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
-from mediparse.synthetic.application.corpus_provenance import (
-    CorpusProvenance,
-)
+from mediparse.synthetic.application.corpus_provenance import CorpusProvenance
 from mediparse.synthetic.domain.corpus_provenance import (
     Generation,
     model_id,
@@ -90,9 +88,10 @@ def _command(
             parser=argument(semantic_version), help="verze Claude Code při generování"
         ),
     ],
-    date: Annotated[
+    generated_on: Annotated[
         date,
         typer.Option(
+            "--date",
             parser=argument(date.fromisoformat),
             help="den dokončení generování ve tvaru RRRR-MM-DD",
         ),
@@ -112,14 +111,11 @@ def _command(
         OK po zápisu, REFUSED při neplatných vstupech nebo korpusu bez čistého auditu.
     """
     corpus = root / CORPUS_ROOT
-    tables = root / TABLES_PATH
     config = root / SAMPLER_CONFIG_PATH
-    plans = root / PLANS_PATH
-    template = root / VERBALIZATION_TEMPLATE_PATH
     parsed = load_sampler_config(config)
     prompts = prompts_sha256(
-        load_verbalization_template(template),
-        PlansFile(plans).load(),
+        load_verbalization_template(root / VERBALIZATION_TEMPLATE_PATH),
+        PlansFile(root / PLANS_PATH).load(),
         parsed,
     )
     generation = Generation(
@@ -128,12 +124,12 @@ def _command(
         prompts_sha256=prompts,
         model=model,
         claude_code_version=claude_code_version,
-        generated_on=date,
+        generated_on=generated_on,
         specification_commit=specification_commit,
     )
     outcome = CorpusProvenance(CorpusDirectory(corpus)).run(
         generation,
-        load_audit_pin(tables, config),
+        load_audit_pin(root / TABLES_PATH, config),
     )
     return provenance_exit_code(
         outcome, f"Provenance zapsána do {corpus / PROVENANCE_NAME}."
