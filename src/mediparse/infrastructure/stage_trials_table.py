@@ -8,7 +8,13 @@ from typing import TYPE_CHECKING, Final
 
 import pyarrow as pa
 
-from mediparse.domain.stage_tuning import BRANCH_KEY, StageTrialRecord, branch_parts
+from mediparse.domain.stage_tuning import (
+    BRANCH_KEY,
+    StageOutputs,
+    StageTrialRecord,
+    branch_parts,
+)
+from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.parquet_checkpoint import ParquetParts
 from mediparse.infrastructure.parquet_file import read_table
 
@@ -135,6 +141,14 @@ class ParquetStageCheckpoint:
             ),
             "results": pa.Table.from_pylist(trials, schema=TRIALS_SCHEMA),
         })
+
+    def outputs(self) -> StageOutputs:
+        """Otiskne dokončené tabulky výsledků a predikcí.
+
+        Returns:
+            SHA-256 obou výstupů.
+        """
+        return StageOutputs(file_sha256(self.results), file_sha256(self.predictions))
 
     def finish(self) -> None:
         """Složí oba výstupy a uklidí checkpoint."""

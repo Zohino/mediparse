@@ -24,6 +24,8 @@ if TYPE_CHECKING:
         PatientNoteTable,
         PatientPartitioner,
         SplitSource,
+    )
+    from mediparse.application.ports.stage import (
         StageProgress,
         StageSearches,
         TrialScorer,

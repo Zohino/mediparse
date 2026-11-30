@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import AfterValidator, Field
@@ -44,3 +45,12 @@ def fingerprint(files: Iterable[tuple[str, bytes]]) -> str:
         for name, content in sorted(files)
     )
     return hashlib.sha256(listing.encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Loaded[T]:
+    """Načtená hodnota s otiskem a názvem zdroje."""
+
+    value: T
+    sha256: str
+    source: str

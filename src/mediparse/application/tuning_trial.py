@@ -13,7 +13,7 @@ from mediparse.domain.tuning import fold_max_f1, macro_max_f1
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from mediparse.application.ports.experiment import StageProgress, TrialScorer
+    from mediparse.application.ports.stage import StageProgress, TrialScorer
     from mediparse.domain.split import Holdout
     from mediparse.domain.stage_tuning import StageTrialRecord
     from mediparse.domain.tuning import MaxF1, ParamValue, ValidationScores

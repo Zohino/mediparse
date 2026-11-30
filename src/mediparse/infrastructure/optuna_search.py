@@ -18,7 +18,7 @@ from optuna.pruners import NopPruner
 from optuna.samplers import TPESampler
 from optuna.trial import create_trial
 
-from mediparse.domain.stage_tuning import BRANCH_KEY
+from mediparse.domain.stage_tuning import BRANCH_KEY, SearchDescription
 from mediparse.domain.tuning import CategoricalParam, FloatParam, IntParam, Trial
 
 if TYPE_CHECKING:
@@ -81,6 +81,17 @@ class OptunaStageSearch:
     def complete(self, trial: Trial, value: float) -> None:
         """Uzavře dokončený pokus s cílovou hodnotou."""
         self.study.tell(self.pending.pop(trial.number), value)
+
+    @classmethod
+    def describe(cls, config: StageTuningConfig) -> SearchDescription:
+        """Popíše algoritmy studie pro manifest.
+
+        Returns:
+            Sampler a pruner se stejným nastavením jako studie.
+        """
+        return SearchDescription(
+            stage_sampler(config.sampler_startup_trials), STAGE_PRUNER
+        )
 
     @classmethod
     def create(cls, config: StageTuningConfig) -> OptunaStageSearch:

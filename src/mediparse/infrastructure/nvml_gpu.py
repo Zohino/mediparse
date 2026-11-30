@@ -14,8 +14,9 @@ import pynvml
 from pydantic import ValidationError
 
 from mediparse.domain.costs import GpuMeasurement, GpuUsage
-from mediparse.domain.environment import GpuDevice
+from mediparse.domain.environment import GpuDevice, Hardware
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.machine_hardware import machine_hardware
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
@@ -322,3 +323,21 @@ def gpu_monitor(
             raise
         else:
             monitor.finish(sampler, thread, start)
+
+
+@dataclass(frozen=True)
+class MonitoredHardware:
+    """Pozorování hardwaru ve viditelnosti CUDA procesu."""
+
+    cuda_visible_devices: str | None
+    cuda_device_order: str | None
+
+    @contextmanager
+    def observe(self) -> Generator[Hardware]:
+        """Drží monitor otevřený po dobu výpočtu.
+
+        Yields:
+            Popis hardwaru z monitorovaných zařízení.
+        """
+        with gpu_monitor(self.cuda_visible_devices, self.cuda_device_order) as monitor:
+            yield machine_hardware(monitor.devices)

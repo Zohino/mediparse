@@ -99,3 +99,17 @@ def test_sampler_receives_compensated_startup_and_actual_options(
         "group": True,
         "constant_liar": True,
     }
+
+
+def test_describe_sampler_and_pruner() -> None:
+    """Popis zachovává přesné algoritmy manifestu."""
+    config = stage_config(
+        random_startup_trials=0,
+        families=stage_config().model_dump(mode="json")["families"][:1],
+    )
+    description = OptunaStageSearch.describe(config)
+    assert (
+        description.sampler
+        == "optuna.samplers.TPESampler(n_startup_trials=2, multivariate=True, group=True, constant_liar=True)"
+    )
+    assert description.pruner == "optuna.pruners.NopPruner"

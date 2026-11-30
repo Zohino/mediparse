@@ -17,6 +17,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.split import SharedSplit, Split, SplitConfig
 from mediparse.domain.stage_refinement import RefinementConfig
 from mediparse.domain.stage_tuning import (
+    SearchDescription,
     StageTrialRecord,
     best_trial,
     stage_candidates,
@@ -189,6 +190,10 @@ def _screening() -> tuple[StageTrialRecord, ...]:
 class _Searches:
     search: FixedSearch = field(default_factory=FixedSearch)
     config: StageTuningConfig | None = None
+
+    @staticmethod
+    def describe(config: StageTuningConfig) -> SearchDescription:
+        return OptunaStageSearch.describe(config)
 
     def create(self, config: StageTuningConfig) -> FixedSearch:
         self.config = config
