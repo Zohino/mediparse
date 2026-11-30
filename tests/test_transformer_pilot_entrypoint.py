@@ -49,14 +49,16 @@ def _paths(
     )
 
 
-def _run(paths: transformer_pilot.TransformerPilotPaths) -> ExitCode:
-    return transformer_pilot.run(
+def _run(paths: transformer_pilot.TransformerPilotPaths) -> tuple[ExitCode, Mock]:
+    factory = Mock(return_value=Trainer())
+    code = transformer_pilot.run(
         environ={"CODEX_THREAD_ID": "test"},
         paths=paths,
         revision=fixed_revision,
         clock=StepClock(),
-        trainer_factory=lambda _seed: Trainer(),
+        trainer_factory=factory,
     )
+    return code, factory
 
 
 @pytest.mark.parametrize("strip", [False, True])
@@ -78,7 +80,9 @@ def test_end_to_end_manifest_preserves_diagnostic_strip(
     )
     loader = Mock(wraps=corpus_module.model_corpus)
     monkeypatch.setattr(corpus_module, "model_corpus", loader)
-    assert _run(paths) is ExitCode.OK
+    code, factory = _run(paths)
+    assert code is ExitCode.OK
+    factory.assert_called_once_with(0)
     assert any(
         record.name == "mediparse.application.transformer_pilot"
         and record.message.startswith("Pilot ")
@@ -127,7 +131,8 @@ def test_access_is_refused_before_reading(tmp_path: Path) -> None:
     """Blokující prostředí odmítne neoznačený korpus bez výstupů."""
     paths = _paths(tmp_path)
     (tmp_path / MARKER_NAME).unlink()
-    assert _run(paths) is ExitCode.REFUSED
+    code, _ = _run(paths)
+    assert code is ExitCode.REFUSED
     assert not paths.out.exists()
     assert not paths.manifest.exists()
 
@@ -144,7 +149,8 @@ def test_missing_torch_is_refused(
     packages, reader = Mock(), Mock()
     monkeypatch.setattr(package_versions, "installed_versions", packages)
     monkeypatch.setattr(corpus_module, "model_corpus", reader)
-    assert _run(paths) is ExitCode.REFUSED
+    code, _ = _run(paths)
+    assert code is ExitCode.REFUSED
     assert "spusť příkaz v prostředí pixi -e gpu" in caplog.text
     packages.assert_not_called()
     reader.assert_not_called()
