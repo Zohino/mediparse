@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import Final
 
 from mediparse.application.cohort import CohortMaterialization
 from mediparse.domain.cohort import CohortManifest
-from mediparse.domain.environment import Environment
+from mediparse.domain.environment import Environment, SourceRevision
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.data_access_guard import check_inputs_access
@@ -28,11 +29,6 @@ from mediparse.infrastructure.json_file import write_model
 from mediparse.infrastructure.package_versions import installed_versions
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.table_provenance import verified_table_provenance
-
-if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
-
-    from mediparse.domain.environment import SourceRevision
 
 logger = logging.getLogger(__name__)
 
