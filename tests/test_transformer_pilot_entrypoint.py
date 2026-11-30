@@ -160,8 +160,6 @@ def test_main_conventional_paths(
         )
         if not options:
             value = value.replace("D/", "resources/mimic/").replace("R/", "results/")
-        if name == "scratch" and "--scratch" in options:
-            value = "S"
         assert getattr(owner, field) == Path(value)
 
 
@@ -181,7 +179,7 @@ def test_main_refuses_public_private_paths(
     monkeypatch.chdir(tmp_path)
     run = Mock()
     monkeypatch.setattr(transformer_pilot, "run", run)
-    monkeypatch.setattr("sys.argv", ["mediparse-transformer-pilot", *([]), *args])
+    monkeypatch.setattr("sys.argv", ["mediparse-transformer-pilot", *args])
     assert transformer_pilot.main() is ExitCode.REFUSED
     run.assert_not_called()
     assert not list(tmp_path.iterdir())

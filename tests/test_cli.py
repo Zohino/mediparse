@@ -167,20 +167,26 @@ def test_invoke_rejects_unknown_option() -> None:
     assert invoke(lambda: ExitCode.OK, ["--unknown"]) == ExitCode.REFUSED
 
 
-@pytest.mark.parametrize("error", [KeyboardInterrupt(), RuntimeError("chyba")])
-def test_invoke_propagates_exceptions(error: BaseException) -> None:
-    """Přerušení končí 130, ostatní chyby se nezakrývají."""
+def test_invoke_preserves_interrupt_exit_code() -> None:
+    """Typer při přerušení příkazu zachová kód 130."""
 
-    def command() -> ExitCode:
-        raise error
+    def interrupted() -> ExitCode:
+        raise KeyboardInterrupt
 
-    if isinstance(error, KeyboardInterrupt):
-        with pytest.raises(SystemExit) as stop:
-            invoke(command, [])
-        assert stop.value.code == 130
-    else:
-        with pytest.raises(RuntimeError, match="chyba"):
-            invoke(command, [])
+    with pytest.raises(SystemExit) as stop:
+        invoke(interrupted, [])
+    assert stop.value.code == 130
+
+
+def test_invoke_propagates_unexpected_exception() -> None:
+    """Neočekávaná výjimka z příkazu projde ven."""
+
+    def failing() -> ExitCode:
+        msg = "chyba"
+        raise RuntimeError(msg)
+
+    with pytest.raises(RuntimeError, match="chyba"):
+        invoke(failing, [])
 
 
 @pytest.mark.parametrize(
