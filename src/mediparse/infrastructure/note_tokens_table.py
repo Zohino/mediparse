@@ -80,6 +80,7 @@ ARTIFACTS: Final = (
     ("translation_parts.parquet", PARTS_SCHEMA),
     ("parallel_tokens.parquet", PARALLEL_SCHEMA),
 )
+ARTIFACT_NAMES: Final = tuple(name for name, _ in ARTIFACTS)
 
 
 @dataclass(frozen=True)

@@ -27,7 +27,7 @@ from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
 from mediparse.infrastructure.note_tokenization import HfTokenization
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
 from mediparse.infrastructure.note_tokens_table import (
-    ARTIFACTS,
+    ARTIFACT_NAMES,
     ParquetNoteTokens,
     tokens_key,
 )
@@ -69,7 +69,7 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
     return CachedMeasurement(
         EdaCache(
             paths.out / "tokens",
-            tuple(name for name, _ in ARTIFACTS),
+            ARTIFACT_NAMES,
             lambda: tokens_key(
                 views,
                 {

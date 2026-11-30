@@ -18,7 +18,11 @@ from mediparse.entrypoints.eda_note_features import main, run
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import code_fingerprint, eda_cache, note_features_table
 from mediparse.infrastructure.eda_cache import is_current
-from mediparse.infrastructure.note_features_table import ARTIFACTS, ParquetNoteFeatures
+from mediparse.infrastructure.note_features_table import (
+    ARTIFACT_NAMES,
+    ARTIFACTS,
+    ParquetNoteFeatures,
+)
 from mediparse.infrastructure.note_features_table import note_features_key as cache_key
 from tests.note_features_support import CONTRACT_NOTES, compute
 from tests.support import (
@@ -72,7 +76,7 @@ def test_second_run_preserves_bytes_mtimes_and_matches_fresh_computation(
     }
     fresh = out.parent / "fresh"
     assert run(parquet, lexicon, candidates, fresh, {"CLAUDECODE": "1"}) is True
-    for name, _ in ARTIFACTS:
+    for name in ARTIFACT_NAMES:
         actual = pq.read_table(out / name)
         assert pq.read_table(fresh / name).equals(actual)
         assert actual.equals(
@@ -143,11 +147,11 @@ def test_missing_artifact_or_invalid_manifest_is_not_current(
     parquet, lexicon, candidates, out = inputs
     run(*inputs, {})
     key = cache_key(parquet / "discharge.parquet", lexicon, candidates)
-    (out / ARTIFACTS[0][0]).unlink()
-    assert not is_current(out, key, [name for name, _ in ARTIFACTS])
+    (out / ARTIFACT_NAMES[0]).unlink()
+    assert not is_current(out, key, ARTIFACT_NAMES)
     run(*inputs, {})
     (out / "cache.json").write_text("[]", encoding="utf-8")
-    assert not is_current(out, key, [name for name, _ in ARTIFACTS])
+    assert not is_current(out, key, ARTIFACT_NAMES)
 
 
 def test_interrupted_sink_does_not_publish_cache(
@@ -217,7 +221,7 @@ def test_r_aggregation_fixtures_equal_writer(tmp_path: Path) -> None:
     notes = pq.read_table(directory / "notes.parquet").to_pylist()
     with ParquetNoteFeatures(tmp_path).writer() as sink:
         compute([(row["note_id"], row["text"]) for row in notes], sink)
-    for name, _ in ARTIFACTS:
+    for name in ARTIFACT_NAMES:
         assert pq.read_table(tmp_path / name).equals(pq.read_table(directory / name))
 
 
@@ -245,8 +249,8 @@ def test_interrupted_publication_invalidates_old_and_new_key(
         InvalidInputError, match="Cache měření zpráv nelze publikovat: OSError\\."
     ):
         run(*inputs, {})
-    assert is_current(out, key_a, [name for name, _ in ARTIFACTS]) is False
-    assert is_current(out, key_b, [name for name, _ in ARTIFACTS]) is False
+    assert is_current(out, key_a, ARTIFACT_NAMES) is False
+    assert is_current(out, key_b, ARTIFACT_NAMES) is False
 
 
 @pytest.fixture

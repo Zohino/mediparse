@@ -28,7 +28,7 @@ from mediparse.infrastructure.eda_cache import EdaCache
 from mediparse.infrastructure.eda_duckdb import EdaDatabase
 from mediparse.infrastructure.file_digest import LoadedFile
 from mediparse.infrastructure.note_features_table import (
-    ARTIFACTS,
+    ARTIFACT_NAMES,
     ParquetNoteFeatures,
     note_features_key,
 )
@@ -63,7 +63,7 @@ def run(
     return CachedMeasurement(
         EdaCache(
             out,
-            tuple(name for name, _ in ARTIFACTS),
+            ARTIFACT_NAMES,
             lambda: note_features_key(discharge, lexicon, candidates),
             lambda path: ParquetNoteFeatures(path).writer(),
         ),

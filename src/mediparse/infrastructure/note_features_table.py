@@ -64,6 +64,7 @@ ARTIFACTS: Final = (
     (ACRONYMS_FILE, ACRONYMS_SCHEMA),
     (VARIANTS_FILE, VARIANTS_SCHEMA),
 )
+ARTIFACT_NAMES: Final = tuple(name for name, _ in ARTIFACTS)
 
 
 @dataclass(frozen=True)

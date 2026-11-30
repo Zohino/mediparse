@@ -39,6 +39,7 @@ from mediparse.infrastructure.hf_tokenizers import (
 from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
 from mediparse.infrastructure.note_tokens_table import (
+    ARTIFACT_NAMES,
     ARTIFACTS,
     ParquetNoteTokens,
     tokens_key,
@@ -425,7 +426,7 @@ def test_interrupted_publication_invalidates_both_keys_and_preserves_features(
     monkeypatch.setattr(Path, "replace", interrupted)
     with pytest.raises(InvalidInputError, match="publikovat"):
         eda_note_tokens.run(paths=inputs, environ={})
-    assert not is_current(directory, key, [name for name, _ in ARTIFACTS])
+    assert not is_current(directory, key, ARTIFACT_NAMES)
     assert not (directory / "cache.json").exists()
     assert (sentinel.read_bytes(), sentinel.stat().st_mtime_ns) == before
 
