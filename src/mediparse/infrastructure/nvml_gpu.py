@@ -337,7 +337,7 @@ class MonitoredHardware:
         """Drží monitor otevřený po dobu výpočtu.
 
         Yields:
-            Popis hardwaru z monitorovaných zařízení.
+            Pozorování s hardwarem a měřením GPU po zavření okna.
         """
         with gpu_monitor(self.cuda_visible_devices, self.cuda_device_order) as monitor:
             yield _Observation(machine_hardware(monitor.devices), monitor)

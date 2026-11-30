@@ -1,4 +1,4 @@
-"""Orchestrace modelového kroku a jeho provenance."""
+"""Návaznost vyhodnocení na trénink a zápis manifestu metrik."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class ModelEvaluationRun:
-    """Načtení vstupů, výpočet a záznam modelového kroku."""
+    """Kontrola původu predikcí, vyhodnocení a záznam metrik."""
 
     training: LoadedInput[RunManifest]
     environment: EnvironmentSource
@@ -35,7 +35,7 @@ class ModelEvaluationRun:
     manifest: ManifestSink[EvaluationManifest]
 
     def run(self) -> None:
-        """Provede výpočet a zapíše jeho výstupy.
+        """Ověří návaznost na trénink, vyhodnotí predikce a zapíše manifest metrik.
 
         Raises:
             InvalidInputError: Vstupy neodpovídají manifestu tréninku.

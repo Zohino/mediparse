@@ -1,4 +1,4 @@
-"""Sdílené porty proudového čtení korpusu."""
+"""Sdílené porty korpusu: proudové čtení textů a zdroj kohorty."""
 
 from __future__ import annotations
 

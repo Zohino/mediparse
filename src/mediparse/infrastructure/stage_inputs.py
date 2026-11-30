@@ -1,4 +1,4 @@
-"""Souborové vstupy ladění a doladění s provenancí."""
+"""Souborové vstupy doladění s provenancí."""
 
 from __future__ import annotations
 

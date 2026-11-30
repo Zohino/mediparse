@@ -1,4 +1,4 @@
-"""Orchestrace modelového kroku a jeho provenance."""
+"""Orchestrace inference uloženého modelu a záznam měřených nákladů."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ class InputTables(Protocol):
 
 @dataclass(frozen=True)
 class ModelInferenceRun:
-    """Načtení vstupů, výpočet a záznam modelového kroku."""
+    """Příprava vstupů a ověření inference proti predikcím tréninku."""
 
     config: LoadedInput[TrainingConfig]
     tables: InputTables
@@ -52,7 +52,7 @@ class ModelInferenceRun:
     costs: ManifestSink[InferenceCosts]
 
     def run(self) -> None:
-        """Provede výpočet a zapíše jeho výstupy."""
+        """Ověří shodu predikcí uloženého modelu s tréninkem a zapíše náklady."""
         config = self.config.read().value
         table = self.tables.load(
             strip_diagnostic_sections=config.input.strip_diagnostic_sections

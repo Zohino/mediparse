@@ -1,4 +1,4 @@
-"""Orchestrace modelového kroku a jeho provenance."""
+"""Orchestrace tréninku modelu a zápis jeho provenance a nákladů."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ class ClassifierTrainers[C: TrainedClassifier](Protocol):
 
 @dataclass(frozen=True)
 class ModelTrainingRun[C: TrainedClassifier]:
-    """Načtení vstupů, výpočet a záznam modelového kroku."""
+    """Příprava korpusu a trénink klasifikátoru se záznamem běhu."""
 
     config: LoadedInput[TrainingConfig]
     environment: EnvironmentSource
@@ -63,7 +63,7 @@ class ModelTrainingRun[C: TrainedClassifier]:
     costs: ManifestSink[TrainingCosts]
 
     def run(self) -> None:
-        """Provede výpočet a zapíše jeho výstupy."""
+        """Načte config a korpus, natrénuje model v okně HW a zapíše manifest i náklady."""
         loaded = self.config.read()
         training = loaded.value
         environment = self.environment.capture()
