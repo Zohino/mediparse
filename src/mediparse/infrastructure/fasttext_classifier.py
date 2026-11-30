@@ -11,6 +11,8 @@ import numpy as np
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
 
+from mediparse.infrastructure.binary_classes import binary_classes
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -51,10 +53,7 @@ class FastTextClassifier(ClassifierMixin, BaseEstimator):
         Raises:
             ValueError: Trénink neobsahuje právě dvě třídy.
         """
-        self.classes_ = np.unique(labels)
-        if len(self.classes_) != 2:  # ruff: ignore[magic-value-comparison]
-            msg = "fastText vyžaduje právě dvě třídy."
-            raise ValueError(msg)
+        self.classes_ = binary_classes(labels, "fastText")
         self.scratch.mkdir(parents=True, exist_ok=True)
         # Tokeny zpráv MIMIC patří pod chráněný scratch; systémové /tmp je mimo ochranu DUA.
         with TemporaryDirectory(dir=self.scratch) as directory:
