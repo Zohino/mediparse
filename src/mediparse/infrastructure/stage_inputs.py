@@ -17,9 +17,19 @@ from mediparse.infrastructure.stage_config import (
 from mediparse.infrastructure.stage_trials_table import read_trial_records
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
     from mediparse.domain.stage_tuning import StageTuningConfig
+
+
+def _loaded[T](load: Callable[[Path], T], path: Path) -> Loaded[T]:
+    """Načte hodnotu s otiskem souboru a názvem zdroje.
+
+    Returns:
+        Hodnota, SHA-256 a cesta vstupního souboru.
+    """
+    return Loaded(load(path), file_sha256(path), str(path))
 
 
 @dataclass(frozen=True)
@@ -34,9 +44,7 @@ class StageConfigFile:
         Returns:
             Hodnota, otisk a cesta konfigurace.
         """
-        return Loaded(
-            load_stage_config(self.path), file_sha256(self.path), str(self.path)
-        )
+        return _loaded(load_stage_config, self.path)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -57,22 +65,8 @@ class RefinementFiles:
         """
         return RefinementInputs(
             stage=StageConfigFile(self.config).read(),
-            refinement=Loaded(
-                load_refinement_config(self.refinement),
-                file_sha256(self.refinement),
-                str(self.refinement),
-            ),
-            matrix=Loaded(
-                load_matrix(self.matrix), file_sha256(self.matrix), str(self.matrix)
-            ),
-            screening=Loaded(
-                read_trial_records(self.stage_results),
-                file_sha256(self.stage_results),
-                str(self.stage_results),
-            ),
-            screening_manifest=Loaded(
-                load_stage_tuning_manifest(self.stage_manifest),
-                file_sha256(self.stage_manifest),
-                str(self.stage_manifest),
-            ),
+            refinement=_loaded(load_refinement_config, self.refinement),
+            matrix=_loaded(load_matrix, self.matrix),
+            screening=_loaded(read_trial_records, self.stage_results),
+            screening_manifest=_loaded(load_stage_tuning_manifest, self.stage_manifest),
         )
