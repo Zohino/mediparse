@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, replace
 from unittest.mock import Mock
 
@@ -41,9 +42,11 @@ def _conversion(
     return MimicParquetConversion(_Fixed(inventory), _Fixed(converted), table, Mock())
 
 
-def test_matching_shape_is_returned() -> None:
+def test_matching_shape_is_returned(caplog: pytest.LogCaptureFixture) -> None:
     """Soulad s inventářem vrací tvar převedené tabulky."""
+    caplog.set_level(logging.INFO)
     assert _conversion(SHAPE, SHAPE).run() == SHAPE
+    assert caplog.messages == ["table.csv: 3 záznamů v parquet"]
 
 
 def test_different_record_count_is_refused() -> None:

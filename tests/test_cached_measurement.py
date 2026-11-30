@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
@@ -14,8 +15,9 @@ if TYPE_CHECKING:
     from collections.abc import Generator
 
 
-def test_current_cache_skips_measurement() -> None:
+def test_current_cache_skips_measurement(caplog: pytest.LogCaptureFixture) -> None:
     """Platný klíč neotevře transakci ani měření."""
+    caplog.set_level(logging.INFO)
     cache = Mock(source="cache")
     cache.key.return_value = "key"
     cache.is_current.return_value = True
@@ -24,10 +26,12 @@ def test_current_cache_skips_measurement() -> None:
     cache.is_current.assert_called_once_with("key")
     cache.pending.assert_not_called()
     measurement.measure.assert_not_called()
+    assert caplog.messages == ["Cache cache platí."]
 
 
-def test_pending_cache_receives_measured_sink() -> None:
+def test_pending_cache_receives_measured_sink(caplog: pytest.LogCaptureFixture) -> None:
     """Stejný klíč ověřuje i publikuje měření do poskytnutého sinku."""
+    caplog.set_level(logging.INFO)
     cache = Mock(source="cache")
     cache.key.return_value = "key"
     cache.is_current.return_value = False
@@ -40,6 +44,7 @@ def test_pending_cache_receives_measured_sink() -> None:
     cache.is_current.assert_called_once_with("key")
     cache.pending.assert_called_once_with("key")
     measurement.measure.assert_called_once_with(sink)
+    assert caplog.messages == ["Měření zapsáno do cache: 5 zpráv."]
 
 
 def test_failed_measurement_does_not_publish() -> None:
