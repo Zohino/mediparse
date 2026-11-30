@@ -9,20 +9,18 @@ Nad MIMIC spouští jen uživatel.
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
-from mediparse.application.ports.experiment import Clock, PilotTrainer
 from mediparse.application.transformer_pilot import TransformerPilot
 from mediparse.domain.environment import Environment, SourceRevision
 from mediparse.domain.run_manifest import TransformerPilotManifest
-from mediparse.domain.seed import Seed
 from mediparse.entrypoints.cli import (
     DataOption,
     ResultsOption,
     check_private_paths,
+    command,
     configure_logging,
     invoke,
     refusing_invalid_input,
@@ -45,6 +43,12 @@ from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.stage_config import load_pilot_config
 from mediparse.infrastructure.torch_device import require_device
 from mediparse.infrastructure.transformer_pilot_table import ParquetPilotSink
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from mediparse.application.ports.experiment import Clock, PilotTrainer
+    from mediparse.domain.seed import Seed
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -83,7 +87,7 @@ def main() -> ExitCode:
     return invoke(_command, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     *, data: DataOption = DATA_ROOT, results: ResultsOption = RESULTS_ROOT
 ) -> ExitCode:

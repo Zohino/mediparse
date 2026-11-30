@@ -9,13 +9,16 @@ S daty MIMIC nepracuje, jen s jejich oficiálními otisky z configu.
 from __future__ import annotations
 
 import sys
-from collections.abc import Sequence
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
-from mediparse.entrypoints.cli import configure_logging, invoke, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
 from mediparse.synthetic.application.translation_provenance import TranslationProvenance
@@ -37,6 +40,9 @@ from mediparse.synthetic.infrastructure.translation_workdir import (
     TranslationWorkdir,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 def main() -> ExitCode:
     """Konzolový skript ``mediparse-translation-provenance``.
@@ -48,7 +54,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí provenance překladu z pracovního adresáře a zapíše ji ke korpusu.
 
@@ -59,7 +64,7 @@ def run(argv: Sequence[str]) -> ExitCode:
     return invoke(_command, argv, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     *,
     workdir: Annotated[

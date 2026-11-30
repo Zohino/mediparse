@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import sys
-from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
@@ -13,9 +12,9 @@ import typer
 from mediparse.domain.language import Language
 from mediparse.entrypoints.cli import (
     RootOption,
+    command,
     configure_logging,
     invoke,
-    refusing_invalid_input,
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.diagnosis_candidates_file import (
@@ -47,7 +46,7 @@ from mediparse.synthetic.infrastructure.synthetic_corpus import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     from mediparse.domain.icd import DiagnosisCodes
     from mediparse.domain.input_note import InputNote
@@ -68,7 +67,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Zapíše tabulky manifestu a značku s počtem propouštěcích zpráv.
 
@@ -78,7 +76,7 @@ def run(argv: Sequence[str]) -> ExitCode:
     return invoke(_command, argv, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     *,
     out: Annotated[Path, typer.Option()],

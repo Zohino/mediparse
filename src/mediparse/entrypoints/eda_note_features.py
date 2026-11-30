@@ -14,9 +14,9 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.cli import (
     RootOption,
     check_private_paths,
+    command,
     configure_logging,
     invoke,
-    refusing_invalid_input,
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.diagnosis_candidates_file import (
@@ -100,7 +100,7 @@ def main() -> ExitCode:
     return invoke(_command, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     *,
     parquet: Annotated[Path, typer.Option()],

@@ -9,13 +9,12 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from mediparse.application.model_evaluation import ModelEvaluation
-from mediparse.domain.environment import Environment, SourceRevision
+from mediparse.domain.environment import Environment
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.run_manifest import EvaluationManifest, ensure_training_lineage
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
@@ -31,6 +30,11 @@ from mediparse.infrastructure.run_manifest_file import load_run_manifest
 from mediparse.infrastructure.sklearn_metrics import SklearnScorer
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.split_table import ParquetSplitTable
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from mediparse.domain.environment import SourceRevision
 
 logger = logging.getLogger(__name__)
 

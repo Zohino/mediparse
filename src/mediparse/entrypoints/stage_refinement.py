@@ -11,14 +11,12 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from mediparse.application.ports.experiment import Clock
 from mediparse.application.stage_refinement import StageRefinement
 from mediparse.domain.environment import Environment, SourceRevision
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.representation import EncoderSpec
 from mediparse.domain.run_manifest import (
     RefinementCandidate,
     StageRefinementManifest,
@@ -29,6 +27,7 @@ from mediparse.domain.stage_tuning import BRANCH_KEY, stage_candidates
 from mediparse.entrypoints.cli import (
     DataOption,
     ResultsOption,
+    command,
     configure_logging,
     invoke,
     refusing_invalid_input,
@@ -76,6 +75,12 @@ from mediparse.infrastructure.stage_trials_table import (
     read_trial_records,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from mediparse.application.ports.experiment import Clock
+    from mediparse.domain.representation import EncoderSpec
+
 logger = logging.getLogger(__name__)
 
 
@@ -89,7 +94,7 @@ def main() -> ExitCode:
     return invoke(_command, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     stage: str,
     *,

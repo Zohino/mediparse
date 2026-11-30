@@ -11,7 +11,6 @@ from __future__ import annotations
 import logging
 import os
 import sys
-from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, assert_never
@@ -22,9 +21,9 @@ from mediparse.domain.digest import commit_sha
 from mediparse.entrypoints.cli import (
     RootOption,
     argument,
+    command,
     configure_logging,
     invoke,
-    refusing_invalid_input,
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
@@ -47,6 +46,8 @@ from mediparse.synthetic.infrastructure.synthetic_corpus import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
     from mediparse.synthetic.application.corpus_audit import AuditOutcome
 
 logger = logging.getLogger(__name__)
@@ -62,7 +63,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:], os.environ)
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str], environ: Mapping[str, str]) -> ExitCode:
     """Složí audit z adaptérů podle argumentů a přeloží jeho výsledek na návratový kód.
 
@@ -73,7 +73,7 @@ def run(argv: Sequence[str], environ: Mapping[str, str]) -> ExitCode:
     return invoke(_command, argv, description=__doc__, obj=environ)
 
 
-@refusing_invalid_input
+@command
 def _command(
     ctx: typer.Context,
     *,

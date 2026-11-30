@@ -9,9 +9,13 @@ běžet kdekoli, i v CI.
 from __future__ import annotations
 
 import sys
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from mediparse.entrypoints.cli import configure_logging, invoke, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.application.corpus_consistency import CorpusConsistency
 from mediparse.synthetic.entrypoints.corpus_cli import (
@@ -29,6 +33,9 @@ from mediparse.synthetic.infrastructure.synthetic_corpus import (
     CorpusDirectory,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 def main() -> ExitCode:
     """Konzolový skript ``mediparse-corpus-check``.
@@ -40,7 +47,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí kontroly z plánů, korpusu a configu a vypíše zprávy k přegenerování.
 
@@ -52,7 +58,7 @@ def run(argv: Sequence[str]) -> ExitCode:
     return invoke(_command, argv, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     *,
     corpus: CorpusOption = CORPUS_ROOT,

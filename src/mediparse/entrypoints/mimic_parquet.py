@@ -9,8 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Mapping
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from mediparse.application.mimic_parquet import MimicParquetConversion
 from mediparse.domain.inputs import InvalidInputError
@@ -21,6 +20,10 @@ from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.mimic_inventory import InventoryFile
 from mediparse.infrastructure.table_provenance import write_table_provenance
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 

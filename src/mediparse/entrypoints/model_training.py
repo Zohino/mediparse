@@ -8,14 +8,13 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from mediparse.application.model_training import ModelTraining
 from mediparse.domain.costs import TrainingCosts
-from mediparse.domain.environment import Environment, SourceRevision
+from mediparse.domain.environment import Environment
 from mediparse.domain.run_manifest import RunManifest
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
@@ -39,6 +38,9 @@ from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.training_config import load_training_config
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from mediparse.domain.environment import SourceRevision
     from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 
 logger = logging.getLogger(__name__)

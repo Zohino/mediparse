@@ -8,9 +8,13 @@ proto smí běžet i ve veřejném CI.
 from __future__ import annotations
 
 import sys
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from mediparse.entrypoints.cli import configure_logging, invoke, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
 from mediparse.synthetic.application.corpus_gate import CorpusGate
@@ -26,6 +30,9 @@ from mediparse.synthetic.infrastructure.synthetic_corpus import (
     CorpusDirectory,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 def main() -> ExitCode:
     """Konzolový skript ``mediparse-corpus-gate``.
@@ -37,7 +44,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí bránu nad korpusem z argumentů a přeloží porušení na návratový kód.
 
@@ -48,7 +54,7 @@ def run(argv: Sequence[str]) -> ExitCode:
     return invoke(_command, argv, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     *,
     corpus: CorpusOption = CORPUS_ROOT,

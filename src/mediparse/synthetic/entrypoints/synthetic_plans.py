@@ -9,14 +9,17 @@ from __future__ import annotations
 
 import logging
 import sys
-from collections.abc import Sequence
 from pathlib import Path
 from random import Random
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
-from mediparse.entrypoints.cli import configure_logging, invoke, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.application.plan_sampling import PlanSampling
 from mediparse.synthetic.entrypoints.corpus_cli import (
@@ -33,6 +36,9 @@ from mediparse.synthetic.infrastructure.sampler_config import (
     load_sampler_config,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 logger = logging.getLogger(__name__)
 
 
@@ -46,7 +52,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí vzorkovač z configu a souboru plánů a spustí ho.
 
@@ -56,7 +61,7 @@ def run(argv: Sequence[str]) -> ExitCode:
     return invoke(_command, argv, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     *,
     config: SamplerConfigOption = SAMPLER_CONFIG_PATH,

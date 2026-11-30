@@ -9,8 +9,7 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Mapping
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from mediparse.application.split_materialization import SplitMaterialization
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
@@ -20,6 +19,10 @@ from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.split_config import load_split_config
 from mediparse.infrastructure.split_table import ParquetSplitTable
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 

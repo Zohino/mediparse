@@ -9,15 +9,15 @@ from __future__ import annotations
 import itertools
 import logging
 import os
-from collections.abc import Mapping
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.cli import (
     check_private_paths,
+    command,
     configure_logging,
     invoke,
     refusing_invalid_input,
@@ -27,6 +27,9 @@ from mediparse.infrastructure.eda_duckdb import EdaDatabase
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
 from mediparse.infrastructure.repository_layout import DATA_ROOT
 from mediparse.infrastructure.translation_pilot_workdir import write_note_texts
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +44,7 @@ def main() -> ExitCode:
     return invoke(_command, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     *,
     parquet: Annotated[Path, typer.Option()] = DATA_ROOT / "parquet",

@@ -438,7 +438,7 @@ banned-module-level-imports = [
 
 [tool.ruff.lint.flake8-type-checking]
 # Typer čte signatury dekorovaných příkazů za běhu.
-runtime-evaluated-decorators = ["mediparse.entrypoints.cli.refusing_invalid_input"]
+runtime-evaluated-decorators = ["mediparse.entrypoints.cli.command"]
 runtime-evaluated-base-classes = ["pydantic.BaseModel"]  # pydantic čte anotace za běhu
 
 [tool.ruff.lint.pydocstyle]

@@ -11,17 +11,16 @@ from __future__ import annotations
 
 import logging
 import os
-from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from mediparse.application.ports.experiment import Clock
 from mediparse.application.stage_tuning import StageTuning
 from mediparse.domain.environment import Environment, SourceRevision
-from mediparse.domain.representation import EncoderSpec
 from mediparse.domain.run_manifest import StageTuningManifest
 from mediparse.entrypoints.cli import (
     DataOption,
     ResultsOption,
+    command,
     configure_logging,
     invoke,
     refusing_invalid_input,
@@ -61,6 +60,12 @@ from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.stage_trials_table import ParquetStageCheckpoint
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    from mediparse.application.ports.experiment import Clock
+    from mediparse.domain.representation import EncoderSpec
+
 logger = logging.getLogger(__name__)
 
 
@@ -74,7 +79,7 @@ def main() -> ExitCode:
     return invoke(_command, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     stage: str,
     *,

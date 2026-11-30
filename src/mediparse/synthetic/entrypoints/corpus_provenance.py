@@ -8,10 +8,9 @@ Seed, otisk configu vzorkovače a otisk zadání všech zpráv bere ze souborů 
 from __future__ import annotations
 
 import sys
-from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
@@ -19,9 +18,9 @@ from mediparse.domain.digest import commit_sha
 from mediparse.entrypoints.cli import (
     RootOption,
     argument,
+    command,
     configure_logging,
     invoke,
-    refusing_invalid_input,
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.file_digest import file_sha256
@@ -52,6 +51,9 @@ from mediparse.synthetic.infrastructure.verbalization_template import (
     load_verbalization_template,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 def main() -> ExitCode:
     """Konzolový skript ``mediparse-corpus-provenance``.
@@ -63,7 +65,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí provenance z argumentů a souborů v repu a zapíše ji ke korpusu.
 
@@ -73,7 +74,7 @@ def run(argv: Sequence[str]) -> ExitCode:
     return invoke(_command, argv, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     *,
     model: Annotated[

@@ -58,6 +58,16 @@ def refusing_invalid_input[**P](run: Callable[P, ExitCode]) -> Callable[P, ExitC
     return guarded
 
 
+def command[**P](run: Callable[P, ExitCode]) -> Callable[P, ExitCode]:
+    """Označí příkaz Typer a převede doménové odmítnutí na návratový kód.
+
+    Returns:
+        Příkaz se stejnou signaturou a zpracováním neplatných vstupů.
+    """
+    # Samostatné jméno dovoluje ruffu zachovat runtime anotace jen pro Typer.
+    return refusing_invalid_input(run)
+
+
 def argument[T](parse: Callable[[str], T]) -> Callable[[str], T]:
     """Parser Typer z doménové validace se zachováním hlášky domény.
 

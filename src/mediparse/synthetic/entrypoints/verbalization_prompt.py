@@ -7,12 +7,15 @@ a šablonou v repu; data MIMIC nečte.
 from __future__ import annotations
 
 import sys
-from collections.abc import Sequence
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
-from mediparse.entrypoints.cli import configure_logging, invoke, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.application.verbalization_prompt import VerbalizationPrompt
 from mediparse.synthetic.entrypoints.corpus_cli import (
@@ -30,6 +33,9 @@ from mediparse.synthetic.infrastructure.verbalization_template import (
     load_verbalization_template,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
 
 def main() -> ExitCode:
     """Konzolový skript ``mediparse-verbalization-prompt``.
@@ -41,7 +47,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí zadání pro note_id z plánů, configu a šablony a vypíše ho.
 
@@ -52,7 +57,7 @@ def run(argv: Sequence[str]) -> ExitCode:
     return invoke(_command, argv, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     note_id: Annotated[
         str, typer.Argument(help="note_id zprávy, například 90000001-DS-1")

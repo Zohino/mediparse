@@ -8,9 +8,8 @@ Agregáty a manifest se uloží do pilot/ pod --results (results).
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 
@@ -19,6 +18,7 @@ from mediparse.domain.run_manifest import TranslationPilotManifest
 from mediparse.domain.translation_pilot import pilot_rows
 from mediparse.entrypoints.cli import (
     ResultsOption,
+    command,
     configure_logging,
     invoke,
     refusing_invalid_input,
@@ -36,6 +36,9 @@ from mediparse.infrastructure.translation_pilot_workdir import (
     read_pilot_workdir,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
+
 
 def main() -> ExitCode:
     """Načte cesty pracovních adresářů a nastaví logování.
@@ -47,7 +50,7 @@ def main() -> ExitCode:
     return invoke(_command, description=__doc__)
 
 
-@refusing_invalid_input
+@command
 def _command(
     workdirs: Annotated[list[Path], typer.Argument()],
     *,
