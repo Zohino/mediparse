@@ -14,15 +14,28 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.cli import check_private_paths
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 
+StageArgument = Annotated[
+    str,
+    typer.Argument(
+        metavar="STAGE", help="Jméno stupně; konfigurace config/stage_<stupeň>.json."
+    ),
+]
 ScratchOption = Annotated[
-    Path | None, typer.Option(help="Dočasné soubory na rychlém disku mimo results/.")
+    Path | None,
+    typer.Option(
+        help="Dočasné soubory na rychlém disku mimo results/. Výchozí: <data>/screening/scratch při ladění, <data>/refinement/scratch při doladění."
+    ),
 ]
 JobsOption = Annotated[
     int,
     typer.Option(
         min=1,
         max=len(Diagnosis),
-        help="Počet nezávislých fitů; souběh transformerů řídí config.",
+        help=(
+            "Procesy nezávislých fitů: diagnózy u klasiky a fastTextu, "
+            "foldy u MultiResCNN (nejvýš jeden fold na GPU, fold i na GPU i mod počet GPU). "
+            "Výsledky na počtu nezávisí. Stupeň 4 --jobs nepoužívá; souběh řídí concurrent_trials v configu."
+        ),
     ),
 ]
 

@@ -12,7 +12,13 @@ import pytest
 import typer
 
 from mediparse.domain.digest import commit_sha
-from mediparse.entrypoints import eda_note_features, eda_note_tokens, translation_sample
+from mediparse.entrypoints import (
+    eda_note_features,
+    eda_note_tokens,
+    stage_refinement,
+    stage_tuning,
+    translation_sample,
+)
 from mediparse.entrypoints.cli import argument, configure_logging, invoke
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.entrypoints import (
@@ -213,3 +219,29 @@ def test_private_output_is_refused_before_run(
     assert module.main() is ExitCode.REFUSED
     run.assert_not_called()
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("module", [stage_tuning, stage_refinement])
+def test_stage_help_explains_conventions_and_jobs(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    module: ModuleType,
+) -> None:
+    """Nápověda udrží spustitelný příklad a vysvětlí provozní volby."""
+    name = "mediparse-" + module.__name__.rsplit(".", 1)[1].replace("_", "-")
+    monkeypatch.setattr("sys.argv", [name, "--help"])
+    assert module.main() is ExitCode.OK
+    help_text = capsys.readouterr().out
+    assert f"pixi run --frozen {name} classical --jobs 4" in help_text
+    flattened = " ".join(help_text.split())
+    for text in (
+        "STAGE",
+        "config/stage_<stupeň>.json",
+        "screening/scratch",
+        "refinement/scratch",
+        "diagnózy u klasiky a fastTextu",
+        "foldy u MultiResCNN",
+        "Výsledky na počtu nezávisí",
+        "Stupeň 4 --jobs nepoužívá",
+    ):
+        assert text in flattened

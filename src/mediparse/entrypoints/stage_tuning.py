@@ -3,7 +3,10 @@
 Vstupy konfigurace jsou v config/, řádková data pod --data (resources/mimic),
 agregáty pod --results (results).
 Scratch lze přesměrovat na rychlý disk pomocí --scratch.
-Spuštění z kořene repa: pixi run --frozen -e gpu mediparse-stage-tuning classical --jobs 4
+Spuštění z kořene repa:
+
+pixi run --frozen mediparse-stage-tuning classical --jobs 4
+
 Nad MIMIC spouští jen uživatel.
 """
 
@@ -39,6 +42,7 @@ from mediparse.entrypoints.stage_composition import (
 from mediparse.entrypoints.stage_paths import (
     JobsOption,
     ScratchOption,
+    StageArgument,
     StageTuningPaths,
 )
 from mediparse.infrastructure.data_access_guard import check_inputs_access
@@ -83,7 +87,7 @@ def main() -> ExitCode:
 
 @command
 def _command(
-    stage: str,
+    stage: StageArgument,
     *,
     data: DataOption = DATA_ROOT,
     results: ResultsOption = RESULTS_ROOT,
