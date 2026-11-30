@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
 
@@ -106,13 +107,19 @@ def _rewrite_predictions(inputs: _Inputs, items: Sequence[Prediction]) -> None:
     _record_training(inputs)
 
 
-def test_writes_metrics_row(tmp_path: Path) -> None:
+def test_writes_metrics_row(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """Predikce testu foldu 0 dají metrics.parquet s jedním řádkem a hodnotami v [0, 1]."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.model_evaluation_run")
     inputs = _inputs(tmp_path)
 
     code = inputs.run()
 
     rows = pq.read_table(inputs.metrics).to_pylist()
+    assert any(
+        record.name == "mediparse.application.model_evaluation_run"
+        and record.message.startswith("Řádek ")
+        for record in caplog.records
+    )
     assert code is ExitCode.OK
     assert len(rows) == 1
     assert (rows[0]["row_id"], rows[0]["diagnosis"]) == ("row", "diabetes")

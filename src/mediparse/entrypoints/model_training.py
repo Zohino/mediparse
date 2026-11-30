@@ -6,30 +6,24 @@ Cesty určuje pravidlo; skript workflow jen rozbalí objekt ``snakemake`` a zavo
 
 from __future__ import annotations
 
-import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from mediparse.application.model_training import ModelTraining
-from mediparse.domain.costs import TrainingCosts
-from mediparse.domain.environment import Environment
-from mediparse.domain.run_manifest import RunManifest
+from mediparse.application.model_training_run import ModelTrainingRun
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.entrypoints.model_corpus import model_corpus
+from mediparse.entrypoints.model_corpus import FileModelCorpora
 from mediparse.infrastructure.data_access_guard import check_inputs_access
-from mediparse.infrastructure.diagnosis_candidates_file import text_normalization
-from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.json_file import write_model
-from mediparse.infrastructure.machine_hardware import machine_hardware
-from mediparse.infrastructure.nvml_gpu import gpu_monitor
-from mediparse.infrastructure.package_versions import installed_versions
+from mediparse.infrastructure.diagnosis_candidates_file import CandidatesNormalizations
+from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
+from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.nvml_gpu import MonitoredHardware
+from mediparse.infrastructure.package_versions import InstalledEnvironment
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.sklearn_classifier import (
-    ESTIMATOR,
-    LinearSvmTrainer,
+    LinearSvmTrainers,
     SkopsModelFile,
 )
 from mediparse.infrastructure.source_revision import revision_source
@@ -40,8 +34,6 @@ if TYPE_CHECKING:
 
     from mediparse.domain.environment import SourceRevision
     from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
-
-logger = logging.getLogger(__name__)
 
 PACKAGES: Final = (
     "python",
@@ -103,63 +95,18 @@ def run(
 
     """
     check_inputs_access(environ, paths.corpus.data)
-    training = load_training_config(paths.config)
-    parameters = training.parameters
-    source = revision()
-    corpus = model_corpus(
-        paths.corpus, strip_diagnostic_sections=training.input.strip_diagnostic_sections
-    )
-    normalization = text_normalization(
-        paths.corpus.candidates, training.input.text_preprocessing
-    )
-    step = ModelTraining(
-        table=corpus.table,
-        split=corpus.split,
-        trainer=LinearSvmTrainer(
-            parameters,
-            training.seed,
-            normalization=normalization,
-            threshold_folds=training.threshold_folds,
-        ),
+    ModelTrainingRun(
+        config=LoadedFile(paths.config, load_training_config),
+        environment=InstalledEnvironment(PACKAGES, revision),
+        corpora=FileModelCorpora(paths.corpus),
+        normalizations=CandidatesNormalizations(paths.corpus.candidates),
+        trainers=LinearSvmTrainers(),
         store=SkopsModelFile(paths.model),
         predictions=ParquetPredictionTable(paths.predictions),
-    )
-    with gpu_monitor(cuda_visible_devices, cuda_device_order) as monitor:
-        hardware = machine_hardware(monitor.devices)
-        report = step.run(training)
-    write_model(
-        paths.manifest,
-        RunManifest(
-            row_id=training.row_id,
-            dataset_sha256=corpus.dataset_sha256,
-            predictions_sha256=file_sha256(paths.predictions),
-            config_sha256=file_sha256(paths.config),
-            parameters=parameters,
-            threshold=report.threshold,
-            threshold_folds=training.threshold_folds,
-            converged=report.converged,
-            seed=training.seed,
-            split_seed=report.split_config.seed,
-            split_folds=report.split_config.folds,
-            split_sha256=report.split_sha256,
-            diagnostic_strip=corpus.strip,
-            text_preprocessing=training.input.text_preprocessing,
-            text_normalization=normalization,
-            model=ESTIMATOR,
-            model_revision=None,
-            tokenizer_revision=None,
-            hardware=hardware,
-            environment=Environment(
-                packages=installed_versions(PACKAGES), source=source
-            ),
-        ),
-    )
-    write_model(paths.costs, TrainingCosts(gpu=monitor.measurement()))
-    logger.info(
-        "Model diagnózy %s: %d trénovacích a %d testovacích zpráv, uložen do %s.",
-        report.diagnosis,
-        report.train_notes,
-        report.test_notes,
-        paths.model,
-    )
+        hardware=MonitoredHardware(cuda_visible_devices, cuda_device_order),
+        predictions_file=FileArtifact(paths.predictions),
+        model_file=FileArtifact(paths.model),
+        manifest=JsonModelFile(paths.manifest),
+        costs=JsonModelFile(paths.costs),
+    ).run()
     return ExitCode.OK

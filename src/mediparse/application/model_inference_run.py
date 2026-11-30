@@ -1,0 +1,83 @@
+"""Orchestrace modelového kroku a jeho provenance."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol
+
+from mediparse.application.model_inference import ModelInference
+from mediparse.domain.costs import InferenceCosts
+
+if TYPE_CHECKING:
+    from mediparse.application.ports.experiment import (
+        Clock,
+        HardwareObserver,
+        InputTable,
+        ModelSource,
+        PredictionSink,
+        PredictionSource,
+    )
+    from mediparse.application.ports.provenance import (
+        Artifact,
+        LoadedInput,
+        ManifestSink,
+    )
+    from mediparse.domain.costs import LatencyPlan
+    from mediparse.domain.training import TrainingConfig
+
+logger = logging.getLogger(__name__)
+
+
+class InputTables(Protocol):
+    """Vstupní tabulky podle volby odstranění sekcí."""
+
+    def load(self, *, strip_diagnostic_sections: bool) -> InputTable:
+        """Složí tabulku vstupu modelu."""
+
+
+@dataclass(frozen=True)
+class ModelInferenceRun:
+    """Načtení vstupů, výpočet a záznam modelového kroku."""
+
+    config: LoadedInput[TrainingConfig]
+    tables: InputTables
+    predictions: PredictionSource
+    model: ModelSource
+    inference: PredictionSink
+    clock: Clock
+    plan: LatencyPlan
+    hardware: HardwareObserver
+    model_file: Artifact
+    costs: ManifestSink[InferenceCosts]
+
+    def run(self) -> None:
+        """Provede výpočet a zapíše jeho výstupy."""
+        config = self.config.read().value
+        table = self.tables.load(
+            strip_diagnostic_sections=config.input.strip_diagnostic_sections
+        )
+        step = ModelInference(
+            table=table,
+            predictions=self.predictions,
+            model=self.model,
+            inference=self.inference,
+            clock=self.clock,
+            plan=self.plan,
+        )
+        with self.hardware.observe() as observed:
+            inferred = step.run()
+        self.costs.write(
+            InferenceCosts(
+                plan=self.plan,
+                latency=inferred.latency,
+                batch=inferred.batch,
+                hardware=observed.hardware,
+                gpu=observed.measurement(),
+            ),
+        )
+        logger.info(
+            "Uložený model %s dává stejné predikce jako trénink, predikcí: %d.",
+            self.model_file.source,
+            len(inferred.predictions),
+        )

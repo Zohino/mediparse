@@ -162,3 +162,45 @@ class HardwareObserver(Protocol):
 
     def observe(self) -> AbstractContextManager[HardwareObservation]:
         """Otevře okno pozorování hardwaru."""
+
+
+class TrainedClassifier(TextClassifier, Protocol):
+    """Výsledek tréninku s prahem a konvergencí pro provenance běhu."""
+
+    @property
+    def threshold(self) -> float:
+        """Konečný práh na stejné škále jako rozhodovací skóre."""
+
+    @property
+    def converged(self) -> bool:
+        """Zda konvergovaly všechny fity včetně vnitřní CV."""
+
+
+class ClassifierTrainer[C: TrainedClassifier](Protocol):
+    """Trénink klasifikátoru textu."""
+
+    def fit(
+        self,
+        texts: Sequence[str],
+        labels: Sequence[bool],
+        subjects: Sequence[SubjectId],
+    ) -> C:
+        """Natrénuje klasifikátor na textech a labelech."""
+
+
+class ModelStore[C: TextClassifier](Protocol):
+    """Úložiště modelu, které umí uložit klasifikátor typu ``C``."""
+
+    def save(self, classifier: C) -> None:
+        """Uloží klasifikátor."""
+
+
+class ModelSource(Protocol):
+    """Zdroj uloženého modelu."""
+
+    def load(self) -> TextClassifier:
+        """Načte uložený klasifikátor.
+
+        Raises:
+            InvalidInputError: Model chybí, nelze ho načíst nebo nemá podporovaný tvar.
+        """

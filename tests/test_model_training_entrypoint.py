@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import shutil
 from contextlib import contextmanager
 from dataclasses import replace
@@ -24,7 +25,7 @@ from mediparse.entrypoints import model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.entrypoints.model_training import TrainingPaths
-from mediparse.infrastructure import sklearn_classifier
+from mediparse.infrastructure import nvml_gpu, sklearn_classifier
 from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.machine_hardware import machine_hardware
@@ -122,14 +123,22 @@ def _run(
     )
 
 
-def test_writes_model_and_predictions(tmp_path: Path) -> None:
+def test_writes_model_and_predictions(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     """Běh uloží načitatelný model a predikce testovacích zpráv s row_id a foldem 0."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.model_training_run")
     paths = _inputs(tmp_path)
     outputs = _under(paths, tmp_path / "build")
 
     code = _run(outputs)
 
     rows = ParquetPredictionTable(outputs.predictions).read()
+    assert any(
+        record.name == "mediparse.application.model_training_run"
+        and record.message.startswith("Model diagnózy ")
+        for record in caplog.records
+    )
     assert code is ExitCode.OK
     assert rows
     assert {(row.row_id, row.fold) for row in rows} == {("row", 0)}
@@ -330,8 +339,8 @@ def test_unknown_hardware_is_refused_before_training(
     def unexpected_fit(*_args: object) -> None:
         pytest.fail("Trénink nesmí začít před úspěšným zjištěním HW.")
 
-    monkeypatch.setattr(model_training, "machine_hardware", unavailable_hardware)
-    monkeypatch.setattr(model_training.LinearSvmTrainer, "fit", unexpected_fit)
+    monkeypatch.setattr(nvml_gpu, "machine_hardware", unavailable_hardware)
+    monkeypatch.setattr(sklearn_classifier.LinearSvmTrainer, "fit", unexpected_fit)
 
     code = _run(paths)
 
@@ -644,7 +653,7 @@ def test_training_records_visible_gpu_and_measurement(
             closed.set()
         assert paths.model.exists(), "Trénink musí běžet uvnitř okna."
 
-    monkeypatch.setattr(model_training, "gpu_monitor", monitor)
+    monkeypatch.setattr(nvml_gpu, "gpu_monitor", monitor)
     code = _run(paths)
 
     assert code is ExitCode.OK
@@ -664,7 +673,7 @@ def test_nvml_error_refuses_training_before_fit(
         Mock(side_effect=pynvml.NVMLError(pynvml.NVML_ERROR_NO_PERMISSION)),
     )
     fit = Mock(side_effect=AssertionError("Trénink po chybě NVML nesmí začít."))
-    monkeypatch.setattr(model_training.LinearSvmTrainer, "fit", fit)
+    monkeypatch.setattr(sklearn_classifier.LinearSvmTrainer, "fit", fit)
 
     code = model_training.run(
         paths=paths,
@@ -725,7 +734,7 @@ def test_invalid_preparation_is_refused_before_gpu_monitor(
     monitor = Mock(
         side_effect=AssertionError("Neplatná příprava nesmí otevřít GPU okno.")
     )
-    monkeypatch.setattr(model_training, "gpu_monitor", monitor)
+    monkeypatch.setattr(nvml_gpu, "gpu_monitor", monitor)
 
     code = (
         _run(_corpus(inputs, lexicon=tmp_path / "missing-lexicon.json"))
