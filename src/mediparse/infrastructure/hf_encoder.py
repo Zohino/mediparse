@@ -84,7 +84,6 @@ class HfMeanEncoder:
         Raises:
             InvalidInputError: Tokenizace nebo forward selhaly.
         """
-        # Torch chybí v default.
         import torch
 
         with _encoder_errors():
@@ -179,7 +178,6 @@ def load_parts(
 
 @contextmanager
 def _encoder_errors() -> Generator[None]:
-    # Torch chybí v default.
     import torch
 
     try:
