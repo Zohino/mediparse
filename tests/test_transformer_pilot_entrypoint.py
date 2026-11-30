@@ -114,7 +114,7 @@ def test_access_is_refused_before_reading(tmp_path: Path) -> None:
 
 
 def test_missing_torch_is_refused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Chybějící torch se odmítne před čtením kohorty a před zjištěním verzí."""
     paths = _paths(tmp_path)
@@ -126,6 +126,7 @@ def test_missing_torch_is_refused(
     monkeypatch.setattr(transformer_pilot, "installed_versions", packages)
     monkeypatch.setattr(transformer_pilot, "model_corpus", reader)
     assert _run(paths) is ExitCode.REFUSED
+    assert "spusť příkaz v prostředí pixi -e gpu" in caplog.text
     packages.assert_not_called()
     reader.assert_not_called()
     assert not paths.out.exists()
