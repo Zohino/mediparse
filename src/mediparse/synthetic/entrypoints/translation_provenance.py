@@ -80,7 +80,7 @@ def _command(
     """Doplní provenanci českého překladu podle ověřeného pracovního adresáře.
 
     Returns:
-        OK po zápisu, REFUSED při neshodě překladu s korpusem nebo auditem.
+        OK po zápisu, REFUSED při rozporu překladu s korpusem nebo auditem.
     """
     outcome = TranslationProvenance(
         CorpusDirectory(corpus), TranslationWorkdir(workdir)

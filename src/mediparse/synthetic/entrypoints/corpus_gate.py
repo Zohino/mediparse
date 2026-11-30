@@ -64,7 +64,7 @@ def _command(
     """Ověří, že korpus odpovídá auditu a provenanci.
 
     Returns:
-        OK pro přípustný korpus, BLOCKED při neshodě, REFUSED při neplatném vstupu.
+        OK pro přípustný korpus, BLOCKED při porušení podmínek, REFUSED při neplatném vstupu.
     """
     gate = CorpusGate(CorpusDirectory(corpus))
     violations = gate.run(
