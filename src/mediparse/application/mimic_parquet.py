@@ -1,4 +1,4 @@
-"""Use case převodu tabulky MIMIC na parquet: výsledek musí mít tvar inventáře validace."""
+"""Use case převodu tabulky MIMIC na parquet: tvar i otisk CSV musí odpovídat inventáři validace, pak se zapíše provenance."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 class ValidationInventory(Protocol):
-    """Zdroj tvaru tabulky zjištěného validací CSV."""
+    """Tvar a otisk CSV zjištěné validací."""
 
     def read(self) -> TableShape:
         """Přečte tvar tabulky."""
@@ -46,7 +46,7 @@ class TableConverter(Protocol):
 
 @dataclass(frozen=True)
 class MimicParquetConversion:
-    """Převod tabulky ověřený proti inventáři: počet záznamů i sloupce mu musí odpovídat."""
+    """Převod tabulky ověřený proti inventáři (záznamy, sloupce, otisk CSV) se zápisem provenance."""
 
     inventory: ValidationInventory
     converter: TableConverter
