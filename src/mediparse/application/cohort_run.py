@@ -56,7 +56,7 @@ class CohortRun:
         """Ověří vstupy, zapíše kohortu a její manifest."""
         codes = self.codes.read()
         rule = self.rule.read()
-        sources = self.tables.read()
+        tables = self.tables.read()
         environment = self.environment.capture()
         result = CohortMaterialization(
             self.sources.connect(min_chars=rule.value.min_chars)
@@ -66,7 +66,7 @@ class CohortRun:
                 cohort_sha256=self.cohort_file.sha256(),
                 config_sha256=codes.sha256,
                 input_corpus_sha256=rule.sha256,
-                sources=dict(sources),
+                sources=dict(tables),
                 environment=environment,
                 counts=result.counts,
                 invalid_codes=result.invalid_codes,

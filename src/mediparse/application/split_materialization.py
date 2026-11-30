@@ -52,7 +52,7 @@ class SplitMaterialization:
         logger.info(
             "Split do %d foldů, pacientů na fold: %s, vývojových pacientů: %d, uložen do %s.",
             shared.config.folds,
-            [len(subjects) for subjects in shared.split.folds],
+            [len(fold) for fold in shared.split.folds],
             len(shared.split.development),
             self.output.source,
         )
