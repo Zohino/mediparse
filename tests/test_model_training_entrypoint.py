@@ -51,6 +51,7 @@ from tests.support import (
     REPOSITORY_SECTION_HEADERS,
     REVISION,
     fixed_revision,
+    logged,
     missing_revision,
     repository_corpus,
 )
@@ -134,11 +135,9 @@ def test_writes_model_and_predictions(
     code = _run(outputs)
 
     rows = ParquetPredictionTable(outputs.predictions).read()
-    assert any(
-        record.name == "mediparse.application.model_training_run"
-        and record.message.startswith("Model diagnózy ")
-        for record in caplog.records
-    )
+    assert logged(caplog, "mediparse.application.model_training_run") == [
+        f"Model diagnózy diabetes: 48 trénovacích a 48 testovacích zpráv, uložen do {outputs.model}."
+    ]
     assert code is ExitCode.OK
     assert rows
     assert {(row.row_id, row.fold) for row in rows} == {("row", 0)}

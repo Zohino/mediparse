@@ -38,6 +38,7 @@ from tests.support import (
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_SECTION_HEADERS,
     fixed_revision,
+    logged,
     repository_corpus,
 )
 
@@ -151,11 +152,9 @@ def test_writes_all_held_out_predictions(
 
     rows = ParquetPredictionTable(inference).read()
     expected = ParquetPredictionTable(trained.predictions).read()
-    assert any(
-        record.name == "mediparse.application.model_inference_run"
-        and record.message.startswith("Uložený model ")
-        for record in caplog.records
-    )
+    assert logged(caplog, "mediparse.application.model_inference_run") == [
+        f"Uložený model {trained.model} dává stejné predikce jako trénink, predikcí: {len(expected)}."
+    ]
     assert code is ExitCode.OK
     assert [
         (row.row_id, row.fold, row.note_id, row.subject_id, row.diagnosis)

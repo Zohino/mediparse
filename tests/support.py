@@ -313,3 +313,12 @@ class FixedArtifact:
             Otisk artefaktu.
         """
         return self.digest
+
+
+def logged(caplog: pytest.LogCaptureFixture, logger: str) -> list[str]:
+    """Vybere celé zprávy daného loggeru.
+
+    Returns:
+        Zprávy v pořadí vydání.
+    """
+    return [record.getMessage() for record in caplog.records if record.name == logger]

@@ -23,7 +23,7 @@ from mediparse.infrastructure.synthetic_marker import MARKER_NAME
 from mediparse.infrastructure.transformer_pilot_table import PILOT_SCHEMA
 from tests.pilot_support import Source, Trainer, corpus, pilot_config
 from tests.stage_support import StepClock
-from tests.support import fixed_revision, mark_synthetic, repository_corpus
+from tests.support import fixed_revision, logged, mark_synthetic, repository_corpus
 
 
 def _paths(
@@ -83,11 +83,10 @@ def test_end_to_end_manifest_preserves_diagnostic_strip(
     code, factory = _run(paths)
     assert code is ExitCode.OK
     factory.assert_called_once_with(0)
-    assert any(
-        record.name == "mediparse.application.transformer_pilot"
-        and record.message.startswith("Pilot ")
-        for record in caplog.records
-    )
+    assert logged(caplog, "mediparse.application.transformer_pilot") == [
+        "Pilot run0: 3 epoch, macro-F1 0.8000, 6.0 s.",
+        "Pilot run1: 3 epoch, macro-F1 0.8000, 6.0 s.",
+    ]
     assert loader.call_args.kwargs["strip_diagnostic_sections"] is strip
     table = pq.read_table(paths.out)
     assert table.schema == PILOT_SCHEMA

@@ -21,7 +21,7 @@ from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.split_table import ParquetSplitTable
 from tests.manifest_support import training_manifest
 from tests.model_support import prediction, separable_notes, split_config, write_split
-from tests.support import REVISION, fixed_revision, missing_revision
+from tests.support import REVISION, fixed_revision, logged, missing_revision
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -115,11 +115,9 @@ def test_writes_metrics_row(tmp_path: Path, caplog: pytest.LogCaptureFixture) ->
     code = inputs.run()
 
     rows = pq.read_table(inputs.metrics).to_pylist()
-    assert any(
-        record.name == "mediparse.application.model_evaluation_run"
-        and record.message.startswith("Řádek ")
-        for record in caplog.records
-    )
+    assert logged(caplog, "mediparse.application.model_evaluation_run") == [
+        f"Řádek row, diagnóza diabetes: F1 1.000, ROC-AUC 1.000, PR-AUC 1.000 na {len(inputs.test_predictions)} zprávách."
+    ]
     assert code is ExitCode.OK
     assert len(rows) == 1
     assert (rows[0]["row_id"], rows[0]["diagnosis"]) == ("row", "diabetes")
