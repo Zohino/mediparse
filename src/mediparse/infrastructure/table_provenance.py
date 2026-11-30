@@ -79,3 +79,17 @@ class VerifiedTables:
         return {
             name: verified_table_provenance(path) for name, path in self.tables.items()
         }
+
+
+@dataclass(frozen=True)
+class ParquetTableProvenance:
+    """Vazba parquetu na pojmenované zdrojové CSV."""
+
+    parquet: Path
+    source: str
+
+    def write(self, source_sha256: str) -> None:
+        """Zapíše vazbu na otisk zdroje."""
+        write_table_provenance(
+            self.parquet, source=self.source, source_sha256=source_sha256
+        )
