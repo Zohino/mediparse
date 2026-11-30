@@ -24,7 +24,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def refinement_paths(root: Path) -> stage_refinement.StageRefinementPaths:
+def refinement_paths(
+    root: Path, *, strip_diagnostic_sections: bool = False
+) -> stage_refinement.StageRefinementPaths:
     """Připraví syntetické předkolo a vstupy doladění.
 
     Returns:
@@ -34,7 +36,11 @@ def refinement_paths(root: Path) -> stage_refinement.StageRefinementPaths:
     corpus = repository_corpus(root / "cohort.parquet", root / "split.parquet")
     ParquetNoteTable(corpus.cohort).write(notes(visits=10))
     ParquetSplitTable(corpus.split).write(SHARED)
-    data = stage_config(random_startup_trials=3, trials=8).model_dump(mode="json")
+    data = stage_config(
+        random_startup_trials=3,
+        trials=8,
+        strip_diagnostic_sections=strip_diagnostic_sections,
+    ).model_dump(mode="json")
     data["families"] = [
         {
             "family": "linear_svm",

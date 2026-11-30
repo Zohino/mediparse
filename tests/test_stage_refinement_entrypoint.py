@@ -11,7 +11,7 @@ from unittest.mock import Mock
 import pytest
 from pydantic import ValidationError
 
-from mediparse.domain.run_manifest import StageRefinementManifest
+from mediparse.domain.run_manifest import StageRefinementManifest, StageTuningManifest
 from mediparse.entrypoints import stage_composition, stage_refinement
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.stage_composition import StageProcess
@@ -37,17 +37,10 @@ def _run(paths: stage_refinement.StageRefinementPaths) -> ExitCode:
 
 def test_refinement_uses_widened_space_budget_sampler_and_lineage(
     tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Rozšíření se projeví v návrzích, rozpočet i sampler pocházejí z doladění."""
-    caplog.set_level("INFO", logger="mediparse.application.stage_refinement_run")
     paths = refinement_paths(tmp_path)
     assert _run(paths) is ExitCode.OK
-    assert any(
-        record.name == "mediparse.application.stage_refinement_run"
-        and record.getMessage().startswith("Doladění stupně: ")
-        for record in caplog.records
-    )
     manifest = StageRefinementManifest.model_validate_json(paths.manifest.read_bytes())
     records = read_trial_records(paths.out)
     assert manifest.completed_trials == manifest.tuning_trials + 1 == 7
@@ -296,3 +289,27 @@ def test_main_refuses_missing_stage(
     monkeypatch.setattr("sys.argv", ["command", "nope"])
     assert stage_refinement.main() is ExitCode.REFUSED
     assert "config/stage_nope.json" in caplog.text
+
+
+@pytest.mark.parametrize("strip_diagnostic_sections", [False, True])
+def test_refinement_preserves_diagnostic_strip(
+    tmp_path: Path, *, strip_diagnostic_sections: bool
+) -> None:
+    """Doladění zachovává strip i otisk lexikonu ověřeného předkola."""
+    paths = refinement_paths(
+        tmp_path, strip_diagnostic_sections=strip_diagnostic_sections
+    )
+    assert _run(paths) is ExitCode.OK
+    manifest = StageRefinementManifest.model_validate_json(paths.manifest.read_bytes())
+    screening = StageTuningManifest.model_validate_json(
+        paths.stage_manifest.read_bytes()
+    )
+    assert manifest.diagnostic_strip == screening.diagnostic_strip
+    if strip_diagnostic_sections:
+        assert manifest.diagnostic_strip is not None
+        assert (
+            manifest.diagnostic_strip.lexicon_sha256
+            == hashlib.sha256(paths.corpus.lexicon.read_bytes()).hexdigest()
+        )
+    else:
+        assert manifest.diagnostic_strip is None

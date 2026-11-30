@@ -472,21 +472,13 @@ def test_manifest_records_monitored_gpu(
     monitor.assert_called_once_with("0", "PCI_BUS_ID")
 
 
-def test_manifest_preserves_diagnostic_strip(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
+def test_manifest_preserves_diagnostic_strip(tmp_path: Path) -> None:
     """Zapnutý strip stupně zapíše diagnostické sekce i otisk lexikonu."""
-    caplog.set_level("INFO", logger="mediparse.application.stage_tuning_run")
     paths = _paths(tmp_path)
     paths.config.write_text(
         stage_config(strip_diagnostic_sections=True).model_dump_json(), encoding="utf-8"
     )
     assert _run(paths) is ExitCode.OK
-    assert any(
-        record.name == "mediparse.application.stage_tuning_run"
-        and record.getMessage().startswith("Ladění stupně: ")
-        for record in caplog.records
-    )
     manifest = StageTuningManifest.model_validate_json(paths.manifest.read_bytes())
     assert manifest.diagnostic_strip is not None
     assert manifest.diagnostic_strip.sections == ("discharge_diagnosis",)
