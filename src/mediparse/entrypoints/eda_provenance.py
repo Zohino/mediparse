@@ -82,7 +82,7 @@ def _command(
     out: Annotated[Path, typer.Option()],
     root: RootOption,
 ) -> ExitCode:
-    """Odvodí vstupy repozitáře a spustí přípravu EDA.
+    """Zapíše provenanci renderu pro zadaný repozitář a tabulky.
 
     Returns:
         OK při dokončení, REFUSED při neplatném vstupu.

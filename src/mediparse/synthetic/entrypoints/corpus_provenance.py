@@ -106,10 +106,10 @@ def _command(
     ],
     root: RootOption = Path(),
 ) -> ExitCode:
-    """Složí korpusový příkaz z typovaných voleb.
+    """Zapíše údaje o generování a vazbu na čistý audit korpusu.
 
     Returns:
-        Návratový kód kontroly nebo zápisu.
+        OK po zápisu, REFUSED při neplatných vstupech nebo korpusu bez čistého auditu.
     """
     corpus = root / CORPUS_ROOT
     tables = root / TABLES_PATH

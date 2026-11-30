@@ -53,7 +53,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class TransformerPilotPaths:
-    """Explicitní vstupy a veřejné výstupy pilotu."""
+    """Konvenční vstupy korpusu a veřejné agregáty pilotu."""
 
     corpus: ModelCorpusPaths
     config: Path
@@ -66,6 +66,9 @@ class TransformerPilotPaths:
 
         Returns:
             Úplné cesty pilotu.
+
+        Raises:
+            InvalidInputError: Vstup korpusu leží pod veřejnými výsledky.
         """
         paths = cls(
             corpus=ModelCorpusPaths.by_convention(data=data),

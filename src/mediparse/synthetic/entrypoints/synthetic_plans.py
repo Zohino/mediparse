@@ -68,10 +68,10 @@ def _command(
     output: PlansOption = PLANS_PATH,
     labels: Annotated[Path, typer.Option(help="soubor labelů CSV")] = LABELS_PATH,
 ) -> ExitCode:
-    """Složí korpusový příkaz z typovaných voleb.
+    """Vylosuje plány ze vzorkovače a zapíše je spolu s labely.
 
     Returns:
-        Návratový kód kontroly nebo zápisu.
+        OK po zápisu plánů, REFUSED při neplatném configu.
     """
     store = SyntheticPlanFiles(output, labels)
     sampling = PlanSampling(store=store, random_source=Random)

@@ -63,7 +63,7 @@ class StageTuningPaths:
             Pole cest ladění; doladění jeho výstupy použije jako vstupy.
 
         Raises:
-            InvalidInputError: Jméno stupně obsahuje cestu nebo jiný nepovolený znak.
+            InvalidInputError: Jméno stupně je neplatné nebo soukromá cesta leží pod výsledky.
         """
         if re.fullmatch(r"[a-z0-9_]+", stage) is None:
             msg = f"Neplatné jméno stupně: {stage}"
@@ -92,7 +92,7 @@ class StageTuningPaths:
 
 @dataclass(frozen=True, kw_only=True)
 class StageRefinementPaths:
-    """Explicitní cesty vstupů, výstupů a checkpointu stupně."""
+    """Konvenční vstupy ladění a soukromé i veřejné výstupy doladění."""
 
     corpus: ModelCorpusPaths
     config: Path
@@ -115,6 +115,9 @@ class StageRefinementPaths:
 
         Returns:
             Úplné cesty kroku.
+
+        Raises:
+            InvalidInputError: Jméno stupně je neplatné nebo soukromá cesta leží pod výsledky.
         """
         scratch = scratch if scratch is not None else data / "refinement/scratch"
         paths = StageTuningPaths.by_convention(

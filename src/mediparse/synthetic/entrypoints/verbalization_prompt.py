@@ -67,10 +67,10 @@ def _command(
     config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
     template: TemplateOption = VERBALIZATION_TEMPLATE_PATH,
 ) -> ExitCode:
-    """Složí korpusový příkaz z typovaných voleb.
+    """Vypíše zadání verbalizace pro jednu syntetickou zprávu.
 
     Returns:
-        Návratový kód kontroly nebo zápisu.
+        OK po vypsání zadání, REFUSED při neznámé zprávě nebo neplatném vstupu.
     """
     prompt = VerbalizationPrompt(PlansFile(plans)).run(
         note_id,

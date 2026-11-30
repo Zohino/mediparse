@@ -65,10 +65,10 @@ def _command(
     plans: PlansOption = PLANS_PATH,
     config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
 ) -> ExitCode:
-    """Složí korpusový příkaz z typovaných voleb.
+    """Zkontroluje soulad korpusu s plány a vypíše zprávy k přegenerování.
 
     Returns:
-        Návratový kód kontroly nebo zápisu.
+        OK při souladu, BLOCKED při porušení pravidel, REFUSED při neplatném vstupu.
     """
     check = CorpusConsistency(plans=PlansFile(plans), corpus=CorpusDirectory(corpus))
     report = check.run(load_sampler_config(config))

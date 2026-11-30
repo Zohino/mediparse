@@ -61,10 +61,10 @@ def _command(
     tables: TablesOption = TABLES_PATH,
     config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
 ) -> ExitCode:
-    """Složí korpusový příkaz z typovaných voleb.
+    """Ověří, že korpus odpovídá auditu a provenanci.
 
     Returns:
-        Návratový kód kontroly nebo zápisu.
+        OK pro přípustný korpus, BLOCKED při neshodě, REFUSED při neplatném vstupu.
     """
     gate = CorpusGate(CorpusDirectory(corpus))
     violations = gate.run(

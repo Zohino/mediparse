@@ -77,10 +77,10 @@ def _command(
     tables: TablesOption = TABLES_PATH,
     config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
 ) -> ExitCode:
-    """Složí korpusový příkaz z typovaných voleb.
+    """Doplní provenanci českého překladu podle ověřeného pracovního adresáře.
 
     Returns:
-        Návratový kód kontroly nebo zápisu.
+        OK po zápisu, REFUSED při neshodě překladu s korpusem nebo auditem.
     """
     outcome = TranslationProvenance(
         CorpusDirectory(corpus), TranslationWorkdir(workdir)

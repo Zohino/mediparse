@@ -67,10 +67,10 @@ def _command(
     ] = PARAMETERS_PATH,
     config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
 ) -> ExitCode:
-    """Složí korpusový příkaz z typovaných voleb.
+    """Přenese parametry pětice z exportu sešitu 8 do configu vzorkovače.
 
     Returns:
-        Návratový kód kontroly nebo zápisu.
+        OK po přenosu, REFUSED při neplatném exportu nebo výsledném configu.
     """
     transfer = ParameterTransfer(
         export=SyntheticParametersFile(export),

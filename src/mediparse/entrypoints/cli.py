@@ -1,4 +1,4 @@
-"""Společné chování konzolových skriptů: odmítnutí kroku a argumenty validované doménou."""
+"""Spouštění příkazů Typer, doménová validace a ochrana soukromých cest."""
 
 from __future__ import annotations
 
