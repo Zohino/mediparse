@@ -39,6 +39,7 @@ from mediparse.infrastructure.note_tokens_table import (
     tokens_key,
 )
 from mediparse.infrastructure.parallel_texts import read_parallel
+from mediparse.infrastructure.repository_layout import CORPUS_ROOT
 from mediparse.infrastructure.section_lexicon_config import (
     SECTION_LEXICON_PATH,
     load_section_lexicon,
@@ -169,8 +170,8 @@ def _command(
             parquet=parquet,
             out=out,
             translation=root / "translation",
-            english=root / "resources/synthetic/en",
-            czech=root / "resources/synthetic/cs",
+            english=root / CORPUS_ROOT / "en",
+            czech=root / CORPUS_ROOT / "cs",
             lexicon=root / SECTION_LEXICON_PATH,
         ),
         environ=os.environ,

@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, ValidationError
 
 from mediparse.domain.digest import fingerprint
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
+from mediparse.infrastructure import repository_layout
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.json_file import write_model
 from mediparse.synthetic.domain.corpus_audit import (
@@ -22,7 +22,10 @@ from mediparse.synthetic.domain.corpus_provenance import (
     ProvenanceRecord,
 )
 
-CORPUS_ROOT: Final = Path("resources/synthetic")
+if TYPE_CHECKING:
+    from pathlib import Path
+
+CORPUS_ROOT: Final = repository_layout.CORPUS_ROOT
 RECORD_NAME: Final = "audit.json"
 PROVENANCE_NAME: Final = "provenance.json"
 PLANS_NAME: Final = "plans.jsonl"
