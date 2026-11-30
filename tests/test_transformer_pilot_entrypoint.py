@@ -187,11 +187,12 @@ def test_main_refuses_public_private_paths(
 
 
 def test_main_refuses_blocked_environment(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Stráž CLI odmítne korpus v blokovaném prostředí bez zápisu."""
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CODEX_THREAD_ID", "test")
     monkeypatch.setattr("sys.argv", ["mediparse-transformer-pilot"])
     assert transformer_pilot.main() is ExitCode.REFUSED
+    assert "resources/mimic neobsahuje synthetic.json" in caplog.text
     assert not list(tmp_path.iterdir())
