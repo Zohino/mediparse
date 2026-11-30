@@ -12,6 +12,7 @@ from sklearn.metrics import roc_auc_score
 pytest.importorskip("torch")
 
 import torch
+from transformers import get_linear_schedule_with_warmup
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure import multirescnn
@@ -174,8 +175,6 @@ def test_divergence_has_finite_scores(corpus: tuple[list[str], np.ndarray]) -> N
 
 def test_scheduler_and_deterministic_mode(corpus: tuple[list[str], np.ndarray]) -> None:
     """Deset zpráv v dávce čtyř po dvě epochy dává šest kroků rozvrhu."""
-    from transformers import get_linear_schedule_with_warmup  # ruff: ignore[import-outside-top-level]
-
     schedules = []
 
     def record_schedule(

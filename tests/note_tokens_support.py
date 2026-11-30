@@ -9,14 +9,13 @@ from tokenizers import Tokenizer
 from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import Split, Whitespace, WhitespaceSplit
 from tokenizers.processors import TemplateProcessing
+from transformers import PreTrainedTokenizerFast
 
 from mediparse.domain.note_tokens import NoteSplit
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    from transformers import PreTrainedTokenizerFast
 
 UNKNOWN = "<unk>"
 BOS = "<bos>"
@@ -51,8 +50,6 @@ def word_tokenizer() -> PreTrainedTokenizerFast:
     Returns:
         WordLevel s chat režií BOS, x a y, tedy tři tokeny.
     """
-    from transformers import PreTrainedTokenizerFast  # ruff: ignore[import-outside-top-level]
-
     backend = Tokenizer(
         WordLevel(
             {

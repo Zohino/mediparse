@@ -60,7 +60,7 @@ def classifier_estimator(  # ruff: ignore[too-many-return-statements]
             return FastTextClassifier(scratch, random_state=seed)
         case ClassifierFamily.MULTIRESCNN:
             # Torch chybí v default; ostatní rodiny musí zůstat importovatelné.
-            from mediparse.infrastructure.multirescnn import MultiResCnnClassifier  # ruff: ignore[import-outside-top-level]
+            from mediparse.infrastructure.multirescnn import MultiResCnnClassifier
 
             return MultiResCnnClassifier(random_state=seed)
         case ClassifierFamily.TRANSFORMER:

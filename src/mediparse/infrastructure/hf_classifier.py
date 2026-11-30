@@ -34,7 +34,7 @@ def batches(
     Returns:
         Zamíchané dávky; nadlimitní zpráva je v dávce sama.
     """
-    import torch  # ruff: ignore[import-outside-top-level]
+    import torch
 
     order = torch.randperm(len(lengths), generator=generator).tolist()
     result = []
@@ -134,7 +134,7 @@ class HfWindowClassifier(BaseEstimator):
         Raises:
             InvalidInputError: Zařízení nemá dostatek paměti.
         """
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         try:
             yield from self._train_epochs(
@@ -153,8 +153,8 @@ class HfWindowClassifier(BaseEstimator):
         validation_documents: Sequence[str],
     ) -> Iterator[EpochReport]:
         # Odložené importy zachovají default bez torch a pořadí skops/transformers.
-        import torch  # ruff: ignore[import-outside-top-level]
-        from transformers import get_linear_schedule_with_warmup  # ruff: ignore[import-outside-top-level]
+        import torch
+        from transformers import get_linear_schedule_with_warmup
 
         # GPU determinismus má pro transformer významnou cenu; seed zůstává v provenance.
         torch.manual_seed(self.random_state)
@@ -229,7 +229,7 @@ class HfWindowClassifier(BaseEstimator):
         stop_target: torch.Tensor,
         validation: Sequence[list[list[int]]],
     ) -> EpochReport:
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         self.model_.eval()
         self.head_.eval()
@@ -250,7 +250,7 @@ class HfWindowClassifier(BaseEstimator):
         return EpochReport(epoch, seconds, validation_seconds, peak, stop_loss, scores)
 
     def _initialize(self, labels: int) -> None:
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         # mDeBERTa SDPA nemá; vhodnou implementaci pozornosti zvolí transformers.
         self.model_, self.tokenizer_ = load_parts(
@@ -285,7 +285,7 @@ class HfWindowClassifier(BaseEstimator):
         }
 
     def _synchronize(self) -> None:
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         if self.device.startswith("cuda"):
             torch.cuda.synchronize(self.device)
@@ -301,7 +301,7 @@ class HfWindowClassifier(BaseEstimator):
         return [(len(windows), max(map(len, windows))) for windows in documents]
 
     def _forward(self, documents: Sequence[list[list[int]]]) -> torch.Tensor:
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         windows = [window for document in documents for window in document]
         longest = max(map(len, windows))
@@ -332,7 +332,7 @@ class HfWindowClassifier(BaseEstimator):
         ])
 
     def _logits(self, documents: Sequence[list[list[int]]]) -> torch.Tensor:
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         result = torch.empty(
             (len(documents), self.head_.out_features), device=self.device
@@ -346,7 +346,7 @@ class HfWindowClassifier(BaseEstimator):
         return result
 
     def _scores(self, documents: Sequence[list[list[int]]]) -> np.ndarray:
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         with torch.inference_mode():
             scores = self._logits(documents).cpu().numpy().astype(np.float64)
@@ -362,7 +362,7 @@ class HfWindowClassifier(BaseEstimator):
         Raises:
             InvalidInputError: Zařízení nemá dostatek paměti.
         """
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
 
         self.model_.eval()
         self.head_.eval()

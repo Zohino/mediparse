@@ -293,7 +293,7 @@ def test_training_batches_respect_actual_window_lengths(
     model: HfWindowClassifier, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Krátké poslední okno nesmí snížit rozpočtovanou délku zprávy."""
-    original = model._forward  # ruff: ignore[private-member-access]
+    original = model._forward
     observed = []
 
     def checked(documents: list[list[list[int]]]) -> torch.Tensor:

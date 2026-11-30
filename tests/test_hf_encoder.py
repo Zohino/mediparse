@@ -91,7 +91,7 @@ def test_load_validates_window_boundaries(
 ) -> None:
     """Okno musí pojmout obsah a nepřekročit kapacitu modelu."""
     pytest.importorskip("torch")
-    from transformers import AutoModel  # ruff: ignore[import-outside-top-level]
+    from transformers import AutoModel
 
     model, tokenizer = encoder_parts()
     monkeypatch.setattr(
@@ -123,7 +123,7 @@ def test_load_preserves_revision_local_snapshot_and_dtype(
 ) -> None:
     """Model a tokenizér sdílejí připnutý snapshot a explicitní numerický režim."""
     torch = pytest.importorskip("torch")
-    from transformers import AutoModel  # ruff: ignore[import-outside-top-level]
+    from transformers import AutoModel
 
     device_check = Mock(wraps=hf_encoder.require_device)
     monkeypatch.setattr(hf_encoder, "require_device", device_check)

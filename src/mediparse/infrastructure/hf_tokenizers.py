@@ -90,7 +90,7 @@ def load_tokenizer(model: str, revision: str) -> PreTrainedTokenizerBase:
     # Cache potřebuje jen metadata verzí. skops.io se musí importovat dřív než
     # transformers; jinak introspekce skops načte jeho obrazový backend a spadne
     # na PILImageResampling.
-    from transformers import AutoTokenizer, logging  # ruff: ignore[import-outside-top-level]
+    from transformers import AutoTokenizer, logging
 
     # Diagnostika knihovny nesmí přidat řetězce do výstupů sešitu.
     logging.set_verbosity_error()

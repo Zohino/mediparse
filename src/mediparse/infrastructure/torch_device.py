@@ -26,7 +26,7 @@ def require_device(device: Device) -> None:
     """
     try:
         # Výchozí prostředí záměrně torch neobsahuje.
-        import torch  # ruff: ignore[import-outside-top-level]
+        import torch
     except ImportError:
         msg = "Chybí torch; spusť přes pixi run --frozen -e gpu mediparse-stage-tuning."
         raise InvalidInputError(msg) from None
@@ -41,7 +41,7 @@ def cuda_device_count() -> int:
     Returns:
         Počet CUDA zařízení.
     """
-    import torch  # ruff: ignore[import-outside-top-level]
+    import torch
 
     return torch.cuda.device_count()
 
