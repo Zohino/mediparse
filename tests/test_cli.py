@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from mediparse.domain.digest import commit_sha
-from mediparse.entrypoints.cli import argument, configure_logging
+from mediparse.entrypoints.cli import argument, configure_logging, invoke
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.entrypoints import (
     corpus_audit,
@@ -140,3 +140,34 @@ def test_configure_logging_with_log_file_also_prints_errors_to_stderr(
     assert "Revize chybí." in err
     assert "Zapsáno" not in err
     assert "Revize chybí." in log.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("code", list(ExitCode))
+def test_invoke_preserves_exit_code(code: ExitCode) -> None:
+    """Návrat příkazu se přenese přes Typer."""
+
+    def command() -> ExitCode:
+        return code
+
+    assert invoke(command, []) == code
+
+
+def test_invoke_rejects_unknown_option() -> None:
+    """Chyba použití má kód REFUSED."""
+    assert invoke(lambda: ExitCode.OK, ["--unknown"]) == ExitCode.REFUSED
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt(), RuntimeError("chyba")])
+def test_invoke_propagates_exceptions(error: BaseException) -> None:
+    """Přerušení končí 130, ostatní chyby se nezakrývají."""
+
+    def command() -> ExitCode:
+        raise error
+
+    if isinstance(error, KeyboardInterrupt):
+        with pytest.raises(SystemExit) as stop:
+            invoke(command, [])
+        assert stop.value.code == 130
+    else:
+        with pytest.raises(RuntimeError, match="chyba"):
+            invoke(command, [])

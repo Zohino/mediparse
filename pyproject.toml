@@ -27,6 +27,7 @@ dependencies = [
     "gensim>=4.4.0",
     "joblib>=1.6.0",
     "threadpoolctl>=3.8.0",
+    "typer>=0.29.3",
 ]
 
 [project.scripts]
@@ -213,6 +214,7 @@ ignore_imports = [
     "mediparse.application.stage_tuning -> concurrent",
     "mediparse.domain.** -> pydantic",
     "mediparse.entrypoints.** -> argparse",
+    "mediparse.entrypoints.** -> typer",
     "mediparse.entrypoints.** -> logging",
     "mediparse.entrypoints.** -> os",
     "mediparse.entrypoints.** -> pathlib",
@@ -220,6 +222,7 @@ ignore_imports = [
     "mediparse.synthetic.application.** -> logging",
     "mediparse.synthetic.domain.** -> pydantic",
     "mediparse.synthetic.entrypoints.** -> argparse",
+    "mediparse.synthetic.entrypoints.** -> typer",
     "mediparse.synthetic.entrypoints.** -> logging",
     "mediparse.synthetic.entrypoints.** -> os",
     "mediparse.synthetic.entrypoints.** -> pathlib",
@@ -440,6 +443,8 @@ banned-module-level-imports = [
 "contextlib.chdir".msg = "Prostředí procesu patří do entrypointu."
 
 [tool.ruff.lint.flake8-type-checking]
+# Typer čte signatury dekorovaných příkazů za běhu.
+runtime-evaluated-decorators = ["mediparse.entrypoints.cli.refusing_invalid_input"]
 runtime-evaluated-base-classes = ["pydantic.BaseModel"]  # pydantic čte anotace za běhu
 
 [tool.ruff.lint.pydocstyle]
