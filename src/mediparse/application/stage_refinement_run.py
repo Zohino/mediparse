@@ -18,7 +18,7 @@ from mediparse.domain.stage_refinement import widen
 from mediparse.domain.stage_tuning import BRANCH_KEY, stage_candidates
 
 if TYPE_CHECKING:
-    from mediparse.application.ports.experiment import ManifestSink
+    from mediparse.application.ports.provenance import ManifestSink
     from mediparse.application.ports.stage import StageRefinementInputs, StageServices
 
 logger = logging.getLogger(__name__)
@@ -63,7 +63,7 @@ class StageRefinementRun:
             msg = f"Config doladění {inputs.refinement.source}: {error}"
             raise InvalidInputError(msg) from error
         environment = services.environments.prepare(config)
-        with services.hardware.observe() as hardware:
+        with services.hardware.observe() as observed:
             scorer = services.workspace.scorer(config, environment, normalizations)
             progress = services.workspace.progress(corpus.dataset_sha256, environment)
             report = StageRefinement(
@@ -126,7 +126,7 @@ class StageRefinementRun:
                 text_preprocessing=config.text_preprocessing,
                 text_normalization=normalizations,
                 environment=environment,
-                hardware=hardware,
+                hardware=observed.hardware,
             ),
         )
         logger.info(

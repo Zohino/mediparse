@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import nullcontext
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -99,7 +100,9 @@ def run_services() -> tuple[StageServices, Mock]:
             )
         ),
         environments=Mock(prepare=Mock(return_value=ENVIRONMENT)),
-        hardware=Mock(observe=Mock(return_value=nullcontext(HARDWARE))),
+        hardware=Mock(
+            observe=Mock(return_value=nullcontext(SimpleNamespace(hardware=HARDWARE)))
+        ),
         workspace=workspace,
         searches=Mock(
             create=Mock(

@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from contextlib import AbstractContextManager
 
     from mediparse.domain.clinical_text import TextNormalization
+    from mediparse.domain.costs import GpuMeasurement
     from mediparse.domain.environment import Hardware
     from mediparse.domain.evaluation import BinaryMetrics, Classification, Prediction
     from mediparse.domain.identity import SubjectId
@@ -145,15 +146,19 @@ class TextNormalizations(Protocol):
         """Načte normalizaci dané úrovně."""
 
 
+class HardwareObservation(Protocol):
+    """Hardware a dokončené měření téhož okna."""
+
+    @property
+    def hardware(self) -> Hardware:
+        """Vrátí popis pozorovaného hardwaru."""
+
+    def measurement(self) -> GpuMeasurement:
+        """Vrátí měření po zavření okna."""
+
+
 class HardwareObserver(Protocol):
     """Pozorování hardwaru po dobu výpočtu."""
 
-    def observe(self) -> AbstractContextManager[Hardware]:
+    def observe(self) -> AbstractContextManager[HardwareObservation]:
         """Otevře okno pozorování hardwaru."""
-
-
-class ManifestSink[M](Protocol):
-    """Výstup manifestu běhu."""
-
-    def write(self, manifest: M) -> None:
-        """Zapíše manifest."""
