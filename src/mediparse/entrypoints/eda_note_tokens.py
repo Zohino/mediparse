@@ -15,6 +15,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_tokens import TOKEN_TABLES, TranslationPrompt
 from mediparse.entrypoints.cli import (
     RootOption,
+    check_private_paths,
     configure_logging,
     invoke,
     refusing_invalid_input,
@@ -162,6 +163,7 @@ def _command(
     Returns:
         OK při dokončení, REFUSED při neplatném vstupu.
     """
+    check_private_paths(out)
     run(
         paths=NoteTokensPaths(
             parquet=parquet,

@@ -13,6 +13,7 @@ from mediparse.application.note_features import ComputeNoteFeatures
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.cli import (
     RootOption,
+    check_private_paths,
     configure_logging,
     invoke,
     refusing_invalid_input,
@@ -111,5 +112,6 @@ def _command(
     Returns:
         OK při dokončení, REFUSED při neplatném vstupu.
     """
+    check_private_paths(out)
     run(parquet, root / SECTION_LEXICON_PATH, root / CANDIDATES_PATH, out, os.environ)
     return ExitCode.OK

@@ -17,6 +17,7 @@ import typer
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.cli import (
+    check_private_paths,
     configure_logging,
     invoke,
     refusing_invalid_input,
@@ -51,6 +52,7 @@ def _command(
     Returns:
         Návratový kód exportu.
     """
+    check_private_paths(out)
     return run(parquet=parquet, out=out, environ=os.environ)
 
 

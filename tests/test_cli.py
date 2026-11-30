@@ -6,11 +6,13 @@ import contextlib
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 import pytest
 import typer
 
 from mediparse.domain.digest import commit_sha
+from mediparse.entrypoints import eda_note_features, eda_note_tokens, translation_sample
 from mediparse.entrypoints.cli import argument, configure_logging, invoke
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.entrypoints import (
@@ -195,3 +197,19 @@ def test_corpus_help_keeps_runtime_annotations(module: ModuleType) -> None:
         assert module.run(["--help"], {}) == ExitCode.OK
     else:
         assert module.run(["--help"]) == ExitCode.OK
+
+
+@pytest.mark.parametrize(
+    "module", [translation_sample, eda_note_features, eda_note_tokens]
+)
+def test_private_output_is_refused_before_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, module: ModuleType
+) -> None:
+    """CLI nesmí zapsat texty ani řádky zpráv pod veřejné výsledky."""
+    monkeypatch.chdir(tmp_path)
+    run = Mock(return_value=ExitCode.OK)
+    monkeypatch.setattr(module, "run", run)
+    monkeypatch.setattr("sys.argv", ["command", "--parquet", "P", "--out", "results/x"])
+    assert module.main() is ExitCode.REFUSED
+    run.assert_not_called()
+    assert not list(tmp_path.iterdir())

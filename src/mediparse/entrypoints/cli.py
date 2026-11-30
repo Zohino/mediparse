@@ -115,7 +115,7 @@ def invoke[**P](
     raise AssertionError(msg)
 
 
-def check_private_paths(*paths: Path, results: Path) -> None:
+def check_private_paths(*paths: Path, results: Path = RESULTS_ROOT) -> None:
     """Odmítne řádková data nebo scratch pod veřejnými výsledky.
 
     Raises:
