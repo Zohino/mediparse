@@ -1,0 +1,85 @@
+"""Načtení tokenizérů Hugging Face a nastavení překladového skriptu."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from mediparse.domain.note_tokens import TranslationPrompt
+from mediparse.infrastructure.hf_tokenizers import (
+    OVERHEAD_SENTENCE,
+    HfTokenLengths,
+    counter_for,
+    load_tokenizer,
+    prompt_overhead,
+    tokenizer_info,
+    tokenizer_specs,
+)
+from mediparse.infrastructure.note_tokens_sample import SAMPLE_LIMIT
+from mediparse.infrastructure.translation_script import ScriptSplitter, load_translation
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from mediparse.domain.note_tokens import TokenizerInfo
+
+
+@dataclass(frozen=True)
+class LoadedTokenization:
+    """Počítadla a nastavení načtená pro jedno měření."""
+
+    infos: tuple[TokenizerInfo, ...]
+    prompt: TranslationPrompt
+    xlmr: HfTokenLengths
+    mdeberta: HfTokenLengths
+    translategemma: HfTokenLengths
+    parallel: tuple[tuple[str, HfTokenLengths], ...]
+    splitter: ScriptSplitter
+
+
+@dataclass(frozen=True)
+class HfTokenization:
+    """Tokenizace podle pevně revidovaných modelů a skriptu překladu."""
+
+    translation: Path
+
+    def load(self) -> LoadedTokenization:
+        """Načte tokenizéry a změří režii překladového promptu.
+
+        Returns:
+            Počítadla a nastavení měření.
+        """
+        script = load_translation(self.translation)
+        translation_model = (script.model, script.revision, script.window)
+        loaded = {
+            key: load_tokenizer(model, revision)
+            for key, model, revision, _ in tokenizer_specs(*translation_model)
+        }
+        infos = tokenizer_info(*translation_model, loaded)
+        counters = {
+            info.tokenizer: counter_for(info, loaded[info.tokenizer], parallel=False)
+            for info in infos
+        }
+        prompt = TranslationPrompt(
+            prompt_overhead(
+                script.prompt_ids(loaded["translategemma"], OVERHEAD_SENTENCE),
+                counters["translategemma"].lengths([OVERHEAD_SENTENCE])[0],
+            ),
+            script.split_ratio,
+            SAMPLE_LIMIT,
+        )
+        return LoadedTokenization(
+            tuple(infos),
+            prompt,
+            counters["xlmr"],
+            counters["mdeberta"],
+            counters["translategemma"],
+            tuple(
+                (
+                    info.tokenizer,
+                    counter_for(info, loaded[info.tokenizer], parallel=True),
+                )
+                for info in infos
+            ),
+            ScriptSplitter(script, loaded["translategemma"]),
+        )

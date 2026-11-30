@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.domain.inputs import InvalidInputError
@@ -40,3 +41,19 @@ def _read_text(path: Path) -> str:
     except (OSError, UnicodeError) as error:
         msg = f"Syntetický pár {path.name} nelze přečíst: {type(error).__name__}."
         raise InvalidInputError(msg) from None
+
+
+@dataclass(frozen=True)
+class ParallelTextFiles:
+    """Dvojice adresářů s veřejnými paralelními texty."""
+
+    english: Path
+    czech: Path
+
+    def read(self) -> list[tuple[str, str, str]]:
+        """Načte spárované texty.
+
+        Returns:
+            Identifikátor a oba texty každého páru.
+        """
+        return read_parallel(self.english, self.czech)

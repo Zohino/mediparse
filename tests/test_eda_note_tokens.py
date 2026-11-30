@@ -25,6 +25,7 @@ from mediparse.entrypoints.eda_note_tokens import NoteTokensPaths
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import (
     hf_tokenizers,
+    note_tokenization,
     note_tokens_sample,
     note_tokens_table,
 )
@@ -88,8 +89,10 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
     czech.mkdir()
     (english / "a.txt").write_bytes(b"a b\r\n")
     (czech / "a.txt").write_bytes("a b č\r\n".encode())
-    monkeypatch.setattr(eda_note_tokens, "load_tokenizer", lambda *_: word_tokenizer())
-    monkeypatch.setattr(eda_note_tokens, "ScriptSplitter", lambda *_: FakeSplitter())
+    monkeypatch.setattr(
+        note_tokenization, "load_tokenizer", lambda *_: word_tokenizer()
+    )
+    monkeypatch.setattr(note_tokenization, "ScriptSplitter", lambda *_: FakeSplitter())
     lexicon = tmp_path / "config/section_headers.json"
     lexicon.parent.mkdir()
     shutil.copyfile(REPOSITORY_SECTION_HEADERS, lexicon)
@@ -260,12 +263,11 @@ def test_cache_key_tracks_directory_after_file_source(inputs: NoteTokensPaths) -
         "czech": inputs.czech,
         "translation": inputs.translation,
     }
-    translation_model = ("test/model", "revision", 2048)
-    before = tokens_key(views, sources, translation_model)
+    before = tokens_key(views, sources)
 
     (inputs.english / "a.txt").write_bytes(b"changed")
 
-    assert tokens_key(views, sources, translation_model) != before
+    assert tokens_key(views, sources) != before
 
 
 def test_guard_precedes_hashing_and_parquet_open(
@@ -750,7 +752,7 @@ def test_whitespace_note_writes_one_part(
         pa.table({"note_id": ["blank"], "text": ["  \n"]}),
         inputs.parquet / "discharge.parquet",
     )
-    monkeypatch.setattr(eda_note_tokens, "ScriptSplitter", ScriptSplitter)
+    monkeypatch.setattr(note_tokenization, "ScriptSplitter", ScriptSplitter)
     assert eda_note_tokens.run(paths=inputs, environ={})
     rows = pq.read_table(inputs.out / "tokens/translation_parts.parquet").to_pylist()
     assert [row for row in rows if row["note_table"] == "discharge"] == [
@@ -771,7 +773,7 @@ def test_invalid_lexicon_precedes_tokenizer_loading(
     """Neplatný lexikon odmítne vstup ještě před načítáním tokenizérů."""
     inputs.lexicon.write_text("{}", encoding="utf-8")
     loader = Mock(return_value=word_tokenizer())
-    monkeypatch.setattr(eda_note_tokens, "load_tokenizer", loader)
+    monkeypatch.setattr(note_tokenization, "load_tokenizer", loader)
     with pytest.raises(InvalidInputError):
         eda_note_tokens.run(paths=inputs, environ={})
     loader.assert_not_called()
