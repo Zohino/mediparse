@@ -17,9 +17,12 @@ from mediparse.domain.language import Language
 from mediparse.domain.split import SharedSplit, Split
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from tests.model_support import split_config
+from tests.support import FixedArtifact, FixedInput
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from mediparse.domain.split import SplitConfig
 
 CONFIG = split_config(folds=2, seed=4)
 SPLIT = Split((frozenset({1}), frozenset({2})), development=frozenset({3}))
@@ -61,10 +64,17 @@ class _FakeSink:
 
 
 def _use_case(
-    notes: Sequence[InputNote], partitioner: _FakePartitioner, sink: _FakeSink
+    notes: Sequence[InputNote],
+    partitioner: _FakePartitioner,
+    sink: _FakeSink,
+    config: SplitConfig = CONFIG,
 ) -> SplitMaterialization:
     return SplitMaterialization(
-        table=_FakeTable(notes), partitioner=partitioner, sink=sink
+        table=_FakeTable(notes),
+        partitioner=partitioner,
+        sink=sink,
+        config=FixedInput(config),
+        output=FixedArtifact(),
     )
 
 
@@ -72,7 +82,7 @@ def test_sink_receives_split_with_config_of_run() -> None:
     """Sink dostane SharedSplit s configem z run a týž výsledek se vrátí."""
     partitioner, sink = _FakePartitioner(), _FakeSink()
 
-    shared = _use_case(NOTES, partitioner, sink).run(CONFIG)
+    shared = _use_case(NOTES, partitioner, sink).run()
 
     assert shared == SharedSplit(CONFIG, SPLIT)
     assert sink.written == [shared]
@@ -82,7 +92,7 @@ def test_partitioner_receives_strata_parts_and_seed() -> None:
     """Partitioner dostane pacienty, strata pro K + 1 částí, počet částí a seed."""
     partitioner, sink = _FakePartitioner(), _FakeSink()
 
-    _use_case(NOTES, partitioner, sink).run(CONFIG)
+    _use_case(NOTES, partitioner, sink).run()
 
     assert partitioner.calls == [((1, 2, 2, 3), (-1, -1, -1, -1), 3, 4)]
 
@@ -92,7 +102,7 @@ def test_too_few_patients_stop_before_splitting_and_writing() -> None:
     partitioner, sink = _FakePartitioner(), _FakeSink()
 
     with pytest.raises(InvalidInputError, match="Pacientů je 3"):
-        _use_case(NOTES, partitioner, sink).run(split_config(folds=3))
+        _use_case(NOTES, partitioner, sink, split_config(folds=3)).run()
 
     assert partitioner.calls == []
     assert sink.written == []
@@ -124,8 +134,12 @@ def test_materialization_partitions_all_patient_notes(
     )
     config = split_config(folds=min(requested_folds, len(patients) - 1), seed=seed)
     shared = SplitMaterialization(
-        _FakeTable(notes), StratifiedGroupFolds(), _FakeSink()
-    ).run(config)
+        _FakeTable(notes),
+        StratifiedGroupFolds(),
+        _FakeSink(),
+        FixedInput(config),
+        FixedArtifact(),
+    ).run()
 
     parts = (*shared.split.folds, shared.split.development)
     assigned = [subject for part in parts for subject in part]

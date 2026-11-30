@@ -45,6 +45,7 @@ def test_writes_split_readable_by_adapter(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Běh zapíše splits.parquet s configem a pacienty všech zpráv."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.split_materialization")
     notes, config = _inputs(tmp_path)
     output = tmp_path / "build" / "splits.parquet"
 
@@ -52,6 +53,11 @@ def test_writes_split_readable_by_adapter(
         code = _run(notes, config, output)
 
     shared = ParquetSplitTable(output).read()
+    assert any(
+        record.name == "mediparse.application.split_materialization"
+        and record.message.startswith("Split do ")
+        for record in caplog.records
+    )
     assert code is ExitCode.OK
     assert shared.config == split_config(seed=0)
     assert frozenset().union(*shared.split.folds, shared.split.development) == set(

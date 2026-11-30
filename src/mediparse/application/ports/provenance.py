@@ -39,3 +39,10 @@ class ManifestSink[M](Protocol):
 
     def write(self, manifest: M) -> None:
         """Zapíše záznam běhu."""
+
+
+class EnvironmentSource(Protocol):
+    """Prostředí výpočtu s pevnou sadou balíčků."""
+
+    def capture(self) -> Environment:
+        """Zjistí balíčky a revizi zdrojů."""

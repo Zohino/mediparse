@@ -3,40 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from mediparse.domain.cohort import ensure_publishable, label_codes
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
-    from contextlib import AbstractContextManager
-
-    from mediparse.domain.cohort import CohortCounts, RawCode
-    from mediparse.domain.diagnosis import Diagnosis
+    from mediparse.application.ports.corpus import CohortSource
+    from mediparse.domain.cohort import CohortCounts
     from mediparse.domain.icd import DiagnosisCodes
-
-
-class SelectedCohort(Protocol):
-    """Vybraná kohorta: agregáty k posouzení a zápis přesně těch zpráv, které počítají."""
-
-    @property
-    def counts(self) -> CohortCounts:
-        """Trychtýř a počty pozitivních zpráv vybrané kohorty."""
-
-    def write(self) -> None:
-        """Zapíše vybranou kohortu."""
-
-
-class CohortSource(Protocol):
-    """Tabulky, z nichž kohorta vzniká, a místo, kam se zapisuje."""
-
-    def codes(self) -> Iterable[RawCode]:
-        """Odlišné dvojice verze a kódu z tabulky diagnóz."""
-
-    def select(
-        self, labels: Mapping[RawCode, Diagnosis]
-    ) -> AbstractContextManager[SelectedCohort]:
-        """Vybere zprávy kohorty a označí je; výběr žije do opuštění kontextu."""
 
 
 @dataclass(frozen=True)

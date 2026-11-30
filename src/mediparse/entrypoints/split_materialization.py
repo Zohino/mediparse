@@ -7,7 +7,6 @@ a otisk jsou v souboru a odtud v manifestech kroků, které split čtou.
 
 from __future__ import annotations
 
-import logging
 import os
 from typing import TYPE_CHECKING
 
@@ -15,6 +14,7 @@ from mediparse.application.split_materialization import SplitMaterialization
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.data_access_guard import check_inputs_access
+from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.split_config import load_split_config
@@ -23,8 +23,6 @@ from mediparse.infrastructure.split_table import ParquetSplitTable
 if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
-
-logger = logging.getLogger(__name__)
 
 
 def main(*, cohort: Path, config: Path, output: Path, log: Path) -> ExitCode:
@@ -53,13 +51,8 @@ def run(
         table=ParquetNoteTable(cohort),
         partitioner=StratifiedGroupFolds(),
         sink=ParquetSplitTable(output),
+        config=LoadedFile(config, load_split_config),
+        output=FileArtifact(output),
     )
-    shared = step.run(load_split_config(config))
-    logger.info(
-        "Split do %d foldů, pacientů na fold: %s, vývojových pacientů: %d, uložen do %s.",
-        shared.config.folds,
-        [len(subjects) for subjects in shared.split.folds],
-        len(shared.split.development),
-        output,
-    )
+    step.run()
     return ExitCode.OK

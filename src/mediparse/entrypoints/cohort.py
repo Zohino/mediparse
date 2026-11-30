@@ -7,34 +7,28 @@ ukončí krok kódem REFUSED dřív, než vznikne soubor kohorty nebo manifest.
 
 from __future__ import annotations
 
-import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from mediparse.application.cohort import CohortMaterialization
-from mediparse.domain.cohort import CohortManifest
-from mediparse.domain.environment import Environment
+from mediparse.application.cohort_run import CohortRun
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
-from mediparse.infrastructure.duckdb_cohort import DuckDbCohort
-from mediparse.infrastructure.duckdb_parquet import SPILL_DIRECTORY
-from mediparse.infrastructure.file_digest import file_sha256
+from mediparse.infrastructure.duckdb_cohort import DuckDbCohortSources
+from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
-from mediparse.infrastructure.json_file import write_model
-from mediparse.infrastructure.package_versions import installed_versions
+from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.package_versions import InstalledEnvironment
 from mediparse.infrastructure.source_revision import revision_source
-from mediparse.infrastructure.table_provenance import verified_table_provenance
+from mediparse.infrastructure.table_provenance import VerifiedTables
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from mediparse.domain.environment import SourceRevision
-
-logger = logging.getLogger(__name__)
 
 PACKAGES: Final = ("python", "duckdb", "pyarrow", "pydantic")
 
@@ -80,41 +74,16 @@ def run(
         a pro neoznačená data v prostředí, které nesmí číst MIMIC.
     """
     check_inputs_access(environ, (paths.discharge, paths.diagnoses))
-    codes = load_diagnosis_codes(paths.candidates)
-    rule = load_input_corpus_rule(paths.corpus_rule)
-    sources = {
-        "discharge": verified_table_provenance(paths.discharge),
-        "diagnoses_icd": verified_table_provenance(paths.diagnoses),
-    }
-    source = revision()
-    result = CohortMaterialization(
-        DuckDbCohort(
-            paths.discharge,
-            paths.diagnoses,
-            paths.cohort,
-            paths.cohort.parent / SPILL_DIRECTORY,
-            min_chars=rule.min_chars,
-        )
-    ).run(codes)
-    write_model(
-        paths.manifest,
-        CohortManifest(
-            cohort_sha256=file_sha256(paths.cohort),
-            config_sha256=file_sha256(paths.candidates),
-            input_corpus_sha256=file_sha256(paths.corpus_rule),
-            sources=sources,
-            environment=Environment(
-                packages=installed_versions(PACKAGES), source=source
-            ),
-            counts=result.counts,
-            invalid_codes=result.invalid_codes,
-        ),
-    )
-    logger.info(
-        "Kohorta: %d zpráv a %d pacientů v %s, neplatných kódů %d.",
-        result.counts.funnel[-1].notes,
-        result.counts.funnel[-1].patients,
-        paths.cohort,
-        result.invalid_codes,
-    )
+    CohortRun(
+        codes=LoadedFile(paths.candidates, load_diagnosis_codes),
+        rule=LoadedFile(paths.corpus_rule, load_input_corpus_rule),
+        tables=VerifiedTables({
+            "discharge": paths.discharge,
+            "diagnoses_icd": paths.diagnoses,
+        }),
+        environment=InstalledEnvironment(PACKAGES, revision),
+        sources=DuckDbCohortSources(paths.discharge, paths.diagnoses, paths.cohort),
+        cohort_file=FileArtifact(paths.cohort),
+        manifest=JsonModelFile(paths.manifest),
+    ).run()
     return ExitCode.OK

@@ -87,8 +87,11 @@ def _cohort(
     )
 
 
-def test_writes_cohort_and_manifest(tmp_path: Path) -> None:
+def test_writes_cohort_and_manifest(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     """Kohorta a manifest vzniknou; otisky odpovídají skutečně čteným parquetům a ověřeným CSV."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.cohort_run")
     discharge, diagnoses = _tables(tmp_path)
     candidates, rule = _configs(tmp_path)
     out = tmp_path / "resources" / "cohort.parquet"
@@ -104,6 +107,11 @@ def test_writes_cohort_and_manifest(tmp_path: Path) -> None:
 
     written = CohortManifest.model_validate_json(
         manifest.read_text(encoding="utf-8"), strict=False
+    )
+    assert any(
+        record.name == "mediparse.application.cohort_run"
+        and record.message.startswith("Kohorta: ")
+        for record in caplog.records
     )
     assert code is ExitCode.OK
     assert (

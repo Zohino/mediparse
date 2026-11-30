@@ -19,6 +19,7 @@ from mediparse.domain.split import SharedSplit, SplitConfig
 from mediparse.domain.training import TrainingConfig
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.split_table import METADATA_KEY, SCHEMA, ParquetSplitTable
+from tests.support import FixedArtifact, FixedInput
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -245,8 +246,10 @@ def write_split(
         table=_MemoryNotes(notes),
         partitioner=StratifiedGroupFolds(),
         sink=ParquetSplitTable(path),
+        config=FixedInput(split_config(**overrides)),
+        output=FixedArtifact(source=str(path)),
     )
-    return step.run(split_config(**overrides))
+    return step.run()
 
 
 def write_raw_split(

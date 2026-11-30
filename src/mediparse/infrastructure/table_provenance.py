@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.domain.inputs import InvalidInputError
@@ -11,6 +12,7 @@ from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import write_model
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from mediparse.domain.digest import Sha256
@@ -60,3 +62,20 @@ def verified_table_provenance(parquet: Path) -> TableProvenance:
     if actual != provenance.sha256:
         raise InvalidInputError(msg)
     return provenance
+
+
+@dataclass(frozen=True)
+class VerifiedTables:
+    """Vstupní tabulky ověřené proti jejich provenanci."""
+
+    tables: Mapping[str, Path]
+
+    def read(self) -> Mapping[str, TableProvenance]:
+        """Ověří tabulky ve vstupním pořadí.
+
+        Returns:
+            Vazby zdrojů a skutečně čtených tabulek.
+        """
+        return {
+            name: verified_table_provenance(path) for name, path in self.tables.items()
+        }
