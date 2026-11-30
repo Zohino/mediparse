@@ -27,6 +27,7 @@ dependencies = [
     "gensim>=4.4.0",
     "joblib>=1.6.0",
     "threadpoolctl>=3.8.0",
+    "typer>=0.29.3",
 ]
 
 [project.scripts]
@@ -212,14 +213,14 @@ ignore_imports = [
     # Vlákna jen orchestrují pokusy; procesy a GPU zůstávají v infrastructure (D44).
     "mediparse.application.stage_tuning -> concurrent",
     "mediparse.domain.** -> pydantic",
-    "mediparse.entrypoints.** -> argparse",
+    "mediparse.entrypoints.** -> typer",
     "mediparse.entrypoints.** -> logging",
     "mediparse.entrypoints.** -> os",
     "mediparse.entrypoints.** -> pathlib",
     "mediparse.entrypoints.** -> sys",
     "mediparse.synthetic.application.** -> logging",
     "mediparse.synthetic.domain.** -> pydantic",
-    "mediparse.synthetic.entrypoints.** -> argparse",
+    "mediparse.synthetic.entrypoints.** -> typer",
     "mediparse.synthetic.entrypoints.** -> logging",
     "mediparse.synthetic.entrypoints.** -> os",
     "mediparse.synthetic.entrypoints.** -> pathlib",
@@ -390,10 +391,6 @@ ignore = [
     "suspicious-non-cryptographic-random-usage", # seedovaná simulace plánů, ne kryptografie
 ]
 
-"src/mediparse/synthetic/entrypoints/corpus_audit.py" = [
-    "TID251", # entrypoint pořizuje čas auditu pro manifest
-]
-
 "translation/translate.py" = [
     "TID251", # překladový skript pořizuje čas začátku běhu pro provenanci
 ]
@@ -440,6 +437,8 @@ banned-module-level-imports = [
 "contextlib.chdir".msg = "Prostředí procesu patří do entrypointu."
 
 [tool.ruff.lint.flake8-type-checking]
+# Typer čte signatury dekorovaných příkazů za běhu.
+runtime-evaluated-decorators = ["mediparse.entrypoints.cli.command"]
 runtime-evaluated-base-classes = ["pydantic.BaseModel"]  # pydantic čte anotace za běhu
 
 [tool.ruff.lint.pydocstyle]

@@ -2,11 +2,17 @@
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
-from typing import Final
+from typing import Annotated, Final
 
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+import typer
+
+from mediparse.entrypoints.cli import (
+    RootOption,
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.json_file import StringMapping, write_model
@@ -66,14 +72,20 @@ def main() -> ExitCode:
         OK po zápisu, REFUSED při odmítnutém vstupu.
     """
     configure_logging()
-    return _run_cli()
+    return invoke(_command, description=__doc__)
 
 
-@refusing_invalid_input
-def _run_cli() -> ExitCode:
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("root", "parquet", "out"):
-        parser.add_argument(f"--{name}", type=Path, required=True)
-    args = parser.parse_args()
-    run(args.root, args.parquet, args.out)
+@command
+def _command(
+    *,
+    parquet: Annotated[Path, typer.Option()],
+    out: Annotated[Path, typer.Option()],
+    root: RootOption,
+) -> ExitCode:
+    """Zapíše provenanci renderu pro zadaný repozitář a tabulky.
+
+    Returns:
+        OK při dokončení, REFUSED při neplatném vstupu.
+    """
+    run(root, parquet, out)
     return ExitCode.OK

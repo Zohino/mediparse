@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
-import argparse
 import logging
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
+
+import typer
 
 from mediparse.application.note_tokens import MeasureNoteTokens
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_tokens import TOKEN_TABLES, TranslationPrompt
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    RootOption,
+    check_private_paths,
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.eda_cache import is_current, pending_cache
 from mediparse.infrastructure.eda_duckdb import EdaDatabase
@@ -32,7 +39,11 @@ from mediparse.infrastructure.note_tokens_table import (
     tokens_key,
 )
 from mediparse.infrastructure.parallel_texts import read_parallel
-from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
+from mediparse.infrastructure.repository_layout import CORPUS_ROOT
+from mediparse.infrastructure.section_lexicon_config import (
+    SECTION_LEXICON_PATH,
+    load_section_lexicon,
+)
 from mediparse.infrastructure.translation_script import ScriptSplitter, load_translation
 
 if TYPE_CHECKING:
@@ -138,30 +149,30 @@ def main() -> ExitCode:
         OK při výpočtu i platné cache, REFUSED při odmítnutém vstupu.
     """
     configure_logging()
-    return _run_cli()
+    return invoke(_command, description=__doc__)
 
 
-@refusing_invalid_input
-def _run_cli() -> ExitCode:
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("parquet", "out"):
-        parser.add_argument(f"--{name}", type=Path, required=True)
-    for name, default in {
-        "translation": "translation",
-        "english": "resources/synthetic/en",
-        "czech": "resources/synthetic/cs",
-        "lexicon": "config/section_headers.json",
-    }.items():
-        parser.add_argument(f"--{name}", type=Path, default=Path(default))
-    args = parser.parse_args()
+@command
+def _command(
+    *,
+    parquet: Annotated[Path, typer.Option()],
+    out: Annotated[Path, typer.Option()],
+    root: RootOption = Path(),
+) -> ExitCode:
+    """Odvodí vstupy repozitáře a spustí přípravu EDA.
+
+    Returns:
+        OK při dokončení, REFUSED při neplatném vstupu.
+    """
+    check_private_paths(out)
     run(
         paths=NoteTokensPaths(
-            parquet=args.parquet,
-            translation=args.translation,
-            english=args.english,
-            czech=args.czech,
-            out=args.out,
-            lexicon=args.lexicon,
+            parquet=parquet,
+            out=out,
+            translation=root / "translation",
+            english=root / CORPUS_ROOT / "en",
+            czech=root / CORPUS_ROOT / "cs",
+            lexicon=root / SECTION_LEXICON_PATH,
         ),
         environ=os.environ,
     )

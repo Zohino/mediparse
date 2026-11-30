@@ -8,22 +8,26 @@ mimo repozitář a shodný text se nevypisuje nikdy.
 
 from __future__ import annotations
 
-import argparse
 import logging
 import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, assert_never
+from typing import TYPE_CHECKING, Annotated, assert_never
+
+import typer
 
 from mediparse.domain.digest import commit_sha
 from mediparse.entrypoints.cli import (
+    RootOption,
     argument,
+    command,
     configure_logging,
-    refusing_invalid_input,
+    invoke,
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
+from mediparse.infrastructure.mimic_tables import TABLES_PATH
 from mediparse.synthetic.application.corpus_audit import (
     AuditClean,
     AuditOverlap,
@@ -31,16 +35,15 @@ from mediparse.synthetic.application.corpus_audit import (
     CorpusAudit,
 )
 from mediparse.synthetic.domain.corpus_audit import NGRAM_SIZE
-from mediparse.synthetic.entrypoints.corpus_cli import (
-    add_corpus_option,
-    add_sampler_config_option,
-    add_tables_option,
-)
 from mediparse.synthetic.infrastructure.audit_pin import load_audit_pin
 from mediparse.synthetic.infrastructure.audit_workspace import LocalWorkspace
 from mediparse.synthetic.infrastructure.mimic_reference import MimicReference
 from mediparse.synthetic.infrastructure.overlap_report import OverlapReportFile
-from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
+from mediparse.synthetic.infrastructure.sampler_config import SAMPLER_CONFIG_PATH
+from mediparse.synthetic.infrastructure.synthetic_corpus import (
+    CORPUS_ROOT,
+    CorpusDirectory,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -60,7 +63,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:], os.environ)
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str], environ: Mapping[str, str]) -> ExitCode:
     """Složí audit z adaptérů podle argumentů a přeloží jeho výsledek na návratový kód.
 
@@ -68,22 +70,52 @@ def run(argv: Sequence[str], environ: Mapping[str, str]) -> ExitCode:
         OK bez shod, BLOCKED při shodě, REFUSED při odmítnutí auditu nebo chybějícím
         či neplatném configu tabulek nebo vzorkovače.
     """
-    args = _parser().parse_args(argv)
-    references = tuple(args.reference)
+    return invoke(_command, argv, description=__doc__, obj=environ)
+
+
+@command
+def _command(
+    ctx: typer.Context,
+    *,
+    reference: Annotated[
+        list[Path],
+        typer.Option(
+            help="discharge.csv.gz nebo radiology.csv.gz z MIMIC-IV-Note; opakovatelný"
+        ),
+    ],
+    report: Annotated[Path, typer.Option(help="soubor s pozicemi shod mimo repozitář")],
+    commit: Annotated[
+        str,
+        typer.Option(
+            parser=argument(commit_sha), help="commit nástroje, git rev-parse HEAD"
+        ),
+    ],
+    root: RootOption = Path(),
+) -> ExitCode:
+    """Porovná syntetický korpus s připnutými referencemi a zapíše audit.
+
+    Returns:
+        OK bez shod, BLOCKED při shodě, REFUSED při neplatném vstupu nebo přístupu.
+    """
+    corpus = root / CORPUS_ROOT
+    config = root / SAMPLER_CONFIG_PATH
+    # Context je jediný kanál pro prostředí mimo signaturu příkazu.
+    environ = ctx.obj
+    references = tuple(reference)
     audit = CorpusAudit(
-        workspace=LocalWorkspace(args.corpus, references, args.report),
-        corpus=CorpusDirectory(args.corpus),
+        workspace=LocalWorkspace(corpus, references, report),
+        corpus=CorpusDirectory(corpus),
         references=tuple(MimicReference(path) for path in references),
-        report=OverlapReportFile(args.report),
+        report=OverlapReportFile(report),
         access=load_data_access_rules(),
     )
     outcome = audit.run(
         environ,
-        args.commit,
-        datetime.now(tz=UTC),
-        load_audit_pin(args.tables, args.config),
+        commit,
+        datetime.now(tz=UTC),  # ruff: ignore[banned-api] — entrypoint pořizuje čas auditu pro manifest
+        load_audit_pin(root / TABLES_PATH, config),
     )
-    return _present(outcome, args.report)
+    return _present(outcome, report)
 
 
 def _present(outcome: AuditOutcome, report: Path) -> ExitCode:
@@ -107,36 +139,6 @@ def _present(outcome: AuditOutcome, report: Path) -> ExitCode:
             return ExitCode.REFUSED
         case _:
             assert_never(outcome)
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mediparse-corpus-audit",
-        description="Audit syntetického korpusu proti volnému textu MIMIC-IV-Note.",
-    )
-    add_corpus_option(parser)
-    parser.add_argument(
-        "--reference",
-        type=Path,
-        action="append",
-        required=True,
-        help="discharge.csv.gz nebo radiology.csv.gz z MIMIC-IV-Note; opakovatelný",
-    )
-    add_tables_option(parser)
-    add_sampler_config_option(parser)
-    parser.add_argument(
-        "--report",
-        type=Path,
-        required=True,
-        help="soubor s pozicemi shod mimo repozitář",
-    )
-    parser.add_argument(
-        "--commit",
-        type=argument(commit_sha),
-        required=True,
-        help="commit nástroje, `git rev-parse HEAD`",
-    )
-    return parser
 
 
 def _say(message: str) -> None:

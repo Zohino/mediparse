@@ -1,41 +1,49 @@
-"""Ladění CASH stupně na vývojové části mimo Snakemake.
+"""Ladění CASH stupně mimo Snakemake.
 
-Pro stupně classical, embeddings, networks a transformers jsou doporučené cesty:
-results/screening/<stupeň>_trials.parquet,
-resources/mimic/screening/<stupeň>_trial_predictions.parquet (řádková data),
-resources/mimic/screening/<stupeň>_trials_checkpoint a
-results/screening/<stupeň>_trials_manifest.json.
-Cache: --embeddings resources/mimic/screening/embeddings.
-Dočasné tokeny zpráv a memmapy matic paralelních fitů: --scratch resources/mimic/screening/scratch.
-Stupeň se sítí nebo transformerem: pixi run --frozen -e gpu mediparse-stage-tuning …
-Nad MIMIC spouští jen uživatel; řádková data patří mimo results/.
+Vstupy konfigurace jsou v config/, řádková data pod --data (resources/mimic),
+agregáty pod --results (results).
+Scratch lze přesměrovat na rychlý disk pomocí --scratch.
+Spuštění z kořene repa:
+
+pixi run --frozen mediparse-stage-tuning classical --jobs 4
+
+Nad MIMIC spouští jen uživatel.
 """
 
 from __future__ import annotations
 
-import argparse
 import logging
 import os
-from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from mediparse.application.stage_tuning import StageTuning
-from mediparse.domain.environment import Environment
+from mediparse.domain.environment import Environment, SourceRevision
 from mediparse.domain.run_manifest import StageTuningManifest
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    DataOption,
+    ResultsOption,
+    command,
+    configure_logging,
+    invoke,
+    refusing_invalid_input,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus import (
-    ModelCorpusPaths,
     checkpoint_key,
     model_corpus,
 )
 from mediparse.entrypoints.stage_composition import (
-    add_stage_work_arguments,
     check_work_paths,
     stage_normalizations,
     stage_packages,
     stage_scorer,
+)
+from mediparse.entrypoints.stage_paths import (
+    JobsOption,
+    ScratchOption,
+    StageArgument,
+    StageTuningPaths,
 )
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import file_sha256
@@ -52,6 +60,7 @@ from mediparse.infrastructure.optuna_search import (
     stage_sampler,
 )
 from mediparse.infrastructure.perf_clock import PerfCounterClock
+from mediparse.infrastructure.repository_layout import DATA_ROOT, RESULTS_ROOT
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.stage_config import load_stage_config
@@ -61,60 +70,43 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from mediparse.application.ports.experiment import Clock
-    from mediparse.domain.environment import SourceRevision
     from mediparse.domain.representation import EncoderSpec
 
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True, kw_only=True)
-class StageTuningPaths:
-    """Explicitní cesty vstupů, výstupů a checkpointu stupně."""
-
-    corpus: ModelCorpusPaths
-    config: Path
-    out: Path
-    predictions: Path
-    checkpoint: Path
-    manifest: Path
-    embeddings: Path
-    scratch: Path
-
-
 def main() -> ExitCode:
-    """Načte povinné cesty a nastaví logování.
+    """Spustí příkaz s konvenčními cestami.
 
     Returns:
-        Návratový kód ladění.
+        Návratový kód kroku.
     """
     configure_logging()
-    parser = argparse.ArgumentParser(description=__doc__)
-    ModelCorpusPaths.add_arguments(parser)
-    for name in (
-        "config",
-        "out",
-        "predictions",
-        "checkpoint",
-        "manifest",
-    ):
-        parser.add_argument(f"--{name}", type=Path, required=True)
-    add_stage_work_arguments(parser)
-    args = parser.parse_args()
+    return invoke(_command, description=__doc__)
+
+
+@command
+def _command(
+    stage: StageArgument,
+    *,
+    data: DataOption = DATA_ROOT,
+    results: ResultsOption = RESULTS_ROOT,
+    scratch: ScratchOption = None,
+    jobs: JobsOption = 3,
+) -> ExitCode:
+    """Sestaví cesty a předá běh kroku.
+
+    Returns:
+        Návratový kód kroku.
+    """
     return run(
         environ=os.environ,
-        paths=StageTuningPaths(
-            corpus=ModelCorpusPaths.from_arguments(args),
-            config=args.config,
-            out=args.out,
-            predictions=args.predictions,
-            checkpoint=args.checkpoint,
-            manifest=args.manifest,
-            embeddings=args.embeddings,
-            scratch=args.scratch,
+        paths=StageTuningPaths.by_convention(
+            stage=stage, data=data, results=results, scratch=scratch
         ),
         revision=revision_source(os.environ, Path.cwd()),
         clock=PerfCounterClock(),
-        jobs=args.jobs,
+        jobs=jobs,
     )
 
 

@@ -1,82 +1,36 @@
-"""Sdílené volby korpusových příkazů: jedna výchozí cesta a jedna nápověda na volbu."""
+"""Výchozí a přesměrovaný kořen korpusu přes skutečný příkaz."""
 
 from __future__ import annotations
 
-import argparse
-from pathlib import Path
+import shutil
 from typing import TYPE_CHECKING
 
 import pytest
 
-from mediparse.infrastructure.mimic_tables import TABLES_PATH
-from mediparse.synthetic.entrypoints.corpus_cli import (
-    add_corpus_option,
-    add_plans_option,
-    add_sampler_config_option,
-    add_tables_option,
-    add_template_option,
-)
-from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH
-from mediparse.synthetic.infrastructure.sampler_config import SAMPLER_CONFIG_PATH
-from mediparse.synthetic.infrastructure.synthetic_corpus import CORPUS_ROOT
-from mediparse.synthetic.infrastructure.verbalization_template import (
-    VERBALIZATION_TEMPLATE_PATH,
-)
+from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.synthetic.entrypoints.corpus_consistency import run
+from tests.support import REPOSITORY_CONFIG, REPOSITORY_CORPUS, REPOSITORY_PLANS
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
-type AddOption = Callable[[argparse.ArgumentParser], None]
-
-DEFAULTS = [
-    pytest.param(add_corpus_option, "corpus", CORPUS_ROOT, id="corpus"),
-    pytest.param(add_sampler_config_option, "config", SAMPLER_CONFIG_PATH, id="config"),
-    pytest.param(add_tables_option, "tables", TABLES_PATH, id="tables"),
-    pytest.param(add_plans_option, "plans", PLANS_PATH, id="plans"),
-    pytest.param(
-        add_template_option, "template", VERBALIZATION_TEMPLATE_PATH, id="template"
-    ),
-]
-HELPS = [
-    pytest.param(add_corpus_option, "kořen syntetického korpusu", id="corpus"),
-    pytest.param(add_sampler_config_option, "konfigurace vzorkovače", id="config"),
-    pytest.param(
-        add_tables_option, "config tabulek MIMIC s oficiálními otisky", id="tables"
-    ),
-    pytest.param(add_plans_option, "soubor plánů JSON Lines", id="plans"),
-    pytest.param(add_template_option, "šablona instrukcí verbalizace", id="template"),
-]
+    from pathlib import Path
 
 
-def _parser(add: AddOption) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="nástroj")
-    add(parser)
-    return parser
-
-
-@pytest.mark.parametrize(("add", "name", "default"), DEFAULTS)
-def test_option_defaults_to_infrastructure_path(
-    add: AddOption, name: str, default: Path
+@pytest.mark.parametrize("override", [False, True])
+def test_corpus_root_default_and_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, override: bool
 ) -> None:
-    """Bez volby platí cesta z konstanty infrastruktury."""
-    args = _parser(add).parse_args([])
-
-    assert getattr(args, name) == default
-
-
-@pytest.mark.parametrize(("add", "name", "default"), DEFAULTS)
-def test_option_can_be_overridden_and_is_a_path(
-    add: AddOption, name: str, default: Path
-) -> None:
-    """Zadaná hodnota přebije výchozí a je typu ``Path``."""
-    assert default != Path("/x")
-
-    args = _parser(add).parse_args([f"--{name}=/x"])
-
-    assert getattr(args, name) == Path("/x")
-
-
-@pytest.mark.parametrize(("add", "help_text"), HELPS)
-def test_option_help_is_in_parser_help(add: AddOption, help_text: str) -> None:
-    """Nápověda volby je ve výpisu nápovědy parseru."""
-    assert help_text in " ".join(_parser(add).format_help().split())
+    """Bez voleb se čte resources/synthetic, volba corpus kořen přesměruje."""
+    monkeypatch.chdir(tmp_path)
+    root = tmp_path / ("X" if override else "resources/synthetic")
+    shutil.copytree(REPOSITORY_CORPUS, root)
+    (tmp_path / "config").mkdir()
+    shutil.copyfile(REPOSITORY_CONFIG, tmp_path / "config/synthetic_plan.json")
+    shutil.copyfile(REPOSITORY_PLANS, root / "plans.jsonl")
+    args = (
+        ["--corpus", str(root), "--plans", str(root / "plans.jsonl")]
+        if override
+        else []
+    )
+    assert run(args) == ExitCode.OK
+    next((root / "en").glob("*.txt")).unlink()
+    assert run(args) == ExitCode.BLOCKED

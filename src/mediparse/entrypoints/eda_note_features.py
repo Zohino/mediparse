@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
-import argparse
 import logging
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
+
+import typer
 
 from mediparse.application.note_features import ComputeNoteFeatures
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    RootOption,
+    check_private_paths,
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.diagnosis_candidates_file import (
+    CANDIDATES_PATH,
     load_diagnosis_variants,
     load_text_normalization,
 )
@@ -27,7 +35,10 @@ from mediparse.infrastructure.note_features_table import (
     note_features_key,
 )
 from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
-from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
+from mediparse.infrastructure.section_lexicon_config import (
+    SECTION_LEXICON_PATH,
+    load_section_lexicon,
+)
 from mediparse.infrastructure.sklearn_classifier import tfidf_vectorizer
 
 if TYPE_CHECKING:
@@ -86,16 +97,21 @@ def main() -> ExitCode:
         OK při výpočtu i platné cache; REFUSED při odmítnutí vstupu.
     """
     configure_logging()
-    return _run_cli()
+    return invoke(_command, description=__doc__)
 
 
-@refusing_invalid_input
-def _run_cli() -> ExitCode:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--parquet", type=Path, required=True)
-    parser.add_argument("--lexicon", type=Path, required=True)
-    parser.add_argument("--candidates", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    run(args.parquet, args.lexicon, args.candidates, args.out, os.environ)
+@command
+def _command(
+    *,
+    parquet: Annotated[Path, typer.Option()],
+    out: Annotated[Path, typer.Option()],
+    root: RootOption = Path(),
+) -> ExitCode:
+    """Odvodí vstupy repozitáře a spustí přípravu EDA.
+
+    Returns:
+        OK při dokončení, REFUSED při neplatném vstupu.
+    """
+    check_private_paths(out)
+    run(parquet, root / SECTION_LEXICON_PATH, root / CANDIDATES_PATH, out, os.environ)
     return ExitCode.OK

@@ -7,18 +7,24 @@ jednou a commituje se.
 
 from __future__ import annotations
 
-import argparse
 import logging
 import sys
 from pathlib import Path
 from random import Random
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+import typer
+
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.application.plan_sampling import PlanSampling
 from mediparse.synthetic.entrypoints.corpus_cli import (
-    add_sampler_config_option,
+    PlansOption,
+    SamplerConfigOption,
 )
 from mediparse.synthetic.infrastructure.plans_file import (
     LABELS_PATH,
@@ -26,6 +32,7 @@ from mediparse.synthetic.infrastructure.plans_file import (
     SyntheticPlanFiles,
 )
 from mediparse.synthetic.infrastructure.sampler_config import (
+    SAMPLER_CONFIG_PATH,
     load_sampler_config,
 )
 
@@ -45,33 +52,29 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí vzorkovač z configu a souboru plánů a spustí ho.
 
     Returns:
         OK po zapsání plánů, REFUSED pro chybějící nebo neplatný config.
     """
-    args = _parser().parse_args(argv)
-    store = SyntheticPlanFiles(args.output, args.labels)
+    return invoke(_command, argv, description=__doc__)
+
+
+@command
+def _command(
+    *,
+    config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
+    output: PlansOption = PLANS_PATH,
+    labels: Annotated[Path, typer.Option(help="soubor labelů CSV")] = LABELS_PATH,
+) -> ExitCode:
+    """Vylosuje plány ze vzorkovače a zapíše je spolu s labely.
+
+    Returns:
+        OK po zápisu plánů, REFUSED při neplatném configu.
+    """
+    store = SyntheticPlanFiles(output, labels)
     sampling = PlanSampling(store=store, random_source=Random)
-    count = sampling.run(load_sampler_config(args.config))
-    logger.info(
-        "Zapsáno %d plánů do %s a labelů do %s.", count, args.output, args.labels
-    )
+    count = sampling.run(load_sampler_config(config))
+    logger.info("Zapsáno %d plánů do %s a labelů do %s.", count, output, labels)
     return ExitCode.OK
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mediparse-sample-plans",
-        description="Vzorkovač plánů syntetických propouštěcích zpráv.",
-    )
-    add_sampler_config_option(parser)
-    parser.add_argument(
-        "--output", type=Path, default=PLANS_PATH, help="soubor plánů JSON Lines"
-    )
-    parser.add_argument(
-        "--labels", type=Path, default=LABELS_PATH, help="soubor labelů CSV"
-    )
-    return parser

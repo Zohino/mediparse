@@ -10,9 +10,12 @@ from pydantic import BaseModel, ConfigDict
 from mediparse.domain.digest import Sha256
 from mediparse.domain.mimic_table import TableShape, table_name
 from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.repository_layout import RESULTS_ROOT
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+MIMIC_MANIFEST_PATH = RESULTS_ROOT / "mimic/manifest.json"
 
 
 class _TableSummary(BaseModel):

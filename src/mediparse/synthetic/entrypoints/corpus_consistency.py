@@ -8,23 +8,30 @@ běžet kdekoli, i v CI.
 
 from __future__ import annotations
 
-import argparse
 import sys
 from typing import TYPE_CHECKING
 
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.application.corpus_consistency import CorpusConsistency
 from mediparse.synthetic.entrypoints.corpus_cli import (
-    add_corpus_option,
-    add_plans_option,
-    add_sampler_config_option,
+    CorpusOption,
+    PlansOption,
+    SamplerConfigOption,
 )
-from mediparse.synthetic.infrastructure.plans_file import PlansFile
+from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH, PlansFile
 from mediparse.synthetic.infrastructure.sampler_config import (
+    SAMPLER_CONFIG_PATH,
     load_sampler_config,
 )
-from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
+from mediparse.synthetic.infrastructure.synthetic_corpus import (
+    CORPUS_ROOT,
+    CorpusDirectory,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -40,7 +47,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí kontroly z plánů, korpusu a configu a vypíše zprávy k přegenerování.
 
@@ -49,11 +55,23 @@ def run(argv: Sequence[str]) -> ExitCode:
         (upozornění neblokují), jinak BLOCKED;
         REFUSED pro chybějící nebo neplatný vstupní soubor.
     """
-    args = _parser().parse_args(argv)
-    check = CorpusConsistency(
-        plans=PlansFile(args.plans), corpus=CorpusDirectory(args.corpus)
-    )
-    report = check.run(load_sampler_config(args.config))
+    return invoke(_command, argv, description=__doc__)
+
+
+@command
+def _command(
+    *,
+    corpus: CorpusOption = CORPUS_ROOT,
+    plans: PlansOption = PLANS_PATH,
+    config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
+) -> ExitCode:
+    """Zkontroluje soulad korpusu s plány a vypíše zprávy k přegenerování.
+
+    Returns:
+        OK při souladu, BLOCKED při porušení pravidel, REFUSED při neplatném vstupu.
+    """
+    check = CorpusConsistency(plans=PlansFile(plans), corpus=CorpusDirectory(corpus))
+    report = check.run(load_sampler_config(config))
     for result in report.notes:
         sys.stdout.writelines(
             f"{result.note_id}: {reason}\n" for reason in result.reasons
@@ -67,14 +85,3 @@ def run(argv: Sequence[str]) -> ExitCode:
         notes = ", ".join(result.note_id for result in report.notes)
         sys.stdout.write(f"Zprávy k přegenerování: {notes}\n")
     return ExitCode.BLOCKED
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mediparse-corpus-check",
-        description="Kontroly souladu syntetických zpráv s jejich plány.",
-    )
-    add_corpus_option(parser)
-    add_plans_option(parser)
-    add_sampler_config_option(parser)
-    return parser

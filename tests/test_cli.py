@@ -2,35 +2,46 @@
 
 from __future__ import annotations
 
-import argparse
 import contextlib
 import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 import pytest
+import typer
 
 from mediparse.domain.digest import commit_sha
-from mediparse.entrypoints.cli import argument, configure_logging
+from mediparse.entrypoints import (
+    eda_note_features,
+    eda_note_tokens,
+    stage_refinement,
+    stage_tuning,
+    translation_sample,
+)
+from mediparse.entrypoints.cli import argument, configure_logging, invoke
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.entrypoints import (
     corpus_audit,
     corpus_consistency,
     corpus_gate,
     corpus_provenance,
+    eda_synthetic_tables,
+    synthetic_parameters,
     synthetic_plans,
+    translation_provenance,
     verbalization_prompt,
 )
 from tests.support import (
     COMMIT,
     GENERATION_ARGS,
     REPOSITORY_PLANS,
-    REPOSITORY_TABLES,
     REPOSITORY_TEMPLATE,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
+    from types import ModuleType
 
 PROVENANCE = [f"--{name}={value}" for name, value in GENERATION_ARGS.items()]
 
@@ -59,9 +70,8 @@ def _commands(root: Path, missing: Path) -> dict[str, Callable[[], ExitCode]]:
         ]),
         "corpus-audit": lambda: corpus_audit.run(
             [
-                f"--corpus={root}",
+                f"--root={root}",
                 f"--reference={root / 'discharge.csv.gz'}",
-                f"--tables={missing}",
                 f"--report={root / 'report.json'}",
                 f"--commit={COMMIT}",
             ],
@@ -69,11 +79,7 @@ def _commands(root: Path, missing: Path) -> dict[str, Callable[[], ExitCode]]:
         ),
         "corpus-provenance": lambda: corpus_provenance.run([
             *PROVENANCE,
-            f"--corpus={root}",
-            f"--config={missing}",
-            f"--plans={REPOSITORY_PLANS}",
-            f"--template={REPOSITORY_TEMPLATE}",
-            f"--tables={REPOSITORY_TABLES}",
+            f"--root={root}",
         ]),
     }
 
@@ -86,15 +92,19 @@ def test_missing_input_file_is_refused(
     missing = tmp_path / "missing.json"
 
     assert _commands(tmp_path, missing)[command]() == ExitCode.REFUSED
+    expected = {
+        "corpus-audit": tmp_path / "config/mimic_tables.json",
+        "corpus-provenance": tmp_path / "config/synthetic_plan.json",
+    }.get(command, missing)
     assert any(
-        record.levelno == logging.ERROR and str(missing) in record.getMessage()
+        record.levelno == logging.ERROR and str(expected) in record.getMessage()
         for record in caplog.records
     )
 
 
 def test_argument_reports_domain_message() -> None:
-    """Chyba doménové validace se v argparse ukáže s hláškou domény."""
-    with pytest.raises(argparse.ArgumentTypeError, match="SHA-1"):
+    """Chyba doménové validace se v Typeru ukáže s hláškou domény."""
+    with pytest.raises(typer.BadParameter, match="SHA-1"):
         argument(commit_sha)("abc123")
 
 
@@ -140,3 +150,104 @@ def test_configure_logging_with_log_file_also_prints_errors_to_stderr(
     assert "Revize chybí." in err
     assert "Zapsáno" not in err
     assert "Revize chybí." in log.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("code", list(ExitCode))
+def test_invoke_preserves_exit_code(code: ExitCode) -> None:
+    """Návrat příkazu se přenese přes Typer."""
+
+    def command() -> ExitCode:
+        return code
+
+    assert invoke(command, []) == code
+
+
+def test_invoke_rejects_unknown_option() -> None:
+    """Chyba použití má kód REFUSED."""
+    assert invoke(lambda: ExitCode.OK, ["--unknown"]) == ExitCode.REFUSED
+
+
+def test_invoke_preserves_interrupt_exit_code() -> None:
+    """Typer při přerušení příkazu zachová kód 130."""
+
+    def interrupted() -> ExitCode:
+        raise KeyboardInterrupt
+
+    with pytest.raises(SystemExit) as stop:
+        invoke(interrupted, [])
+    assert stop.value.code == 130
+
+
+def test_invoke_propagates_unexpected_exception() -> None:
+    """Neočekávaná výjimka z příkazu projde ven."""
+
+    def failing() -> ExitCode:
+        msg = "chyba"
+        raise RuntimeError(msg)
+
+    with pytest.raises(RuntimeError, match="chyba"):
+        invoke(failing, [])
+
+
+@pytest.mark.parametrize(
+    "module",
+    [
+        corpus_audit,
+        corpus_consistency,
+        corpus_gate,
+        corpus_provenance,
+        synthetic_plans,
+        verbalization_prompt,
+        synthetic_parameters,
+        translation_provenance,
+        eda_synthetic_tables,
+    ],
+)
+def test_corpus_help_keeps_runtime_annotations(module: ModuleType) -> None:
+    """Každý korpusový příkaz načte anotace při sestavení nápovědy."""
+    if module is corpus_audit:
+        assert module.run(["--help"], {}) == ExitCode.OK
+    else:
+        assert module.run(["--help"]) == ExitCode.OK
+
+
+@pytest.mark.parametrize(
+    "module", [translation_sample, eda_note_features, eda_note_tokens]
+)
+def test_private_output_is_refused_before_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, module: ModuleType
+) -> None:
+    """CLI nesmí zapsat texty ani řádky zpráv pod veřejné výsledky."""
+    monkeypatch.chdir(tmp_path)
+    run = Mock(return_value=ExitCode.OK)
+    monkeypatch.setattr(module, "run", run)
+    monkeypatch.setattr("sys.argv", ["command", "--parquet", "P", "--out", "results/x"])
+    assert module.main() is ExitCode.REFUSED
+    run.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("module", [stage_tuning, stage_refinement])
+def test_stage_help_explains_conventions_and_jobs(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    module: ModuleType,
+) -> None:
+    """Nápověda udrží spustitelný příklad a vysvětlí provozní volby."""
+    name = "mediparse-" + module.__name__.rsplit(".", 1)[1].replace("_", "-")
+    monkeypatch.setattr("sys.argv", [name, "--help"])
+    assert module.main() is ExitCode.OK
+    help_text = capsys.readouterr().out
+    assert f"pixi run --frozen {name} classical --jobs 4" in help_text
+    flattened = " ".join(help_text.split())
+    for text in (
+        "STAGE",
+        "config/stage_<stupeň>.json",
+        "screening/scratch",
+        "refinement/scratch",
+        "diagnózy u klasiky a fastTextu",
+        "foldy u MultiResCNN",
+        "Výsledky na počtu nezávisí",
+        "Stupeň 4 --jobs nepoužívá",
+    ):
+        assert text in flattened

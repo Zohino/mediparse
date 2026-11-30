@@ -1,15 +1,11 @@
-"""Sdílené skládání adaptérů a pracovních argumentů nástrojů stupně."""
+"""Sdílené skládání adaptérů nástrojů stupně."""
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.diagnosis_candidates_file import (
-    text_normalization,
-)
+from mediparse.infrastructure.diagnosis_candidates_file import text_normalization
 from mediparse.infrastructure.hf_encoder import ENCODER_PACKAGES, HfMeanEncoder
 from mediparse.infrastructure.note_embeddings import NoteEmbeddings
 from mediparse.infrastructure.package_versions import installed_versions
@@ -21,8 +17,8 @@ from mediparse.infrastructure.torch_device import (
 )
 
 if TYPE_CHECKING:
-    import argparse
     from collections.abc import Callable, Mapping
+    from pathlib import Path
 
     from mediparse.domain.clinical_text import TextNormalization
     from mediparse.domain.representation import EncoderSpec
@@ -121,31 +117,4 @@ def stage_scorer(  # ruff: ignore[too-many-arguments]
         devices=DevicePool.of(config.encoders[0].device, config.concurrent_trials)
         if config.transformer is not None
         else None,
-    )
-
-
-def add_stage_work_arguments(parser: argparse.ArgumentParser) -> None:
-    """Přidá společné cesty cache, scratch a počet nezávislých procesů."""
-    parser.add_argument(
-        "--embeddings",
-        type=Path,
-        required=True,
-        help="Cache embeddingů; doporučeno resources/mimic/screening/embeddings, mimo results/.",
-    )
-    parser.add_argument(
-        "--scratch",
-        type=Path,
-        required=True,
-        help="Dočasné tokeny zpráv a memmapy matic paralelních fitů; doporučeno resources/mimic/screening/scratch, mimo checkpoint a results/.",
-    )
-    parser.add_argument(
-        "--jobs",
-        type=int,
-        choices=range(1, len(Diagnosis) + 1),
-        default=3,
-        help=(
-            "Procesy nezávislých fitů pokusu: diagnózy u klasiky a fastTextu, "
-            "foldy u MultiResCNN (nejvýš jeden fold na GPU, fold i na GPU i mod počet GPU). "
-            "Výsledky na počtu nezávisí. Stupeň 4 --jobs nepoužívá; souběh řídí concurrent_trials v configu."
-        ),
     )

@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from mediparse.entrypoints.model_corpus import ModelCorpusPaths
+from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.entrypoints.model_training import TrainingPaths, main
 
 paths = TrainingPaths(

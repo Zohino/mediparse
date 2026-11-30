@@ -8,6 +8,7 @@ import sys
 from collections import Counter, defaultdict
 from contextlib import nullcontext
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
@@ -37,7 +38,6 @@ from tests.support import REPOSITORY, fixed_revision, mark_synthetic, repository
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-    from pathlib import Path
 
 
 def _paths(root: Path) -> stage_tuning.StageTuningPaths:
@@ -173,58 +173,6 @@ def test_foreign_checkpoint_refused_before_outputs(tmp_path: Path) -> None:
     (paths.checkpoint / "key.json").write_text('{"key":"foreign"}', encoding="utf-8")
     assert _run(paths) is ExitCode.REFUSED
     assert not any(p.exists() for p in (paths.out, paths.predictions, paths.manifest))
-
-
-@pytest.mark.parametrize(("jobs_args", "jobs"), [([], 3), (["--jobs", "2"], 2)])
-def test_main_accepts_all_required_paths(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, jobs_args: list[str], jobs: int
-) -> None:
-    """CLI předá explicitní cesty a hodiny vstupnímu bodu."""
-    names = (
-        "cohort",
-        "split",
-        "config",
-        "candidates",
-        "lexicon",
-        "out",
-        "predictions",
-        "checkpoint",
-        "manifest",
-        "embeddings",
-        "scratch",
-    )
-    argv = ["mediparse-stage-tuning"]
-    for name in names:
-        argv.extend((f"--{name}", str(tmp_path / name)))
-    argv.extend(jobs_args)
-    monkeypatch.setattr("sys.argv", argv)
-    run = Mock(return_value=ExitCode.REFUSED)
-    monkeypatch.setattr(stage_tuning, "run", run)
-    assert stage_tuning.main() is ExitCode.REFUSED
-    assert run.call_args.kwargs["jobs"] == jobs
-    paths = run.call_args.kwargs["paths"]
-    for name in names:
-        assert (
-            getattr(
-                paths.corpus
-                if name in {"cohort", "split", "candidates", "lexicon"}
-                else paths,
-                name,
-            )
-            == tmp_path / name
-        )
-    assert isinstance(run.call_args.kwargs["clock"], stage_tuning.PerfCounterClock)
-
-
-@pytest.mark.parametrize("jobs", [0, 6])
-def test_main_rejects_jobs_outside_diagnoses(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], jobs: int
-) -> None:
-    """CLI odmítne počet procesů mimo rozsah diagnóz."""
-    monkeypatch.setattr("sys.argv", ["mediparse-stage-tuning", "--jobs", str(jobs)])
-    with pytest.raises(SystemExit):
-        stage_tuning.main()
-    assert "argument --jobs: invalid choice" in capsys.readouterr().err
 
 
 def test_manifest_rejects_inconsistent_run(tmp_path: Path) -> None:
@@ -606,3 +554,121 @@ def test_manifest_records_torch_for_network_stage(tmp_path: Path) -> None:
     assert _run(paths) is ExitCode.OK
     manifest = StageTuningManifest.model_validate_json(paths.manifest.read_bytes())
     assert {"torch", "transformers"} <= manifest.environment.packages.keys()
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        [],
+        ["--data", "D", "--results", "R"],
+        ["--data", "D", "--results", "R", "--scratch", "S", "--jobs", "4"],
+    ],
+)
+def test_main_conventional_paths(
+    monkeypatch: pytest.MonkeyPatch, options: list[str]
+) -> None:
+    """Celé CLI předá cesty podle nezávislého orákula briefu."""
+    monkeypatch.setattr("sys.argv", ["mediparse-stage-tuning", "classical", *options])
+    run = Mock(return_value=ExitCode.OK)
+    monkeypatch.setattr(stage_tuning, "run", run)
+    assert stage_tuning.main() is ExitCode.OK
+    paths = run.call_args.kwargs["paths"]
+    expected = {
+        "corpus.cohort": "D/cohort.parquet",
+        "corpus.split": "D/splits.parquet",
+        "corpus.candidates": "config/diagnosis_candidates.json",
+        "corpus.lexicon": "config/section_headers.json",
+        "config": "config/stage_classical.json",
+        "out": "R/screening/classical_trials.parquet",
+        "predictions": "D/screening/classical_trial_predictions.parquet",
+        "checkpoint": "D/screening/classical_trials_checkpoint",
+        "manifest": "R/screening/classical_trials_manifest.json",
+        "embeddings": "D/screening/embeddings",
+        "scratch": "D/screening/scratch",
+    }
+    for name, template in expected.items():
+        value = template
+        owner, field = (
+            (paths.corpus, name.split(".")[1])
+            if name.startswith("corpus.")
+            else (paths, name)
+        )
+        if not options:
+            value = value.replace("D/", "resources/mimic/").replace("R/", "results/")
+        if name == "scratch" and "--scratch" in options:
+            value = "S"
+        assert getattr(owner, field) == Path(value)
+    assert run.call_args.kwargs["jobs"] == (4 if "--jobs" in options else 3)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["classical", "--data", "results/x"],
+        ["classical", "--data", "results/x", "--results", "R"],
+        ["classical", "--data", "D", "--results", "D/screening", "--scratch", "S"],
+        ["classical", "--data", "R/x", "--results", "R"],
+        ["classical", "--scratch", "results/tmp"],
+        ["../x"],
+        ["classical/../x"],
+        ["Classical"],
+        ["a.b"],
+    ],
+)
+def test_main_refuses_public_private_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]
+) -> None:
+    """Odmítnutí před run nevytvoří soubor ani adresář."""
+    monkeypatch.chdir(tmp_path)
+    run = Mock()
+    monkeypatch.setattr(stage_tuning, "run", run)
+    monkeypatch.setattr("sys.argv", ["mediparse-stage-tuning", *args])
+    assert stage_tuning.main() is ExitCode.REFUSED
+    run.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+def test_main_refuses_blocked_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Stráž CLI odmítne korpus v blokovaném prostředí bez zápisu."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CODEX_THREAD_ID", "test")
+    monkeypatch.setattr("sys.argv", ["mediparse-stage-tuning", "classical"])
+    assert stage_tuning.main() is ExitCode.REFUSED
+    assert "resources/mimic neobsahuje synthetic.json" in caplog.text
+    assert not list(tmp_path.iterdir())
+
+
+def test_main_refuses_invalid_jobs(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Rozsah jobs odmítne nulu ještě před během."""
+    monkeypatch.setattr("sys.argv", ["command", "classical", "--jobs", "0"])
+    assert stage_tuning.main() is ExitCode.REFUSED
+    assert "--jobs" in capsys.readouterr().err
+
+
+def test_main_refuses_missing_stage(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Neexistující stupeň uvede jméno chybějícího configu."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(stage_tuning, "check_inputs_access", lambda *_args: None)
+    monkeypatch.setattr("sys.argv", ["command", "nope"])
+    assert stage_tuning.main() is ExitCode.REFUSED
+    assert "config/stage_nope.json" in caplog.text
+
+
+def test_access_is_refused_before_reading(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Neoznačený korpus odmítne stráž, nikoli až načtení konfigurace."""
+    paths = _paths(tmp_path)
+    (tmp_path / "synthetic.json").unlink()
+    assert _run(paths) is ExitCode.REFUSED
+    assert f"Adresář {tmp_path} neobsahuje synthetic.json" in caplog.text
+    assert not any(
+        path.exists()
+        for path in (paths.out, paths.predictions, paths.manifest, paths.checkpoint)
+    )

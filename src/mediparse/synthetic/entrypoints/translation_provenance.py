@@ -8,21 +8,30 @@ S daty MIMIC nepracuje, jen s jejich oficiálními otisky z configu.
 
 from __future__ import annotations
 
-import argparse
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+import typer
+
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
+from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure.mimic_tables import TABLES_PATH
 from mediparse.synthetic.application.translation_provenance import TranslationProvenance
 from mediparse.synthetic.entrypoints.corpus_cli import (
-    add_corpus_option,
-    add_sampler_config_option,
-    add_tables_option,
+    CorpusOption,
+    SamplerConfigOption,
+    TablesOption,
 )
 from mediparse.synthetic.entrypoints.provenance_exit import provenance_exit_code
 from mediparse.synthetic.infrastructure.audit_pin import load_audit_pin
+from mediparse.synthetic.infrastructure.sampler_config import SAMPLER_CONFIG_PATH
 from mediparse.synthetic.infrastructure.synthetic_corpus import (
+    CORPUS_ROOT,
     PROVENANCE_NAME,
     CorpusDirectory,
 )
@@ -33,8 +42,6 @@ from mediparse.synthetic.infrastructure.translation_workdir import (
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-    from mediparse.entrypoints.exit_code import ExitCode
 
 
 def main() -> ExitCode:
@@ -47,7 +54,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí provenance překladu z pracovního adresáře a zapíše ji ke korpusu.
 
@@ -55,29 +61,32 @@ def run(argv: Sequence[str]) -> ExitCode:
         OK po zapsání, REFUSED při neplatném vstupním souboru, pracovním adresáři
         nebo korpusu, který neodpovídá auditu či překladu.
     """
-    args = _parser().parse_args(argv)
+    return invoke(_command, argv, description=__doc__)
+
+
+@command
+def _command(
+    *,
+    workdir: Annotated[
+        Path,
+        typer.Option(
+            help="pracovní adresář překladu s requests.json, runs.jsonl a outputs.jsonl"
+        ),
+    ] = WORKDIR_PATH,
+    corpus: CorpusOption = CORPUS_ROOT,
+    tables: TablesOption = TABLES_PATH,
+    config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
+) -> ExitCode:
+    """Doplní provenanci českého překladu podle ověřeného pracovního adresáře.
+
+    Returns:
+        OK po zápisu, REFUSED při rozporu překladu s korpusem nebo auditem.
+    """
     outcome = TranslationProvenance(
-        CorpusDirectory(args.corpus), TranslationWorkdir(args.workdir)
+        CorpusDirectory(corpus), TranslationWorkdir(workdir)
     ).run(
-        load_audit_pin(args.tables, args.config),
+        load_audit_pin(tables, config),
     )
     return provenance_exit_code(
-        outcome, f"Provenance překladu zapsána do {args.corpus / PROVENANCE_NAME}."
+        outcome, f"Provenance překladu zapsána do {corpus / PROVENANCE_NAME}."
     )
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mediparse-translation-provenance",
-        description="Provenance českého překladu syntetického korpusu.",
-    )
-    parser.add_argument(
-        "--workdir",
-        type=Path,
-        default=WORKDIR_PATH,
-        help="pracovní adresář překladu s requests.json, runs.jsonl a outputs.jsonl",
-    )
-    add_corpus_option(parser)
-    add_sampler_config_option(parser)
-    add_tables_option(parser)
-    return parser

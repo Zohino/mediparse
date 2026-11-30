@@ -1,0 +1,148 @@
+"""Konvenční cesty a provozní volby ladění a doladění stupňů."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Self
+
+import typer
+
+from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.entrypoints.cli import check_private_paths
+from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
+
+StageArgument = Annotated[
+    str,
+    typer.Argument(
+        metavar="STAGE", help="Jméno stupně; konfigurace config/stage_<stupeň>.json."
+    ),
+]
+ScratchOption = Annotated[
+    Path | None,
+    typer.Option(
+        help="Dočasné soubory na rychlém disku mimo results/. Výchozí: <data>/screening/scratch při ladění, <data>/refinement/scratch při doladění."
+    ),
+]
+JobsOption = Annotated[
+    int,
+    typer.Option(
+        min=1,
+        max=len(Diagnosis),
+        help=(
+            "Procesy nezávislých fitů: diagnózy u klasiky a fastTextu, "
+            "foldy u MultiResCNN (nejvýš jeden fold na GPU, fold i na GPU i mod počet GPU). "
+            "Výsledky na počtu nezávisí. Stupeň 4 --jobs nepoužívá; souběh řídí concurrent_trials v configu."
+        ),
+    ),
+]
+
+
+@dataclass(frozen=True, kw_only=True)
+class StageTuningPaths:
+    """Společná konvence vstupů a výstupů ladění."""
+
+    corpus: ModelCorpusPaths
+    config: Path
+    out: Path
+    predictions: Path
+    checkpoint: Path
+    manifest: Path
+    embeddings: Path
+    scratch: Path
+
+    @classmethod
+    def by_convention(
+        cls, *, stage: str, data: Path, results: Path, scratch: Path | None = None
+    ) -> Self:
+        """Odvodí společné vstupy a výstupy ladění stupně.
+
+        Returns:
+            Pole cest ladění; doladění jeho výstupy použije jako vstupy.
+
+        Raises:
+            InvalidInputError: Jméno stupně je neplatné nebo soukromá cesta leží pod výsledky.
+        """
+        if re.fullmatch(r"[a-z0-9_]+", stage) is None:
+            msg = f"Neplatné jméno stupně: {stage}"
+            raise InvalidInputError(msg)
+        scratch = scratch if scratch is not None else data / "screening/scratch"
+        paths = cls(
+            corpus=ModelCorpusPaths.by_convention(data=data),
+            config=Path(f"config/stage_{stage}.json"),
+            out=results / f"screening/{stage}_trials.parquet",
+            predictions=data / f"screening/{stage}_trial_predictions.parquet",
+            checkpoint=data / f"screening/{stage}_trials_checkpoint",
+            manifest=results / f"screening/{stage}_trials_manifest.json",
+            embeddings=data / "screening/embeddings",
+            scratch=scratch,
+        )
+        check_private_paths(
+            *paths.corpus.data,
+            paths.predictions,
+            paths.checkpoint,
+            paths.embeddings,
+            paths.scratch,
+            results=results,
+        )
+        return paths
+
+
+@dataclass(frozen=True, kw_only=True)
+class StageRefinementPaths:
+    """Konvenční vstupy ladění a soukromé i veřejné výstupy doladění."""
+
+    corpus: ModelCorpusPaths
+    config: Path
+    stage_results: Path
+    stage_manifest: Path
+    refinement: Path
+    matrix: Path
+    out: Path
+    predictions: Path
+    checkpoint: Path
+    manifest: Path
+    embeddings: Path
+    scratch: Path
+
+    @classmethod
+    def by_convention(
+        cls, *, stage: str, data: Path, results: Path, scratch: Path | None = None
+    ) -> Self:
+        """Odvodí cesty stupně z kořenů dat a výsledků.
+
+        Returns:
+            Úplné cesty kroku.
+
+        Raises:
+            InvalidInputError: Jméno stupně je neplatné nebo soukromá cesta leží pod výsledky.
+        """
+        scratch = scratch if scratch is not None else data / "refinement/scratch"
+        paths = StageTuningPaths.by_convention(
+            stage=stage, data=data, results=results, scratch=scratch
+        )
+        refined = cls(
+            corpus=paths.corpus,
+            config=paths.config,
+            stage_results=paths.out,
+            stage_manifest=paths.manifest,
+            refinement=Path("config/refinement.json"),
+            matrix=Path("config/matrix.json"),
+            out=results / f"refinement/{stage}_trials.parquet",
+            predictions=data / f"refinement/{stage}_trial_predictions.parquet",
+            checkpoint=data / f"refinement/{stage}_checkpoint",
+            manifest=results / f"refinement/{stage}_manifest.json",
+            embeddings=paths.embeddings,
+            scratch=paths.scratch,
+        )
+        check_private_paths(
+            *refined.corpus.data,
+            refined.predictions,
+            refined.checkpoint,
+            refined.embeddings,
+            refined.scratch,
+            results=results,
+        )
+        return refined

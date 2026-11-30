@@ -6,23 +6,30 @@ a šablonou v repu; data MIMIC nečte.
 
 from __future__ import annotations
 
-import argparse
 import sys
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+import typer
+
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.application.verbalization_prompt import VerbalizationPrompt
 from mediparse.synthetic.entrypoints.corpus_cli import (
-    add_plans_option,
-    add_sampler_config_option,
-    add_template_option,
+    PlansOption,
+    SamplerConfigOption,
+    TemplateOption,
 )
-from mediparse.synthetic.infrastructure.plans_file import PlansFile
+from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH, PlansFile
 from mediparse.synthetic.infrastructure.sampler_config import (
+    SAMPLER_CONFIG_PATH,
     load_sampler_config,
 )
 from mediparse.synthetic.infrastructure.verbalization_template import (
+    VERBALIZATION_TEMPLATE_PATH,
     load_verbalization_template,
 )
 
@@ -40,7 +47,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí zadání pro note_id z plánů, configu a šablony a vypíše ho.
 
@@ -48,23 +54,28 @@ def run(argv: Sequence[str]) -> ExitCode:
         OK po vypsání zadání, REFUSED pro neznámé note_id nebo chybějící či neplatný
         vstupní soubor.
     """
-    args = _parser().parse_args(argv)
-    prompt = VerbalizationPrompt(PlansFile(args.plans)).run(
-        args.note_id,
-        load_verbalization_template(args.template),
-        load_sampler_config(args.config),
+    return invoke(_command, argv, description=__doc__)
+
+
+@command
+def _command(
+    note_id: Annotated[
+        str, typer.Argument(help="note_id zprávy, například 90000001-DS-1")
+    ],
+    *,
+    plans: PlansOption = PLANS_PATH,
+    config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
+    template: TemplateOption = VERBALIZATION_TEMPLATE_PATH,
+) -> ExitCode:
+    """Vypíše zadání verbalizace pro jednu syntetickou zprávu.
+
+    Returns:
+        OK po vypsání zadání, REFUSED při neznámé zprávě nebo neplatném vstupu.
+    """
+    prompt = VerbalizationPrompt(PlansFile(plans)).run(
+        note_id,
+        load_verbalization_template(template),
+        load_sampler_config(config),
     )
     sys.stdout.write(prompt)
     return ExitCode.OK
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mediparse-verbalization-prompt",
-        description="Zadání verbalizace jedné syntetické zprávy.",
-    )
-    parser.add_argument("note_id", help="note_id zprávy, například 90000001-DS-1")
-    add_plans_option(parser)
-    add_sampler_config_option(parser)
-    add_template_option(parser)
-    return parser

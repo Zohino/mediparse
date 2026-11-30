@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 from mediparse.domain.section_headers import SectionLexicon
 from mediparse.infrastructure.input_file import parse_file
 
-if TYPE_CHECKING:
-    from pathlib import Path
+SECTION_LEXICON_PATH = Path("config/section_headers.json")
 
 
 def load_section_lexicon(path: Path) -> SectionLexicon:

@@ -7,19 +7,23 @@ spouští ho autor korpusu po renderu sešitu 8.
 
 from __future__ import annotations
 
-import argparse
 import logging
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated
 
-from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
+import typer
+
+from mediparse.entrypoints.cli import (
+    command,
+    configure_logging,
+    invoke,
+)
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.synthetic.application.synthetic_parameters import ParameterTransfer
-from mediparse.synthetic.entrypoints.corpus_cli import (
-    add_sampler_config_option,
-)
+from mediparse.synthetic.entrypoints.corpus_cli import SamplerConfigOption
 from mediparse.synthetic.infrastructure.sampler_config import (
+    SAMPLER_CONFIG_PATH,
     SamplerConfigFile,
 )
 from mediparse.synthetic.infrastructure.synthetic_parameters_file import (
@@ -43,7 +47,6 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí převzetí z exportu a configu a spustí ho.
 
@@ -51,23 +54,26 @@ def run(argv: Sequence[str]) -> ExitCode:
         OK po zápisu configu, REFUSED s důvodem v logu, když export nebo výsledný config nejsou platné;
         config se pak nezměnil.
     """
-    args = _parser().parse_args(argv)
+    return invoke(_command, argv, description=__doc__)
+
+
+@command
+def _command(
+    *,
+    export: Annotated[
+        Path, typer.Option(help="export sešitu 8 (JSON)")
+    ] = PARAMETERS_PATH,
+    config: SamplerConfigOption = SAMPLER_CONFIG_PATH,
+) -> ExitCode:
+    """Přenese parametry pětice z exportu sešitu 8 do configu vzorkovače.
+
+    Returns:
+        OK po přenosu, REFUSED při neplatném exportu nebo výsledném configu.
+    """
     transfer = ParameterTransfer(
-        export=SyntheticParametersFile(args.export),
-        config=SamplerConfigFile(args.config),
+        export=SyntheticParametersFile(export),
+        config=SamplerConfigFile(config),
     )
     notes = transfer.run()
-    logger.info("Config %s přepsán, patients.notes = %d.", args.config, notes)
+    logger.info("Config %s přepsán, patients.notes = %d.", config, notes)
     return ExitCode.OK
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mediparse-synthetic-parameters",
-        description="Převzetí parametrů pětice z exportu sešitu 8 do configu vzorkovače.",
-    )
-    parser.add_argument(
-        "--export", type=Path, default=PARAMETERS_PATH, help="export sešitu 8 (JSON)"
-    )
-    add_sampler_config_option(parser)
-    return parser

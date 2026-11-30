@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import partial
+from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
@@ -16,9 +17,11 @@ from mediparse.infrastructure.input_file import parse_file
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
-    from pathlib import Path
 
     from mediparse.domain.model_input import TextPreprocessing
+
+
+CANDIDATES_PATH = Path("config/diagnosis_candidates.json")
 
 
 class _Prefixes(BaseModel):

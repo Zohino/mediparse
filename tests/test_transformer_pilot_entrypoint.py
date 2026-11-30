@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import sys
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from pathlib import Path
 from unittest.mock import Mock
 
 import pyarrow.parquet as pq
@@ -21,9 +21,6 @@ from mediparse.infrastructure.transformer_pilot_table import PILOT_SCHEMA
 from tests.pilot_support import Source, Trainer, corpus, pilot_config
 from tests.stage_support import StepClock
 from tests.support import fixed_revision, mark_synthetic, repository_corpus
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def _paths(
@@ -117,7 +114,7 @@ def test_access_is_refused_before_reading(tmp_path: Path) -> None:
 
 
 def test_missing_torch_is_refused(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Chybějící torch se odmítne před čtením kohorty a před zjištěním verzí."""
     paths = _paths(tmp_path)
@@ -129,6 +126,72 @@ def test_missing_torch_is_refused(
     monkeypatch.setattr(transformer_pilot, "installed_versions", packages)
     monkeypatch.setattr(transformer_pilot, "model_corpus", reader)
     assert _run(paths) is ExitCode.REFUSED
+    assert "spusť příkaz v prostředí pixi -e gpu" in caplog.text
     packages.assert_not_called()
     reader.assert_not_called()
     assert not paths.out.exists()
+
+
+@pytest.mark.parametrize("options", [[], ["--data", "D", "--results", "R"]])
+def test_main_conventional_paths(
+    monkeypatch: pytest.MonkeyPatch, options: list[str]
+) -> None:
+    """Celé CLI předá cesty podle nezávislého orákula briefu."""
+    monkeypatch.setattr("sys.argv", ["mediparse-transformer-pilot", *options])
+    run = Mock(return_value=ExitCode.OK)
+    monkeypatch.setattr(transformer_pilot, "run", run)
+    assert transformer_pilot.main() is ExitCode.OK
+    paths = run.call_args.kwargs["paths"]
+    expected = {
+        "corpus.cohort": "D/cohort.parquet",
+        "corpus.split": "D/splits.parquet",
+        "corpus.candidates": "config/diagnosis_candidates.json",
+        "corpus.lexicon": "config/section_headers.json",
+        "config": "config/transformer_pilot.json",
+        "out": "R/pilot/transformer_pilot.parquet",
+        "manifest": "R/pilot/transformer_pilot_manifest.json",
+    }
+    for name, template in expected.items():
+        value = template
+        owner, field = (
+            (paths.corpus, name.split(".")[1])
+            if name.startswith("corpus.")
+            else (paths, name)
+        )
+        if not options:
+            value = value.replace("D/", "resources/mimic/").replace("R/", "results/")
+        assert getattr(owner, field) == Path(value)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["--data", "results/x"],
+        ["--data", "R/x", "--results", "R"],
+        ["--data", "results/x", "--results", "R"],
+        ["--data", "D/x", "--results", "D"],
+    ],
+)
+def test_main_refuses_public_private_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, args: list[str]
+) -> None:
+    """Odmítnutí před run nevytvoří soubor ani adresář."""
+    monkeypatch.chdir(tmp_path)
+    run = Mock()
+    monkeypatch.setattr(transformer_pilot, "run", run)
+    monkeypatch.setattr("sys.argv", ["mediparse-transformer-pilot", *args])
+    assert transformer_pilot.main() is ExitCode.REFUSED
+    run.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+def test_main_refuses_blocked_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Stráž CLI odmítne korpus v blokovaném prostředí bez zápisu."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CODEX_THREAD_ID", "test")
+    monkeypatch.setattr("sys.argv", ["mediparse-transformer-pilot"])
+    assert transformer_pilot.main() is ExitCode.REFUSED
+    assert "resources/mimic neobsahuje synthetic.json" in caplog.text
+    assert not list(tmp_path.iterdir())

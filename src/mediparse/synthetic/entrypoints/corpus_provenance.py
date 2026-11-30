@@ -7,52 +7,50 @@ Seed, otisk configu vzorkovače a otisk zadání všech zpráv bere ze souborů 
 
 from __future__ import annotations
 
-import argparse
 import sys
 from datetime import date
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Annotated
+
+import typer
 
 from mediparse.domain.digest import commit_sha
 from mediparse.entrypoints.cli import (
+    RootOption,
     argument,
+    command,
     configure_logging,
-    refusing_invalid_input,
+    invoke,
 )
+from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.synthetic.application.corpus_provenance import (
-    CorpusProvenance,
-)
+from mediparse.infrastructure.mimic_tables import TABLES_PATH
+from mediparse.synthetic.application.corpus_provenance import CorpusProvenance
 from mediparse.synthetic.domain.corpus_provenance import (
     Generation,
     model_id,
     prompts_sha256,
     semantic_version,
 )
-from mediparse.synthetic.entrypoints.corpus_cli import (
-    add_corpus_option,
-    add_plans_option,
-    add_sampler_config_option,
-    add_tables_option,
-    add_template_option,
-)
 from mediparse.synthetic.entrypoints.provenance_exit import provenance_exit_code
 from mediparse.synthetic.infrastructure.audit_pin import load_audit_pin
-from mediparse.synthetic.infrastructure.plans_file import PlansFile
+from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH, PlansFile
 from mediparse.synthetic.infrastructure.sampler_config import (
+    SAMPLER_CONFIG_PATH,
     load_sampler_config,
 )
 from mediparse.synthetic.infrastructure.synthetic_corpus import (
+    CORPUS_ROOT,
     PROVENANCE_NAME,
     CorpusDirectory,
 )
 from mediparse.synthetic.infrastructure.verbalization_template import (
+    VERBALIZATION_TEMPLATE_PATH,
     load_verbalization_template,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-    from mediparse.entrypoints.exit_code import ExitCode
 
 
 def main() -> ExitCode:
@@ -65,70 +63,74 @@ def main() -> ExitCode:
     return run(sys.argv[1:])
 
 
-@refusing_invalid_input
 def run(argv: Sequence[str]) -> ExitCode:
     """Složí provenance z argumentů a souborů v repu a zapíše ji ke korpusu.
 
     Returns:
         OK po zapsání provenance, REFUSED při neplatném vstupním souboru nebo korpusu bez čistého auditu.
     """
-    args = _parser().parse_args(argv)
-    config = load_sampler_config(args.config)
+    return invoke(_command, argv, description=__doc__)
+
+
+@command
+def _command(
+    *,
+    model: Annotated[
+        str,
+        typer.Option(
+            parser=argument(model_id),
+            help="model, který zprávy napsal, např. claude-sonnet-5-5",
+        ),
+    ],
+    claude_code_version: Annotated[
+        str,
+        typer.Option(
+            parser=argument(semantic_version), help="verze Claude Code při generování"
+        ),
+    ],
+    generated_on: Annotated[
+        date,
+        typer.Option(
+            "--date",
+            parser=argument(date.fromisoformat),
+            help="den dokončení generování ve tvaru RRRR-MM-DD",
+        ),
+    ],
+    specification_commit: Annotated[
+        str,
+        typer.Option(
+            parser=argument(commit_sha),
+            help="commit docs/synthetic-corpus.md, podle kterého korpus vznikl",
+        ),
+    ],
+    root: RootOption = Path(),
+) -> ExitCode:
+    """Zapíše údaje o generování a vazbu na čistý audit korpusu.
+
+    Returns:
+        OK po zápisu, REFUSED při neplatných vstupech nebo korpusu bez čistého auditu.
+    """
+    corpus = root / CORPUS_ROOT
+    config = root / SAMPLER_CONFIG_PATH
+    parsed = load_sampler_config(config)
     prompts = prompts_sha256(
-        load_verbalization_template(args.template),
-        PlansFile(args.plans).load(),
-        config,
+        load_verbalization_template(root / VERBALIZATION_TEMPLATE_PATH),
+        PlansFile(root / PLANS_PATH).load(),
+        parsed,
     )
     generation = Generation(
-        seed=config.seed,
-        sampler_config_sha256=file_sha256(args.config),
+        seed=parsed.seed,
+        sampler_config_sha256=file_sha256(config),
         prompts_sha256=prompts,
-        model=args.model,
-        claude_code_version=args.claude_code_version,
-        generated_on=args.date,
-        specification_commit=args.specification_commit,
+        model=model,
+        claude_code_version=claude_code_version,
+        generated_on=generated_on,
+        specification_commit=specification_commit,
     )
-    outcome = CorpusProvenance(CorpusDirectory(args.corpus)).run(
+    outcome = CorpusProvenance(CorpusDirectory(corpus)).run(
         generation,
-        load_audit_pin(args.tables, args.config),
+        load_audit_pin(root / TABLES_PATH, config),
     )
     return provenance_exit_code(
-        outcome, f"Provenance zapsána do {args.corpus / PROVENANCE_NAME}."
+        outcome, f"Provenance zapsána do {corpus / PROVENANCE_NAME}."
     )
-
-
-def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="mediparse-corpus-provenance",
-        description="Provenance auditovaného syntetického korpusu.",
-    )
-    parser.add_argument(
-        "--model",
-        type=argument(model_id),
-        required=True,
-        help="model, který zprávy napsal, např. claude-sonnet-5-5",
-    )
-    parser.add_argument(
-        "--claude-code-version",
-        type=argument(semantic_version),
-        required=True,
-        help="verze Claude Code při generování, z `claude --version`",
-    )
-    parser.add_argument(
-        "--date",
-        type=date.fromisoformat,
-        required=True,
-        help="den dokončení generování ve tvaru RRRR-MM-DD",
-    )
-    parser.add_argument(
-        "--specification-commit",
-        type=argument(commit_sha),
-        required=True,
-        help="commit docs/synthetic-corpus.md, podle kterého korpus vznikl",
-    )
-    add_corpus_option(parser)
-    add_sampler_config_option(parser)
-    add_plans_option(parser)
-    add_template_option(parser)
-    add_tables_option(parser)
-    return parser

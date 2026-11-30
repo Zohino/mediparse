@@ -109,17 +109,15 @@ def test_provenance_refuses_invalid_generation(
     """Neplatný model, verze nebo commit odmítne už parsování argumentů hláškou domény."""
     root = audit_files.audited_corpus(SHORT_NOTE)
 
-    with pytest.raises(SystemExit) as raised:
-        run(audit_files.provenance_argv(root, **{name: value}))
-
-    assert raised.value.code == ExitCode.REFUSED
+    assert run(audit_files.provenance_argv(root, **{name: value})) == ExitCode.REFUSED
     assert f"--{name}" in capsys.readouterr().err
     assert not (root / PROVENANCE_NAME).exists()
 
 
 def test_provenance_rejects_invalid_date(audit_files: AuditFiles) -> None:
-    """Den mimo tvar RRRR-MM-DD odmítne už argparse."""
+    """Den mimo tvar RRRR-MM-DD odmítne už parser Typer."""
     root = audit_files.audited_corpus(SHORT_NOTE)
 
-    with pytest.raises(SystemExit):
-        run(audit_files.provenance_argv(root, date="10. 10. 2026"))
+    assert (
+        run(audit_files.provenance_argv(root, date="10. 10. 2026")) == ExitCode.REFUSED
+    )

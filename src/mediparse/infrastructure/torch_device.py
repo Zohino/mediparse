@@ -28,7 +28,7 @@ def require_device(device: Device) -> None:
         # Výchozí prostředí záměrně torch neobsahuje.
         import torch
     except ImportError:
-        msg = "Chybí torch; spusť přes pixi run --frozen -e gpu mediparse-stage-tuning."
+        msg = "Chybí torch; spusť příkaz v prostředí pixi -e gpu."
         raise InvalidInputError(msg) from None
     if device == "cuda" and not torch.cuda.is_available():
         msg = "CUDA není dostupná; změň device v configu (změní se i klíč cache)."

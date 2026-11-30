@@ -246,12 +246,12 @@ def test_render_script_prepares_cache_for_its_consumer(
         assert line.count("\n") == 1
         assert f"--out {tmp_path / 'cache'}" in line
         if number == "9":
-            assert f"--candidates {root / 'config/diagnosis_candidates.json'}" in line
+            assert f"--root {root}" in line
             assert "--variants" not in line
         if number == "4":
             assert (
                 line
-                == f"tokens --parquet {tmp_path / 'tables'} --out {tmp_path / 'cache'}\n"
+                == f"tokens --parquet {tmp_path / 'tables'} --out {tmp_path / 'cache'} --root {root}\n"
             )
 
 
