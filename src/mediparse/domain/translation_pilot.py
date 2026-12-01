@@ -105,6 +105,11 @@ class PilotWorkdir(BaseModel):
     batches: tuple[TranslationBatch, ...]
 
     @property
+    def setup(self) -> tuple[str, str, str, Decoding, Masking | None]:
+        """Nastavení překladu, které musí srovnávané plány sdílet."""
+        return self.model, self.revision, self.dtype, self.decoding, self.masking
+
+    @property
     def sources(self) -> frozenset[tuple[str, str]]:
         """Množina zdrojových zpráv s otisky pro srovnání různých plánů."""
         return frozenset((note.note_id, note.source_sha256) for note in self.notes)
@@ -160,17 +165,7 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
     """
     if (
         not workdirs
-        or len({
-            (
-                workdir.model,
-                workdir.revision,
-                workdir.dtype,
-                workdir.decoding,
-                workdir.masking,
-            )
-            for workdir in workdirs
-        })
-        != 1
+        or len({workdir.setup for workdir in workdirs}) != 1
         or len({workdir.sources for workdir in workdirs}) != 1
     ):
         msg = "Pilot musí obsahovat porovnatelné plány nad stejnými zdroji zpráv."
