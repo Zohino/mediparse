@@ -351,3 +351,34 @@ def test_collected_split_note_is_accepted_by_provenance(
         )
         == ()
     )
+
+
+def test_translate_budgets_output_from_max_model_len(
+    translate: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Z celkové délky 50 po promptu 10 zbývá 40 tokenů výstupu."""
+    monkeypatch.setattr(translate, "SamplingParams", SimpleNamespace)
+    captured: list[SimpleNamespace] = []
+
+    def generate(
+        _prompts: object, sampling: list[SimpleNamespace], *, use_tqdm: bool
+    ) -> list[SimpleNamespace]:
+        del use_tqdm
+        captured.extend(sampling)
+        return [
+            SimpleNamespace(
+                outputs=[SimpleNamespace(text="x", token_ids=[1], finish_reason="stop")]
+            )
+        ]
+
+    translate._translate(
+        SimpleNamespace(generate=generate),
+        {
+            "window": 25,
+            "max_model_len": 50,
+            "decoding": {"temperature": 0.0, "stop_token_ids": [1]},
+        },
+        [{"key": "k", "id": "n", "prompt_token_ids": [0] * 10}],
+        LAST_START,
+    )
+    assert captured[0].max_tokens == 40
