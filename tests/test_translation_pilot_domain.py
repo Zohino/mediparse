@@ -201,6 +201,9 @@ def test_pilot_rows_take_memory_from_last_resumed_run(workdir: PilotWorkdir) -> 
         ("empty", "porovnatelné"),
         ("source_hash", "porovnatelné"),
         ("note_set", "porovnatelné"),
+        ("model", "porovnatelné"),
+        ("dtype", "porovnatelné"),
+        ("masking", "porovnatelné"),
         ("revision", "porovnatelné"),
         ("decoding", "porovnatelné"),
         ("no_requests", "požadavky i běhy"),
@@ -222,6 +225,9 @@ def test_pilot_rows_refuse_inconsistent_input(
             "notes": (_note("a", source_sha256="2" * 64), _note("b", 3), _note("c", 2))
         },
         "note_set": {"notes": (_note("different"), _note("b", 3), _note("c", 2))},
+        "model": {"model": "other"},
+        "dtype": {"dtype": "float16"},
+        "masking": {"masking": "[[n]]"},
         "revision": {"revision": "f" * 40},
         "decoding": {"decoding": "different"},
         "no_requests": {"notes": (), "batches": ()},
@@ -252,7 +258,16 @@ def test_pilot_rows_refuse_inconsistent_input(
         },
     }
     workdirs = [] if case == "empty" else [workdir.model_copy(update=changes[case])]
-    if case in {"source_hash", "note_set", "revision", "decoding", "gpus"}:
+    if case in {
+        "source_hash",
+        "note_set",
+        "revision",
+        "decoding",
+        "gpus",
+        "model",
+        "dtype",
+        "masking",
+    }:
         workdirs.insert(
             0,
             workdir.model_copy(

@@ -75,22 +75,38 @@ def workdirs(tmp_path: Path) -> list[Path]:
     return roots
 
 
-@pytest.mark.parametrize("different_plans", [False, True])
+@pytest.mark.parametrize(
+    ("different_plans", "expected_code"),
+    [
+        ({"max_model_len": 6554}, ExitCode.OK),
+        (
+            {"decoding": {"temperature": 0.5, "stop_token_ids": [1, 106]}},
+            ExitCode.REFUSED,
+        ),
+        ({"masking": "[[n]]"}, ExitCode.REFUSED),
+    ],
+)
 def test_pilot_writes_one_row_per_workdir_and_manifest(
-    workdirs: list[Path], tmp_path: Path, *, different_plans: bool
+    workdirs: list[Path],
+    tmp_path: Path,
+    different_plans: dict[str, object],
+    expected_code: ExitCode,
 ) -> None:
     """Schéma je veřejné, hashe pocházejí z bajtů a manifest nese oba běhy."""
-    if different_plans:
-        root = workdirs[1]
-        plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
-        plan["max_model_len"] = 6554
-        (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
-        digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
-        (root / "runs.jsonl").write_text(
-            json.dumps(run_line(LAST_START, digest, batch=256)), encoding="utf-8"
-        )
+    root = workdirs[1]
+    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
+    plan.update(different_plans)
+    (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
+    digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
+    (root / "runs.jsonl").write_text(
+        json.dumps(run_line(LAST_START, digest, batch=256)), encoding="utf-8"
+    )
     code, out, manifest = _run(workdirs, tmp_path)
-    assert code is ExitCode.OK
+    assert code is expected_code
+    if expected_code is ExitCode.REFUSED:
+        assert not out.exists()
+        assert not manifest.exists()
+        return
     assert pq.read_schema(out).names == [
         "batch",
         "gpu",
