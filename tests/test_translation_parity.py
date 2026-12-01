@@ -17,9 +17,9 @@ import pytest
 
 from mediparse.domain.note_text import deid_markers
 from mediparse.domain.translation_pilot import pilot_rows
+from mediparse.domain.translation_plan import Masking
 from mediparse.infrastructure.translation_pilot_workdir import read_pilot_workdir
 from mediparse.infrastructure.translation_script import load_translation
-from mediparse.synthetic.domain.corpus_provenance import Masking
 from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
     restored_markers,

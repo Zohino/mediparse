@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import hashlib
-import json
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveInt
 
@@ -17,6 +16,7 @@ from mediparse.domain.translation_pilot import (
     TranslationBatch,
     TranslationRunLine,
 )
+from mediparse.domain.translation_plan import Decoding, Masking
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
@@ -58,8 +58,8 @@ class _Plan(BaseModel):
     model: str
     revision: CommitSha
     dtype: str
-    decoding: dict[str, object]
-    masking: Literal["[[n]]"] | None = None
+    decoding: Decoding
+    masking: Masking | None = None
     window: PositiveInt
     max_model_len: PositiveInt
     splitting: _Splitting
@@ -104,7 +104,7 @@ def read_pilot_workdir(
         model=plan.model,
         revision=plan.revision,
         dtype=plan.dtype,
-        decoding=json.dumps(plan.decoding, sort_keys=True, separators=(",", ":")),
+        decoding=plan.decoding,
         masking=plan.masking,
         window=plan.window,
         max_model_len=plan.max_model_len,

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt
 from mediparse.domain.costs import nearest_rank
 from mediparse.domain.digest import CommitSha, Sha256
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.translation_plan import Decoding, Masking
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -94,8 +95,8 @@ class PilotWorkdir(BaseModel):
     model: str
     revision: CommitSha
     dtype: str
-    decoding: str
-    masking: str | None
+    decoding: Decoding
+    masking: Masking | None
     window: PositiveInt
     max_model_len: PositiveInt
     mid_section_parts: NonNegativeInt

@@ -15,6 +15,7 @@ from mediparse.domain.translation_pilot import (
     TranslationRunLine,
     pilot_rows,
 )
+from mediparse.domain.translation_plan import Decoding
 from tests.workdir_support import (
     FIRST_START,
     LAST_START,
@@ -55,7 +56,7 @@ def workdir() -> PilotWorkdir:
         window=2048,
         outputs_sha256="e" * 64,
         dtype="bfloat16",
-        decoding="{}",
+        decoding=Decoding(temperature=0.0, stop_token_ids=(1, 106)),
         masking=None,
         max_model_len=2048,
         mid_section_parts=1,
@@ -229,7 +230,7 @@ def test_pilot_rows_refuse_inconsistent_input(
         "dtype": {"dtype": "float16"},
         "masking": {"masking": "[[n]]"},
         "revision": {"revision": "f" * 40},
-        "decoding": {"decoding": "different"},
+        "decoding": {"decoding": Decoding(temperature=0.5, stop_token_ids=(1, 106))},
         "no_requests": {"notes": (), "batches": ()},
         "no_runs": {"runs": ()},
         "run_hash": {"runs": (run.model_copy(update={"requests_sha256": "b" * 64}),)},
