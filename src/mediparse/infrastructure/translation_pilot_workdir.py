@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveInt
 
-from mediparse.domain.digest import CommitSha, Sha256
+from mediparse.domain.digest import CommitSha
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_pilot import (
     NoteTranslation,
@@ -24,7 +24,9 @@ from mediparse.infrastructure.translation_outputs import (
     OUTPUTS_NAME,
     REQUESTS_NAME,
     RUNS_NAME,
+    TranslationRequest,
     note_outputs,
+    note_sources,
 )
 
 if TYPE_CHECKING:
@@ -44,14 +46,6 @@ _LENIENT: Final = ConfigDict(
 )
 
 
-class _Request(BaseModel):
-    model_config = _LENIENT
-
-    note_id: str
-    key: str
-    source_sha256: Sha256
-
-
 class _Splitting(BaseModel):
     model_config = _LENIENT
 
@@ -69,7 +63,7 @@ class _Plan(BaseModel):
     window: PositiveInt
     max_model_len: PositiveInt
     splitting: _Splitting
-    requests: tuple[_Request, ...]
+    requests: tuple[TranslationRequest, ...]
 
 
 class _RunLine(TranslationRunLine):
@@ -92,15 +86,7 @@ def read_pilot_workdir(
     runs = parse_file(root / RUNS_NAME, parse_lines(_RunLine))
     outputs = note_outputs(root, plan.requests)
     notes: list[NoteTranslation] = []
-    sources: dict[str, str] = {}
-    for request in plan.requests:
-        if (
-            request.note_id in sources
-            and sources[request.note_id] != request.source_sha256
-        ):
-            msg = "Požadavky zprávy nemají stejný otisk zdroje."
-            raise InvalidInputError(msg)
-        sources[request.note_id] = request.source_sha256
+    sources = note_sources(plan.requests)
     for note_id, parts in outputs.items():
         text = _source_text(source / f"{note_id}.txt", sources[note_id])
         notes.append(

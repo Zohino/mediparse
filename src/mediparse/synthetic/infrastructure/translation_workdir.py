@@ -18,7 +18,9 @@ from mediparse.infrastructure.json_file import parse_lines
 from mediparse.infrastructure.translation_outputs import (
     REQUESTS_NAME,
     RUNS_NAME,
+    TranslationRequest,
     note_outputs,
+    note_sources,
 )
 from mediparse.synthetic.domain.corpus_provenance import (
     Decoding,
@@ -34,14 +36,6 @@ _LENIENT: Final = ConfigDict(
 )
 
 
-class _Request(BaseModel):
-    model_config = _LENIENT
-
-    note_id: str
-    key: str
-    source_sha256: Sha256
-
-
 class _Plan(BaseModel):
     model_config = _LENIENT
 
@@ -50,7 +44,7 @@ class _Plan(BaseModel):
     dtype: str
     window: PositiveInt
     decoding: Decoding
-    requests: tuple[_Request, ...]
+    requests: tuple[TranslationRequest, ...]
     masking: Masking | None = None
 
 
@@ -113,9 +107,7 @@ class TranslationWorkdir:
         """
         plan = self._plan()
         outputs = note_outputs(self.root, plan.requests)
-        sources: dict[str, str] = {}
-        for request in plan.requests:
-            sources.setdefault(request.note_id, request.source_sha256)
+        sources = note_sources(plan.requests)
         return tuple(
             TranslatedNote(
                 note_id, sources[note_id], tuple(output.text for output in parts)
