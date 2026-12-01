@@ -9,13 +9,9 @@ from unittest.mock import Mock, call
 from mediparse.domain.language import Language
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
-from mediparse.infrastructure.input_corpus_rule import (
-    load_input_corpus_rule,
-)
+from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
 from mediparse.infrastructure.mimic_inventory import read_manifest
-from mediparse.infrastructure.section_lexicon_config import (
-    load_section_lexicon,
-)
+from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.synthetic.application.eda_synthetic_tables import EdaSyntheticExport
 from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
 from tests.support import (
