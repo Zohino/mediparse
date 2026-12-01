@@ -162,6 +162,12 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         "revision": REVISION,
         "dtype": "bfloat16",
         "window": 2048,
+        "max_model_len": 2048,
+        "splitting": {
+            "lexicon_sha256": "0" * 64,
+            "split_ratio": 2.2,
+            "mid_section_parts": 0,
+        },
         "decoding": {"temperature": 0.0, "stop_token_ids": [1, 106]},
         "requests": list(requests),
     }

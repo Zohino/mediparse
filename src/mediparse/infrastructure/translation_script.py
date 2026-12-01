@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import sys
 from dataclasses import dataclass
@@ -9,14 +10,17 @@ from typing import TYPE_CHECKING
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_tokens import NoteSplit
+from mediparse.domain.translation_pilot import NoteTranslation
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
     from types import ModuleType
 
     from transformers import PreTrainedTokenizerBase
 
     from mediparse.domain.section_headers import SectionLexicon
+    from mediparse.infrastructure.translation_outputs import TranslationOutput
 
 
 @dataclass(frozen=True)
@@ -25,6 +29,43 @@ class TranslationScript:
 
     _prepare: ModuleType
     _note_parts: ModuleType
+    _collect: ModuleType
+
+    def assemble(
+        self,
+        outputs: Sequence[TranslationOutput],
+        source: str,
+        *,
+        note_id: str,
+        source_sha256: str,
+        masked: bool,
+    ) -> NoteTranslation:
+        """Složí zprávu skriptem a předá doméně pouze její počty.
+
+        Returns:
+            Kvalita a identita zprávy bez textu.
+        """
+        assembled = self._collect.assemble(
+            [
+                {"text": output.text, "finish_reason": output.finish_reason}
+                for output in outputs
+            ],
+            source,
+            masked=masked,
+        )
+        problems = assembled.placeholders
+        return NoteTranslation(
+            note_id=note_id,
+            source_sha256=source_sha256,
+            parts=len(outputs),
+            source_chars=assembled.source_chars,
+            target_chars=len(assembled.text),
+            truncated_parts=assembled.truncated_parts,
+            empty_parts=assembled.empty_parts,
+            missing_markers=len(problems.missing) if problems else 0,
+            extra_markers=len(problems.extra) if problems else 0,
+            duplicated_markers=len(problems.duplicated) if problems else 0,
+        )
 
     @property
     def model(self) -> str:
@@ -134,13 +175,15 @@ def load_translation(directory: Path) -> TranslationScript:
     """
     # Bez mediparse běží jen translate.py; skripty nejsou balíček, proto dočasná
     # cesta zachová sourozenecké importy a úklid brání použití jiné kopie skriptů.
-    names = ("prepare", "note_parts", "markers")
+    names = ("prepare", "note_parts", "markers", "collect")
     previous = {name: sys.modules.pop(name) for name in names if name in sys.modules}
     original_path = sys.path[:]
     try:
         sys.path.insert(0, str(directory.resolve()))
         prepare = _load_prepare(directory)
-        return TranslationScript(prepare, sys.modules["note_parts"])
+        return TranslationScript(
+            prepare, sys.modules["note_parts"], importlib.import_module("collect")
+        )
     except (OSError, ImportError, SyntaxError, KeyError) as error:
         msg = f"Skripty překladu nelze načíst: {type(error).__name__}."
         raise InvalidInputError(msg) from None

@@ -1,12 +1,11 @@
-"""Měření pilotu překladu a invarianty srovnání velikostí dávky."""
+"""Měření pilotu překladu a invarianty srovnání variant."""
 
 from __future__ import annotations
 
-from collections import Counter
 from datetime import datetime
 from typing import TYPE_CHECKING, Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt
 
 from mediparse.domain.costs import nearest_rank
 from mediparse.domain.digest import CommitSha, Sha256
@@ -54,6 +53,35 @@ class TranslationBatch(BaseModel):
     truncated: Annotated[int, Field(ge=0)]
 
 
+class NoteTranslation(BaseModel):
+    """Počty a identita přeložené zprávy bez jejího textu."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    note_id: str
+    source_sha256: Sha256
+    parts: PositiveInt
+    source_chars: PositiveInt
+    target_chars: NonNegativeInt
+    truncated_parts: NonNegativeInt
+    empty_parts: NonNegativeInt
+    missing_markers: NonNegativeInt
+    extra_markers: NonNegativeInt
+    duplicated_markers: NonNegativeInt
+
+    @property
+    def marker_problems(self) -> bool:
+        """Zda chybí, přebývají nebo jsou zdvojené značky."""
+        return bool(
+            self.missing_markers or self.extra_markers or self.duplicated_markers
+        )
+
+    @property
+    def flagged(self) -> bool:
+        """Vady ohrožující korpus; prázdnou část brána collect zatím neodmítá (S58 až S60)."""
+        return bool(self.truncated_parts or self.empty_parts or self.marker_problems)
+
+
 class PilotWorkdir(BaseModel):
     """Vstupy a měření jednoho pracovního adresáře pilotu."""
 
@@ -62,10 +90,16 @@ class PilotWorkdir(BaseModel):
     )
 
     requests_sha256: Sha256
+    outputs_sha256: Sha256
     model: str
     revision: CommitSha
+    dtype: str
+    decoding: str
+    masking: str | None
     window: PositiveInt
-    note_ids: tuple[str, ...]
+    max_model_len: PositiveInt
+    mid_section_parts: NonNegativeInt
+    notes: tuple[NoteTranslation, ...]
     runs: tuple[TranslationRunLine, ...]
     batches: tuple[TranslationBatch, ...]
 
@@ -79,11 +113,24 @@ class TranslationPilotRow(BaseModel):
 
     batch: int
     gpu: str
+    window: int
+    max_model_len: int
     notes: int
     parts: int
+    mid_section_parts: int
     prompt_tokens: int
     output_tokens: int
     truncated_parts: int
+    empty_parts: int
+    notes_truncated: int
+    notes_marker_problems: int
+    missing_markers: int
+    extra_markers: int
+    duplicated_markers: int
+    notes_flagged: int
+    length_ratio_p5: float
+    length_ratio_p50: float
+    length_ratio_p95: float
     load_seconds: float
     translate_seconds: float
     memory_used_gb: float
@@ -105,15 +152,33 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
     Raises:
         InvalidInputError: Pilot je prázdný, neúplný nebo běhy nejsou porovnatelné.
     """
-    if not workdirs or len({workdir.requests_sha256 for workdir in workdirs}) != 1:
-        msg = "Pilot musí obsahovat adresáře se stejným otiskem požadavků."
+    if (
+        not workdirs
+        or len({
+            (
+                workdir.model,
+                workdir.revision,
+                workdir.dtype,
+                workdir.decoding,
+                workdir.masking,
+            )
+            for workdir in workdirs
+        })
+        != 1
+        or len({
+            frozenset((note.note_id, note.source_sha256) for note in workdir.notes)
+            for workdir in workdirs
+        })
+        != 1
+    ):
+        msg = "Pilot musí obsahovat porovnatelné plány nad stejnými zdroji zpráv."
         raise InvalidInputError(msg)
     if len({run.gpu for workdir in workdirs for run in workdir.runs}) > 1:
         msg = "Všechny běhy pilotu musí používat stejnou kartu GPU."
         raise InvalidInputError(msg)
     rows = []
     for workdir in workdirs:
-        if not workdir.note_ids or not workdir.runs:
+        if not workdir.notes or not workdir.runs:
             msg = "Adresář pilotu musí obsahovat požadavky i běhy."
             raise InvalidInputError(msg)
         if any(run.requests_sha256 != workdir.requests_sha256 for run in workdir.runs):
@@ -126,20 +191,42 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
         if any(batch.run not in starts for batch in workdir.batches):
             msg = "Dávka odkazuje na neznámý běh pilotu."
             raise InvalidInputError(msg)
-        if sum(batch.requests for batch in workdir.batches) != len(workdir.note_ids):
+        if sum(batch.requests for batch in workdir.batches) != sum(
+            note.parts for note in workdir.notes
+        ):
             msg = "Počet požadavků dávek neodpovídá úplnému plánu pilotu."
             raise InvalidInputError(msg)
-        parts_per_note = list(Counter(workdir.note_ids).values())
+        parts_per_note = [note.parts for note in workdir.notes]
+        ratios = [note.target_chars / note.source_chars for note in workdir.notes]
         last = max(workdir.runs, key=lambda run: run.started)
         rows.append(
             TranslationPilotRow(
                 batch=last.batch,
                 gpu=last.gpu,
+                window=workdir.window,
+                max_model_len=workdir.max_model_len,
+                mid_section_parts=workdir.mid_section_parts,
                 notes=len(parts_per_note),
-                parts=len(workdir.note_ids),
+                parts=sum(parts_per_note),
                 prompt_tokens=sum(batch.prompt_tokens for batch in workdir.batches),
                 output_tokens=sum(batch.output_tokens for batch in workdir.batches),
                 truncated_parts=sum(batch.truncated for batch in workdir.batches),
+                empty_parts=sum(note.empty_parts for note in workdir.notes),
+                notes_truncated=sum(
+                    bool(note.truncated_parts) for note in workdir.notes
+                ),
+                notes_marker_problems=sum(
+                    note.marker_problems for note in workdir.notes
+                ),
+                missing_markers=sum(note.missing_markers for note in workdir.notes),
+                extra_markers=sum(note.extra_markers for note in workdir.notes),
+                duplicated_markers=sum(
+                    note.duplicated_markers for note in workdir.notes
+                ),
+                notes_flagged=sum(note.flagged for note in workdir.notes),
+                length_ratio_p5=nearest_rank(ratios, 5),
+                length_ratio_p50=nearest_rank(ratios, 50),
+                length_ratio_p95=nearest_rank(ratios, 95),
                 load_seconds=sum(run.loaded_seconds for run in workdir.runs),
                 translate_seconds=sum(batch.seconds for batch in workdir.batches),
                 memory_used_gb=last.memory_used_gb,

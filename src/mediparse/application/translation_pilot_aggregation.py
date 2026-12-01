@@ -52,10 +52,10 @@ class TranslationPilotAggregation:
         first = inputs[0]
         self.manifest.write(
             TranslationPilotManifest(
-                requests_sha256=first.requests_sha256,
+                requests_sha256=tuple(workdir.requests_sha256 for workdir in inputs),
+                outputs_sha256=tuple(workdir.outputs_sha256 for workdir in inputs),
                 model=first.model,
                 revision=first.revision,
-                window=first.window,
                 translation_runs=tuple(
                     run for workdir in inputs for run in workdir.runs
                 ),
