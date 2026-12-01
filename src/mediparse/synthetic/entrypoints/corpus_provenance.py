@@ -23,13 +23,11 @@ from mediparse.entrypoints.cli import (
     invoke,
 )
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.file_digest import file_sha256
+from mediparse.infrastructure.file_digest import LoadedFile
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
 from mediparse.synthetic.application.corpus_provenance import CorpusProvenance
 from mediparse.synthetic.domain.corpus_provenance import (
-    Generation,
     model_id,
-    prompts_sha256,
     semantic_version,
 )
 from mediparse.synthetic.entrypoints.provenance_exit import provenance_exit_code
@@ -112,24 +110,17 @@ def _command(
     """
     corpus = root / CORPUS_ROOT
     config = root / SAMPLER_CONFIG_PATH
-    parsed = load_sampler_config(config)
-    prompts = prompts_sha256(
+    outcome = CorpusProvenance(
+        CorpusDirectory(corpus),
+        PlansFile(root / PLANS_PATH),
+        LoadedFile(config, load_sampler_config),
         load_verbalization_template(root / VERBALIZATION_TEMPLATE_PATH),
-        PlansFile(root / PLANS_PATH).load(),
-        parsed,
-    )
-    generation = Generation(
-        seed=parsed.seed,
-        sampler_config_sha256=file_sha256(config),
-        prompts_sha256=prompts,
+    ).run(
+        load_audit_pin(root / TABLES_PATH, config),
         model=model,
         claude_code_version=claude_code_version,
         generated_on=generated_on,
         specification_commit=specification_commit,
-    )
-    outcome = CorpusProvenance(CorpusDirectory(corpus)).run(
-        generation,
-        load_audit_pin(root / TABLES_PATH, config),
     )
     return provenance_exit_code(
         outcome, f"Provenance zapsána do {corpus / PROVENANCE_NAME}."
