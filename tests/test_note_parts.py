@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 SCRIPT: Final = REPOSITORY / "translation" / "note_parts.py"
 TWO_BLOCKS: Final = 8
 SHORT_LINES: Final = 5
-SECTION_NOTE: Final = "Chief Complaint:\nchest pain\nHistory of Present Illness:\nline one\nline two\nPast Medical History:\nHTN\n"
+NEWLINE_SECTIONS_NOTE: Final = "Chief Complaint:\nchest pain\nHistory of Present Illness:\nline one\nline two\nPast Medical History:\nHTN\n"
 
 
 def _within(limit: int) -> Callable[[str], bool]:
@@ -39,7 +39,10 @@ def parts(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     ("sections", "text"),
     [
         (("  Hlavička\n\n\nobsah  \n",), "  Hlavička\n\n\nobsah  \n"),
-        (section_texts(SECTION_NOTE, REPOSITORY_LEXICON), SECTION_NOTE),
+        (
+            section_texts(NEWLINE_SECTIONS_NOTE, REPOSITORY_LEXICON),
+            NEWLINE_SECTIONS_NOTE,
+        ),
         (section_texts("  \n", REPOSITORY_LEXICON), "  \n"),
         ((), ""),
     ],
@@ -48,7 +51,7 @@ def test_text_that_fits_is_returned_unchanged(
     parts: ModuleType, sections: tuple[str, ...], text: str
 ) -> None:
     """Text, který se vejde, se vrátí beze změny, aby ID tokenů zůstala stejná."""
-    assert parts.split(sections, _within(max(len(text), 5))) == [text]
+    assert parts.split(sections, _within(len(text))) == [text]
 
 
 def test_long_text_is_split_on_block_boundaries(parts: ModuleType) -> None:
@@ -116,13 +119,16 @@ def test_part_ids_number_parts_from_one(parts: ModuleType) -> None:
                 "Past Medical History:\nHTN",
             ],
         ),
-        (
-            72,
-            [
-                "Chief Complaint:\nchest pain",
-                "History of Present Illness:\nline one\nline two\nPast Medical History:\nHTN",
-            ],
-        ),
+        *[
+            (
+                limit,
+                [
+                    "Chief Complaint:\nchest pain",
+                    "History of Present Illness:\nline one\nline two\nPast Medical History:\nHTN",
+                ],
+            )
+            for limit in (71, 72)
+        ],
     ],
 )
 def test_sections_are_packed_whole(
@@ -130,24 +136,26 @@ def test_sections_are_packed_whole(
 ) -> None:
     """Sekce se balí celé s původním oddělovačem uvnitř části."""
     result = parts.split(
-        section_texts(SECTION_NOTE, REPOSITORY_LEXICON), _within(limit)
+        section_texts(NEWLINE_SECTIONS_NOTE, REPOSITORY_LEXICON), _within(limit)
     )
     assert result == expected
-    assert mid_section_parts(SECTION_NOTE, result, REPOSITORY_LEXICON) == (
+    assert mid_section_parts(NEWLINE_SECTIONS_NOTE, result, REPOSITORY_LEXICON) == (
         False,
     ) * len(expected)
 
 
 def test_oversized_section_falls_back_to_lines(parts: ModuleType) -> None:
     """Přerostlá sekce se rozdělí po řádcích a její ocas zůstane samostatný."""
-    result = parts.split(section_texts(SECTION_NOTE, REPOSITORY_LEXICON), _within(40))
+    result = parts.split(
+        section_texts(NEWLINE_SECTIONS_NOTE, REPOSITORY_LEXICON), _within(40)
+    )
     assert result == [
         "Chief Complaint:\nchest pain",
         "History of Present Illness:\nline one",
         "line two",
         "Past Medical History:\nHTN",
     ]
-    assert mid_section_parts(SECTION_NOTE, result, REPOSITORY_LEXICON) == (
+    assert mid_section_parts(NEWLINE_SECTIONS_NOTE, result, REPOSITORY_LEXICON) == (
         False,
         False,
         True,
@@ -160,3 +168,8 @@ def test_whitespace_section_is_not_a_part(parts: ModuleType) -> None:
     assert parts.split(
         section_texts("\n\nChief Complaint:\nx\n", REPOSITORY_LEXICON), _within(17)
     ) == ["Chief Complaint:", "x"]
+
+
+def test_section_budget_uses_trimmed_text(parts: ModuleType) -> None:
+    """Okrajové bílé znaky sekce nespotřebují rozpočet společné části."""
+    assert parts.split(("x" * 6, "   aaaa\n", "b"), _within(7)) == ["xxxxxx", "aaaa\nb"]

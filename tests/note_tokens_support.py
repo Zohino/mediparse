@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, override
+from typing import TYPE_CHECKING
 
-from mediparse.application.note_tokens import TranslationSplitter
 from mediparse.domain.note_tokens import NoteSplit
 from tests.support import REPOSITORY
 
@@ -93,7 +92,7 @@ def word_tokenizer() -> PreTrainedTokenizerFast:
 
 
 @dataclass(frozen=True)
-class FakeSplitter(TranslationSplitter):
+class FakeSplitter:
     """Ruční orákulum: nejvýš dvě slova, jinak dělení po prázdných řádcích."""
 
     capacity: int = 2
@@ -106,13 +105,13 @@ class FakeSplitter(TranslationSplitter):
         """
         return len(text.split()) <= self.capacity
 
-    @override
     def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit | None:
         """Rozdělí zprávu po blocích, pokud se každý vejde.
 
         Returns:
             Text a bloky nebo None pro nedělitelnou zprávu.
         """
+        del lexicon
         blocks = tuple(block.strip() for block in text.split("\n\n") if block.strip())
         return (
             NoteSplit(text, blocks)
