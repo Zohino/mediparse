@@ -399,20 +399,34 @@ def test_translate_budgets_output_from_max_model_len(
     assert captured[0].max_tokens == 40
 
 
-def test_pilot_adapter_measures_masked_note_quality(tmp_path: Path) -> None:
-    """Dvě části se složí na devět znaků; zdroj má patnáct a chybí druhá značka."""
+@pytest.mark.parametrize(
+    ("masking", "text", "markers", "ratio"),
+    [
+        ("[[n]]", "Ahoj [[1]]", (1, 0, 0, 1), 0.6),
+        (None, "Ahoj [[1]]", (0, 0, 0, 0), 11 / 15),
+        ("[[n]]", "Ahoj [[1]] [[1]] [[3]]", (1, 1, 1, 1), 17 / 15),
+    ],
+)
+def test_pilot_adapter_measures_masked_note_quality(
+    tmp_path: Path,
+    masking: str | None,
+    text: str,
+    markers: tuple[int, int, int, int],
+    ratio: float,
+) -> None:
+    """Zdroj má 15 znaků; značky se měří jen v maskovaném plánu."""
     source = tmp_path / "en"
     source.mkdir()
     (source / "n.txt").write_text("Hi ___ and ___\n", encoding="utf-8")
     root = tmp_path / "work"
-    first = output("k1", "Ahoj [[1]]", LAST_START)
+    first = output("k1", text, LAST_START)
     first["finish_reason"] = "length"
     digest = write_workdir(
         root,
         [request("n", key, "Hi ___ and ___\n") for key in ("k1", "k2")],
         [],
         [first, output("k2", "  ", LAST_START)],
-        "[[n]]",
+        masking,
         batches=[batch_line(LAST_START, 2)],
     )
     (root / "runs.jsonl").write_text(
@@ -420,16 +434,20 @@ def test_pilot_adapter_measures_masked_note_quality(tmp_path: Path) -> None:
     )
     workdir = read_pilot_workdir(root, source, load_translation(TRANSLATION))
     (row,) = pilot_rows((workdir,))
+    assert (row.parts, row.notes_truncated, row.empty_parts, row.notes_flagged) == (
+        2,
+        1,
+        1,
+        1,
+    )
     assert (
-        row.parts,
-        row.notes_truncated,
-        row.empty_parts,
         row.missing_markers,
+        row.extra_markers,
+        row.duplicated_markers,
         row.notes_marker_problems,
-        row.notes_flagged,
-    ) == (2, 1, 1, 1, 1, 1)
+    ) == markers
     assert (row.length_ratio_p5, row.length_ratio_p50, row.length_ratio_p95) == (
-        0.6,
-        0.6,
-        0.6,
+        ratio,
+        ratio,
+        ratio,
     )
