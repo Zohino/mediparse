@@ -358,3 +358,15 @@ def test_assemble_counts_truncated_empty_and_placeholders(
         assert assembled.placeholders.duplicated == ()
     else:
         assert assembled.placeholders is None
+
+
+def test_assemble_normalizes_source_length(collect: ModuleType) -> None:
+    """Zdroj s délkou 18 má po normalizaci délku 15 znaků."""
+    assert (
+        collect.assemble(
+            [{"text": "x", "finish_reason": "stop"}],
+            "Hi ___ and ___  \n\n",
+            masked=False,
+        ).source_chars
+        == 15
+    )
