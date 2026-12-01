@@ -67,9 +67,8 @@ def _command(
     Returns:
         OK po přenosu, REFUSED při neplatném exportu nebo výsledném configu.
     """
-    transfer = ParameterTransfer(
+    ParameterTransfer(
         export=SyntheticParametersFile(export),
         config=SamplerConfigFile(config),
-    )
-    transfer.run()
+    ).run()
     return ExitCode.OK

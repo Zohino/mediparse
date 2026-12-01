@@ -70,7 +70,7 @@ def _command(
     Returns:
         OK po zápisu plánů, REFUSED při neplatném configu.
     """
-    store = SyntheticPlanFiles(output, labels)
-    sampling = PlanSampling(store=store, random_source=Random)
-    sampling.run(load_sampler_config(config))
+    PlanSampling(store=SyntheticPlanFiles(output, labels), random_source=Random).run(
+        load_sampler_config(config)
+    )
     return ExitCode.OK
