@@ -21,10 +21,17 @@ import hashlib
 import itertools
 import json
 import logging
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
-from markers import MARKER, PLACEHOLDER, placeholder_problems, restore
+from markers import (
+    MARKER,
+    PLACEHOLDER,
+    PlaceholderProblems,
+    placeholder_problems,
+    restore,
+)
 from note_parts import join
 
 if TYPE_CHECKING:
@@ -37,6 +44,33 @@ LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 logger = logging.getLogger(__name__)
 
 type Record = dict[str, Any]
+
+
+@dataclass(frozen=True)
+class AssembledNote:
+    """Složený překlad a vady jeho částí i značek."""
+
+    text: str
+    source_chars: int
+    truncated_parts: int
+    empty_parts: int
+    placeholders: PlaceholderProblems | None
+
+
+def assemble(outputs: Sequence[Record], source: str, *, masked: bool) -> AssembledNote:
+    """Složí zprávu, normalizuje obě strany a změří vady překladu.
+
+    Returns:
+        Překlad s vrácenými značkami a počty vad.
+    """
+    joined = join([output["text"] for output in outputs])
+    return AssembledNote(
+        text=_normalized(restore(joined) if masked else joined),
+        source_chars=len(_normalized(source)),
+        truncated_parts=sum(output["finish_reason"] != "stop" for output in outputs),
+        empty_parts=sum(not output["text"].strip() for output in outputs),
+        placeholders=placeholder_problems(joined, _markers(source)) if masked else None,
+    )
 
 
 def main() -> int:
@@ -74,19 +108,23 @@ def main() -> int:
         ],
     }
     flagged = set(itertools.chain.from_iterable(problems.values()))
-    joined = {
-        note_id: join([outputs[request["key"]]["text"] for request in requests])
-        for note_id, requests in notes.items()
+    sources = {
+        note_id: (args.source / f"{note_id}.txt").read_text(encoding="utf-8")
+        for note_id in notes
         if note_id not in flagged
     }
-    expected = {
-        note_id: _markers((args.source / f"{note_id}.txt").read_text(encoding="utf-8"))
-        for note_id in joined
+    assembled = {
+        note_id: assemble(
+            [outputs[request["key"]] for request in notes[note_id]],
+            source,
+            masked=masking == PLACEHOLDER,
+        )
+        for note_id, source in sources.items()
     }
+    expected = {note_id: _markers(source) for note_id, source in sources.items()}
     if masking == PLACEHOLDER:
-        problems.update(_placeholder_problems(joined, expected))
-        joined = {note_id: restore(text) for note_id, text in joined.items()}
-    complete = {note_id: _normalized(text) for note_id, text in joined.items()}
+        problems.update(_placeholder_problems(assembled))
+    complete = {note_id: note.text for note_id, note in assembled.items()}
     problems["Jiný počet značek ___ než originál"] = _mismatched(complete, expected)
     args.target.mkdir(parents=True, exist_ok=True)
     for note_id, text in complete.items():
@@ -143,7 +181,7 @@ def _mismatched(complete: Mapping[str, str], expected: Mapping[str, int]) -> lis
 
 
 def _placeholder_problems(
-    joined: Mapping[str, str], expected: Mapping[str, int]
+    assembled: Mapping[str, AssembledNote],
 ) -> dict[str, list[str]]:
     labels = {
         "missing": "Chybí značky [[n]]",
@@ -151,8 +189,8 @@ def _placeholder_problems(
         "duplicated": "Zdvojené značky [[n]]",
     }
     found: dict[str, list[str]] = {label: [] for label in labels.values()}
-    for note_id, text in joined.items():
-        problems = placeholder_problems(text, expected[note_id])
+    for note_id, note in assembled.items():
+        problems = note.placeholders
         for field, label in labels.items():
             numbers = getattr(problems, field)
             if numbers:

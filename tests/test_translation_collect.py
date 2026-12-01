@@ -332,3 +332,29 @@ def test_unknown_masking_is_refused_before_writing(
     assert code == 1
     assert not target.exists()
     assert "Neznámé maskování" in caplog.text
+
+
+@pytest.mark.parametrize("masked", [True, False])
+def test_assemble_counts_truncated_empty_and_placeholders(
+    collect: ModuleType, *, masked: bool
+) -> None:
+    """Složení počítá vady i u překladu, který by brána collect odmítla."""
+    assembled = collect.assemble(
+        [
+            {"text": "Ahoj [[1]]", "finish_reason": "length"},
+            {"text": "  ", "finish_reason": "stop"},
+            {"text": "", "finish_reason": "stop"},
+        ],
+        "Hi ___ and ___\n",
+        masked=masked,
+    )
+    assert assembled.text == ("Ahoj ___\n" if masked else "Ahoj [[1]]\n")
+    assert assembled.source_chars == 15
+    assert assembled.truncated_parts == 1
+    assert assembled.empty_parts == 2
+    if masked:
+        assert assembled.placeholders.missing == (2,)
+        assert assembled.placeholders.extra == ()
+        assert assembled.placeholders.duplicated == ()
+    else:
+        assert assembled.placeholders is None
