@@ -1,0 +1,71 @@
+"""Sdílené čtení výstupů překladu v pořadí požadavků plánu."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING, Final, Protocol
+
+from pydantic import BaseModel, ConfigDict
+
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.json_file import parse_lines
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+REQUESTS_NAME: Final = "requests.json"
+RUNS_NAME: Final = "runs.jsonl"
+OUTPUTS_NAME: Final = "outputs.jsonl"
+
+
+class PlannedRequest(Protocol):
+    """Identita zprávy a klíč požadované části."""
+
+    @property
+    def note_id(self) -> str:
+        """Identifikátor zdrojové zprávy."""
+        ...
+
+    @property
+    def key(self) -> str:
+        """Klíč překladu části."""
+        ...
+
+
+class TranslationOutput(BaseModel):
+    """Výstup části bez úniku vstupního textu při chybě schématu."""
+
+    model_config = ConfigDict(
+        frozen=True, strict=True, extra="ignore", hide_input_in_errors=True
+    )
+
+    key: str
+    run: datetime
+    text: str
+    finish_reason: str | None = None
+
+
+def note_outputs(
+    root: Path, requests: Sequence[PlannedRequest]
+) -> dict[str, tuple[TranslationOutput, ...]]:
+    """Načte poslední výstup pro klíč a seskupí části v pořadí plánu.
+
+    Returns:
+        Zprávy v pořadí prvního požadavku, části v pořadí plánu.
+
+    Raises:
+        InvalidInputError: Soubor je neplatný nebo požadavku chybí výstup.
+    """
+    outputs = {
+        output.key: output
+        for output in parse_file(root / OUTPUTS_NAME, parse_lines(TranslationOutput))
+    }
+    grouped: dict[str, list[TranslationOutput]] = {}
+    for request in requests:
+        if request.key not in outputs:
+            msg = "Chybí výstup překladu pro požadavek."
+            raise InvalidInputError(msg)
+        grouped.setdefault(request.note_id, []).append(outputs[request.key])
+    return {note_id: tuple(parts) for note_id, parts in grouped.items()}

@@ -16,13 +16,12 @@ from mediparse.domain.translation_pilot import (
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
+from mediparse.infrastructure.translation_outputs import REQUESTS_NAME, RUNS_NAME
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
     from pathlib import Path
 
-REQUESTS_NAME: Final = "requests.json"
-RUNS_NAME: Final = "runs.jsonl"
 BATCHES_NAME: Final = "batches.jsonl"
 
 _LENIENT: Final = ConfigDict(

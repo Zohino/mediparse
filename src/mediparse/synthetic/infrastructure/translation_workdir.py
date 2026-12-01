@@ -14,6 +14,11 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
+from mediparse.infrastructure.translation_outputs import (
+    REQUESTS_NAME,
+    RUNS_NAME,
+    note_outputs,
+)
 from mediparse.synthetic.domain.corpus_provenance import (
     Decoding,
     Masking,
@@ -22,11 +27,10 @@ from mediparse.synthetic.domain.corpus_provenance import (
 )
 from mediparse.synthetic.domain.translation_consistency import TranslatedNote
 
-REQUESTS_NAME: Final = "requests.json"
-RUNS_NAME: Final = "runs.jsonl"
-OUTPUTS_NAME: Final = "outputs.jsonl"
 WORKDIR_PATH: Final = Path("build/translation")
-_LENIENT: Final = ConfigDict(frozen=True, extra="ignore", strict=True)
+_LENIENT: Final = ConfigDict(
+    frozen=True, extra="ignore", strict=True, hide_input_in_errors=True
+)
 
 
 class _Request(BaseModel):
@@ -60,14 +64,6 @@ class _RunLine(BaseModel):
     packages: dict[str, str]
 
 
-class _Output(BaseModel):
-    model_config = _LENIENT
-
-    key: str
-    run: datetime
-    text: str
-
-
 @dataclass(frozen=True)
 class TranslationWorkdir:
     """Pracovní adresář překladu; chybějící nebo neplatný soubor je chybný vstup."""
@@ -86,7 +82,11 @@ class TranslationWorkdir:
         """
         plan = self._plan()
         runs = self._runs()
-        started = sorted({output.run for output in self._latest(plan).values()})
+        started = sorted({
+            output.run
+            for parts in note_outputs(self.root, plan.requests).values()
+            for output in parts
+        })
         unknown = [moment.isoformat() for moment in started if moment not in runs]
         if unknown:
             msg = f"Výstupy pocházejí z běhů, které {RUNS_NAME} nezná: {', '.join(unknown)}."
@@ -110,17 +110,13 @@ class TranslationWorkdir:
             Zprávy v pořadí prvního požadavku; u klíče platí poslední výstup.
         """
         plan = self._plan()
-        outputs = self._latest(plan)
-        grouped: dict[str, list[_Request]] = {}
-        for request in plan.requests:
-            grouped.setdefault(request.note_id, []).append(request)
+        outputs = note_outputs(self.root, plan.requests)
+        sources = {request.note_id: request.source_sha256 for request in plan.requests}
         return tuple(
             TranslatedNote(
-                note_id,
-                requests[0].source_sha256,
-                tuple(outputs[request.key].text for request in requests),
+                note_id, sources[note_id], tuple(output.text for output in parts)
             )
-            for note_id, requests in grouped.items()
+            for note_id, parts in outputs.items()
         )
 
     def _plan(self) -> _Plan:
@@ -129,16 +125,3 @@ class TranslationWorkdir:
     def _runs(self) -> dict[datetime, TranslationRun]:
         lines = parse_file(self.root / RUNS_NAME, parse_lines(_RunLine))
         return {line.started: TranslationRun(**line.model_dump()) for line in lines}
-
-    def _latest(self, plan: _Plan) -> dict[str, _Output]:
-        outputs = {
-            output.key: output
-            for output in parse_file(self.root / OUTPUTS_NAME, parse_lines(_Output))
-        }
-        missing = [
-            request.key for request in plan.requests if request.key not in outputs
-        ]
-        if missing:
-            msg = f"Chybí výstup překladu pro klíče: {', '.join(missing)}."
-            raise InvalidInputError(msg)
-        return {request.key: outputs[request.key] for request in plan.requests}
