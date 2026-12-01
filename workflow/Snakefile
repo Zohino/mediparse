@@ -8,21 +8,31 @@ SMOKETEST = Path("build/smoketest")
 SMOKETEST_LOGS = Path("logs/smoketest")
 
 
-rule smoketest:
-    input:
-        metrics=SMOKETEST / "metrics.parquet",
-        inference=SMOKETEST / "inference.parquet",
-        cohort=SMOKETEST / "cohort.parquet",
-    params:
-        code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
-        corpus=SYNTHETIC,
-        outputs=SMOKETEST,
-        logs=SMOKETEST_LOGS,
-    script:
-        "scripts/smoketest_summary.py"
+# Pevné kořeny brání zápisu syntetiky mezi data MIMIC a zveřejněné výsledky
+# při překlepu v --config; obě instance zároveň ověří jediný dry-run.
+module mimic:
+    pathvars:
+        resources="resources/mimic",
+        results="results",
+        logs="logs",
+    snakefile:
+        "rules/pipeline.smk"
 
 
-include: "rules/cohort.smk"
+use rule * from mimic
+
+
+module synthetic:
+    pathvars:
+        resources=str(SMOKETEST),
+        results=str(SMOKETEST),
+        logs=str(SMOKETEST_LOGS),
+    snakefile:
+        "rules/pipeline.smk"
+
+
+use rule * from synthetic as synthetic_*
+
+
 include: "rules/download.smk"
-include: "rules/experiment.smk"
-include: "rules/smoketest.smk"
+include: "rules/synthetic.smk"

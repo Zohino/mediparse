@@ -1,37 +1,34 @@
 rule make_splits:
     input:
-        cohort="resources/mimic/cohort.parquet",
+        cohort="<resources>/cohort.parquet",
         config="config/split.json",
     output:
-        "resources/mimic/splits.parquet",
+        "<resources>/splits.parquet",
     log:
-        "logs/experiment/make_splits.log",
+        "<logs>/experiment/make_splits.log",
     params:
         code=code_fingerprint("workflow/scripts/make_splits.py"),
     script:
         "../scripts/make_splits.py"
 
 
-# config/training.json chybí záměrně: config řádku pro MIMIC dodá S40,
-# smoketest ho přebije vlastním configem. config/smoketest_training.json sem
-# nepatří, protože MIMIC by trénoval pod jeho row_id.
 rule train_model:
     input:
-        cohort="resources/mimic/cohort.parquet",
+        cohort="<resources>/cohort.parquet",
         config="config/training.json",
         candidates="config/diagnosis_candidates.json",
         lexicon="config/section_headers.json",
-        split="resources/mimic/splits.parquet",
+        split="<resources>/splits.parquet",
     output:
-        model="resources/mimic/model.skops",
-        predictions="resources/mimic/predictions.parquet",
-        manifest="results/experiment/run_manifest.json",
-        costs="results/experiment/training_costs.json",
+        model="<resources>/model.skops",
+        predictions="<resources>/predictions.parquet",
+        manifest="<results>/experiment/run_manifest.json",
+        costs="<results>/experiment/training_costs.json",
     log:
-        "logs/experiment/train_model.log",
+        "<logs>/experiment/train_model.log",
     benchmark:
         # repeat() by zopakovalo celý trénink, proto měříme jediný běh.
-        "results/experiment/benchmarks/train_model.tsv"
+        "<results>/experiment/benchmarks/train_model.tsv"
     params:
         code=code_fingerprint("workflow/scripts/train_model.py"),
     script:
@@ -40,36 +37,35 @@ rule train_model:
 
 rule evaluate_model:
     input:
-        predictions="resources/mimic/predictions.parquet",
-        cohort="resources/mimic/cohort.parquet",
-        split="resources/mimic/splits.parquet",
-        training_manifest="results/experiment/run_manifest.json",
+        predictions="<resources>/predictions.parquet",
+        cohort="<resources>/cohort.parquet",
+        split="<resources>/splits.parquet",
+        training_manifest="<results>/experiment/run_manifest.json",
     output:
-        metrics="results/experiment/metrics.parquet",
-        manifest="results/experiment/evaluation_manifest.json",
+        metrics="<results>/experiment/metrics.parquet",
+        manifest="<results>/experiment/evaluation_manifest.json",
     log:
-        "logs/experiment/evaluate_model.log",
+        "<logs>/experiment/evaluate_model.log",
     params:
         code=code_fingerprint("workflow/scripts/evaluate_model.py"),
     script:
         "../scripts/evaluate_model.py"
 
 
-# Config řádku: viz train_model.
 rule infer_model:
     input:
-        cohort="resources/mimic/cohort.parquet",
+        cohort="<resources>/cohort.parquet",
         config="config/training.json",
         lexicon="config/section_headers.json",
-        model="resources/mimic/model.skops",
-        predictions="resources/mimic/predictions.parquet",
+        model="<resources>/model.skops",
+        predictions="<resources>/predictions.parquet",
     output:
-        inference="resources/mimic/inference.parquet",
-        costs="results/experiment/inference_costs.json",
+        inference="<resources>/inference.parquet",
+        costs="<results>/experiment/inference_costs.json",
     log:
-        "logs/experiment/infer_model.log",
+        "<logs>/experiment/infer_model.log",
     benchmark:
-        "results/experiment/benchmarks/infer_model.tsv"
+        "<results>/experiment/benchmarks/infer_model.tsv"
     params:
         code=code_fingerprint("workflow/scripts/infer_model.py"),
     script:
