@@ -49,8 +49,10 @@ jobs:
       - uses: ./.github/actions/setup-pixi-env
       - name: pytest
         run: pixi run --frozen bash scripts/pytest-parallel.sh
-      - name: snakemake dry-run
-        run: pixi run --frozen snakemake --dry-run download_mimic results/experiment/metrics.parquet resources/mimic/inference.parquet smoketest
+      - name: snakemake dry-run MIMIC
+        run: pixi run --frozen snakemake --dry-run download_mimic results/experiment/metrics.parquet resources/mimic/inference.parquet --config mode=mimic
+      - name: snakemake dry-run synthetic
+        run: pixi run --frozen snakemake --dry-run smoketest
 
   eda-test:
     name: EDA testy
