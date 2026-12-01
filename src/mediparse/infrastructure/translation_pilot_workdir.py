@@ -80,7 +80,7 @@ class _RunLine(TranslationRunLine):
 def read_pilot_workdir(
     root: Path, source: Path, script: TranslationScript
 ) -> PilotWorkdir:
-    """Načte plán a měření bez textů překladů.
+    """Načte plán, změří kvalitu výstupů a vrátí doménová fakta bez textů.
 
     Returns:
         Doménové vstupy pilotu.

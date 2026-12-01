@@ -103,6 +103,11 @@ class PilotWorkdir(BaseModel):
     runs: tuple[TranslationRunLine, ...]
     batches: tuple[TranslationBatch, ...]
 
+    @property
+    def sources(self) -> frozenset[tuple[str, str]]:
+        """Množina zdrojových zpráv s otisky pro srovnání různých plánů."""
+        return frozenset((note.note_id, note.source_sha256) for note in self.notes)
+
 
 class TranslationPilotRow(BaseModel):
     """Veřejné agregáty jednoho adresáře pilotu v pořadí sloupců tabulky."""
@@ -165,11 +170,7 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
             for workdir in workdirs
         })
         != 1
-        or len({
-            frozenset((note.note_id, note.source_sha256) for note in workdir.notes)
-            for workdir in workdirs
-        })
-        != 1
+        or len({workdir.sources for workdir in workdirs}) != 1
     ):
         msg = "Pilot musí obsahovat porovnatelné plány nad stejnými zdroji zpráv."
         raise InvalidInputError(msg)

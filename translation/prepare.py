@@ -1,4 +1,4 @@
-"""Sestaví požadavky na překlad syntetických zpráv a rozdělí ty, které se nevejdou.
+"""Sestaví požadavky na překlad zpráv a rozdělí ty, které se nevejdou.
 
 Prompt skládá chat šablona modelu v pevné revizi, takže ID tokenů jsou přesně ta,
 která model čeká, a překladový skript je na GPU jen předá. Klíč požadavku je hash
@@ -7,7 +7,7 @@ na překlad méně než SPLIT_RATIO násobek tokenů maskovaného zdroje, se roz
 části po sekcích, záložně po blocích a řádcích, a každá část jde jako samostatný
 požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě před dělením.
 Volba --output-beyond-window omezuje oknem jen vstup a rezervu výstupu přidá za něj.
-Zprávy, které rozdělit nejde, skript vypíše a požadavky nezapíše.
+Pokud některé zprávy rozdělit nejde, skript ohlásí jejich počet a požadavky nezapíše.
 """
 
 from __future__ import annotations
@@ -119,7 +119,9 @@ def main() -> int:
         len(divided),
         len(paths),
     )
-    logger.info("Přeseknutých částí sekcí %d.", sum(p.mid_section for p in prompts))
+    logger.info(
+        "Přeseknutých částí sekcí %d.", sum(prompt.mid_section for prompt in prompts)
+    )
     path = args.workdir / REQUESTS
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(

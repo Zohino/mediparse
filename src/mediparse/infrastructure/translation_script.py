@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class TranslationScript:
-    """Typovaná hranice přípravy překladu a sourozeneckého dělení."""
+    """Typovaná hranice přípravy, dělení a skládání překladů."""
 
     _prepare: ModuleType
     _note_parts: ModuleType
@@ -168,7 +168,7 @@ def load_translation(directory: Path) -> TranslationScript:
     """Načte skripty s jejich importy a obnoví původní stav interpretu.
 
     Returns:
-        Moduly přípravy a dělení, platné i po úklidu sys.modules.
+        Skripty přípravy, dělení a skládání, platné i po úklidu sys.modules.
 
     Raises:
         InvalidInputError: Skripty nejde načíst.

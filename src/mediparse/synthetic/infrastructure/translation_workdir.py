@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from itertools import chain
 from pathlib import Path
 from typing import Final
 
@@ -84,8 +85,9 @@ class TranslationWorkdir:
         runs = self._runs()
         started = sorted({
             output.run
-            for parts in note_outputs(self.root, plan.requests).values()
-            for output in parts
+            for output in chain.from_iterable(
+                note_outputs(self.root, plan.requests).values()
+            )
         })
         unknown = [moment.isoformat() for moment in started if moment not in runs]
         if unknown:
@@ -111,7 +113,9 @@ class TranslationWorkdir:
         """
         plan = self._plan()
         outputs = note_outputs(self.root, plan.requests)
-        sources = {request.note_id: request.source_sha256 for request in plan.requests}
+        sources: dict[str, str] = {}
+        for request in plan.requests:
+            sources.setdefault(request.note_id, request.source_sha256)
         return tuple(
             TranslatedNote(
                 note_id, sources[note_id], tuple(output.text for output in parts)
