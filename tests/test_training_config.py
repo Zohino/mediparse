@@ -1,4 +1,4 @@
-"""Načtení configu tréninku modelu; repo config je config smoketestu."""
+"""Načtení configu tréninku modelu."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def test_repository_config_loads() -> None:
     """Config z repa projde schématem."""
     config = load_training_config(REPOSITORY_TRAINING_CONFIG)
 
-    assert config.row_id == "smoketest-en-svm-strip"
+    assert config.row_id == "en-svm-strip-fixed"
     assert config.input.strip_diagnostic_sections is True
     assert config.diagnosis is Diagnosis.DIABETES
     assert config.parameters is not None

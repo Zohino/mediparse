@@ -54,7 +54,7 @@ use rule make_splits as make_smoketest_splits with:
 use rule train_model as train_smoketest_model with:
     input:
         cohort=SMOKETEST / "cohort.parquet",
-        config="config/smoketest_training.json",
+        config="config/training.json",
         candidates="config/diagnosis_candidates.json",
         lexicon="config/section_headers.json",
         split=SMOKETEST / "splits.parquet",
@@ -85,7 +85,7 @@ use rule evaluate_model as evaluate_smoketest_model with:
 use rule infer_model as infer_smoketest_model with:
     input:
         cohort=SMOKETEST / "cohort.parquet",
-        config="config/smoketest_training.json",
+        config="config/training.json",
         lexicon="config/section_headers.json",
         model=SMOKETEST / "model.skops",
         predictions=SMOKETEST / "predictions.parquet",
