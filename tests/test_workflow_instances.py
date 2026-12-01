@@ -30,8 +30,9 @@ def _planned_paths(tmp_path: Path, targets: list[str]) -> dict[str, set[str]]:
         capture_output=True,
         text=True,
         encoding="utf-8",
-        check=True,
+        check=False,
     )
+    assert result.returncode == 0, result.stderr
     jobs: dict[str, set[str]] = {}
     paths: set[str] = set()
     for line in result.stdout.splitlines():
