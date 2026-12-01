@@ -1,0 +1,75 @@
+"""Souborové adaptéry syntetických tabulek a značek."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from mediparse.infrastructure.file_digest import file_sha256
+from mediparse.infrastructure.parquet_file import write_string_table
+from mediparse.infrastructure.synthetic_marker import write_marker
+from mediparse.infrastructure.table_provenance import write_table_provenance
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+    from pathlib import Path
+
+    from mediparse.domain.synthetic_marker import SyntheticMarker
+
+
+@dataclass(frozen=True)
+class TableDirectory:
+    """Tabulky parquet a značka v jednom adresáři."""
+
+    directory: Path
+
+    @property
+    def target(self) -> str:
+        """Vrátí adresář zápisu pro log."""
+        return str(self.directory)
+
+    def write(
+        self, table: str, columns: Sequence[str], rows: Sequence[Mapping[str, str]]
+    ) -> None:
+        """Zapíše tabulku do adresáře."""
+        write_string_table(self.directory / f"{table}.parquet", columns, rows)
+
+    def mark(self, marker: SyntheticMarker) -> None:
+        """Označí adresář tabulek jako syntetický."""
+        write_marker(self.directory, marker)
+
+
+@dataclass(frozen=True)
+class SyntheticMimicTables:
+    """Tabulky smoketestu s provenancí a značkami tabulek i artefaktů.
+
+    Zapisuje jen tabulky z files; jiné jméno vyvolá KeyError jako porušení
+    invariantu exportu syntetického MIMIC.
+    """
+
+    directory: Path
+    files: Mapping[str, Path]
+    artifacts: Path
+
+    @property
+    def target(self) -> str:
+        """Vrátí adresář tabulek pro log."""
+        return str(self.directory)
+
+    def write(
+        self, table: str, columns: Sequence[str], rows: Sequence[Mapping[str, str]]
+    ) -> None:
+        """Zapíše tabulku a její provenanci."""
+        path = self.files[table]
+        write_string_table(path, columns, rows)
+        # Syntetika nemá CSV; .invalid odliší její původ od skutečných tabulek MIMIC.
+        write_table_provenance(
+            path,
+            source=f"https://mediparse.invalid/synthetic/{table}",
+            source_sha256=file_sha256(path),
+        )
+
+    def mark(self, marker: SyntheticMarker) -> None:
+        """Označí adresář tabulek i odvozených artefaktů."""
+        write_marker(self.directory, marker)
+        write_marker(self.artifacts, marker)

@@ -17,7 +17,7 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.metrics_table import ParquetMetricsTable
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
-from mediparse.synthetic.domain.smoketest_summary import demo_examples
+from mediparse.synthetic.application.smoketest_summary import SmoketestSummary
 from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
 
 if TYPE_CHECKING:
@@ -69,6 +69,11 @@ def run(*, paths: SmoketestPaths, out: TextIO) -> ExitCode:
         OK po výpisu; REFUSED pro chybějící nebo neplatnou tabulku metrik,
         predikcí či kohorty nebo pro predikci bez zprávy v kohortě.
     """
+    report = SmoketestSummary(
+        ParquetMetricsTable(paths.metrics),
+        ParquetPredictionTable(paths.inference),
+        ParquetNoteTable(paths.cohort),
+    ).run()
     rows = [
         (
             item.row_id,
@@ -79,7 +84,7 @@ def run(*, paths: SmoketestPaths, out: TextIO) -> ExitCode:
             f"{item.metrics.roc_auc:.3f}",
             f"{item.metrics.pr_auc:.3f}",
         )
-        for item in ParquetMetricsTable(paths.metrics).read()
+        for item in report.metrics
     ]
     directory = CorpusDirectory(paths.corpus)
     examples = [
@@ -90,10 +95,7 @@ def run(*, paths: SmoketestPaths, out: TextIO) -> ExitCode:
             YES_NO[item.predicted],
             f"{item.score:.3f}",
         )
-        for item, truth in demo_examples(
-            ParquetPredictionTable(paths.inference).read(),
-            ParquetNoteTable(paths.cohort).read(),
-        )
+        for item, truth in report.examples
     ]
     _write_table(out, [(*HEADER, *SCORES), *rows])
     out.write("\nUkázka predikce uloženého modelu na odložených zprávách")

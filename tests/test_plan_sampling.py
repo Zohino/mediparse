@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from random import Random
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 from mediparse.synthetic.application.plan_sampling import PlanSampling
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    import pytest
 
     from mediparse.synthetic.domain.note_plan import NotePlan
     from mediparse.synthetic.domain.synthetic_plan import SamplerConfig
@@ -17,6 +21,7 @@ if TYPE_CHECKING:
 
 @dataclass
 class _Store:
+    target: str = "plans"
     plans: list[NotePlan] = field(default_factory=list)
 
     def save(self, plans: Sequence[NotePlan]) -> None:
@@ -62,3 +67,15 @@ def test_changing_mentions_keeps_labels_and_structure(
         p.model_dump(exclude={"mentions"}) for p in original
     ]
     assert [p.mentions for p in changed] != [p.mentions for p in original]
+
+
+def test_logs_saved_plan_count_and_target(
+    sampler_config: SamplerConfig, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Událost zápisu plánů nese počet z výsledku a cíl z portu."""
+    caplog.set_level(logging.INFO)
+    store = Mock(target="p a l")
+
+    count = PlanSampling(store=store, random_source=Random).run(sampler_config)
+
+    assert f"Zapsáno {count} plánů do p a l." in caplog.messages

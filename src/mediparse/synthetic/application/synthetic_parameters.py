@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
@@ -9,6 +10,9 @@ from mediparse.synthetic.domain.synthetic_parameters import required_notes
 
 if TYPE_CHECKING:
     from mediparse.synthetic.domain.synthetic_parameters import SyntheticParameters
+
+
+logger = logging.getLogger(__name__)
 
 
 class ParameterExport(Protocol):
@@ -24,6 +28,10 @@ class ParameterExport(Protocol):
 
 class SamplerConfigStore(Protocol):
     """Config vzorkovače; jak se parametry slijí do jeho souboru, ví jen adaptér."""
+
+    @property
+    def target(self) -> str:
+        """Vrátí místo zápisu pro log."""
 
     def apply(self, parameters: SyntheticParameters, notes: int) -> None:
         """Zapíše parametry a počet zpráv, jen když výsledný config projde validací.
@@ -53,4 +61,7 @@ class ParameterTransfer:
         parameters = self.export.load()
         notes = required_notes(parameters.prevalence)
         self.config.apply(parameters, notes)
+        logger.info(
+            "Config %s přepsán, patients.notes = %d.", self.config.target, notes
+        )
         return notes

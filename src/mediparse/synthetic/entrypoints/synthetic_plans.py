@@ -7,7 +7,6 @@ jednou a commituje se.
 
 from __future__ import annotations
 
-import logging
 import sys
 from pathlib import Path
 from random import Random
@@ -38,8 +37,6 @@ from mediparse.synthetic.infrastructure.sampler_config import (
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-logger = logging.getLogger(__name__)
 
 
 def main() -> ExitCode:
@@ -73,8 +70,7 @@ def _command(
     Returns:
         OK po zápisu plánů, REFUSED při neplatném configu.
     """
-    store = SyntheticPlanFiles(output, labels)
-    sampling = PlanSampling(store=store, random_source=Random)
-    count = sampling.run(load_sampler_config(config))
-    logger.info("Zapsáno %d plánů do %s a labelů do %s.", count, output, labels)
+    PlanSampling(store=SyntheticPlanFiles(output, labels), random_source=Random).run(
+        load_sampler_config(config)
+    )
     return ExitCode.OK

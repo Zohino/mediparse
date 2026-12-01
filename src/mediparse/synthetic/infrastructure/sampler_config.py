@@ -36,6 +36,11 @@ class SamplerConfigFile:
 
     path: Path
 
+    @property
+    def target(self) -> str:
+        """Vrátí místo zápisu pro log."""
+        return str(self.path)
+
     def apply(self, parameters: SyntheticParameters, notes: int) -> None:
         """Nahradí bloky labelů a zmínek a počet zpráv; zapíše jen platný config.
 

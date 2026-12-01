@@ -94,7 +94,7 @@ def test_missing_input_file_is_refused(
     assert _commands(tmp_path, missing)[command]() == ExitCode.REFUSED
     expected = {
         "corpus-audit": tmp_path / "config/mimic_tables.json",
-        "corpus-provenance": tmp_path / "config/synthetic_plan.json",
+        "corpus-provenance": tmp_path / "config/verbalization_template.md",
     }.get(command, missing)
     assert any(
         record.levelno == logging.ERROR and str(expected) in record.getMessage()
