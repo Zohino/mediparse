@@ -245,7 +245,7 @@ export_table(
 
 ## Rozpočet a hranice sekcí {#sec-casti}
 
-Část se vejde, když zbytek okna po promptu je aspoň poměr dělení krát počet tokenů zdroje. Část začíná uprostřed sekce, když před ní v téže sekci parseru sekcí leží text, včetně hlavičky ponechané v předchozí části. Sekce určuje parser nad maskovanou zprávou; opakovaná hlavička je text těla. Lexikon popisuje šablonu propouštěcí zprávy, proto je podíl u radiologie orientační. @tbl-casti uvádí rozpočet a počet přeseknutých sekcí na vzorku.
+Část se vejde, když zbytek okna po promptu je aspoň poměr dělení krát počet tokenů zdroje. Část začíná uprostřed sekce, když před ní v téže sekci parseru sekcí leží text, včetně hlavičky ponechané v předchozí části. Dělení balí celé sekce a sekci, která se do části nevejde ani sama, dělí po blocích a řádcích; část proto začíná uprostřed sekce jen u sekce delší než rozpočet. Sekce určuje parser nad maskovanou zprávou; opakovaná hlavička je text těla. Lexikon popisuje šablonu propouštěcí zprávy, proto je podíl u radiologie orientační. @tbl-casti uvádí rozpočet a počet přeseknutých sekcí na vzorku.
 
 ```{r}
 #| label: tbl-casti
