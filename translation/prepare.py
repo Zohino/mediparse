@@ -5,8 +5,8 @@ která model čeká, a překladový skript je na GPU jen předá. Klíč požada
 všeho, co určuje překlad, a slouží zároveň jako cache. Zpráva, které v okně zbude
 na překlad méně než SPLIT_RATIO násobek tokenů maskovaného zdroje, se rozdělí na
 části po sekcích, záložně po blocích a řádcích, a každá část jde jako samostatný
-požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě před dělením. Zprávy, které rozdělit nejde,
-skript vypíše a požadavky nezapíše.
+požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě před dělením.
+Zprávy, které rozdělit nejde, skript vypíše a požadavky nezapíše.
 """
 
 from __future__ import annotations
