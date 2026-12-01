@@ -65,8 +65,15 @@ class CorpusProvenance:
     ) -> ProvenanceOutcome:
         """Ověří, že korpus odpovídá svému auditu, a zapíše provenance s otiskem záznamu auditu.
 
+        Generaci složí z hodnoty a otisku právě načteného configu vzorkovače,
+        z plánů, šablony a argumentů. Čtení vstupů předchází kontrole auditu.
+
         Returns:
             Zápis záznamu, nebo odmítnutí s důvodem.
+
+        Raises:
+            InvalidInputError: Config nebo plány nejdou načíst; chyba čtení
+                projde k volajícímu před kontrolou auditu.
         """
         loaded = self.sampler_config.read()
         generation = Generation(
