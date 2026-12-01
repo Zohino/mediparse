@@ -50,7 +50,7 @@ jobs:
       - name: pytest
         run: pixi run --frozen bash scripts/pytest-parallel.sh
       - name: snakemake dry-run
-        run: pixi run --frozen snakemake --dry-run download_mimic
+        run: pixi run --frozen snakemake --dry-run download_mimic results/experiment/metrics.parquet resources/mimic/inference.parquet smoketest
 
   eda-test:
     name: EDA testy
