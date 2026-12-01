@@ -1,6 +1,7 @@
 #!/bin/bash
 #PBS -N mediparse-translation-window
 #PBS -l select=1:ncpus=8:mem=128gb:ngpus=1:gpu_mem=80gb:gpu_cap=compute_80:scratch_ssd=200gb
+# 8 111 částí × 0,74 s ≈ 1,7 h na variantu (D46) + stažení vah a studený start; varianta input má delší sekvence.
 #PBS -l walltime=12:00:00
 # Spouští jen uživatel, z kořene hlavního checkoutu:
 # pixi run --frozen mediparse-translation-sample        # jen když chybí resources/mimic/translation/pilot/en
@@ -13,6 +14,8 @@
 # Obě varianty běží v jedné úloze kvůli téže kartě.
 # Srovnává se translate_seconds, ne load_seconds: první běh kompiluje vLLM,
 # druhý čte kompilaci z cache.
+# Při jiné kartě smažte outputs.jsonl, runs.jsonl a batches.jsonl obou variant a odešlete znovu; requests.json ponechte.
+# Při neúplném součtu smažte jen tyto tři soubory dotčené varianty; requests.json ponechte.
 set -euo pipefail
 
 repo=$PBS_O_WORKDIR/repo
