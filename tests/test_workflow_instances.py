@@ -119,6 +119,5 @@ def test_mimic_instance_keeps_todays_paths(tmp_path: Path) -> None:
     }
     assert all(
         not path.startswith(("build/", "logs/smoketest/"))
-        for paths in jobs.values()
-        for path in paths
+        for path in set().union(*jobs.values())
     )
