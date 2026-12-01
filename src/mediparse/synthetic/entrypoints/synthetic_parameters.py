@@ -7,7 +7,6 @@ spouští ho autor korpusu po renderu sešitu 8.
 
 from __future__ import annotations
 
-import logging
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
@@ -33,8 +32,6 @@ from mediparse.synthetic.infrastructure.synthetic_parameters_file import (
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-
-logger = logging.getLogger(__name__)
 
 
 def main() -> ExitCode:
@@ -74,6 +71,5 @@ def _command(
         export=SyntheticParametersFile(export),
         config=SamplerConfigFile(config),
     )
-    notes = transfer.run()
-    logger.info("Config %s přepsán, patients.notes = %d.", config, notes)
+    transfer.run()
     return ExitCode.OK

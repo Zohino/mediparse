@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
+from unittest.mock import Mock
 
 import pytest
 
@@ -48,6 +50,7 @@ class FakeExport:
 class FakeStore:
     """Config, který si pamatuje zápisy, nebo odmítne."""
 
+    target: str = "config"
     error: str = ""
     applied: list[tuple[SyntheticParameters, int]] = field(default_factory=list)
 
@@ -89,3 +92,13 @@ def test_invalid_export_propagates_without_touching_config() -> None:
         ParameterTransfer(FakeExport(error="export chybí"), store).run()
 
     assert store.applied == []
+
+
+def test_logs_config_target_and_notes(caplog: pytest.LogCaptureFixture) -> None:
+    """Událost přenosu nese cíl configu z portu a počet zpráv."""
+    caplog.set_level(logging.INFO)
+    config = Mock(target="c.json")
+
+    notes = ParameterTransfer(FakeExport(_parameters()), config).run()
+
+    assert f"Config c.json přepsán, patients.notes = {notes}." in caplog.messages

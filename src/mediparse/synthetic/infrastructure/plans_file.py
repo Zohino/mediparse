@@ -67,6 +67,11 @@ class SyntheticPlanFiles:
     plans: Path
     labels: Path
 
+    @property
+    def target(self) -> str:
+        """Vrátí místo zápisu pro log."""
+        return f"{self.plans} a {self.labels}"
+
     def save(self, plans: Sequence[NotePlan]) -> None:
         """Zapíše plány a jejich labely."""
         PlansFile(self.plans).save(plans)

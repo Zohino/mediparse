@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from itertools import starmap
 from typing import TYPE_CHECKING, Protocol
@@ -19,8 +20,15 @@ if TYPE_CHECKING:
     from mediparse.synthetic.domain.synthetic_plan import SamplerConfig
 
 
+logger = logging.getLogger(__name__)
+
+
 class PlanStore(Protocol):
     """Úložiště plánů; kam se zapíšou, ví jen adaptér."""
+
+    @property
+    def target(self) -> str:
+        """Vrátí místo zápisu pro log."""
 
     def save(self, plans: Sequence[NotePlan]) -> None:
         """Uloží plány v zadaném pořadí."""
@@ -50,6 +58,7 @@ class PlanSampling:
         )
         plans = tuple(starmap(note_plan, zip(notes, structures, mentions, strict=True)))
         self.store.save(plans)
+        logger.info("Zapsáno %d plánů do %s.", len(plans), self.store.target)
         return len(plans)
 
     def _stream(self, config: SamplerConfig, phase: str) -> Random:
