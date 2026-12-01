@@ -1,10 +1,8 @@
 """Konvenční kořeny datových korpusů a veřejných výsledků repozitáře."""
 
 from pathlib import Path
-from typing import Final
 
 DATA_ROOT = Path("resources/mimic")
 RESULTS_ROOT = Path("results")
 CORPUS_ROOT = Path("resources/synthetic")
-
-TRANSLATION_ROOT: Final = Path("translation")
+TRANSLATION_ROOT = Path("translation")
