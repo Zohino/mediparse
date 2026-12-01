@@ -10,6 +10,9 @@ Smoketest projde celou cestu od přípravy dat přes trénink po evaluaci na
 syntetických zprávách. Běží v kontejneru bez sítě, nepotřebuje MIMIC ani
 žádné credentials a trvá několik sekund po sestavení image.
 
+Pipeline má výchozí režim `synthetic`; reálná data se volí pomocí
+`--config mode=mimic` za cíli příkazu Snakemake.
+
 ### Požadavky
 
 - git a repozitář naklonovaný přes `git clone` (archiv ZIP nestačí, run

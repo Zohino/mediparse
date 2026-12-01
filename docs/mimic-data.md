@@ -12,19 +12,21 @@ nikdy hodnoty z řádků. Seznam tabulek, URL a SHA-256 drží
 
 ## Postup
 
-1. **Stažení.** `snakemake download_mimic` stáhne tabulky do `resources/mimic/`
+Výchozí režim pipeline je `synthetic`; MIMIC se spouští výslovně přes `--config mode=mimic`.
+
+1. **Stažení.** `snakemake download_mimic --config mode=mimic` stáhne tabulky do `resources/mimic/`
    a každý soubor ověří proti otisku z oficiálních `SHA256SUMS.txt`.
 2. **Kontrola otisků.** `pixi run verify-mimic` otisky přepočítá i později, například
    po přesunu dat nebo na jiném stroji. Kontrola je potřebná i po přesunu se
    zachovaným mtime, kdy Snakemake nemusí inventář znovu spustit.
    Pod neprázdnou blokující proměnnou z `data_access.json` odmítne běh před čtením souborů.
-3. **Validace.** `snakemake validate_mimic` přepočte SHA-256 každého CSV a porovná
+3. **Validace.** `snakemake validate_mimic --config mode=mimic` přepočte SHA-256 každého CSV a porovná
    ho s configem, i když soubor pipeline nestahovala. Ověřený otisk zapíše
    do inventáře tabulky jako `sha256` a společně s počty a sloupci do
    [`results/mimic/manifest.json`](../results/mimic/manifest.json) a flag
    `resources/mimic/validated.flag` označí úspěšnou validaci. Převod má flag na
    vstupu a bez prošlé validace nepoběží.
-4. **Převod na parquet.** `snakemake parquet_mimic` převede každou validovanou
+4. **Převod na parquet.** `snakemake parquet_mimic --config mode=mimic` převede každou validovanou
    tabulku na `resources/mimic/parquet/<tabulka>.parquet`. Vedle ní zapíše
    `<tabulka>.source.json`: `source` je jméno CSV, `source_sha256` jeho ověřený
    otisk z inventáře a `sha256` otisk zapsaného parquetu. Oba soubory jsou
@@ -77,7 +79,7 @@ i `build/smoketest/`.
 Nový tvar veřejných manifestů a provenance EDA se nad reálnými daty vytvoří
 při společném uživatelském přepočtu po S39c3.
 
-Před prvním reálným renderem EDA po této změně je nutné převést tabulky znovu (`snakemake parquet_mimic`), aby každý čtený parquet měl ověřitelnou vazbu původu.
+Před prvním reálným renderem EDA po této změně je nutné převést tabulky znovu (`snakemake parquet_mimic --config mode=mimic`), aby každý čtený parquet měl ověřitelnou vazbu původu.
 
 ## Přepočet po změně kódu
 
@@ -118,11 +120,11 @@ výsledku, proto ji použij jen při vědomém rozhodnutí přepočet přeskoči
 
 První běh po merge S39c3 naplánuje přepočet všech pravidel s novým `params.code`
 jen u výstupů s použitelným záznamem metadat. Před jednorázovým přepočtem uživatel
-spustí `pixi run --frozen snakemake -n parquet_mimic build_cohort` a zkontroluje,
+spustí `pixi run --frozen snakemake -n parquet_mimic build_cohort --config mode=mimic` a zkontroluje,
 že `reason` uvádí „Params have changed“. Jinak přepočet vynutí:
 
 ```bash
-pixi run --frozen snakemake parquet_mimic build_cohort --forcerun inventory_mimic_table parquet_mimic_table build_cohort
+pixi run --frozen snakemake parquet_mimic build_cohort --forcerun inventory_mimic_table parquet_mimic_table build_cohort --config mode=mimic
 ```
 
 Uživatel tak jednou skutečně přepočítá validaci, parquety a kohortu a poté
