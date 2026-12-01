@@ -1,4 +1,4 @@
-"""Pevné kořeny zápisu reálné a syntetické instance pipeline."""
+"""Pevné kořeny zápisu režimů pipeline a ochrana jejich výběru."""
 
 from __future__ import annotations
 
@@ -14,24 +14,42 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def _planned_paths(tmp_path: Path, targets: list[str]) -> dict[str, set[str]]:
+def _dry_run(
+    tmp_path: Path, targets: list[str], mode: str | None = None
+) -> subprocess.CompletedProcess[str]:
     """Spustí dry-run v prázdném adresáři.
 
     Returns:
-        Výstupy, logy a benchmarky podle jmen pravidel.
+        Výsledek procesu včetně výstupů a návratového kódu.
     """
     for relative in ("workflow", "config", "resources/synthetic", "results/mimic"):
         link = tmp_path / relative
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(REPOSITORY / relative, target_is_directory=True)
-    result = subprocess.run(
-        ["snakemake", "--dry-run", *targets],
+    return subprocess.run(
+        [
+            "snakemake",
+            "--dry-run",
+            *targets,
+            *(["--config", f"mode={mode}"] if mode else []),
+        ],
         cwd=tmp_path,
         capture_output=True,
         text=True,
         encoding="utf-8",
         check=False,
     )
+
+
+def _planned_paths(
+    tmp_path: Path, targets: list[str], mode: str | None = None
+) -> dict[str, set[str]]:
+    """Získá naplánované cesty úspěšného dry-runu.
+
+    Returns:
+        Výstupy, logy a benchmarky podle jmen pravidel.
+    """
+    result = _dry_run(tmp_path, targets, mode)
     assert result.returncode == 0, result.stderr + result.stdout
     jobs: dict[str, set[str]] = {}
     paths: set[str] = set()
@@ -44,11 +62,21 @@ def _planned_paths(tmp_path: Path, targets: list[str]) -> dict[str, set[str]]:
 
 
 @pytest.mark.parametrize("targets", [["--forceall", "smoketest"], ["--forceall"]])
-def test_synthetic_instance_writes_only_its_paths(
+def test_synthetic_mode_writes_only_its_paths(
     tmp_path: Path, targets: list[str]
 ) -> None:
     """Syntetika zapisuje přesnou množinu artefaktů pod svými kořeny."""
     jobs = _planned_paths(tmp_path, targets)
+
+    assert set(jobs) == {
+        "synthetic_mimic",
+        "build_cohort",
+        "make_splits",
+        "train_model",
+        "evaluate_model",
+        "infer_model",
+        "smoketest",
+    }
 
     assert set().union(*jobs.values()) == {
         "build/smoketest/parquet/synthetic.json",
@@ -79,11 +107,12 @@ def test_synthetic_instance_writes_only_its_paths(
     }
 
 
-def test_mimic_instance_keeps_todays_paths(tmp_path: Path) -> None:
+def test_mimic_mode_keeps_todays_paths(tmp_path: Path) -> None:
     """MIMIC zachovává původní cesty a žádný job nezapisuje do syntetiky."""
     jobs = _planned_paths(
         tmp_path,
         ["results/experiment/metrics.parquet", "resources/mimic/inference.parquet"],
+        mode="mimic",
     )
 
     assert set().union(
@@ -121,3 +150,28 @@ def test_mimic_instance_keeps_todays_paths(tmp_path: Path) -> None:
         not path.startswith(("build/", "logs/smoketest/"))
         for path in set().union(*jobs.values())
     )
+
+
+@pytest.mark.parametrize(
+    ("setting", "message"),
+    [
+        ("mode=mimc", "Povolené režimy jsou synthetic a mimic."),
+        ('pathvars={"resources":"x"}', "Kořeny cest určuje režim"),
+    ],
+)
+def test_rejects_unknown_mode_and_path_override(
+    tmp_path: Path, setting: str, message: str
+) -> None:
+    """Neznámý režim a volné kořeny cest skončí chybou při parsování."""
+    result = _dry_run(tmp_path, ["smoketest", "--config", setting])
+
+    assert result.returncode != 0
+    assert message in result.stderr + result.stdout
+
+
+def test_smoketest_absent_in_mimic_mode(tmp_path: Path) -> None:
+    """Souhrn s ukázkou textu nesmí být dostupný nad reálnými daty."""
+    result = _dry_run(tmp_path, ["smoketest"], mode="mimic")
+
+    assert result.returncode != 0
+    assert "MissingRuleException" in result.stderr + result.stdout

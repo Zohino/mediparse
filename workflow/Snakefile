@@ -8,49 +8,50 @@ SMOKETEST = Path("build/smoketest")
 SMOKETEST_LOGS = Path("logs/smoketest")
 
 
-# Pevné kořeny brání zápisu syntetiky mezi data MIMIC a zveřejněné výsledky
-# při překlepu v --config; obě instance zároveň ověří jediný dry-run.
-module mimic:
-    pathvars:
-        resources="resources/mimic",
-        results="results",
-        logs="logs",
-    snakefile:
-        "rules/pipeline.smk"
+# Kořeny jsou pevné podle režimu: volná cesta z --config by překlepem zapsala
+# syntetiku mezi data MIMIC nebo do zveřejněného results/.
+ROOTS = {
+    "mimic": {"resources": "resources/mimic", "results": "results", "logs": "logs"},
+    "synthetic": {
+        "resources": str(SMOKETEST),
+        "results": str(SMOKETEST),
+        "logs": str(SMOKETEST_LOGS),
+    },
+}
+if "pathvars" in config:
+    raise ValueError("Kořeny cest určuje režim; pathvars nelze přepsat.")
+MODE = config.get("mode", "synthetic")
+if MODE not in ROOTS:
+    raise ValueError("Povolené režimy jsou synthetic a mimic.")
 
 
-use rule * from mimic
+pathvars:
+    **ROOTS[MODE],
 
 
-module synthetic:
-    pathvars:
-        resources=str(SMOKETEST),
-        results=str(SMOKETEST),
-        logs=str(SMOKETEST_LOGS),
-    snakefile:
-        "rules/pipeline.smk"
+include: "rules/cohort.smk"
+include: "rules/experiment.smk"
 
 
-use rule * from synthetic as synthetic_*
+if MODE == "mimic":
 
+    include: "rules/download.smk"
 
-# Include obnoví původní výchozí cíl, proto musí být smoketest přímo zde.
+else:
 
+    include: "rules/synthetic.smk"
 
-rule smoketest:
-    default_target: True
-    input:
-        metrics=rules.synthetic_evaluate_model.output.metrics,
-        inference=rules.synthetic_infer_model.output.inference,
-        cohort=rules.synthetic_build_cohort.output.cohort,
-    params:
-        code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
-        corpus=SYNTHETIC,
-        outputs=SMOKETEST,
-        logs=SMOKETEST_LOGS,
-    script:
-        "scripts/smoketest_summary.py"
-
-
-include: "rules/download.smk"
-include: "rules/synthetic.smk"
+    # Include obnoví výchozí cíl, proto smoketest definujeme až za ním a zde.
+    rule smoketest:
+        default_target: True
+        input:
+            metrics=rules.evaluate_model.output.metrics,
+            inference=rules.infer_model.output.inference,
+            cohort=rules.build_cohort.output.cohort,
+        params:
+            code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
+            corpus=SYNTHETIC,
+            outputs=SMOKETEST,
+            logs=SMOKETEST_LOGS,
+        script:
+            "scripts/smoketest_summary.py"
