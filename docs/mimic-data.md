@@ -71,7 +71,7 @@ datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných
 pravidel odmítnou běh ještě před přístupem ke vstupním souborům.
-Smoketest zapisuje značku `synthetic.json` do `build/smoketest/mimic/parquet/`
+Smoketest zapisuje značku `synthetic.json` do `build/smoketest/parquet/`
 i `build/smoketest/`.
 
 Nový tvar veřejných manifestů a provenance EDA se nad reálnými daty vytvoří
