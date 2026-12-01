@@ -72,20 +72,6 @@ def read_pilot_workdir(root: Path) -> PilotWorkdir:
     )
 
 
-def write_note_texts(directory: Path, notes: Iterable[tuple[str, str]]) -> int:
-    """Zapíše zprávy v UTF-8 do samostatných textových souborů.
-
-    Returns:
-        Počet zapsaných zpráv.
-    """
-    directory.mkdir(parents=True, exist_ok=True)
-    count = 0
-    for note_id, text in notes:
-        (directory / f"{note_id}.txt").write_text(text, encoding="utf-8")
-        count += 1
-    return count
-
-
 @dataclass(frozen=True)
 class FilePilotWorkdirs:
     """Souborové pracovní adresáře pilotu překladu."""
@@ -99,3 +85,31 @@ class FilePilotWorkdirs:
             Vstupy pilotu s provenancí.
         """
         return [read_pilot_workdir(root) for root in self.roots]
+
+
+@dataclass(frozen=True)
+class NoteTextDirectory:
+    """Adresář samostatných textových souborů vzorku."""
+
+    directory: Path
+
+    def has_texts(self) -> bool:
+        """Zjistí, zda adresář obsahuje texty.
+
+        Returns:
+            Přítomnost alespoň jednoho souboru s příponou txt.
+        """
+        return any(self.directory.glob("*.txt"))
+
+    def write(self, notes: Iterable[tuple[str, str]]) -> int:
+        """Zapíše zprávy v UTF-8 do samostatných textových souborů.
+
+        Returns:
+            Počet zapsaných zpráv.
+        """
+        self.directory.mkdir(parents=True, exist_ok=True)
+        count = 0
+        for note_id, text in notes:
+            (self.directory / f"{note_id}.txt").write_text(text, encoding="utf-8")
+            count += 1
+        return count

@@ -196,3 +196,12 @@ def test_unreadable_parquet_is_refused_without_error_text(tmp_path: Path) -> Non
     assert "CELL_CANARY" not in str(refusal.value)
     assert refusal.value.__cause__ is None
     assert refusal.value.__suppress_context__
+
+
+def test_required_views_refuses_missing_discharge(tmp_path: Path) -> None:
+    """Chybějící požadovaná tabulka má stejnou hlášku jako nástroje EDA."""
+    parquet = write_tables(tmp_path / "parquet", ("other",))
+    with pytest.raises(
+        InvalidInputError, match=r"^V adresáři tabulek chybí discharge.parquet\.$"
+    ):
+        EdaDatabase(parquet, {}).required_views(["discharge"])

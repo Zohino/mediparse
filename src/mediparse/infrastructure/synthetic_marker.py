@@ -6,10 +6,10 @@ počet syntetických zpráv zdroje.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from pydantic import BaseModel, ConfigDict
-
+from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import write_model
 
@@ -17,19 +17,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 MARKER_NAME: Final = "synthetic.json"
-
-
-class SyntheticMarker(BaseModel):
-    """Syntetický původ adresáře tabulek nebo odvozených artefaktů.
-
-    ``prefix`` je prefix buněk, nebo ``None``, pokud zdroj prefix nepoužívá.
-    ``rows`` je počet syntetických zpráv zdroje.
-    """
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
-
-    prefix: str | None
-    rows: int
 
 
 def write_marker(directory: Path, marker: SyntheticMarker) -> None:
@@ -47,3 +34,18 @@ def read_marker(directory: Path) -> SyntheticMarker | None:
     if not path.exists():
         return None
     return parse_file(path, SyntheticMarker.model_validate_json)
+
+
+@dataclass(frozen=True)
+class MarkerFile:
+    """Značka syntetiky v adresáři tabulek."""
+
+    directory: Path
+
+    def read(self) -> SyntheticMarker | None:
+        """Načte značku původu.
+
+        Returns:
+            Značka, nebo None, pokud chybí.
+        """
+        return read_marker(self.directory)

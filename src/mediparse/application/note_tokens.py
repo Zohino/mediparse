@@ -18,6 +18,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.application.ports.corpus import NoteTexts
+    from mediparse.application.ports.provenance import LoadedInput
+    from mediparse.domain.note_tokens import TokenizerInfo, TranslationPrompt
     from mediparse.domain.section_headers import SectionLexicon
 
 
@@ -47,6 +49,11 @@ class TranslationSplitter(Protocol):
 
 class NoteTokenSink(Protocol):
     """Zápis faktů o tokenech, vzorku a syntetických párech."""
+
+    def settings(
+        self, infos: Sequence[TokenizerInfo], prompt: TranslationPrompt
+    ) -> None:
+        """Zapíše nastavení tokenizérů a promptu."""
 
     def notes(self, table: str, rows: Sequence[NoteTokens]) -> None:
         """Zapíše dávku délek zpráv dané tabulky."""
@@ -147,3 +154,82 @@ class MeasureNoteTokens:
                 zip(split.parts, mid, strict=True), start=1
             )
         ]
+
+
+class Tokenization(Protocol):
+    """Načtená počítadla a nastavení tokenizace."""
+
+    @property
+    def infos(self) -> Sequence[TokenizerInfo]:
+        """Vrátí metadata použitých tokenizérů."""
+
+    @property
+    def prompt(self) -> TranslationPrompt:
+        """Vrátí režii a rozpočet překladového promptu."""
+
+    @property
+    def xlmr(self) -> TokenLengths:
+        """Vrátí počítadlo tokenů XLM-R."""
+
+    @property
+    def mdeberta(self) -> TokenLengths:
+        """Vrátí počítadlo tokenů mDeBERTa."""
+
+    @property
+    def translategemma(self) -> TokenLengths:
+        """Vrátí počítadlo tokenů TranslateGemma."""
+
+    @property
+    def parallel(self) -> Sequence[tuple[str, TokenLengths]]:
+        """Vrátí pojmenovaná počítadla paralelních textů."""
+
+    @property
+    def splitter(self) -> TranslationSplitter:
+        """Vrátí přesné dělení podle překladového skriptu."""
+
+
+class TokenizationSource(Protocol):
+    """Zdroj tokenizérů a režie promptu."""
+
+    def load(self) -> Tokenization:
+        """Načte nastavení a počítadla."""
+
+
+class ParallelPairs(Protocol):
+    """Zdroj paralelních veřejných textů."""
+
+    def read(self) -> Sequence[tuple[str, str, str]]:
+        """Načte identifikátor a oba texty párů."""
+
+
+@dataclass(frozen=True)
+class NoteTokensMeasurement:
+    """Načte vstupy měření až po rozhodnutí cache."""
+
+    texts: Mapping[str, NoteTexts]
+    samples: Mapping[str, NoteTexts]
+    pairs: ParallelPairs
+    lexicon: LoadedInput[SectionLexicon]
+    tokenization: TokenizationSource
+
+    def measure(self, sink: NoteTokenSink) -> int:
+        """Načte nastavení a zapíše měření tokenů.
+
+        Returns:
+            Počet zpráv celých tabulek.
+        """
+        pairs = self.pairs.read()
+        lexicon = self.lexicon.read().value
+        tokenization = self.tokenization.load()
+        sink.settings(tokenization.infos, tokenization.prompt)
+        return MeasureNoteTokens(
+            self.texts,
+            self.samples,
+            tokenization.xlmr,
+            tokenization.mdeberta,
+            tokenization.translategemma,
+            tokenization.parallel,
+            tokenization.splitter,
+            sink,
+            lexicon,
+        ).run(pairs)

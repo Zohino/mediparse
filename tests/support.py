@@ -14,10 +14,11 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.digest import Loaded
 from mediparse.domain.environment import SourceRevision
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
-from mediparse.infrastructure.synthetic_marker import SyntheticMarker, write_marker
+from mediparse.infrastructure.synthetic_marker import write_marker
 from mediparse.synthetic.domain.corpus_audit import (
     NGRAM_SIZE,
     NORMALIZATION,

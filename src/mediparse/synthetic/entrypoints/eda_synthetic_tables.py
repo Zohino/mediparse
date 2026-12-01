@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Annotated
 import typer
 
 from mediparse.domain.language import Language
+from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.entrypoints.cli import (
     RootOption,
     command,
@@ -31,7 +32,7 @@ from mediparse.infrastructure.section_lexicon_config import (
     SECTION_LEXICON_PATH,
     load_section_lexicon,
 )
-from mediparse.infrastructure.synthetic_marker import SyntheticMarker, write_marker
+from mediparse.infrastructure.synthetic_marker import write_marker
 from mediparse.synthetic.domain.eda_tables import EdaInputs, eda_tables
 from mediparse.synthetic.domain.synthetic_mimic import input_notes
 from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH, PlansFile

@@ -9,7 +9,11 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.input_file import parse_file
-from mediparse.infrastructure.json_file import parse_lines, write_model
+from mediparse.infrastructure.json_file import (
+    StringMappingFile,
+    parse_lines,
+    write_model,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -96,3 +100,30 @@ def test_parse_lines_splits_only_on_line_feed() -> None:
     content = _Item(name=name, count=1).model_dump_json() + "\n"
 
     assert parse_lines(_Item)(content) == (_Item(name=name, count=1),)
+
+
+def test_string_mapping_file_preserves_json_bytes(tmp_path: Path) -> None:
+    """Zápis zachovává konkrétní bajty UTF-8, pořadí, odsazení i koncový řádek."""
+    details = {
+        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "dirty": "false",
+        "pixi_lock_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "data_source": "syntetické tabulky (prefix ukázka)",
+        "python": "3.13.9",
+        "duckdb": "1.5.6",
+    }
+    out = tmp_path / "output" / "provenance.json"
+    StringMappingFile(out).write(details)
+    assert (
+        out.read_bytes()
+        == (
+            "{\n"
+            '  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",\n'
+            '  "dirty": "false",\n'
+            '  "pixi_lock_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",\n'
+            '  "data_source": "syntetické tabulky (prefix ukázka)",\n'
+            '  "python": "3.13.9",\n'
+            '  "duckdb": "1.5.6"\n'
+            "}\n"
+        ).encode()
+    )

@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import logging
 import os
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
 import typer
 
-from mediparse.application.note_features import ComputeNoteFeatures
-from mediparse.domain.inputs import InvalidInputError
+from mediparse.application.cached_measurement import CachedMeasurement
+from mediparse.application.note_features import NoteFeaturesMeasurement
 from mediparse.entrypoints.cli import (
     RootOption,
     check_private_paths,
@@ -24,13 +24,11 @@ from mediparse.infrastructure.diagnosis_candidates_file import (
     load_diagnosis_variants,
     load_text_normalization,
 )
-from mediparse.infrastructure.eda_cache import (
-    is_current,
-    pending_cache,
-)
+from mediparse.infrastructure.eda_cache import EdaCache
 from mediparse.infrastructure.eda_duckdb import EdaDatabase
+from mediparse.infrastructure.file_digest import LoadedFile
 from mediparse.infrastructure.note_features_table import (
-    ARTIFACTS,
+    ARTIFACT_NAMES,
     ParquetNoteFeatures,
     note_features_key,
 )
@@ -43,8 +41,6 @@ from mediparse.infrastructure.sklearn_classifier import tfidf_vectorizer
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-
-logger = logging.getLogger(__name__)
 
 
 def run(
@@ -63,31 +59,22 @@ def run(
         InvalidInputError: Vstup nebo cache neodpovídá kontraktu.
         DataAccessError: Prostředí nesmí číst skutečná data.
     """
-    views = EdaDatabase(parquet, environ).guarded_views()
-    if "discharge" not in views:
-        msg = "V adresáři tabulek chybí discharge.parquet."
-        raise InvalidInputError(msg)
-    discharge = views["discharge"]
-    key = note_features_key(discharge, lexicon, candidates)
-    artifacts = tuple(name for name, _ in ARTIFACTS)
-    if is_current(out, key, artifacts):
-        logger.info("cache platí")
-        return False
-    parsed = load_section_lexicon(lexicon)
-    normalization = load_text_normalization(candidates, variants=True)
-    variant_map = load_diagnosis_variants(candidates)
-    with (
-        pending_cache(out, key, artifacts) as temporary,
-        ParquetNoteFeatures(temporary).writer() as sink,
-    ):
-        total = ComputeNoteFeatures(
+    discharge = EdaDatabase(parquet, environ).required_views(["discharge"])["discharge"]
+    return CachedMeasurement(
+        EdaCache(
+            out,
+            ARTIFACT_NAMES,
+            lambda: note_features_key(discharge, lexicon, candidates),
+            lambda path: ParquetNoteFeatures(path).writer(),
+        ),
+        NoteFeaturesMeasurement(
             ParquetNoteTexts(discharge),
-            sink,
-            tfidf_vectorizer(None).build_analyzer(),
-            tfidf_vectorizer(normalization).build_analyzer(),
-        ).run(parsed, normalization, variant_map)
-    logger.info("Měření zpráv zapsáno: %d zpráv.", total)
-    return True
+            LoadedFile(lexicon, load_section_lexicon),
+            LoadedFile(candidates, partial(load_text_normalization, variants=True)),
+            LoadedFile(candidates, load_diagnosis_variants),
+            lambda normalization: tfidf_vectorizer(normalization).build_analyzer(),
+        ),
+    ).run()
 
 
 def main() -> ExitCode:

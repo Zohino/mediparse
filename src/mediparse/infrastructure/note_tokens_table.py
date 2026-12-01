@@ -16,6 +16,7 @@ from mediparse.infrastructure.eda_cache import cache_key
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.hf_tokenizers import library_versions, tokenizer_specs
 from mediparse.infrastructure.parquet_file import COMPRESSION
+from mediparse.infrastructure.translation_script import load_translation
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Mapping, Sequence
@@ -79,6 +80,7 @@ ARTIFACTS: Final = (
     ("translation_parts.parquet", PARTS_SCHEMA),
     ("parallel_tokens.parquet", PARALLEL_SCHEMA),
 )
+ARTIFACT_NAMES: Final = tuple(name for name, _ in ARTIFACTS)
 
 
 @dataclass(frozen=True)
@@ -162,7 +164,6 @@ class ParquetNoteTokens:
 def tokens_key(
     views: Mapping[str, Path],
     sources: Mapping[str, Path],
-    translation_model: tuple[str, str, int],
 ) -> str:
     """Otiskne tabulky, skripty, páry, lexikon, revize a verze tokenizace.
 
@@ -172,6 +173,8 @@ def tokens_key(
     Raises:
         InvalidInputError: Vstup klíče nelze přečíst.
     """
+    script = load_translation(sources["translation"])
+    translation_model = (script.model, script.revision, script.window)
     try:
         inputs = [(name, file_sha256(views[name]).encode()) for name in TOKEN_TABLES]
         inputs.extend(_source_bytes(sources))

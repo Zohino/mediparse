@@ -16,7 +16,7 @@ from mediparse.infrastructure.duckdb_parquet import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Mapping
+    from collections.abc import Generator, Iterable, Mapping
     from pathlib import Path
 
 DEFAULT_MEMORY: Final = "8GB"
@@ -58,6 +58,22 @@ class EdaDatabase:
         # dokumentů; stráž čte jen značku, ne data, takže pořadí bezpečnost nesnižuje.
         views = self._views()
         check_inputs_access(self.environ, views.values())
+        return views
+
+    def required_views(self, names: Iterable[str]) -> dict[str, Path]:
+        """Ověří přístup i existenci požadovaných tabulek.
+
+        Returns:
+            Všechny strážené pohledy.
+
+        Raises:
+            InvalidInputError: Požadovaná tabulka chybí.
+        """
+        views = self.guarded_views()
+        for name in names:
+            if name not in views:
+                msg = f"V adresáři tabulek chybí {name}.parquet."
+                raise InvalidInputError(msg)
         return views
 
     def settings(self) -> DuckDbSettings:

@@ -5,8 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from mediparse.domain.digest import Loaded
     from mediparse.domain.environment import Environment
+    from mediparse.domain.mimic_table import TableProvenance
 
 
 class LoadedInput[T](Protocol):
@@ -46,3 +49,10 @@ class EnvironmentSource(Protocol):
 
     def capture(self) -> Environment:
         """Zjistí balíčky a revizi zdrojů."""
+
+
+class TableSources(Protocol):
+    """Provenance ověřených vstupních tabulek."""
+
+    def read(self) -> Mapping[str, TableProvenance]:
+        """Ověří a vrátí vazby vstupních tabulek."""

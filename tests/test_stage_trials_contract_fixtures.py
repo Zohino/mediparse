@@ -10,12 +10,12 @@ from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.run_manifest import StageTuningManifest
 from mediparse.domain.stage_tuning import StageFoldResult, StageTrialRecord, best_trial
+from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.domain.tuning import macro_max_f1, max_f1
 from mediparse.infrastructure.json_file import write_model
 from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.stage_trials_table import ParquetStageCheckpoint
 from mediparse.infrastructure.synthetic_marker import (
-    SyntheticMarker,
     read_marker,
     write_marker,
 )

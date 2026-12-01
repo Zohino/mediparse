@@ -58,5 +58,20 @@
     "name": "oversized-float",
     "text": "{\"prefix\":\"t\",\"rows\":1e100}",
     "valid": false
+  },
+  {
+    "name": "float-rows",
+    "text": "{\"prefix\":\"t\",\"rows\":4.0}",
+    "valid": false
+  },
+  {
+    "name": "quoted-rows",
+    "text": "{\"prefix\":\"t\",\"rows\":\"4\"}",
+    "valid": false
+  },
+  {
+    "name": "boolean-rows",
+    "text": "{\"prefix\":\"t\",\"rows\":true}",
+    "valid": false
   }
 ]

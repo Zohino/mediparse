@@ -14,6 +14,9 @@ Signalizace odmítnutí, kterou dodržuje každý use case:
   kontroly (audit a provenance korpusu v ``mediparse.synthetic.application``),
   a jen pro předpoklady, které ověřuje sám;
 - porušený invariant programu je obyčejná výjimka s tracebackem;
-- ``run`` nevrací ``None``;
-- data configu jsou argumenty ``run``, v polích dataclass jsou jen porty.
+- ``run`` vrací výsledek, nebo ``None``, když výstup zapisuje port;
+- config use case dostává argumentem ``run``, nebo ho čte portem ``LoadedInput``,
+  když ho má načíst sám (otisk do manifestu, načtení až po rozhodnutí cache);
+  pole dataclass nesou porty a neměnné hodnoty složené vstupním bodem
+  (např. ``LatencyPlan`` u ``ModelInferenceRun``).
 """

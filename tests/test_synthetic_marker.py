@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.infrastructure.synthetic_marker import (
     MARKER_NAME,
-    SyntheticMarker,
     read_marker,
     write_marker,
 )

@@ -14,6 +14,7 @@ import pyarrow.parquet as pq
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mimic_table import TableShape
+from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.parquet_file import COMPRESSION
 
 if TYPE_CHECKING:
@@ -64,8 +65,17 @@ class CsvParquetConversion:
     """Bezeztrátová kopie ``.csv.gz`` nebo ``.csv`` do jednoho souboru parquet: všechny sloupce string, prázdná hodnota NULL."""
 
     source: Path
-    target: Path
+    parquet: Path
     block_size: int = BLOCK_SIZE
+
+    @property
+    def target(self) -> str:
+        """Vrátí cestu výsledku pro log.
+
+        Returns:
+            Textová cesta parquetu.
+        """
+        return str(self.parquet)
 
     def convert(self) -> TableShape:
         """Přečte CSV po blocích a každý blok zapíše jako skupinu řádků.
@@ -112,11 +122,35 @@ class CsvParquetConversion:
             ),
         )
         records = 0
-        self.target.parent.mkdir(parents=True, exist_ok=True)
+        self.parquet.parent.mkdir(parents=True, exist_ok=True)
         with pq.ParquetWriter(
-            self.target, reader.schema, compression=COMPRESSION
+            self.parquet, reader.schema, compression=COMPRESSION
         ) as writer:
             for batch in reader:
                 writer.write_batch(batch)
                 records += batch.num_rows
         return TableShape(records=records, columns=tuple(reader.schema.names))
+
+
+@dataclass(frozen=True)
+class CsvTable:
+    """CSV soubor s názvem pro diagnostiku a aktuálním otiskem."""
+
+    path: Path
+
+    @property
+    def source(self) -> str:
+        """Vrátí název souboru bez adresáře.
+
+        Returns:
+            Název CSV.
+        """
+        return self.path.name
+
+    def sha256(self) -> str:
+        """Spočte aktuální otisk CSV.
+
+        Returns:
+            SHA-256 souboru.
+        """
+        return file_sha256(self.path)

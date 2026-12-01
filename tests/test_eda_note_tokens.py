@@ -10,7 +10,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 from typing import Literal
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -25,6 +25,7 @@ from mediparse.entrypoints.eda_note_tokens import NoteTokensPaths
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import (
     hf_tokenizers,
+    note_tokenization,
     note_tokens_sample,
     note_tokens_table,
 )
@@ -38,6 +39,7 @@ from mediparse.infrastructure.hf_tokenizers import (
 from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
 from mediparse.infrastructure.note_tokens_table import (
+    ARTIFACT_NAMES,
     ARTIFACTS,
     ParquetNoteTokens,
     tokens_key,
@@ -88,8 +90,10 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
     czech.mkdir()
     (english / "a.txt").write_bytes(b"a b\r\n")
     (czech / "a.txt").write_bytes("a b č\r\n".encode())
-    monkeypatch.setattr(eda_note_tokens, "load_tokenizer", lambda *_: word_tokenizer())
-    monkeypatch.setattr(eda_note_tokens, "ScriptSplitter", lambda *_: FakeSplitter())
+    monkeypatch.setattr(
+        note_tokenization, "load_tokenizer", lambda *_: word_tokenizer()
+    )
+    monkeypatch.setattr(note_tokenization, "ScriptSplitter", lambda *_: FakeSplitter())
     lexicon = tmp_path / "config/section_headers.json"
     lexicon.parent.mkdir()
     shutil.copyfile(REPOSITORY_SECTION_HEADERS, lexicon)
@@ -260,12 +264,11 @@ def test_cache_key_tracks_directory_after_file_source(inputs: NoteTokensPaths) -
         "czech": inputs.czech,
         "translation": inputs.translation,
     }
-    translation_model = ("test/model", "revision", 2048)
-    before = tokens_key(views, sources, translation_model)
+    before = tokens_key(views, sources)
 
     (inputs.english / "a.txt").write_bytes(b"changed")
 
-    assert tokens_key(views, sources, translation_model) != before
+    assert tokens_key(views, sources) != before
 
 
 def test_guard_precedes_hashing_and_parquet_open(
@@ -423,7 +426,7 @@ def test_interrupted_publication_invalidates_both_keys_and_preserves_features(
     monkeypatch.setattr(Path, "replace", interrupted)
     with pytest.raises(InvalidInputError, match="publikovat"):
         eda_note_tokens.run(paths=inputs, environ={})
-    assert not is_current(directory, key, [name for name, _ in ARTIFACTS])
+    assert not is_current(directory, key, ARTIFACT_NAMES)
     assert not (directory / "cache.json").exists()
     assert (sentinel.read_bytes(), sentinel.stat().st_mtime_ns) == before
 
@@ -750,7 +753,7 @@ def test_whitespace_note_writes_one_part(
         pa.table({"note_id": ["blank"], "text": ["  \n"]}),
         inputs.parquet / "discharge.parquet",
     )
-    monkeypatch.setattr(eda_note_tokens, "ScriptSplitter", ScriptSplitter)
+    monkeypatch.setattr(note_tokenization, "ScriptSplitter", ScriptSplitter)
     assert eda_note_tokens.run(paths=inputs, environ={})
     rows = pq.read_table(inputs.out / "tokens/translation_parts.parquet").to_pylist()
     assert [row for row in rows if row["note_table"] == "discharge"] == [
@@ -771,7 +774,25 @@ def test_invalid_lexicon_precedes_tokenizer_loading(
     """Neplatný lexikon odmítne vstup ještě před načítáním tokenizérů."""
     inputs.lexicon.write_text("{}", encoding="utf-8")
     loader = Mock(return_value=word_tokenizer())
-    monkeypatch.setattr(eda_note_tokens, "load_tokenizer", loader)
+    monkeypatch.setattr(note_tokenization, "load_tokenizer", loader)
     with pytest.raises(InvalidInputError):
         eda_note_tokens.run(paths=inputs, environ={})
     loader.assert_not_called()
+
+
+def test_measurement_tokenizers_load_with_fixed_model_revisions(
+    inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Načtené tokenizéry odpovídají deklarovaným modelům a pevným revizím."""
+    loader = Mock(return_value=word_tokenizer())
+    monkeypatch.setattr(note_tokenization, "load_tokenizer", loader)
+
+    note_tokenization.HfTokenization(inputs.translation).load()
+
+    assert loader.call_args_list == [
+        call("FacebookAI/xlm-roberta-base", "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"),
+        call("microsoft/mdeberta-v3-base", "a0484667b22365f84929a935b5e50a51f71f159d"),
+        call(
+            "google/translategemma-27b-it", "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2"
+        ),
+    ]

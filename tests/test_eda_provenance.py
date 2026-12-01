@@ -12,10 +12,10 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.entrypoints import eda_provenance
-from mediparse.entrypoints.eda_provenance import provenance
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.synthetic_marker import SyntheticMarker, write_marker
+from mediparse.infrastructure.synthetic_marker import write_marker
 from mediparse.infrastructure.table_provenance import write_table_provenance
 from tests.git_support import git_output, init_repo, needs_git
 
@@ -41,13 +41,19 @@ def _parquet(tmp_path: Path) -> Path:
     return parquet
 
 
+def _read_provenance(root: Path, parquet: Path) -> dict[str, str]:
+    out = root / "results" / "provenance.json"
+    eda_provenance.run(root, parquet, out)
+    return json.loads(out.read_text(encoding="utf-8"))
+
+
 @needs_git
 def test_synthetic_tables_are_named_without_mimic_hashes(tmp_path: Path) -> None:
     """Adresář se synthetic.json je zdroj syntetický a otisky MIMIC v provenance nejsou."""
     parquet = _parquet(tmp_path)
     write_marker(parquet, SyntheticMarker(prefix="canary", rows=12))
 
-    result = provenance(_root(tmp_path), parquet)
+    result = _read_provenance(_root(tmp_path), parquet)
 
     assert result["data_source"] == "syntetické tabulky (prefix canary)"
     assert CSV_SHA not in result.values()
@@ -60,7 +66,7 @@ def test_synthetic_tables_without_prefix_have_plain_source(tmp_path: Path) -> No
     parquet = _parquet(tmp_path)
     write_marker(parquet, SyntheticMarker(prefix=None, rows=1))
 
-    result = provenance(_root(tmp_path), parquet)
+    result = _read_provenance(_root(tmp_path), parquet)
 
     assert result["data_source"] == "syntetické tabulky"
 
@@ -85,7 +91,7 @@ def test_real_tables_carry_verified_csv_and_parquet_hashes(tmp_path: Path) -> No
         )
     (directory / "unrelated.json").write_text("{}", encoding="utf-8")
 
-    result = provenance(_root(tmp_path), directory)
+    result = _read_provenance(_root(tmp_path), directory)
 
     assert result["data_source"] == "tabulky parquet ověřené proti vazbě na otisky CSV"
     assert [
@@ -163,7 +169,7 @@ def test_environment_does_not_override_git_revision(
     monkeypatch.setenv("MEDIPARSE_COMMIT", SHA)
     monkeypatch.setenv("MEDIPARSE_DIRTY", "true")
 
-    result = provenance(root, _parquet(tmp_path))
+    result = _read_provenance(root, _parquet(tmp_path))
 
     assert result["commit"] == git_output(root, "rev-parse", "HEAD")
     assert result["dirty"] == "false"
@@ -184,7 +190,7 @@ def test_commit_and_dirty_come_from_git(tmp_path: Path, name: str, dirty: str) -
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("změna\n", encoding="utf-8")
 
-    result = provenance(root, _parquet(tmp_path))
+    result = _read_provenance(root, _parquet(tmp_path))
 
     assert result["commit"] == git_output(root, "rev-parse", "HEAD")
     assert result["dirty"] == dirty
@@ -195,7 +201,7 @@ def test_lock_hash_matches_file(tmp_path: Path) -> None:
     """Otisk pixi.lock je sha256 souboru."""
     root = _root(tmp_path)
 
-    result = provenance(root, _parquet(tmp_path))
+    result = _read_provenance(root, _parquet(tmp_path))
 
     assert (
         result["pixi_lock_sha256"]
@@ -206,7 +212,7 @@ def test_lock_hash_matches_file(tmp_path: Path) -> None:
 @needs_git
 def test_versions_of_python_and_duckdb(tmp_path: Path) -> None:
     """Provenance nese verzi Pythonu a duckdb."""
-    result = provenance(_root(tmp_path), _parquet(tmp_path))
+    result = _read_provenance(_root(tmp_path), _parquet(tmp_path))
 
     assert result["python"] == platform.python_version()
     assert result["duckdb"] == version("duckdb")
@@ -218,10 +224,15 @@ def test_run_writes_ordered_provenance(tmp_path: Path) -> None:
     root = _root(tmp_path)
     parquet = _parquet(tmp_path)
     write_marker(parquet, SyntheticMarker(prefix="canary", rows=12))
-    out = tmp_path / "output" / "provenance.json"
-    eda_provenance.run(root, parquet, out)
-    actual = json.loads(out.read_text(encoding="utf-8"))
-    assert list(actual.items()) == list(provenance(root, parquet).items())
+    actual = _read_provenance(root, parquet)
+    assert list(actual) == [
+        "commit",
+        "dirty",
+        "pixi_lock_sha256",
+        "data_source",
+        "python",
+        "duckdb",
+    ]
     assert actual["commit"] == git_output(root, "rev-parse", "HEAD")
     assert actual["dirty"] == "false"
     assert actual["pixi_lock_sha256"] == hashlib.sha256("zámek\n".encode()).hexdigest()
@@ -254,33 +265,3 @@ def test_main_exit_codes(
     )
     assert eda_provenance.main() is (ExitCode.OK if valid else ExitCode.REFUSED)
     assert out.exists() is valid
-
-
-def test_run_preserves_json_bytes(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Zápis zachovává konkrétní bajty UTF-8, pořadí, odsazení i koncový řádek."""
-    details = {
-        "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "dirty": "false",
-        "pixi_lock_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-        "data_source": "syntetické tabulky (prefix ukázka)",
-        "python": "3.13.9",
-        "duckdb": "1.5.6",
-    }
-    monkeypatch.setattr(eda_provenance, "provenance", lambda *_: details)
-    out = tmp_path / "output" / "provenance.json"
-    eda_provenance.run(tmp_path, tmp_path, out)
-    assert (
-        out.read_bytes()
-        == (
-            "{\n"
-            '  "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",\n'
-            '  "dirty": "false",\n'
-            '  "pixi_lock_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",\n'
-            '  "data_source": "syntetické tabulky (prefix ukázka)",\n'
-            '  "python": "3.13.9",\n'
-            '  "duckdb": "1.5.6"\n'
-            "}\n"
-        ).encode()
-    )

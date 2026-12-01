@@ -6,15 +6,13 @@ Vstup resources/mimic/parquet, export resources/mimic/translation/pilot/en.
 
 from __future__ import annotations
 
-import itertools
-import logging
 import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated
 
 import typer
 
-from mediparse.domain.inputs import InvalidInputError
+from mediparse.application.translation_sample import TranslationSampleExport
 from mediparse.entrypoints.cli import (
     check_private_paths,
     command,
@@ -26,12 +24,10 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.eda_duckdb import EdaDatabase
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
 from mediparse.infrastructure.repository_layout import DATA_ROOT
-from mediparse.infrastructure.translation_pilot_workdir import write_note_texts
+from mediparse.infrastructure.translation_pilot_workdir import NoteTextDirectory
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-
-logger = logging.getLogger(__name__)
 
 
 def main() -> ExitCode:
@@ -69,14 +65,8 @@ def run(*, parquet: Path, out: Path, environ: Mapping[str, str]) -> ExitCode:
     Raises:
         InvalidInputError: Existující export; dekorátor převede na REFUSED.
     """
-    if any(out.glob("*.txt")):
-        msg = "Výstupní adresář už obsahuje textové soubory."
-        raise InvalidInputError(msg)
-    count = write_note_texts(
-        out,
-        itertools.chain.from_iterable(
-            SampleNoteTexts(EdaDatabase(parquet, environ), "discharge").batches()
-        ),
-    )
-    logger.info("Zapsáno %d zpráv.", count)
+    TranslationSampleExport(
+        SampleNoteTexts(EdaDatabase(parquet, environ), "discharge"),
+        NoteTextDirectory(out),
+    ).run()
     return ExitCode.OK
