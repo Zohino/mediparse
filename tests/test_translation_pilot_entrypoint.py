@@ -48,6 +48,14 @@ def _run(
     return code, out, manifest
 
 
+def _save_plan(root: Path, plan: dict[str, object]) -> None:
+    (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
+    digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
+    run = json.loads((root / "runs.jsonl").read_text(encoding="utf-8"))
+    run["requests_sha256"] = digest
+    (root / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
+
+
 @pytest.fixture
 def workdirs(tmp_path: Path) -> list[Path]:
     """Dvě dávky stejného plánu, označené jako syntetika.
@@ -96,11 +104,7 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     root = workdirs[1]
     plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
     plan.update(different_plans)
-    (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
-    digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
-    (root / "runs.jsonl").write_text(
-        json.dumps(run_line(LAST_START, digest, batch=256)), encoding="utf-8"
-    )
+    _save_plan(root, plan)
     code, out, manifest = _run(workdirs, tmp_path)
     assert code is expected_code
     if expected_code is ExitCode.REFUSED:
@@ -213,48 +217,72 @@ def test_unreadable_revision_is_refused_before_table(
     assert not manifest.exists()
 
 
+def _missing_output(tmp_path: Path) -> None:
+    (tmp_path / "b25/outputs.jsonl").write_text("", encoding="utf-8")
+
+
+def _missing_text(tmp_path: Path) -> None:
+    (tmp_path / "b25/outputs.jsonl").write_text(
+        json.dumps({"key": "k", "run": LAST_START, "private": "private-text"}),
+        encoding="utf-8",
+    )
+
+
+def _changed_source(tmp_path: Path) -> None:
+    (tmp_path / "en/n1.txt").write_bytes(b"changed")
+
+
+def _missing_source(tmp_path: Path) -> None:
+    (tmp_path / "en/n1.txt").unlink()
+
+
+def _replace_source(tmp_path: Path, raw: bytes) -> None:
+    (tmp_path / "en/n1.txt").write_bytes(raw)
+    root = tmp_path / "b25"
+    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
+    plan["requests"][0]["source_sha256"] = hashlib.sha256(raw).hexdigest()
+    _save_plan(root, plan)
+
+
+def _invalid_utf8(tmp_path: Path) -> None:
+    _replace_source(tmp_path, b"\xff")
+
+
+def _empty_source(tmp_path: Path) -> None:
+    _replace_source(tmp_path, b"")
+
+
+def _unknown_masking(tmp_path: Path) -> None:
+    root = tmp_path / "b25"
+    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
+    plan["masking"] = "private-text"
+    _save_plan(root, plan)
+
+
 @pytest.mark.parametrize(
-    "reason",
+    ("prepare", "cause"),
     [
-        "missing_output",
-        "missing_text",
-        "source_hash",
-        "missing_source",
-        "encoding",
-        "empty_source",
-        "masking",
+        (_missing_output, "Chybí výstup překladu"),
+        (_missing_text, "neodpovídá schématu"),
+        (_changed_source, "jiný otisk"),
+        (_missing_source, "nelze přečíst"),
+        (_invalid_utf8, "nelze přečíst"),
+        (_empty_source, "jiný otisk"),
+        (_unknown_masking, "neodpovídá schématu"),
     ],
 )
 def test_pilot_refuses_invalid_quality_inputs_without_text_or_ids(
-    workdirs: list[Path], tmp_path: Path, caplog: pytest.LogCaptureFixture, reason: str
+    workdirs: list[Path],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    prepare: Callable[[Path], None],
+    cause: str,
 ) -> None:
-    """Vadný plán, výstup nebo zdroj neunikne do logu ani tabulky."""
-    root = workdirs[0]
-    source = tmp_path / "en/n1.txt"
-    if reason == "missing_output":
-        (root / "outputs.jsonl").write_text("", encoding="utf-8")
-    elif reason == "missing_text":
-        (root / "outputs.jsonl").write_text(
-            json.dumps({"key": "k", "run": LAST_START, "private": "private-text"}),
-            encoding="utf-8",
-        )
-    elif reason == "missing_source":
-        source.unlink()
-    elif reason in {"encoding", "empty_source", "source_hash"}:
-        raw = {"encoding": b"\xff", "empty_source": b"", "source_hash": b"changed"}[
-            reason
-        ]
-        source.write_bytes(raw)
-        if reason != "source_hash":
-            plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
-            plan["requests"][0]["source_sha256"] = hashlib.sha256(raw).hexdigest()
-            (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
-    else:
-        plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
-        plan["masking"] = "private-text"
-        (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
+    """Vadný vstup se odmítne ze správné příčiny bez textu zprávy nebo ID."""
+    prepare(tmp_path)
     code, out, manifest = _run(workdirs, tmp_path)
     assert code is ExitCode.REFUSED
+    assert cause in caplog.text
     assert not out.exists()
     assert not manifest.exists()
     assert "n1" not in caplog.text
