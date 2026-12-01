@@ -1,24 +1,18 @@
 #!/bin/bash
-#PBS -N mediparse-translation-pilot
+#PBS -N mediparse-translation-window
 #PBS -l select=1:ncpus=8:mem=128gb:ngpus=1:gpu_mem=80gb:gpu_cap=compute_80:scratch_ssd=200gb
-#PBS -l walltime=24:00:00
-# S21c: ~2,9 s na požadavek při dávce 25 znamená ~6 h pro 7 259 částí;
-# další čas potřebuje b256, stažení vah a delší reálné části.
+#PBS -l walltime=12:00:00
 # Spouští jen uživatel, z kořene hlavního checkoutu:
-# pixi run --frozen mediparse-translation-sample
-# pixi run --frozen python translation/prepare.py --source resources/mimic/translation/pilot/en --workdir resources/mimic/translation/pilot
-# Výstup prepare.py do chatu ani PR nekopírujte. Orákulum zkontrolujte přes počty:
-# pixi run --frozen jq '.requests | length' resources/mimic/translation/pilot/requests.json  # 7259
-# pixi run --frozen jq '[.requests[] | select(.id != .note_id) | .note_id] | unique | length' resources/mimic/translation/pilot/requests.json  # 998
-# pixi run --frozen bash scripts/metacentrum-submit.sh translation-pilot translation/pilot-job.sh resources/mimic/translation/pilot/requests.json
-# Odesílejte až po merge, nebo s REV=origin/s50a-nastroje-pilotu-prekladu před příkazem;
-# klon na uzlu musí znát --batch.
-# pixi run --frozen bash scripts/metacentrum-fetch.sh translation-pilot resources/mimic/translation/pilot
-# pixi run --frozen mediparse-translation-pilot resources/mimic/translation/pilot/b25 resources/mimic/translation/pilot/b256
-# Oba řádky musí mít notes = 1000 a parts = 7259.
-# Odmítne-li agregátor pilot kvůli různé kartě, smažte b25 i b256 a odešlete úlohu znovu.
-# Odmítne-li adresář kvůli součtu požadavků (přerušení mezi zápisem výstupů a dávky),
-# smažte jen ten adresář.
+# pixi run --frozen mediparse-translation-sample        # jen když chybí resources/mimic/translation/pilot/en
+# pixi run --frozen python translation/prepare.py --source resources/mimic/translation/pilot/en --workdir resources/mimic/translation/window/total
+# pixi run --frozen python translation/prepare.py --source resources/mimic/translation/pilot/en --workdir resources/mimic/translation/window/input --output-beyond-window
+# pixi run --frozen bash scripts/metacentrum-submit.sh translation-window translation/pilot-job.sh resources/mimic/translation/window/total/requests.json resources/mimic/translation/window/input/requests.json
+# pixi run --frozen bash scripts/metacentrum-fetch.sh translation-window resources/mimic/translation/window
+# pixi run --frozen mediparse-translation-pilot translation_window resources/mimic/translation/window/total resources/mimic/translation/window/input --source resources/mimic/translation/pilot/en
+# Výstup prepare.py do chatu ani PR nekopírujte.
+# Obě varianty běží v jedné úloze kvůli téže kartě.
+# Srovnává se translate_seconds, ne load_seconds: první běh kompiluje vLLM,
+# druhý čte kompilaci z cache.
 set -euo pipefail
 
 repo=$PBS_O_WORKDIR/repo
@@ -35,18 +29,13 @@ printf 'detached-environments = "%s"\n' "$cache/envs" >"$PIXI_HOME/config.toml"
 # HOME uzlu je jiné úložiště; token zůstal v adresáři z návodu s21c.
 HF_TOKEN=$(<"$PBS_O_WORKDIR/../mediparse-translation/.hf_token")
 export HF_TOKEN
-pilot=$repo/resources/mimic/translation/pilot
+pilot=$repo/resources/mimic/translation/window
 umask 077
 nvidia-smi
 
-read -r model revision < <(pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python -c 'import json, sys; plan = json.load(open(sys.argv[1])); print(plan["model"], plan["revision"])' "$pilot/requests.json")
-# Po stažení vah měří load_seconds obou dávek jen načtení modelu.
+read -r model revision < <(pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python -c 'import json, sys; plan = json.load(open(sys.argv[1])); print(plan["model"], plan["revision"])' "$pilot/total/requests.json")
+# Po stažení vah měří load_seconds obou variant jen načtení modelu.
 time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate hf download "$model" --revision "$revision"
-# Obě dávky běží ve stejné úloze, aby srovnání používalo tutéž kartu.
-# load_seconds prvního běhu úlohy zahrnuje kompilaci vLLM, druhý ji čte z cache;
-# mezi dávkami se srovnává translate_seconds, ne load_seconds.
-for batch in 25 256; do
-    mkdir -p "$pilot/b$batch"
-    cp "$pilot/requests.json" "$pilot/b$batch/"
-    time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python "$repo/translation/translate.py" --workdir "$pilot/b$batch" --batch "$batch"
+for variant in total input; do
+    time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python "$repo/translation/translate.py" --workdir "$pilot/$variant" --batch 256
 done
