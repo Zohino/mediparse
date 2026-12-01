@@ -1,0 +1,170 @@
+{
+  "encoders": [],
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "stage_config_sha256": "d20a25cce60cb2b8a25ad4ff65ba7cb334de1137c6a14a039a1f2bc9a6ed81cf",
+  "refinement_config_sha256": "d9ad3579dd33acd783538c2edf8ba4683aec1d7c69f65110f6d43dc1c8d179bf",
+  "matrix_sha256": "52f757ff693e8cab97160e081df2750e49daa82a34f72a7f2e90e818d4f9682e",
+  "stage_manifest_sha256": "5db32a1a3b4188648898bf4a21abe77ad1ac473323bd183d63a6137b5d0f8667",
+  "stage_results_sha256": "75ad0865942bfd149d792f90ba58bb8695fc0f12867425dd80bbb22fb72549fa",
+  "split_seed": 0,
+  "split_folds": 5,
+  "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
+  "seed": 0,
+  "folds": 5,
+  "jobs": 4,
+  "tuning_trials": 20,
+  "random_startup_trials": 5,
+  "candidates": [
+    {
+      "stage_trial": 12,
+      "branch": "word-tokens/multirescnn",
+      "params": {
+        "branch": "word-tokens/multirescnn",
+        "multirescnn.dropout": 0.452561537392016,
+        "multirescnn.filter_maps": 73,
+        "multirescnn.lr": 0.0019235570344439013,
+        "multirescnn.weight_decay": 2.440204767864714e-6
+      },
+      "stage_macro_f1": 0.8861388757547122,
+      "check_macro_f1": 0.891150134320801
+    },
+    {
+      "stage_trial": 4,
+      "branch": "word-tokens/fasttext",
+      "params": {
+        "branch": "word-tokens/fasttext",
+        "fasttext.dim": 16,
+        "fasttext.epoch": 41,
+        "fasttext.lr": 4.219353489024074,
+        "fasttext.word_ngrams": 2
+      },
+      "stage_macro_f1": 0.8017180086676458,
+      "check_macro_f1": 0.8177488061228855
+    }
+  ],
+  "best_trial": 0,
+  "best_params": {
+    "branch": "word-tokens/multirescnn",
+    "multirescnn.dropout": 0.452561537392016,
+    "multirescnn.filter_maps": 73,
+    "multirescnn.lr": 0.0019235570344439013,
+    "multirescnn.weight_decay": 2.440204767864714e-6
+  },
+  "best_macro_f1": 0.891150134320801,
+  "completed_trials": 21,
+  "nonconverged_trials": 0,
+  "sampler": "optuna.samplers.TPESampler(n_startup_trials=6, multivariate=True, group=True, constant_liar=True)",
+  "pruner": "optuna.pruners.NopPruner",
+  "seconds": 76621.25607333076,
+  "development_notes": 55266,
+  "development_patients": 24301,
+  "results_sha256": "8582a0077e4663b70e9b55a506a2de43ba733f8b076603658caf15b980153bc0",
+  "predictions_sha256": "22bfd005dad104ae9c9dd5a685d242f67470427540869a8ff94fe4748ef99731",
+  "diagnostic_strip": null,
+  "text_preprocessing": {
+    "word-tokens": "dictionary"
+  },
+  "text_normalization": {
+    "word-tokens": {
+      "acronyms": {
+        "AF": "atrial fibrillation",
+        "CKD": "chronic kidney disease",
+        "COPD": "chronic obstructive pulmonary disease",
+        "DM": "diabetes",
+        "DM2": "diabetes",
+        "ESRD": "chronic kidney disease"
+      },
+      "variants": {
+        "CRF": "chronic kidney disease",
+        "CRI": "chronic kidney disease",
+        "DM1": "diabetes",
+        "DMII": "diabetes",
+        "ESKD": "chronic kidney disease",
+        "IDDM": "diabetes",
+        "NIDDM": "diabetes",
+        "PAF": "atrial fibrillation",
+        "PNA": "pneumonia",
+        "T1DM": "diabetes",
+        "T2DM": "diabetes",
+        "a fib": "atrial fibrillation",
+        "a-fib": "atrial fibrillation",
+        "afib": "atrial fibrillation",
+        "atiral": "atrial",
+        "atrail": "atrial",
+        "chronic obstructive lung disease": "chronic obstructive pulmonary disease",
+        "diabete": "diabetes",
+        "diabetis": "diabetes",
+        "diabets": "diabetes",
+        "diabtes": "diabetes",
+        "dibetes": "diabetes",
+        "fibillation": "fibrillation",
+        "fibrilation": "fibrillation",
+        "fibrillaion": "fibrillation",
+        "fibrilliation": "fibrillation",
+        "insufficency": "insufficiency",
+        "insufficieny": "insufficiency",
+        "insuficiency": "insufficiency",
+        "kideny": "kidney",
+        "kindey": "kidney",
+        "melitus": "mellitus",
+        "mellitis": "mellitus",
+        "obstuctive": "obstructive",
+        "penumonia": "pneumonia",
+        "pnemonia": "pneumonia",
+        "pneumona": "pneumonia",
+        "pneuomonia": "pneumonia",
+        "pnuemonia": "pneumonia",
+        "pulmoanry": "pulmonary",
+        "pulmomary": "pulmonary",
+        "pulomonary": "pulmonary",
+        "pumonary": "pulmonary"
+      }
+    }
+  },
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "lightgbm": "4.7.0",
+      "fasttext": "0.9.2",
+      "gensim": "4.4.0",
+      "joblib": "1.6.0",
+      "threadpoolctl": "3.8.0",
+      "optuna": "5.1.0",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.18.0"
+    },
+    "source": {
+      "commit": "91ad565275e042e05c189a04f7dc0c5734b7e60d",
+      "dirty": false
+    }
+  },
+  "hardware": {
+    "cpu_model": "AMD EPYC 7543 32-Core Processor",
+    "logical_cores": 64,
+    "available_cores": 16,
+    "memory_bytes": 540885225472,
+    "gpus": [
+      {
+        "name": "NVIDIA A40",
+        "memory_total_bytes": 48305799168
+      },
+      {
+        "name": "NVIDIA A40",
+        "memory_total_bytes": 48305799168
+      },
+      {
+        "name": "NVIDIA A40",
+        "memory_total_bytes": 48305799168
+      },
+      {
+        "name": "NVIDIA A40",
+        "memory_total_bytes": 48305799168
+      }
+    ]
+  }
+}
