@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -13,7 +12,7 @@ from mediparse.synthetic.application.corpus_provenance import (
 )
 from mediparse.synthetic.infrastructure.audit_pin import load_audit_pin
 from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
-from tests.support import COMMIT, REPOSITORY_CONFIG, SHORT_NOTE
+from tests.support import REPOSITORY_CONFIG, SHORT_NOTE, generation_record
 
 if TYPE_CHECKING:
     from mediparse.synthetic.domain.note_plan import NotePlan
@@ -28,6 +27,7 @@ def test_generation_takes_seed_and_digest_from_loaded_config(
     repository_plans: tuple[NotePlan, ...],
 ) -> None:
     """Generace nese otisk z portu a metadata z argumentů."""
+    metadata = generation_record()
     corpus = CorpusDirectory(audit_files.audited_corpus(SHORT_NOTE))
     config, plans = Mock(), Mock()
     config.read.return_value = Loaded(sampler_config, "a" * 64, "config")
@@ -35,10 +35,10 @@ def test_generation_takes_seed_and_digest_from_loaded_config(
 
     outcome = CorpusProvenance(corpus, plans, config, verbalization_template).run(
         load_audit_pin(audit_files.tables, REPOSITORY_CONFIG),
-        model="claude-sonnet-5-5",
-        claude_code_version="2.1.5",
-        generated_on=date(2026, 10, 10),
-        specification_commit=COMMIT,
+        model=metadata.model,
+        claude_code_version=metadata.claude_code_version,
+        generated_on=metadata.generated_on,
+        specification_commit=metadata.specification_commit,
     )
 
     assert isinstance(outcome, ProvenanceWritten)
@@ -46,7 +46,7 @@ def test_generation_takes_seed_and_digest_from_loaded_config(
     assert record is not None
     assert record.generation.sampler_config_sha256 == "a" * 64
     assert record.generation.seed == sampler_config.seed
-    assert record.generation.model == "claude-sonnet-5-5"
-    assert record.generation.claude_code_version == "2.1.5"
-    assert record.generation.generated_on == date(2026, 10, 10)
-    assert record.generation.specification_commit == COMMIT
+    assert record.generation.model == metadata.model
+    assert record.generation.claude_code_version == metadata.claude_code_version
+    assert record.generation.generated_on == metadata.generated_on
+    assert record.generation.specification_commit == metadata.specification_commit
