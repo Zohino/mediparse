@@ -321,3 +321,17 @@ def test_pilot_rows_accept_different_requests_with_same_notes(
         }
     )
     assert len(pilot_rows((workdir, other))) == 2
+
+
+def test_pilot_rows_length_ratios_at_rank_boundaries(workdir: PilotWorkdir) -> None:
+    """Nad 20 poměry leží p5 na 1. a p95 na 19. hodnotě."""
+    changed = workdir.model_copy(
+        update={
+            "notes": tuple(
+                _note(f"n{value}", target_chars=value) for value in range(1, 21)
+            ),
+            "batches": (workdir.batches[0].model_copy(update={"requests": 20}),),
+        }
+    )
+    (row,) = pilot_rows((changed,))
+    assert (row.length_ratio_p5, row.length_ratio_p95) == (0.01, 0.19)
