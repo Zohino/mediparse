@@ -6,6 +6,8 @@ import re
 import subprocess
 from typing import TYPE_CHECKING
 
+import pytest
+
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
@@ -40,9 +42,12 @@ def _planned_paths(tmp_path: Path, targets: list[str]) -> dict[str, set[str]]:
     return jobs
 
 
-def test_synthetic_instance_writes_only_its_paths(tmp_path: Path) -> None:
+@pytest.mark.parametrize("targets", [["--forceall", "smoketest"], ["--forceall"]])
+def test_synthetic_instance_writes_only_its_paths(
+    tmp_path: Path, targets: list[str]
+) -> None:
     """Syntetika zapisuje přesnou množinu artefaktů pod svými kořeny."""
-    jobs = _planned_paths(tmp_path, ["--forceall", "smoketest"])
+    jobs = _planned_paths(tmp_path, targets)
 
     assert set().union(*jobs.values()) == {
         "build/smoketest/parquet/synthetic.json",

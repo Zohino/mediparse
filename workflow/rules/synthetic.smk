@@ -24,18 +24,3 @@ rule synthetic_mimic:
         manifest_sha256=lambda wildcards: file_fingerprint(MIMIC_MANIFEST),
     script:
         "../scripts/synthetic_mimic.py"
-
-
-rule smoketest:
-    default_target: True
-    input:
-        metrics=rules.synthetic_evaluate_model.output.metrics,
-        inference=rules.synthetic_infer_model.output.inference,
-        cohort=rules.synthetic_build_cohort.output.cohort,
-    params:
-        code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
-        corpus=SYNTHETIC,
-        outputs=SMOKETEST,
-        logs=SMOKETEST_LOGS,
-    script:
-        "../scripts/smoketest_summary.py"

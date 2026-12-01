@@ -34,5 +34,23 @@ module synthetic:
 use rule * from synthetic as synthetic_*
 
 
+# Include obnoví původní výchozí cíl, proto musí být smoketest přímo zde.
+
+
+rule smoketest:
+    default_target: True
+    input:
+        metrics=rules.synthetic_evaluate_model.output.metrics,
+        inference=rules.synthetic_infer_model.output.inference,
+        cohort=rules.synthetic_build_cohort.output.cohort,
+    params:
+        code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
+        corpus=SYNTHETIC,
+        outputs=SMOKETEST,
+        logs=SMOKETEST_LOGS,
+    script:
+        "scripts/smoketest_summary.py"
+
+
 include: "rules/download.smk"
 include: "rules/synthetic.smk"
