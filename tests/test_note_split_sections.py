@@ -1,6 +1,6 @@
 """Začátky skutečných částí a přeseknutí sekcí nad zkonstruovaným textem."""
 
-from itertools import pairwise
+from itertools import accumulate, pairwise
 from typing import Final
 
 import pytest
@@ -8,6 +8,7 @@ from hypothesis import assume, given
 from hypothesis import strategies as st
 
 from mediparse.domain.note_tokens import mid_section_parts, part_starts
+from mediparse.domain.section_headers import section_texts
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, load_script
 
@@ -88,6 +89,9 @@ def _notes(draw: st.DrawFn) -> str:
             st.one_of(
                 st.from_regex(r"[a-z ]{1,20}", fullmatch=True),
                 st.sampled_from(_HEADERS),
+                st.sampled_from(REPOSITORY_LEXICON.preamble).map(
+                    lambda name: f"{name}: ___"
+                ),
             ),
             min_size=1,
             max_size=20,
@@ -102,17 +106,39 @@ def _notes(draw: st.DrawFn) -> str:
     )
 
 
+def _split(text: str, limit: int) -> list[str]:
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        script = load_script(REPOSITORY / "translation/note_parts.py", monkeypatch)
+        try:
+            parts = script.split(
+                section_texts(text, REPOSITORY_LEXICON),
+                lambda value: len(value) <= limit,
+            )
+        except script.UnsplittableError:
+            assume(False)  # ruff: ignore[boolean-positional-value-in-call]
+    return parts
+
+
 @given(_notes(), st.integers(20, 200))
 def test_starts_locate_real_split(text: str, limit: int) -> None:
     """Skutečné dělení zachová pořadí začátků a první část nezačíná uprostřed."""
     assume(text.strip())
-    with pytest.MonkeyPatch.context() as monkeypatch:
-        script = load_script(REPOSITORY / "translation/note_parts.py", monkeypatch)
-        try:
-            parts = script.split(text, lambda value: len(value) <= limit)
-        except script.UnsplittableError:
-            assume(False)  # ruff: ignore[boolean-positional-value-in-call]
+    parts = _split(text, limit)
     starts = part_starts(text, parts)
+    assert all(len(part) <= limit for part in parts)
+    assert "".join("".join(parts).split()) == "".join(text.split())
+    chunks = section_texts(text, REPOSITORY_LEXICON)
+    offsets = tuple(accumulate(map(len, chunks), initial=0))
+    for start, mid in zip(
+        starts, mid_section_parts(text, parts, REPOSITORY_LEXICON), strict=True
+    ):
+        if mid:
+            chunk = next(
+                chunk
+                for offset, chunk in zip(offsets, chunks, strict=False)
+                if offset <= start < offset + len(chunk)
+            )
+            assert len(chunk.strip()) > limit
     assert all(a < b for a, b in pairwise(starts))
     for start, part in zip(starts, parts, strict=True):
         first = next(line.strip() for line in part.split("\n") if line.strip())

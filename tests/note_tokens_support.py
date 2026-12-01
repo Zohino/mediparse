@@ -13,9 +13,20 @@ if TYPE_CHECKING:
 
     from transformers import PreTrainedTokenizerFast
 
+    from mediparse.domain.section_headers import SectionLexicon
+
 UNKNOWN = "<unk>"
 BOS = "<bos>"
 EOS = "<eos>"
+
+SECTION_NOTE = "Chief Complaint:\na b c ___\nHistory of Present Illness:\nx ___"
+MASKED_SECTION_NOTE = (
+    "Chief Complaint:\na b c [[1]]\nHistory of Present Illness:\nx [[2]]"
+)
+SECTION_PARTS = (
+    "Chief Complaint:\na b c [[1]]",
+    "History of Present Illness:\nx [[2]]",
+)
 
 NOTES = (("n1", "a b c"), ("n2", ""), ("n3", "  a b \n"), ("n4", "a\n\nb\n\nc"))
 
@@ -94,12 +105,13 @@ class FakeSplitter:
         """
         return len(text.split()) <= self.capacity
 
-    def split(self, text: str) -> NoteSplit | None:
+    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit | None:
         """Rozdělí zprávu po blocích, pokud se každý vejde.
 
         Returns:
             Text a bloky nebo None pro nedělitelnou zprávu.
         """
+        del lexicon
         blocks = tuple(block.strip() for block in text.split("\n\n") if block.strip())
         return (
             NoteSplit(text, blocks)

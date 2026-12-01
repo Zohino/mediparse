@@ -38,7 +38,7 @@ class TranslationSplitter(Protocol):
         """Určí, zda se zpráva vejde bez dělení."""
         ...
 
-    def split(self, text: str) -> NoteSplit | None:
+    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit | None:
         """Vrátí maskovaný text a části, nebo None pro nedělitelnou zprávu."""
         ...
 
@@ -129,7 +129,7 @@ class MeasureNoteTokens:
             rows = []
             part_rows = []
             for note_id, text in batch:
-                split = self.splitter.split(text)
+                split = self.splitter.split(text, self.lexicon)
                 rows.append(
                     SplitSample(
                         table,

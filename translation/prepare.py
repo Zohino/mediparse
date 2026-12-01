@@ -4,9 +4,9 @@ Prompt skládá chat šablona modelu v pevné revizi, takže ID tokenů jsou př
 která model čeká, a překladový skript je na GPU jen předá. Klíč požadavku je hash
 všeho, co určuje překlad, a slouží zároveň jako cache. Zpráva, které v okně zbude
 na překlad méně než SPLIT_RATIO násobek tokenů maskovaného zdroje, se rozdělí na
-části po blocích a každá část jde jako samostatný požadavek. Značky ___ se nahradí
-číslovanými [[n]] v celé zprávě před dělením. Zprávy, které rozdělit nejde,
-skript vypíše a požadavky nezapíše.
+části po sekcích, záložně po blocích a řádcích, a každá část jde jako samostatný
+požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě před dělením.
+Zprávy, které rozdělit nejde, skript vypíše a požadavky nezapíše.
 """
 
 from __future__ import annotations
@@ -24,6 +24,14 @@ from typing import TYPE_CHECKING, Any, Final, cast
 from markers import PLACEHOLDER, mask
 from note_parts import UnsplittableError, part_ids, split
 from transformers import AutoTokenizer, GenerationConfig
+
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.section_headers import SectionLexicon, section_texts
+from mediparse.infrastructure.file_digest import file_sha256
+from mediparse.infrastructure.section_lexicon_config import (
+    SECTION_LEXICON_PATH,
+    load_section_lexicon,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -57,12 +65,19 @@ def main() -> int:
     """Zapíše požadavky na překlad, když jde rozdělit každá zpráva, která se nevejde.
 
     Returns:
-        0 po zápisu požadavků, 1 když korpus nemá zprávy nebo se některé zprávě
-        nevejde do okna ani jeden řádek.
+        0 po zápisu požadavků, 1 když lexikon sekcí je neplatný, korpus nemá zprávy
+        nebo se některé zprávě nevejde do okna ani jeden řádek.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
     args = _parser().parse_args()
+    try:
+        lexicon = load_section_lexicon(args.lexicon)
+    except InvalidInputError as error:
+        # Odmítnutí vstupu je očekávaný stav; jako refusing_invalid_input
+        # hlásí příčinu bez tracebacku.
+        logger.error("Neplatný lexikon sekcí: %s", error)  # ruff: ignore[error-instead-of-exception]
+        return 1
     tokenizer = cast(
         "PreTrainedTokenizerBase",
         AutoTokenizer.from_pretrained(MODEL, revision=REVISION),
@@ -75,7 +90,7 @@ def main() -> int:
     unsplittable: list[str] = []
     for path in paths:
         try:
-            prompts.extend(note_prompts(tokenizer, path))
+            prompts.extend(note_prompts(tokenizer, lexicon, path))
         except UnsplittableError:
             unsplittable.append(path.stem)
     # Příprava běží nad MIMIC a terminál nesmí nést identifikátory zpráv.
@@ -100,12 +115,14 @@ def main() -> int:
     )
     path = args.workdir / REQUESTS
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(_requests(prompts)), encoding="utf-8")
+    path.write_text(json.dumps(_requests(prompts, args.lexicon)), encoding="utf-8")
     logger.info("Požadavky zapsány do %s.", path)
     return 0
 
 
-def note_prompts(tokenizer: PreTrainedTokenizerBase, path: Path) -> list[Prompt]:
+def note_prompts(
+    tokenizer: PreTrainedTokenizerBase, lexicon: SectionLexicon, path: Path
+) -> list[Prompt]:
     """Sestaví prompty všech částí zprávy a přiřadí jim ID a hash zdroje.
 
     Returns:
@@ -118,7 +135,7 @@ def note_prompts(tokenizer: PreTrainedTokenizerBase, path: Path) -> list[Prompt]
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     try:
-        texts = parts(tokenizer, raw.decode("utf-8"))
+        texts = parts(tokenizer, lexicon, raw.decode("utf-8"))
         return [
             Prompt(request_id, path.stem, digest, prompt_ids(tokenizer, text))
             for request_id, text in zip(
@@ -130,7 +147,9 @@ def note_prompts(tokenizer: PreTrainedTokenizerBase, path: Path) -> list[Prompt]
         raise RuntimeError(msg) from error
 
 
-def parts(tokenizer: PreTrainedTokenizerBase, text: str) -> list[str]:
+def parts(
+    tokenizer: PreTrainedTokenizerBase, lexicon: SectionLexicon, text: str
+) -> list[str]:
     """Zamaskuje zprávu a rozdělí ji podle okna a rezervy na překlad.
 
     Returns:
@@ -139,7 +158,7 @@ def parts(tokenizer: PreTrainedTokenizerBase, text: str) -> list[str]:
     Raises:
         UnsplittableError: Řádek zprávy se nevejde do okna ani sám.
     """
-    return split(mask(text), functools.partial(fits, tokenizer))
+    return split(section_texts(mask(text), lexicon), functools.partial(fits, tokenizer))
 
 
 def note_fits(tokenizer: PreTrainedTokenizerBase, text: str) -> bool:
@@ -206,7 +225,7 @@ def prompt_ids(tokenizer: PreTrainedTokenizerBase, text: str) -> list[int]:
     return token_ids
 
 
-def _requests(prompts: Sequence[Prompt]) -> dict[str, object]:
+def _requests(prompts: Sequence[Prompt], lexicon_path: Path) -> dict[str, object]:
     stop = GenerationConfig.from_pretrained(MODEL, revision=REVISION).eos_token_id
     header = {
         "model": MODEL,
@@ -226,7 +245,14 @@ def _requests(prompts: Sequence[Prompt]) -> dict[str, object]:
         }
         for prompt in prompts
     ]
-    return {**header, "requests": requests}
+    return {
+        **header,
+        "splitting": {
+            "lexicon_sha256": file_sha256(lexicon_path),
+            "split_ratio": SPLIT_RATIO,
+        },
+        "requests": requests,
+    }
 
 
 def _key(header: Mapping[str, object], token_ids: Sequence[int]) -> str:
@@ -251,6 +277,9 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("build/translation"),
         help=f"adresář, kam se zapíše {REQUESTS}",
+    )
+    parser.add_argument(
+        "--lexicon", type=Path, default=SECTION_LEXICON_PATH, help="JSON lexikon sekcí"
     )
     return parser
 
