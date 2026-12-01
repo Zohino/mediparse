@@ -3,7 +3,7 @@
 # ///
 """Dělí zprávu na části, které se vejdou do okna překladu, a skládá je zpátky.
 
-Jednotkou dělení je blok oddělený prázdným řádkem, záložní jednotkou řádek.
+Dělí po sekcích, záložně po blocích a řádcích.
 Modul nezná tokenizér, vejde-li se text, určuje predikát od volajícího.
 """
 
@@ -22,20 +22,40 @@ class UnsplittableError(ValueError):
     """Řádek zprávy se nevejde do okna ani sám."""
 
 
-def split(text: str, fits: Callable[[str], bool]) -> list[str]:
+def split(sections: tuple[str, ...], fits: Callable[[str], bool]) -> list[str]:
     """Rozdělí text na části, z nichž každá splní ``fits``.
 
     Když se nevejde ani jeden řádek, vyvolá ``UnsplittableError``.
 
     Args:
-        text: Celá zpráva.
+        sections: Původní texty sekcí celé zprávy.
         fits: Predikát, zda se text vejde do okna i s rezervou na překlad.
 
     Returns:
         ``[text]`` beze změny, když se vejde celý, jinak hladově zbalené části.
     """
+    text = "".join(sections)
     if fits(text):
         return [text]
+    parts: list[str] = []
+    current = ""
+    for section in sections:
+        if fits((current + section).strip()):
+            current += section
+            continue
+        if current.strip():
+            parts.append(current.strip())
+        current = ""
+        if fits(section.strip()):
+            current = section
+        else:
+            parts.extend(_split_blocks(section, fits))
+    if current.strip():
+        parts.append(current.strip())
+    return parts
+
+
+def _split_blocks(text: str, fits: Callable[[str], bool]) -> list[str]:
     parts: list[str] = []
     current: list[str] = []
     for block in _units(text, BLOCK_SEPARATOR):

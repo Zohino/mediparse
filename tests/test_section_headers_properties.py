@@ -16,6 +16,7 @@ from mediparse.domain.section_headers import (
     NoteSection,
     find_section_headers,
     normalized,
+    section_texts,
     split_sections,
     strip_diagnostic_sections,
 )
@@ -175,7 +176,7 @@ def test_split_of_any_text_keeps_the_shape_invariants(text: str) -> None:
     sections = split_sections(text, REPOSITORY_LEXICON)
     named = [s for s in sections if s.section != OTHER]
 
-    assert "".join(s.header + s.body for s in sections) == text
+    assert "".join(section_texts(text, REPOSITORY_LEXICON)) == text
     assert len({s.section for s in named}) == len(named)
     assert all(s.section in _SECTIONS for s in named)
     assert all(s.body and not s.header for s in sections if s.section == OTHER)

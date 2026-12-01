@@ -164,6 +164,15 @@ class NoteSection:
     header: str
     body: str
 
+    @property
+    def text(self) -> str:
+        """Vrátí původní text sekce včetně hlavičky.
+
+        Returns:
+            Hlavička a tělo beze změny.
+        """
+        return self.header + self.body
+
 
 def split_sections(text: str, lexicon: SectionLexicon) -> tuple[NoteSection, ...]:
     """Rozdělí zprávu na sekce v pořadí textu; text mimo sekce je `OTHER`.
@@ -199,6 +208,15 @@ def split_sections(text: str, lexicon: SectionLexicon) -> tuple[NoteSection, ...
     return tuple(sections)
 
 
+def section_texts(text: str, lexicon: SectionLexicon) -> tuple[str, ...]:
+    """Rozdělí zprávu na původní texty sekcí.
+
+    Returns:
+        Texty sekcí, jejichž spojení dává přesně původní zprávu.
+    """
+    return tuple(section.text for section in split_sections(text, lexicon))
+
+
 def strip_diagnostic_sections(text: str, lexicon: SectionLexicon) -> str:
     """Odstraní ze zprávy sekce lexikonu označené jako diagnostické, i s hlavičkou.
 
@@ -210,7 +228,7 @@ def strip_diagnostic_sections(text: str, lexicon: SectionLexicon) -> str:
         Text bez diagnostických sekcí.
     """
     return "".join(
-        part.header + part.body
+        part.text
         for part in split_sections(text, lexicon)
         if part.section not in lexicon.diagnostic_sections
     )

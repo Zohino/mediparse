@@ -139,7 +139,7 @@ def parts(tokenizer: PreTrainedTokenizerBase, text: str) -> list[str]:
     Raises:
         UnsplittableError: Řádek zprávy se nevejde do okna ani sám.
     """
-    return split(mask(text), functools.partial(fits, tokenizer))
+    return split((mask(text),), functools.partial(fits, tokenizer))
 
 
 def note_fits(tokenizer: PreTrainedTokenizerBase, text: str) -> bool:

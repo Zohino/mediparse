@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from itertools import accumulate
 from typing import TYPE_CHECKING, Final, Literal
 
-from mediparse.domain.section_headers import SectionLexicon, split_sections
+from mediparse.domain.section_headers import SectionLexicon, section_texts
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -123,9 +123,7 @@ def mid_section_parts(
     """
     if not text.strip():
         return (False,) * len(parts)
-    chunks = [
-        section.header + section.body for section in split_sections(text, lexicon)
-    ]
+    chunks = section_texts(text, lexicon)
     offsets = accumulate(map(len, chunks), initial=0)
     content_starts = {
         offset + len(chunk) - len(chunk.lstrip())
