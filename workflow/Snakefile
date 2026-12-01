@@ -8,21 +8,50 @@ SMOKETEST = Path("build/smoketest")
 SMOKETEST_LOGS = Path("logs/smoketest")
 
 
-rule smoketest:
-    input:
-        metrics=SMOKETEST / "metrics.parquet",
-        inference=SMOKETEST / "inference.parquet",
-        cohort=SMOKETEST / "cohort.parquet",
-    params:
-        code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
-        corpus=SYNTHETIC,
-        outputs=SMOKETEST,
-        logs=SMOKETEST_LOGS,
-    script:
-        "scripts/smoketest_summary.py"
+# Kořeny jsou pevné podle režimu: volná cesta z --config by překlepem zapsala
+# syntetiku mezi data MIMIC nebo do zveřejněného results/.
+ROOTS = {
+    "mimic": {"resources": "resources/mimic", "results": "results", "logs": "logs"},
+    "synthetic": {
+        "resources": str(SMOKETEST),
+        "results": str(SMOKETEST),
+        "logs": str(SMOKETEST_LOGS),
+    },
+}
+if "pathvars" in config:
+    raise ValueError("Kořeny cest určuje režim; pathvars nelze přepsat.")
+MODE = config.get("mode", "synthetic")
+if MODE not in ROOTS:
+    raise ValueError("Povolené režimy jsou synthetic a mimic.")
+
+
+pathvars:
+    **ROOTS[MODE],
 
 
 include: "rules/cohort.smk"
-include: "rules/download.smk"
 include: "rules/experiment.smk"
-include: "rules/smoketest.smk"
+
+
+if MODE == "mimic":
+
+    include: "rules/download.smk"
+
+else:
+
+    include: "rules/synthetic.smk"
+
+    # Include obnoví výchozí cíl, proto smoketest definujeme až za ním a zde.
+    rule smoketest:
+        default_target: True
+        input:
+            metrics=rules.evaluate_model.output.metrics,
+            inference=rules.infer_model.output.inference,
+            cohort=rules.build_cohort.output.cohort,
+        params:
+            code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
+            corpus=SYNTHETIC,
+            outputs=SMOKETEST,
+            logs=SMOKETEST_LOGS,
+        script:
+            "scripts/smoketest_summary.py"

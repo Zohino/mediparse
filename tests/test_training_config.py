@@ -1,4 +1,4 @@
-"""Načtení configu tréninku modelu; repo config je config smoketestu."""
+"""Načtení configu tréninku modelu."""
 
 from __future__ import annotations
 
@@ -24,12 +24,13 @@ def test_repository_config_loads() -> None:
     """Config z repa projde schématem."""
     config = load_training_config(REPOSITORY_TRAINING_CONFIG)
 
-    assert config.row_id == "smoketest-en-svm-strip"
+    assert config.row_id == "en-svm-strip-fixed"
     assert config.input.strip_diagnostic_sections is True
     assert config.diagnosis is Diagnosis.DIABETES
     assert config.parameters is not None
     assert config.parameters["c"] == pytest.approx(1.0)
     assert config.threshold_folds == 3
+    assert config.input.text_preprocessing is TextPreprocessing.DICTIONARY
 
 
 def test_missing_file_is_invalid_input(tmp_path: Path) -> None:
@@ -70,11 +71,3 @@ def test_legacy_top_level_switches_are_rejected(field: str) -> None:
         TrainingConfig.model_validate_json(
             json.dumps(training_config(**{field: False}))
         )
-
-
-def test_smoketest_enables_dictionary() -> None:
-    """Smoketest zapíná celou cestu včetně přepisu variant."""
-    assert (
-        load_training_config(REPOSITORY_TRAINING_CONFIG).input.text_preprocessing
-        is TextPreprocessing.DICTIONARY
-    )

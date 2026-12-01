@@ -4,7 +4,7 @@
 !workflow/
 !config/refinement.json
 !config/matrix.json
-!config/smoketest_training.json
+!config/training.json
 !config/split.json
 !config/stage_classical.json
 !config/stage_embeddings.json
