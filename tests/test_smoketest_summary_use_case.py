@@ -13,9 +13,9 @@ def test_report_carries_metrics_and_demo_examples() -> None:
     """Výsledek zachová metriky z portu a ručně určené pořadí ukázek."""
     metrics, predictions, cohort = Mock(), Mock(), Mock()
     metrics.read.return_value = (Mock(),)
-    pred_b = prediction("2-DS-1", score=0.5)
-    pred_a = prediction("1-DS-1", score=-0.5)
-    predictions.read.return_value = (pred_b, pred_a)
+    positive = prediction("2-DS-1", score=0.5)
+    negative = prediction("1-DS-1", score=-0.5)
+    predictions.read.return_value = (positive, negative)
     cohort.read.return_value = (
         InputNote("2-DS-1", 2, Language.EN, "text", frozenset({Diagnosis.DIABETES})),
         InputNote("1-DS-1", 1, Language.EN, "text", frozenset()),
@@ -24,4 +24,4 @@ def test_report_carries_metrics_and_demo_examples() -> None:
     report = SmoketestSummary(metrics, predictions, cohort).run()
 
     assert report.metrics is metrics.read.return_value
-    assert report.examples == ((pred_b, True), (pred_a, False))
+    assert report.examples == ((positive, True), (negative, False))
