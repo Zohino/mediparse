@@ -4,8 +4,8 @@ Prompt skládá chat šablona modelu v pevné revizi, takže ID tokenů jsou př
 která model čeká, a překladový skript je na GPU jen předá. Klíč požadavku je hash
 všeho, co určuje překlad, a slouží zároveň jako cache. Zpráva, které v okně zbude
 na překlad méně než SPLIT_RATIO násobek tokenů maskovaného zdroje, se rozdělí na
-části po sekcích, záložně po blocích a řádcích, a každá část jde jako samostatný požadavek. Značky ___ se nahradí
-číslovanými [[n]] v celé zprávě před dělením. Zprávy, které rozdělit nejde,
+části po sekcích, záložně po blocích a řádcích, a každá část jde jako samostatný
+požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě před dělením. Zprávy, které rozdělit nejde,
 skript vypíše a požadavky nezapíše.
 """
 
@@ -65,17 +65,18 @@ def main() -> int:
     """Zapíše požadavky na překlad, když jde rozdělit každá zpráva, která se nevejde.
 
     Returns:
-        0 po zápisu požadavků, 1 když korpus nemá zprávy nebo se některé zprávě
-        nevejde do okna ani jeden řádek.
+        0 po zápisu požadavků, 1 když lexikon sekcí je neplatný, korpus nemá zprávy
+        nebo se některé zprávě nevejde do okna ani jeden řádek.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
     args = _parser().parse_args()
     try:
         lexicon = load_section_lexicon(args.lexicon)
-    except InvalidInputError:
-        # Traceback validační chyby může obsahovat vstup; CLI hlásí jen odmítnutí.
-        logger.error("Neplatný lexikon sekcí.")  # ruff: ignore[error-instead-of-exception]
+    except InvalidInputError as error:
+        # Odmítnutí vstupu je očekávaný stav; jako refusing_invalid_input
+        # hlásí příčinu bez tracebacku.
+        logger.error("Neplatný lexikon sekcí: %s", error)  # ruff: ignore[error-instead-of-exception]
         return 1
     tokenizer = cast(
         "PreTrainedTokenizerBase",

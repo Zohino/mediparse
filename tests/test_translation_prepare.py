@@ -68,24 +68,14 @@ def test_parts_reserve_room_after_masking(prepare: ModuleType) -> None:
     assert all(prepare.fits(tokenizer, part) for part in parts)
 
 
-@pytest.mark.parametrize(
-    "case",
-    [
-        ("a ___ ___\n\nb ___ ___", 0, "Rozděleno 1 zpráv na 2 částí z 1 zpráv."),
-        (" ".join(["a"] * 30), 1, "Nejde rozdělit 1 zpráv."),
-        ("a", 1, "Neplatný lexikon sekcí."),
-    ],
-    ids=["split", "unsplittable", "invalid-lexicon"],
-)
-def test_prepare_logs_counts_without_note_ids(
+def _run_main(
     prepare: ModuleType,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    case: tuple[str, int, str],
-) -> None:
-    """Log dělené i nedělitelné syntetické zprávy obsahuje jen počty."""
-    text, code, message = case
+    text: str,
+    *,
+    lexicon: Path = REPOSITORY_SECTION_HEADERS,
+) -> int:
     source = tmp_path / "en"
     source.mkdir()
     (source / "private-note.txt").write_text(text, encoding="utf-8")
@@ -97,10 +87,6 @@ def test_prepare_logs_counts_without_note_ids(
         "from_pretrained",
         lambda *_a, **_k: SimpleNamespace(eos_token_id=2),
     )
-    lexicon = REPOSITORY_SECTION_HEADERS
-    if message == "Neplatný lexikon sekcí.":
-        lexicon = tmp_path / "invalid.json"
-        lexicon.write_text("{}", encoding="utf-8")
     monkeypatch.setattr(
         sys,
         "argv",
@@ -114,10 +100,37 @@ def test_prepare_logs_counts_without_note_ids(
             str(lexicon),
         ],
     )
-    assert prepare.main() == code
+    return prepare.main()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ("a ___ ___\n\nb ___ ___", None, 0, "Rozděleno 1 zpráv na 2 částí z 1 zpráv."),
+        (" ".join(["a"] * 30), None, 1, "Nejde rozdělit 1 zpráv."),
+        ("a", "{}", 1, "Neplatný lexikon sekcí"),
+    ],
+    ids=["split", "unsplittable", "invalid-lexicon"],
+)
+def test_prepare_logs_counts_without_note_ids(
+    prepare: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    case: tuple[str, str | None, int, str],
+) -> None:
+    """Log dělení i neplatného lexikonu zachová příčinu bez tracebacku a ID zprávy."""
+    text, lexicon_content, code, message = case
+    lexicon = REPOSITORY_SECTION_HEADERS
+    if lexicon_content is not None:
+        lexicon = tmp_path / "invalid.json"
+        lexicon.write_text(lexicon_content, encoding="utf-8")
+    assert _run_main(prepare, tmp_path, monkeypatch, text, lexicon=lexicon) == code
     assert "private-note" not in caplog.text
-    assert message in caplog.messages
+    assert any(log.startswith(message) for log in caplog.messages)
     assert "Traceback" not in caplog.text
+    if lexicon_content is not None:
+        assert "neodpovídá schématu" in caplog.text
 
 
 def test_prompts_use_masked_split_with_original_digest(
@@ -183,31 +196,7 @@ def test_requests_record_splitting_without_changing_header(
     prepare: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Provenance dělení je mimo hlavičku určující klíče požadavků."""
-    monkeypatch.setattr(
-        prepare.GenerationConfig,
-        "from_pretrained",
-        lambda *_a, **_k: SimpleNamespace(eos_token_id=2),
-    )
-    source = tmp_path / "en"
-    source.mkdir()
-    (source / "synthetic.txt").write_text(SECTION_NOTE, encoding="utf-8")
-    monkeypatch.setattr(
-        prepare.AutoTokenizer, "from_pretrained", lambda *_a, **_k: word_tokenizer()
-    )
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "prepare",
-            "--source",
-            str(source),
-            "--workdir",
-            str(tmp_path / "work"),
-            "--lexicon",
-            str(REPOSITORY_SECTION_HEADERS),
-        ],
-    )
-    assert prepare.main() == 0
+    assert _run_main(prepare, tmp_path, monkeypatch, SECTION_NOTE) == 0
     plan = json.loads((tmp_path / "work/requests.json").read_text(encoding="utf-8"))
     assert plan["splitting"] == {
         "lexicon_sha256": hashlib.sha256(
