@@ -37,6 +37,7 @@ from mediparse.infrastructure.translation_pilot_table import (
 from mediparse.infrastructure.translation_pilot_workdir import (
     REQUESTS_NAME,
     FilePilotWorkdirs,
+    NoteTextDirectory,
 )
 from mediparse.infrastructure.translation_script import load_translation
 
@@ -104,7 +105,9 @@ def run(  # ruff: ignore[too-many-arguments]
         [*(workdir / REQUESTS_NAME for workdir in workdirs), source / MARKER_NAME],
     )
     TranslationPilotAggregation(
-        workdirs=FilePilotWorkdirs(workdirs, source, load_translation(translation)),
+        workdirs=FilePilotWorkdirs(
+            workdirs, NoteTextDirectory(source), load_translation(translation)
+        ),
         table=ParquetTranslationPilotTable(out),
         results=FileArtifact(out),
         environment=InstalledEnvironment(PACKAGES, revision),

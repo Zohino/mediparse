@@ -72,7 +72,7 @@ class _RunLine(TranslationRunLine):
 
 
 def read_pilot_workdir(
-    root: Path, source: Path, script: TranslationScript
+    root: Path, source: NoteTextDirectory, script: TranslationScript
 ) -> PilotWorkdir:
     """Načte plán, změří kvalitu výstupů a vrátí doménová fakta bez textů.
 
@@ -88,7 +88,7 @@ def read_pilot_workdir(
     notes: list[NoteTranslation] = []
     sources = note_sources(plan.requests)
     for note_id, parts in outputs.items():
-        text = _source_text(source / f"{note_id}.txt", sources[note_id])
+        text = source.read(note_id, sources[note_id])
         notes.append(
             script.assemble(
                 parts,
@@ -115,25 +115,12 @@ def read_pilot_workdir(
     )
 
 
-def _source_text(path: Path, digest: str) -> str:
-    try:
-        raw = path.read_bytes()
-        text = raw.decode("utf-8")
-    except (OSError, UnicodeDecodeError):
-        msg = "Zdrojovou zprávu nelze přečíst."
-        raise InvalidInputError(msg) from None
-    if hashlib.sha256(raw).hexdigest() != digest or not text.strip():
-        msg = "Zdrojová zpráva je prázdná nebo má jiný otisk."
-        raise InvalidInputError(msg)
-    return text
-
-
 @dataclass(frozen=True)
 class FilePilotWorkdirs:
     """Souborové pracovní adresáře pilotu překladu."""
 
     roots: Sequence[Path]
-    source: Path
+    source: NoteTextDirectory
     script: TranslationScript
 
     def read(self) -> Sequence[PilotWorkdir]:
@@ -152,6 +139,26 @@ class NoteTextDirectory:
     """Adresář samostatných textových souborů vzorku."""
 
     directory: Path
+
+    def read(self, note_id: str, sha256: str) -> str:
+        """Přečte neprázdný zdroj v UTF-8 a ověří otisk jeho původních bajtů.
+
+        Returns:
+            Text zdrojové zprávy.
+
+        Raises:
+            InvalidInputError: Zdroj nelze přečíst, je prázdný nebo má jiný otisk.
+        """
+        try:
+            raw = (self.directory / f"{note_id}.txt").read_bytes()
+            text = raw.decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            msg = "Zdrojovou zprávu nelze přečíst."
+            raise InvalidInputError(msg) from None
+        if hashlib.sha256(raw).hexdigest() != sha256 or not text.strip():
+            msg = "Zdrojová zpráva je prázdná nebo má jiný otisk."
+            raise InvalidInputError(msg)
+        return text
 
     def has_texts(self) -> bool:
         """Zjistí, zda adresář obsahuje texty.

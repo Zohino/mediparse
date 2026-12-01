@@ -18,7 +18,10 @@ import pytest
 from mediparse.domain.note_text import deid_markers
 from mediparse.domain.translation_pilot import pilot_rows
 from mediparse.domain.translation_plan import Masking
-from mediparse.infrastructure.translation_pilot_workdir import read_pilot_workdir
+from mediparse.infrastructure.translation_pilot_workdir import (
+    NoteTextDirectory,
+    read_pilot_workdir,
+)
 from mediparse.infrastructure.translation_script import load_translation
 from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
@@ -266,7 +269,9 @@ def test_pilot_reads_records_written_by_translate(
     batch = translate.batch_record(requests, results, LAST_START, 1.5)
     (tmp_path / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
     (tmp_path / "batches.jsonl").write_text(json.dumps(batch), encoding="utf-8")
-    workdir = read_pilot_workdir(tmp_path, source, load_translation(TRANSLATION))
+    workdir = read_pilot_workdir(
+        tmp_path, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
     assert workdir.runs[0].batch == 25
     assert workdir.batches[0].requests == 2
     pilot_rows((workdir,))
@@ -432,7 +437,9 @@ def test_pilot_adapter_measures_masked_note_quality(
     (root / "runs.jsonl").write_text(
         json.dumps(run_line(LAST_START, digest)), encoding="utf-8"
     )
-    workdir = read_pilot_workdir(root, source, load_translation(TRANSLATION))
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
     (row,) = pilot_rows((workdir,))
     assert (row.parts, row.notes_truncated, row.empty_parts, row.notes_flagged) == (
         2,
