@@ -197,10 +197,10 @@ def note_fits(tokenizer: PreTrainedTokenizerBase, text: str) -> bool:
 def fits(
     tokenizer: PreTrainedTokenizerBase, text: str, max_model_len: int = WINDOW
 ) -> bool:
-    """Ověří okno a rezervu na překlad pro připravený text.
+    """Ověří, že se prompt vejde do okna a v celkové délce zbývá rezerva na překlad.
 
     Returns:
-        Zda v okně zbývá požadovaná rezerva na překlad.
+        Zda prompt nepřesáhne okno a v `max_model_len` zbývá rezerva.
     """
     prompt, source = budget(tokenizer, text)
     return prompt <= WINDOW and max_model_len - prompt >= SPLIT_RATIO * source

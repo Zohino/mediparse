@@ -187,7 +187,7 @@ def test_pilot_refuses_invalid_workdir_or_real_data(
 def test_main_uses_conventional_outputs(
     monkeypatch: pytest.MonkeyPatch, options: list[str]
 ) -> None:
-    """CLI přijme dva poziční adresáře a odvodí výstupy pilotu."""
+    """CLI přijme jméno tabulky, adresáře a zdroj a odvodí výstupy pilotu."""
     monkeypatch.setattr(
         "sys.argv",
         ["command", "translation_window", "a", "b", "--source", "en", *options],
