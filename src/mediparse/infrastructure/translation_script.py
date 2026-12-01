@@ -16,6 +16,8 @@ if TYPE_CHECKING:
 
     from transformers import PreTrainedTokenizerBase
 
+    from mediparse.domain.section_headers import SectionLexicon
+
 
 @dataclass(frozen=True)
 class TranslationScript:
@@ -63,7 +65,9 @@ class TranslationScript:
         # aby sešit 4 držel vlastní kopii maskování.
         return self._prepare.note_fits(tokenizer, text)
 
-    def split(self, tokenizer: PreTrainedTokenizerBase, text: str) -> NoteSplit | None:
+    def split(
+        self, tokenizer: PreTrainedTokenizerBase, lexicon: SectionLexicon, text: str
+    ) -> NoteSplit | None:
         """Použije přípravu překladu včetně maskování před dělením.
 
         Returns:
@@ -72,7 +76,8 @@ class TranslationScript:
         try:
             # PEP 723 příprava je jediným zdrojem pořadí maskování a dělení.
             return NoteSplit(
-                self._prepare.mask(text), tuple(self._prepare.parts(tokenizer, text))
+                self._prepare.mask(text),
+                tuple(self._prepare.parts(tokenizer, lexicon, text)),
             )
         except self._note_parts.UnsplittableError:
             return None
@@ -101,13 +106,13 @@ class ScriptSplitter:
         """
         return self.script.fits(self.tokenizer, text)
 
-    def split(self, text: str) -> NoteSplit | None:
+    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit | None:
         """Rozdělí zprávu původní přípravou překladu.
 
         Returns:
             Maskovaný text a části nebo None pro nedělitelnou zprávu.
         """
-        return self.script.split(self.tokenizer, text)
+        return self.script.split(self.tokenizer, lexicon, text)
 
     def budget(self, part: str) -> tuple[int, int]:
         """Změří rozpočet připravené části.
@@ -127,8 +132,8 @@ def load_translation(directory: Path) -> TranslationScript:
     Raises:
         InvalidInputError: Skripty nejde načíst.
     """
-    # Skripty musí běžet i bez mediparse v prostředí translate. Dočasná cesta
-    # zachová jejich sourozenecké importy, úklid brání použití jiné kopie skriptů.
+    # Bez mediparse běží jen translate.py; skripty nejsou balíček, proto dočasná
+    # cesta zachová sourozenecké importy a úklid brání použití jiné kopie skriptů.
     names = ("prepare", "note_parts", "markers")
     previous = {name: sys.modules.pop(name) for name in names if name in sys.modules}
     original_path = sys.path[:]

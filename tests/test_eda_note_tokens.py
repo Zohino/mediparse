@@ -47,7 +47,10 @@ from mediparse.infrastructure.note_tokens_table import (
 from mediparse.infrastructure.parallel_texts import read_parallel
 from mediparse.infrastructure.translation_script import ScriptSplitter, load_translation
 from tests.note_tokens_support import (
+    MASKED_SECTION_NOTE,
     NOTES,
+    SECTION_NOTE,
+    SECTION_PARTS,
     FakeSplitter,
     copy_prepare,
     marker_tokenizer,
@@ -348,13 +351,13 @@ def test_real_script_splitter_handles_fitting_divided_and_unsplittable(
     script = load_translation(inputs.translation)
     splitter = ScriptSplitter(script, word_tokenizer())
     assert splitter.fits("a b c")
-    assert splitter.split("a b c") == NoteSplit("a b c", ("a b c",))
+    assert splitter.split("a b c", REPOSITORY_LEXICON) == NoteSplit("a b c", ("a b c",))
     assert splitter.budget("a b c") == (6, 3)
     assert not splitter.fits("a b c\n\na b c")
-    divided = splitter.split("a b c\n\na b c")
+    divided = splitter.split("a b c\n\na b c", REPOSITORY_LEXICON)
     assert divided is not None
     assert divided.parts == ("a b c", "a b c")
-    assert splitter.split("a b c a b c") is None
+    assert splitter.split("a b c a b c", REPOSITORY_LEXICON) is None
 
 
 def test_script_splitter_uses_masked_preparation(
@@ -370,9 +373,9 @@ def test_script_splitter_uses_masked_preparation(
     assert prepare.fits(tokenizer, text)
     assert splitter.fits(text) is False
     assert splitter.fits(text) == prepare.note_fits(tokenizer, text)
-    split = splitter.split(text)
+    split = splitter.split(text, REPOSITORY_LEXICON)
     assert split is not None
-    assert split.parts == tuple(prepare.parts(tokenizer, text))
+    assert split.parts == tuple(prepare.parts(tokenizer, REPOSITORY_LEXICON, text))
     assert split.masked == "a [[1]] [[2]]\n\nb [[3]] [[4]]"
 
 
@@ -796,3 +799,12 @@ def test_measurement_tokenizers_load_with_fixed_model_revisions(
             "google/translategemma-27b-it", "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2"
         ),
     ]
+
+
+def test_script_splitter_prefers_section_boundary(inputs: NoteTokensPaths) -> None:
+    """Adaptér používá sekce i souvislé číslování značek z přípravy."""
+    copy_prepare(inputs.translation, window=25, split_ratio=1.0)
+    splitter = ScriptSplitter(load_translation(inputs.translation), word_tokenizer())
+    assert splitter.split(SECTION_NOTE, REPOSITORY_LEXICON) == NoteSplit(
+        MASKED_SECTION_NOTE, SECTION_PARTS
+    )

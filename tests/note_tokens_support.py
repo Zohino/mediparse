@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, override
 
+from mediparse.application.note_tokens import TranslationSplitter
 from mediparse.domain.note_tokens import NoteSplit
 from tests.support import REPOSITORY
 
@@ -13,9 +14,20 @@ if TYPE_CHECKING:
 
     from transformers import PreTrainedTokenizerFast
 
+    from mediparse.domain.section_headers import SectionLexicon
+
 UNKNOWN = "<unk>"
 BOS = "<bos>"
 EOS = "<eos>"
+
+SECTION_NOTE = "Chief Complaint:\na b c ___\nHistory of Present Illness:\nx ___"
+MASKED_SECTION_NOTE = (
+    "Chief Complaint:\na b c [[1]]\nHistory of Present Illness:\nx [[2]]"
+)
+SECTION_PARTS = (
+    "Chief Complaint:\na b c [[1]]",
+    "History of Present Illness:\nx [[2]]",
+)
 
 NOTES = (("n1", "a b c"), ("n2", ""), ("n3", "  a b \n"), ("n4", "a\n\nb\n\nc"))
 
@@ -81,7 +93,7 @@ def word_tokenizer() -> PreTrainedTokenizerFast:
 
 
 @dataclass(frozen=True)
-class FakeSplitter:
+class FakeSplitter(TranslationSplitter):
     """Ruční orákulum: nejvýš dvě slova, jinak dělení po prázdných řádcích."""
 
     capacity: int = 2
@@ -94,7 +106,8 @@ class FakeSplitter:
         """
         return len(text.split()) <= self.capacity
 
-    def split(self, text: str) -> NoteSplit | None:
+    @override
+    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit | None:
         """Rozdělí zprávu po blocích, pokud se každý vejde.
 
         Returns:
