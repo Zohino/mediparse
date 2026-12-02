@@ -163,6 +163,7 @@ class TranslationPilotRow(BaseModel):
     digits_delta_p5: int
     digits_delta_p50: int
     notes_digits_lost: int
+    notes_digits_below_first: int
     load_seconds: float
     translate_seconds: float
     memory_used_gb: float
@@ -269,6 +270,10 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
                 digits_delta_p5=int(nearest_rank(digits_deltas, 5)),
                 digits_delta_p50=int(nearest_rank(digits_deltas, 50)),
                 notes_digits_lost=sum(delta < 0 for delta in digits_deltas),
+                notes_digits_below_first=sum(
+                    note.target_digits < first[note.note_id].target_digits
+                    for note in workdir.notes
+                ),
                 load_seconds=sum(run.loaded_seconds for run in workdir.runs),
                 translate_seconds=sum(batch.seconds for batch in workdir.batches),
                 memory_used_gb=last.memory_used_gb,

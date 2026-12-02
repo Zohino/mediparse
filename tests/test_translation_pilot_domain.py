@@ -135,6 +135,7 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
             digits_delta_p5=0,
             digits_delta_p50=0,
             notes_digits_lost=0,
+            notes_digits_below_first=0,
             notes=3,
             parts=6,
             prompt_tokens=550,
@@ -403,6 +404,8 @@ def test_pilot_rows_content_ratios_and_shifts_match_hand_computation(
         }
     )
     baseline, row = pilot_rows((first, second))
+    assert baseline.notes_digits_below_first == 0
+    assert row.notes_digits_below_first == 2
     assert (
         baseline.content_ratio_p5,
         baseline.content_ratio_p50,

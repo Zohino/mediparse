@@ -144,6 +144,7 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         "digits_delta_p5",
         "digits_delta_p50",
         "notes_digits_lost",
+        "notes_digits_below_first",
         "load_seconds",
         "translate_seconds",
         "memory_used_gb",

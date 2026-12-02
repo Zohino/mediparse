@@ -52,6 +52,7 @@ PILOT_SCHEMA: Final = pa.schema([
         ("digits_delta_p5", pa.int64()),
         ("digits_delta_p50", pa.int64()),
         ("notes_digits_lost", pa.int64()),
+        ("notes_digits_below_first", pa.int64()),
         ("load_seconds", pa.float64()),
         ("translate_seconds", pa.float64()),
         ("memory_used_gb", pa.float64()),
