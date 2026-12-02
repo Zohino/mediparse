@@ -53,7 +53,6 @@ class SplitSample:
     note_id: str
     fits: bool
     parts: int
-    unsplittable: bool
 
 
 @dataclass(frozen=True)

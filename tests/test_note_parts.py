@@ -81,12 +81,63 @@ def test_block_that_does_not_fit_is_split_by_lines(parts: ModuleType) -> None:
     assert result == ["head", "l1\nl2", "l3\nl4", "tail"]
 
 
-def test_line_that_does_not_fit_raises(parts: ModuleType) -> None:
-    """Řádek, který se nevejde sám, vyvolá výjimku bez textu zprávy."""
-    with pytest.raises(parts.UnsplittableError, match="Řádek") as error:
-        parts.split(("ok\n\nvery long line",), _within(SHORT_LINES))
+@pytest.mark.parametrize(
+    ("text", "limit", "expected"),
+    [
+        ("aaa bbb ccc", 7, ["aaa bbb", "ccc"]),
+        ("aa  bb\tcc", 6, ["aa  bb", "cc"]),
+        ("a bc    d", 5, ["a bc", "d"]),
+    ],
+)
+def test_line_that_does_not_fit_is_split_on_whitespace(
+    parts: ModuleType, text: str, limit: int, expected: list[str]
+) -> None:
+    """Dělení na slova zachová původní mezery uvnitř částí."""
+    assert parts.split((text,), _within(limit)) == expected
 
-    assert "very long line" not in str(error.value)
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("abcdefghij", ["abcd", "efgh", "ij"]),
+        ("xy abcdefghij z", ["xy", "abcd", "efgh", "ij", "z"]),
+    ],
+)
+def test_word_that_does_not_fit_is_split_by_characters(
+    parts: ModuleType, text: str, expected: list[str]
+) -> None:
+    """Přerostlé slovo se rozdělí po znacích bez spojení ocasu."""
+    assert parts.split((text,), _within(4)) == expected
+
+
+def test_split_line_does_not_merge_with_neighbours(parts: ModuleType) -> None:
+    """Ocas rozděleného řádku zůstane samostatný."""
+    assert parts.split(("short\naaa bbb ccc\nend",), _within(7)) == [
+        "short",
+        "aaa bbb",
+        "ccc",
+        "end",
+    ]
+
+
+def test_character_that_does_not_fit_raises(parts: ModuleType) -> None:
+    """Okno bez místa na jediný znak je neplatné."""
+    with pytest.raises(ValueError, match=r"^Znak se nevejde do okna\.$"):
+        parts.split(("ab",), _within(0))
+
+
+def test_word_split_parts_start_mid_section(parts: ModuleType) -> None:
+    """Části rozděleného řádku začínají uvnitř sekce kromě první."""
+    text = "Chief Complaint:\naaa bbb ccc\n"
+    result = parts.split(section_texts(text, REPOSITORY_LEXICON), _within(7))
+    assert result == ["Chief", "Complai", "nt:", "aaa bbb", "ccc"]
+    assert mid_section_parts(text, result, REPOSITORY_LEXICON) == (
+        False,
+        True,
+        True,
+        True,
+        True,
+    )
 
 
 def test_join_restores_text_up_to_normalization(parts: ModuleType) -> None:

@@ -52,7 +52,6 @@ SAMPLE_SCHEMA: Final = pa.schema([
     pa.field("note_id", pa.string(), nullable=False),
     pa.field("fits", pa.bool_(), nullable=False),
     pa.field("parts", pa.int32(), nullable=False),
-    pa.field("unsplittable", pa.bool_(), nullable=False),
 ])
 PARTS_SCHEMA: Final = pa.schema([
     pa.field("note_table", pa.string(), nullable=False),

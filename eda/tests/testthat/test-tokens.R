@@ -38,7 +38,7 @@ sample_of <- function(counts, parts, fits, limit = 4) {
   fixture_token_counts(con, "discharge", counts)
   write_token_input(con, "translation_sample.parquet", data.frame(
     note_table = rep("discharge", length(counts)), note_id = sprintf("n%d", seq_along(counts)),
-    fits = as.logical(fits), parts = as.integer(parts), unsplittable = parts == 0L,
+    fits = as.logical(fits), parts = as.integer(parts),
     stringsAsFactors = FALSE
   ))
   split_sample(con, "discharge", limit)
@@ -215,21 +215,12 @@ test_that("split_sample porovná přesné dělení se spodní mezí", {
   expect_equal(out$casti_dolni, 1 + 2)
   expect_equal(out$pomer, 4 / 3)
   expect_equal(out$neshod, 0)
-  expect_equal(out$nedelitelnych, 0)
 })
 
 test_that("split_sample spočítá zprávy, u nichž se vzorec neshoduje s fits", {
   out <- sample_of(c(4, 3), parts = c(1, 1), fits = c(TRUE, TRUE), limit = 3.5)
 
   expect_equal(out$neshod, 1)
-})
-
-test_that("split_sample spočítá nedělitelné zprávy zvlášť a do částí je nezahrne", {
-  out <- sample_of(c(8, 6, 2), parts = c(0, 2, 1), fits = c(FALSE, FALSE, TRUE))
-
-  expect_equal(out$nedelitelnych, 1)
-  expect_equal(out$casti_presne, 2 + 1)
-  expect_equal(out$casti_dolni, 2 + 1)
 })
 
 test_that("split_sample vezme jen n zpráv a pro prázdný zdroj vrátí nuly bez poměru", {
@@ -242,7 +233,7 @@ test_that("split_sample vezme jen n zpráv a pro prázdný zdroj vrátí nuly be
 
 test_that("sample_table formátuje počty, podíl dělených zpráv a poměr", {
   sample <- data.frame(
-    tabulka = "discharge", zprav = 1000, nedelitelnych = 0, deleno = 400,
+    tabulka = "discharge", zprav = 1000, deleno = 400,
     casti_presne = 1500, casti_dolni = 1400, pomer = 1500 / 1400, neshod = 12,
     stringsAsFactors = FALSE
   )
@@ -409,10 +400,10 @@ test_that("tokenové fixtury Pythonu splňují všechny kontrakty konzumenta", {
   source <- tokens_source(con, "translation_sample.parquet", SPLIT_COLUMNS)
   expect_equal(DBI::dbGetQuery(con, sprintf("SELECT count(*) AS n FROM %s", source))$n, 6)
   source <- tokens_source(con, "translation_parts.parquet", PART_COLUMNS)
-  expect_equal(DBI::dbGetQuery(con, sprintf("SELECT count(*) AS n FROM %s", source))$n, 8)
+  expect_equal(DBI::dbGetQuery(con, sprintf("SELECT count(*) AS n FROM %s", source))$n, 12)
   windows <- token_windows(c(xlmr = 2, mdeberta = 2), c(translategemma = 600), encoder_window = 512, translation_window = 2048)
   expect_equal(parallel_ratio(con, windows)$median, c(1.5, 1.5, 1.5))
-  expect_equal(split_sample(con, "discharge", 2)$nedelitelnych, 1)
+  expect_equal(split_sample(con, "discharge", 2)$casti_presne, 6)
 })
 
 test_that("tokenová cache odmítá BIGINT místo INTEGER", {

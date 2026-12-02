@@ -264,7 +264,7 @@ Rozhodující verzí korpusu je ta uložená v repozitáři.
 Každá anglická zpráva se překládá do češtiny modelem `google/translategemma-27b-it`
 (bfloat16, okno 2048 tokenů, teplota 0, karta s 80 GB). Páry sdílejí `note_id`, pacienta, labely
 i plán; labely jdou z plánů, ne z textu překladu. Zprávy, které se do okna nevejdou,
-se dělí po blocích oddělených prázdným řádkem a po překladu se skládají zpět.
+se dělí po sekcích, blocích, řádcích, slovech a znacích a po překladu se skládají zpět.
 Značky `___` se v celé zprávě nahradí číslovanými `[[n]]` od 1 a teprve pak se
 dělí maskovaný text, aby rezerva na překlad platila pro skutečný prompt.
 Číslování zůstává průběžné napříč částmi jedné zprávy a hlavička `requests.json`
