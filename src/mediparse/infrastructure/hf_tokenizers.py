@@ -10,7 +10,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_tokens import TokenizerInfo
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from transformers import PreTrainedTokenizerBase
 
@@ -82,14 +82,10 @@ def load_tokenizer(model: str, revision: str) -> PreTrainedTokenizerBase:
 
     # Diagnostika knihovny nesmí přidat řetězce do výstupů sešitu.
     logging.set_verbosity_error()
-    try:
-        return cast(
-            "PreTrainedTokenizerBase",
-            AutoTokenizer.from_pretrained(model, revision=revision),
-        )
-    except (OSError, ValueError) as error:
-        msg = f"Tokenizér {model}@{revision} nelze načíst: {type(error).__name__}."
-        raise InvalidInputError(msg) from None
+    return cast(
+        "PreTrainedTokenizerBase",
+        _from_hub("Tokenizér", AutoTokenizer.from_pretrained, model, revision),
+    )
 
 
 def load_position_limit(model: str, revision: str) -> int:
@@ -103,12 +99,24 @@ def load_position_limit(model: str, revision: str) -> int:
     """
     from transformers import AutoConfig
 
+    return _from_hub(
+        "Config", AutoConfig.from_pretrained, model, revision
+    ).max_position_embeddings
+
+
+def _from_hub[T](kind: str, load: Callable[..., T], model: str, revision: str) -> T:
+    """Přeloží selhání Hubu na doménovou chybu bez obsahu vstupu.
+
+    Returns:
+        Objekt načtený v pevné revizi.
+
+    Raises:
+        InvalidInputError: Hub nebo knihovna odmítly načtení.
+    """
     try:
-        return AutoConfig.from_pretrained(
-            model, revision=revision
-        ).max_position_embeddings
+        return load(model, revision=revision)
     except (OSError, ValueError) as error:
-        msg = f"Config {model}@{revision} nelze načíst: {type(error).__name__}."
+        msg = f"{kind} {model}@{revision} nelze načíst: {type(error).__name__}."
         raise InvalidInputError(msg) from None
 
 

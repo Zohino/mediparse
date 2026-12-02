@@ -856,3 +856,29 @@ def test_model_length_takes_smaller_limit(
     """Minimum řeší padding XLM-R i nedeklarovaný limit mDeBERTa."""
     tokenizer = Mock(model_max_length=tokenizer_limit)
     assert hf_tokenizers.model_length(tokenizer, positions) == expected
+
+
+def test_position_limit_loading_preserves_revision() -> None:
+    """Config dostane pevný model a revizi a dodá svůj limit pozic."""
+    model, revision = "synthetic/config", "c" * 40
+    with patch(
+        "transformers.AutoConfig.from_pretrained",
+        return_value=Mock(max_position_embeddings=8192),
+    ) as loader:
+        assert hf_tokenizers.load_position_limit(model, revision) == 8192
+    loader.assert_called_once_with(model, revision=revision)
+
+
+@pytest.mark.parametrize("error", [OSError, ValueError])
+def test_position_limit_loading_translates_error(error: type[Exception]) -> None:
+    """Chyba configu zachová model, revizi a typ bez obsahu chyby Hubu."""
+    model, revision = "synthetic/config", "d" * 40
+    message = f"Config {model}@{revision} nelze načíst: {error.__name__}."
+    with (
+        patch(
+            "transformers.AutoConfig.from_pretrained",
+            side_effect=error("syntetická chyba"),
+        ),
+        pytest.raises(InvalidInputError, match=f"^{re.escape(message)}$"),
+    ):
+        hf_tokenizers.load_position_limit(model, revision)
