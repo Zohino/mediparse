@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 import torch
+from records import Record, read_records
 from vllm import LLM, SamplingParams
 from vllm.inputs import TokensPrompt
 
@@ -41,8 +42,6 @@ MIN_MEMORY_GB: Final = 70
 LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 
 logger = logging.getLogger(__name__)
-
-type Record = dict[str, Any]
 
 
 def main() -> int:
@@ -201,20 +200,6 @@ def _output(request: Record, result: RequestOutput, run: str) -> Record:
         "finish_reason": completion.finish_reason,
         "output_tokens": len(completion.token_ids),
     }
-
-
-def read_records(path: Path) -> list[Record]:
-    """Načte záznamy JSON Lines a přeskočí prázdné řádky.
-
-    Returns:
-        Záznamy v pořadí řádků, nebo prázdný seznam, když soubor neexistuje.
-    """
-    if not path.exists():
-        return []
-    # splitlines() láme i na U+0085 a U+2028, které _append s ensure_ascii=False
-    # nechá v řetězci nezakódované; JSON Lines se dělí jen na LF.
-    lines = path.read_text(encoding="utf-8").split("\n")
-    return [json.loads(line) for line in lines if line.strip()]
 
 
 def drop_torn_tail(path: Path) -> None:
