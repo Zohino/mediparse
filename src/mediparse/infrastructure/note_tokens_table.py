@@ -110,48 +110,37 @@ class _TokenWriter:
 
     def notes(self, table: str, rows: Sequence[NoteTokens]) -> None:
         """Zapíše délky zpráv jedné tabulky."""
-        writer = self.writers[f"note_tokens_{table}.parquet"]
-        writer.write_table(
-            pa.Table.from_pylist(
-                [{"note_id": row.note_id, **row.lengths} for row in rows],
-                schema=writer.schema,
-            )
+        self._write(
+            f"note_tokens_{table}.parquet",
+            [{"note_id": row.note_id, **row.lengths} for row in rows],
         )
 
     def sample(self, rows: Sequence[SplitSample]) -> None:
         """Zapíše přesné dělení vzorku."""
-        self._write("translation_sample.parquet", rows)
+        self._write("translation_sample.parquet", [asdict(row) for row in rows])
 
     def parts(self, rows: Sequence[TranslationPart]) -> None:
         """Zapíše rozpočet a hranice sekcí částí."""
-        self._write("translation_parts.parquet", rows)
+        self._write("translation_parts.parquet", [asdict(row) for row in rows])
 
     def parallel(self, rows: Sequence[ParallelTokens]) -> None:
         """Zapíše délky paralelních syntetických textů."""
-        self._write("parallel_tokens.parquet", rows)
+        self._write("parallel_tokens.parquet", [asdict(row) for row in rows])
 
     def settings(
         self, infos: Sequence[TokenizerInfo], prompt: TranslationPrompt
     ) -> None:
         """Zapíše parametry tokenizérů a překladu."""
-        self._write("tokenizers.parquet", infos)
-        self._write("translation_prompt.parquet", [prompt])
+        self._write("tokenizers.parquet", [asdict(info) for info in infos])
+        self._write("translation_prompt.parquet", [asdict(prompt)])
 
     def _write(
         self,
         name: str,
-        rows: Sequence[
-            SplitSample
-            | ParallelTokens
-            | TokenizerInfo
-            | TranslationPrompt
-            | TranslationPart
-        ],
+        rows: Sequence[Mapping[str, object]],
     ) -> None:
         writer = self.writers[name]
-        writer.write_table(
-            pa.Table.from_pylist([asdict(row) for row in rows], schema=writer.schema)
-        )
+        writer.write_table(pa.Table.from_pylist(rows, schema=writer.schema))
 
 
 @dataclass(frozen=True)
