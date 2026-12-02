@@ -198,7 +198,7 @@ test_that("spodní mez překladu na hranici limitu: 616 tokenů je jedna část,
 })
 
 test_that("token_windows složí okna encoderů a překladu a měřítko českého textu", {
-  out <- token_windows(c(xlmr = 2, mdeberta = 2), translation = c(gemma = 616.5625), encoder_window = 512, scale = 1.5)
+  out <- token_windows(c(xlmr = 2, mdeberta = 2), translation = c(gemma = 616.5625), encoder_window = 512, scale = 1.5, translation_window = 2048)
 
   expect_equal(out$tokenizer, c("xlmr", "mdeberta", "gemma"))
   expect_equal(out$specials, c(2, 2, 0))
@@ -264,7 +264,7 @@ test_that("parallel_ratio spočítá medián a 95. percentil poměru CS/EN", {
   con <- mimic_con()
   token_cache()
   parallel_input(con)
-  windows <- token_windows(c(translategemma = 0), translation = numeric(), encoder_window = 512)
+  windows <- token_windows(c(translategemma = 0), translation = numeric(), encoder_window = 512, translation_window = numeric())
   windows$capacity <- 12
   out <- parallel_ratio(con, windows)
 
@@ -278,7 +278,7 @@ test_that("parallel_ratio spočítá podíl zpráv v okně v obou jazycích", {
   con <- mimic_con()
   token_cache()
   parallel_input(con)
-  windows <- token_windows(c(translategemma = 0), translation = numeric(), encoder_window = 512)
+  windows <- token_windows(c(translategemma = 0), translation = numeric(), encoder_window = 512, translation_window = numeric())
   windows$capacity <- 12
   out <- parallel_ratio(con, windows)
 
@@ -290,7 +290,7 @@ test_that("parallel_ratio ignoruje zprávy bez anglických tokenů při poměru"
   con <- mimic_con()
   token_cache()
   parallel_input(con, zero = TRUE)
-  windows <- token_windows(c(translategemma = 0), translation = numeric(), encoder_window = 512)
+  windows <- token_windows(c(translategemma = 0), translation = numeric(), encoder_window = 512, translation_window = numeric())
   out <- parallel_ratio(con, windows)
 
   expect_equal(out$zprav, 5)
@@ -300,7 +300,7 @@ test_that("parallel_ratio ignoruje zprávy bez anglických tokenů při poměru"
 test_that("token_windows přijme měřítko pojmenované podle tokenizéru", {
   out <- token_windows(
     c(xlmr = 2, mdeberta = 2), translation = c(gemma = 600), encoder_window = 512,
-    scale = c(gemma = 1.7, xlmr = 1.3, mdeberta = 1.5)
+    scale = c(gemma = 1.7, xlmr = 1.3, mdeberta = 1.5), translation_window = 2048
   )
 
   expect_equal(out$scale, c(1.3, 1.5, 1.7))
@@ -410,7 +410,7 @@ test_that("tokenové fixtury Pythonu splňují všechny kontrakty konzumenta", {
   expect_equal(DBI::dbGetQuery(con, sprintf("SELECT count(*) AS n FROM %s", source))$n, 6)
   source <- tokens_source(con, "translation_parts.parquet", PART_COLUMNS)
   expect_equal(DBI::dbGetQuery(con, sprintf("SELECT count(*) AS n FROM %s", source))$n, 8)
-  windows <- token_windows(c(xlmr = 2, mdeberta = 2), c(translategemma = 600), encoder_window = 512)
+  windows <- token_windows(c(xlmr = 2, mdeberta = 2), c(translategemma = 600), encoder_window = 512, translation_window = 2048)
   expect_equal(parallel_ratio(con, windows)$median, c(1.5, 1.5, 1.5))
   expect_equal(split_sample(con, "discharge", 2)$nedelitelnych, 1)
 })
@@ -445,7 +445,7 @@ test_that("nepublikovaná tokenová cache odmítne i hotový parquet", {
 test_that("okno encoderů přebírá metadata a odmítá rozporná okna", {
   settings <- data.frame(role = c("encoder", "encoder", "translation"), window = c(768L, 768L, 2048L))
   expect_identical(encoder_window(settings), 768L)
-  expect_equal(token_windows(c(xlmr = 2, mdeberta = 2), numeric(), encoder_window(settings))$capacity, c(766, 766))
+  expect_equal(token_windows(c(xlmr = 2, mdeberta = 2), numeric(), encoder_window(settings), translation_window = numeric())$capacity, c(766, 766))
   settings$window[2] <- 512L
   expect_error(encoder_window(settings), "jediné společné okno")
   expect_error(encoder_window(settings[FALSE, ]), "jediné společné okno")
@@ -493,7 +493,7 @@ test_that("window_summary counts mmBERT at stage window and model length", {
   con <- mimic_con()
   token_cache()
   fixture_token_counts(con, "discharge", c(8, 598, 8998))
-  windows <- token_windows(c(mmbert = 2), numeric(), 512, model_length = c(mmbert = 8192))
+  windows <- token_windows(c(mmbert = 2), numeric(), 512, model_length = c(mmbert = 8192), translation_window = numeric())
   out <- window_summary(con, "discharge", windows)
 
   expect_equal(out$okno, c(512, 8192))
@@ -526,4 +526,11 @@ test_that("parallel_ratio uses the stage capacity once per tokenizer", {
   expect_equal(out$tokenizer, "mmbert")
   expect_equal(out$v_okne_en, 1)
   expect_equal(out$v_okne_cs, 0)
+})
+
+test_that("token_windows requires an explicit translation window", {
+  expect_error(
+    token_windows(c(mmbert = 2), c(translategemma = 600), 512),
+    "translation_window"
+  )
 })

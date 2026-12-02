@@ -128,7 +128,7 @@ translation_limit <- function(window, split_ratio, overhead) {
   (window - overhead) / (1 + split_ratio)
 }
 
-token_windows <- function(encoders, translation, encoder_window, scale = 1, model_length = NULL, translation_window = translation) {
+token_windows <- function(encoders, translation, encoder_window, scale = 1, model_length = NULL, translation_window) {
   rows <- lapply(names(encoders), function(key) {
     longer <- model_length[key]
     lengths <- c(encoder_window, longer[longer > encoder_window])
