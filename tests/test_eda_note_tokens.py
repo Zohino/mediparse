@@ -804,6 +804,8 @@ def test_measurement_tokenizers_load_with_fixed_model_revisions(
     inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Načtené tokenizéry odpovídají deklarovaným modelům a pevným revizím."""
+    positions = Mock(return_value=512)
+    monkeypatch.setattr(note_tokenization, "load_position_limit", positions)
     loader = Mock(return_value=word_tokenizer())
     monkeypatch.setattr(note_tokenization, "load_tokenizer", loader)
 
@@ -818,6 +820,11 @@ def test_measurement_tokenizers_load_with_fixed_model_revisions(
         call(
             "google/translategemma-27b-it", "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2"
         ),
+    ]
+    assert positions.call_args_list == [
+        call("jhu-clsp/mmBERT-base", "c5955035435e2bf121cde7f3c8863ef52ff35d82"),
+        call("FacebookAI/xlm-roberta-base", "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"),
+        call("microsoft/mdeberta-v3-base", "a0484667b22365f84929a935b5e50a51f71f159d"),
     ]
 
 
