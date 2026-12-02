@@ -98,6 +98,7 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
         note_tokenization, "load_tokenizer", lambda *_: word_tokenizer()
     )
     monkeypatch.setattr(note_tokenization, "ScriptSplitter", lambda *_: FakeSplitter())
+    monkeypatch.setattr(note_tokenization, "load_position_limit", lambda *_: 512)
     lexicon = tmp_path / "config/section_headers.json"
     lexicon.parent.mkdir()
     shutil.copyfile(REPOSITORY_SECTION_HEADERS, lexicon)
@@ -168,6 +169,9 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
             "mdeberta": [5, 2, 4, 5],
             "translategemma": [3, 0, 2, 3],
         }
+    assert pq.read_table(directory / "tokenizers.parquet")[
+        "model_length"
+    ].to_pylist() == [512, 512, 512, 2048]
     assert pq.read_table(directory / "translation_prompt.parquet").to_pylist() == [
         {"prompt_overhead": 3, "split_ratio": 2.2, "sample_limit": 1000}
     ]
@@ -541,7 +545,14 @@ def test_counter_policy_counts_whitespace_sensitive_tokens(
 ) -> None:
     """Dvě slova, nový řádek a BOS/EOS dávají ručně pět tokenů encoderu."""
     info = TokenizerInfo(
-        "test", "model", "revision", 512, role, 2 if role == "encoder" else 0, "test"
+        "test",
+        "model",
+        "revision",
+        512,
+        512,
+        role,
+        2 if role == "encoder" else 0,
+        "test",
     )
     counter = hf_tokenizers.counter_for(info, whitespace_tokenizer(), parallel=parallel)
     assert counter.lengths(["a b c", "", "  a b \n"]) == expected
@@ -826,3 +837,15 @@ def test_trials_change_preserves_cache(inputs: NoteTokensPaths) -> None:
     config["trials"] += 1
     inputs.stage.write_text(json.dumps(config), encoding="utf-8")
     assert eda_note_tokens.run(paths=inputs, environ={}) is False
+
+
+@pytest.mark.parametrize(
+    ("tokenizer_limit", "positions", "expected"),
+    [(512, 514, 512), (10**30, 512, 512), (8192, 8192, 8192)],
+)
+def test_model_length_takes_smaller_limit(
+    tokenizer_limit: int, positions: int, expected: int
+) -> None:
+    """Minimum řeší padding XLM-R i nedeklarovaný limit mDeBERTa."""
+    tokenizer = Mock(model_max_length=tokenizer_limit)
+    assert hf_tokenizers.model_length(tokenizer, positions) == expected

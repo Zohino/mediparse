@@ -37,6 +37,7 @@ TOKENIZERS_SCHEMA: Final = pa.schema([
     pa.field("model", pa.string(), nullable=False),
     pa.field("revision", pa.string(), nullable=False),
     pa.field("window", pa.int32(), nullable=False),
+    pa.field("model_length", pa.int32(), nullable=False),
     pa.field("role", pa.string(), nullable=False),
     pa.field("special_tokens", pa.int32(), nullable=False),
     pa.field("transformers", pa.string(), nullable=False),

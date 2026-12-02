@@ -30,6 +30,7 @@ class TokenizerInfo:
     model: str
     revision: str
     window: int
+    model_length: int
     role: Literal["encoder", "translation"]
     special_tokens: int
     transformers: str

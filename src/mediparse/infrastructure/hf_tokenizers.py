@@ -92,6 +92,36 @@ def load_tokenizer(model: str, revision: str) -> PreTrainedTokenizerBase:
         raise InvalidInputError(msg) from None
 
 
+def load_position_limit(model: str, revision: str) -> int:
+    """Načte limit pozic configu v pevné revizi bez vah.
+
+    Returns:
+        Počet pozic modelu.
+
+    Raises:
+        InvalidInputError: Config modelu nelze načíst.
+    """
+    from transformers import AutoConfig
+
+    try:
+        return AutoConfig.from_pretrained(
+            model, revision=revision
+        ).max_position_embeddings
+    except (OSError, ValueError) as error:
+        msg = f"Config {model}@{revision} nelze načíst: {type(error).__name__}."
+        raise InvalidInputError(msg) from None
+
+
+def model_length(tokenizer: PreTrainedTokenizerBase, positions: int) -> int:
+    """Zohlední limit tokenizéru i pozic modelu.
+
+    Returns:
+        Menší z obou limitů.
+    """
+    # XLM-R počítá dvě pozice paddingu navíc, mDeBERTa má v tokenizéru sentinel.
+    return min(tokenizer.model_max_length, positions)
+
+
 def special_tokens(tokenizer: PreTrainedTokenizerBase) -> int:
     """Změří počet speciálních tokenů na prázdném textu.
 
@@ -126,16 +156,16 @@ def tokenizer_specs(
 
 def tokenizer_info(
     encoders: Sequence[EncoderSpec],
-    model: str,
-    revision: str,
-    window: int,
+    translation: tuple[str, str, int],
     loaded: Mapping[str, PreTrainedTokenizerBase],
+    positions: Mapping[str, int],
 ) -> list[TokenizerInfo]:
     """Spojí specifikace s počtem skutečně změřených speciálních tokenů.
 
     Returns:
         Konečná metadata encoderů a překladového tokenizéru.
     """
+    model, revision, window = translation
     transformers_version = version("transformers")
     return [
         *(
@@ -144,6 +174,7 @@ def tokenizer_info(
                 model,
                 revision,
                 window,
+                model_length(loaded[key], positions[key]),
                 "encoder",
                 special_tokens(loaded[key]),
                 transformers_version,
@@ -156,6 +187,7 @@ def tokenizer_info(
             "translategemma",
             model,
             revision,
+            window,
             window,
             "translation",
             0,

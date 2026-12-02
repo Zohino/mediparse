@@ -10,6 +10,7 @@ from mediparse.infrastructure.hf_tokenizers import (
     OVERHEAD_SENTENCE,
     HfTokenLengths,
     counter_for,
+    load_position_limit,
     load_tokenizer,
     prompt_overhead,
     tokenizer_info,
@@ -58,7 +59,11 @@ class HfTokenization:
                 self.encoders, *translation_model
             )
         }
-        infos = tokenizer_info(self.encoders, *translation_model, loaded)
+        positions = {
+            spec.name: load_position_limit(spec.model, spec.revision)
+            for spec in self.encoders
+        }
+        infos = tokenizer_info(self.encoders, translation_model, loaded, positions)
         counters = {
             info.tokenizer: counter_for(info, loaded[info.tokenizer], parallel=False)
             for info in infos
