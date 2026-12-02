@@ -7,8 +7,11 @@ import gzip
 import json
 import os
 import shutil
+import sys
 from dataclasses import dataclass
+from importlib.machinery import ModuleSpec
 from multiprocessing import active_children
+from types import ModuleType
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -33,12 +36,14 @@ from mediparse.synthetic.infrastructure.verbalization_template import (
 from tests.support import (
     COMMIT,
     GENERATION_ARGS,
+    REPOSITORY,
     REPOSITORY_CONFIG,
     REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
     REPOSITORY_TEMPLATE,
+    load_script,
 )
 
 if TYPE_CHECKING:
@@ -48,6 +53,8 @@ if TYPE_CHECKING:
     from mediparse.synthetic.domain.synthetic_plan import SamplerConfig
 
 type Rows = Sequence[tuple[str, str]]
+
+TRANSLATION: Final = REPOSITORY / "translation"
 
 HEADER: Final = (
     "note_id",
@@ -399,3 +406,26 @@ def torch_runtime(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
         torch.use_deterministic_algorithms(mode=deterministic, warn_only=warn_only)
         # Fit může proměnnou vytvořit, i když ji monkeypatch při vstupu nenašel.
         os.environ.pop("CUBLAS_WORKSPACE_CONFIG", None)
+
+
+@pytest.fixture
+def translate(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    """Načte translate.py; testy nahradí části, které potřebují GPU.
+
+    Returns:
+        Načtený modul.
+    """
+    vllm = ModuleType("vllm")
+    inputs = ModuleType("vllm.inputs")
+    vllm.LLM = vllm.SamplingParams = object  # ty: ignore[unresolved-attribute]
+    inputs.TokensPrompt = dict  # ty: ignore[unresolved-attribute]
+    torch = ModuleType("torch")
+    # Transformers při prvním načtení zkoumá spec i u náhrady modulu v sys.modules.
+    torch.__spec__ = ModuleSpec("torch", loader=None)
+    for name, module in (
+        ("vllm", vllm),
+        ("vllm.inputs", inputs),
+        ("torch", torch),
+    ):
+        monkeypatch.setitem(sys.modules, name, module)
+    return load_script(TRANSLATION / "translate.py", monkeypatch)

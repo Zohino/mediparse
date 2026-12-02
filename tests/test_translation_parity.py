@@ -10,7 +10,6 @@ import json
 import sys
 import typing
 from datetime import datetime
-from importlib.machinery import ModuleSpec
 from types import ModuleType, SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
@@ -58,29 +57,6 @@ def collect(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
         Načtený modul.
     """
     return load_script(TRANSLATION / "collect.py", monkeypatch)
-
-
-@pytest.fixture
-def translate(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
-    """Načte translate.py s náhradními moduly vllm a torch, které `read_records` nepoužívá.
-
-    Returns:
-        Načtený modul.
-    """
-    vllm = ModuleType("vllm")
-    inputs = ModuleType("vllm.inputs")
-    vllm.LLM = vllm.SamplingParams = object  # ty: ignore[unresolved-attribute]
-    inputs.TokensPrompt = dict  # ty: ignore[unresolved-attribute]
-    torch = ModuleType("torch")
-    # Transformers při prvním načtení zkoumá spec i u náhrady modulu v sys.modules.
-    torch.__spec__ = ModuleSpec("torch", loader=None)
-    for name, module in (
-        ("vllm", vllm),
-        ("vllm.inputs", inputs),
-        ("torch", torch),
-    ):
-        monkeypatch.setitem(sys.modules, name, module)
-    return load_script(TRANSLATION / "translate.py", monkeypatch)
 
 
 def _write_notes(
