@@ -2,8 +2,9 @@
 
 Skript nezná zprávy ani jazyky, jen klíče a ID tokenů promptu. Výstupy dávek
 se připisují; po přerušení se useknutý konec odřízne. Každý klíč se přeloží jen
-jednou a nové spuštění doplní jen klíče, které ve výstupech ještě nejsou. Každé spuštění připíše do záznamu běhů GPU a verze knihoven, se kterými
-překládalo, a každý výstup nese čas začátku běhu, který ho vytvořil.
+jednou a nové spuštění doplní jen klíče, které ve výstupech ještě nejsou. Každé
+spuštění připíše do záznamu běhů GPU a verze knihoven, se kterými překládalo,
+a každý výstup nese čas začátku běhu, který ho vytvořil.
 Záznam běhu nese i čas načtení a paměť zařízení po načtení; batches.jsonl
 obsahuje čas a tokeny jednotlivých dávek bez identifikátorů a textů.
 """
