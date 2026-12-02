@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
     from transformers import PreTrainedTokenizerBase
 
-    from mediparse.domain.stage_tuning import EncoderSpec
+    from mediparse.domain.representation import EncoderSpec
 
 
 TRANSLATION_TOKENIZER: Final = "translategemma"

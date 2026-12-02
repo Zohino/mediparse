@@ -30,7 +30,7 @@ if TYPE_CHECKING:
         TranslationPart,
         TranslationPrompt,
     )
-    from mediparse.domain.stage_tuning import EncoderSpec
+    from mediparse.domain.representation import EncoderSpec
 
 TOKENIZERS_SCHEMA: Final = pa.schema([
     pa.field("tokenizer", pa.string(), nullable=False),

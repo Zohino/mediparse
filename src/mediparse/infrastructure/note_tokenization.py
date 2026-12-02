@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from mediparse.domain.note_tokens import TokenizerInfo
-    from mediparse.domain.stage_tuning import EncoderSpec
+    from mediparse.domain.representation import EncoderSpec
 
 
 @dataclass(frozen=True)
