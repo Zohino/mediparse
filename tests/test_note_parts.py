@@ -83,7 +83,11 @@ def test_block_that_does_not_fit_is_split_by_lines(parts: ModuleType) -> None:
 
 @pytest.mark.parametrize(
     ("text", "limit", "expected"),
-    [("aaa bbb ccc", 7, ["aaa bbb", "ccc"]), ("aa  bb\tcc", 6, ["aa  bb", "cc"])],
+    [
+        ("aaa bbb ccc", 7, ["aaa bbb", "ccc"]),
+        ("aa  bb\tcc", 6, ["aa  bb", "cc"]),
+        ("a bc    d", 5, ["a bc", "d"]),
+    ],
 )
 def test_line_that_does_not_fit_is_split_on_whitespace(
     parts: ModuleType, text: str, limit: int, expected: list[str]
