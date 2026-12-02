@@ -29,7 +29,7 @@ from mediparse.synthetic.domain.translation_consistency import (
     restored_markers,
 )
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
-from tests.support import REPOSITORY, load_script, mark_synthetic
+from tests.support import TRANSLATION, load_script, mark_synthetic
 from tests.workdir_support import (
     LAST_START,
     batch_line,
@@ -45,7 +45,6 @@ from tests.workdir_support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-TRANSLATION: Final = REPOSITORY / "translation"
 LINE_BREAKS: Final = {"U+2028": "\u2028", "U+0085": "\x85"}
 
 

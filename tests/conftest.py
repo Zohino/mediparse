@@ -36,13 +36,13 @@ from mediparse.synthetic.infrastructure.verbalization_template import (
 from tests.support import (
     COMMIT,
     GENERATION_ARGS,
-    REPOSITORY,
     REPOSITORY_CONFIG,
     REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
     REPOSITORY_TEMPLATE,
+    TRANSLATION,
     load_script,
 )
 
@@ -54,7 +54,6 @@ if TYPE_CHECKING:
 
 type Rows = Sequence[tuple[str, str]]
 
-TRANSLATION: Final = REPOSITORY / "translation"
 
 HEADER: Final = (
     "note_id",
