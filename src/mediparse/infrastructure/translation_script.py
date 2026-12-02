@@ -204,18 +204,8 @@ def _load_prepare(directory: Path) -> ModuleType:
 
 
 def _content_chars(text: str) -> int:
-    """Spočítá znaky obsahu bez bílých znaků.
-
-    Returns:
-        Počet znaků, které nejsou bílé.
-    """
     return sum(not char.isspace() for char in text)
 
 
 def _digits(text: str) -> int:
-    """Spočítá desetinné číslice textu.
-
-    Returns:
-        Počet desetinných číslic.
-    """
     return sum(char.isdecimal() for char in text)
