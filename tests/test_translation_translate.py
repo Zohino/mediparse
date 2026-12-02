@@ -400,7 +400,7 @@ def test_locked_shard_exits_without_changes(
     path = tmp_path / "outputs.1-of-3.jsonl"
     path.write_bytes(b'{"key"')
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--shard", "1", "--shards", "3"])
-    with path.open("a") as file:
+    with path.open("a", encoding="utf-8") as file:
         fcntl.flock(file, fcntl.LOCK_EX)
         assert translate.main() == 1
     assert model.constructions == 0
@@ -419,7 +419,7 @@ def test_lock_is_held_while_translating(
     locked = []
 
     def checking_generate(*args: object, **kwargs: object) -> list:
-        with (tmp_path / "outputs.1-of-3.jsonl").open("a") as file:
+        with (tmp_path / "outputs.1-of-3.jsonl").open("a", encoding="utf-8") as file:
             try:
                 fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
             except BlockingIOError:
