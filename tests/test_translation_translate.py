@@ -406,6 +406,7 @@ def test_locked_shard_exits_without_changes(
     assert model.constructions == 0
     assert path.read_bytes() == b'{"key"'
     assert caplog.messages == ["Shard 1 z 3 už překládá jiný běh."]
+    assert caplog.records[0].exc_info is None
 
 
 @pytest.mark.usefixtures("shard_plan")

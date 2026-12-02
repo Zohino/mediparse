@@ -68,7 +68,8 @@ def main() -> int:
         try:
             fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            logger.exception(
+            # Obsazený shard je očekávané odmítnutí, proto stačí příčina bez tracebacku.
+            logger.error(  # ruff: ignore[error-instead-of-exception]
                 "Shard %d z %d už překládá jiný běh.",
                 args.shard,
                 args.shards,
