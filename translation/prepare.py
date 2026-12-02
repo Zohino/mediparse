@@ -1,4 +1,4 @@
-"""Sestaví požadavky na překlad syntetických zpráv a rozdělí ty, které se nevejdou.
+"""Sestaví požadavky na překlad zpráv a rozdělí ty, které se nevejdou.
 
 Prompt skládá chat šablona modelu v pevné revizi, takže ID tokenů jsou přesně ta,
 která model čeká, a překladový skript je na GPU jen předá. Klíč požadavku je hash
@@ -6,7 +6,8 @@ všeho, co určuje překlad, a slouží zároveň jako cache. Zpráva, které v 
 na překlad méně než SPLIT_RATIO násobek tokenů maskovaného zdroje, se rozdělí na
 části po sekcích, záložně po blocích a řádcích, a každá část jde jako samostatný
 požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě před dělením.
-Zprávy, které rozdělit nejde, skript vypíše a požadavky nezapíše.
+Volba --output-beyond-window omezuje oknem jen vstup a rezervu výstupu přidá za něj.
+Pokud některé zprávy rozdělit nejde, skript ohlásí jejich počet a požadavky nezapíše.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import functools
 import hashlib
 import json
 import logging
+import math
 import statistics
 from dataclasses import dataclass
 from pathlib import Path
@@ -26,6 +28,7 @@ from note_parts import UnsplittableError, part_ids, split
 from transformers import AutoTokenizer, GenerationConfig
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.note_tokens import mid_section_parts
 from mediparse.domain.section_headers import SectionLexicon, section_texts
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.section_lexicon_config import (
@@ -42,6 +45,7 @@ MODEL: Final = "google/translategemma-27b-it"
 REVISION: Final = "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2"
 WINDOW: Final = 2048
 SPLIT_RATIO: Final = 2.2
+OUTPUT_BEYOND_WINDOW_LEN: Final = WINDOW + math.ceil(SPLIT_RATIO * WINDOW)
 DTYPE: Final = "bfloat16"
 SOURCE_LANG: Final = "en"
 TARGET_LANG: Final = "cs"
@@ -59,6 +63,7 @@ class Prompt:
     note_id: str
     source_sha256: str
     token_ids: list[int]
+    mid_section: bool
 
 
 def main() -> int:
@@ -86,11 +91,12 @@ def main() -> int:
     if not paths:
         logger.error("V %s nejsou žádné zprávy.", args.source)
         return 1
+    max_model_len = OUTPUT_BEYOND_WINDOW_LEN if args.output_beyond_window else WINDOW
     prompts: list[Prompt] = []
     unsplittable: list[str] = []
     for path in paths:
         try:
-            prompts.extend(note_prompts(tokenizer, lexicon, path))
+            prompts.extend(note_prompts(tokenizer, lexicon, path, max_model_len))
         except UnsplittableError:
             unsplittable.append(path.stem)
     # Příprava běží nad MIMIC a terminál nesmí nést identifikátory zpráv.
@@ -113,15 +119,23 @@ def main() -> int:
         len(divided),
         len(paths),
     )
+    logger.info(
+        "Přeseknutých částí sekcí %d.", sum(prompt.mid_section for prompt in prompts)
+    )
     path = args.workdir / REQUESTS
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(_requests(prompts, args.lexicon)), encoding="utf-8")
+    path.write_text(
+        json.dumps(_requests(prompts, args.lexicon, max_model_len)), encoding="utf-8"
+    )
     logger.info("Požadavky zapsány do %s.", path)
     return 0
 
 
 def note_prompts(
-    tokenizer: PreTrainedTokenizerBase, lexicon: SectionLexicon, path: Path
+    tokenizer: PreTrainedTokenizerBase,
+    lexicon: SectionLexicon,
+    path: Path,
+    max_model_len: int = WINDOW,
 ) -> list[Prompt]:
     """Sestaví prompty všech částí zprávy a přiřadí jim ID a hash zdroje.
 
@@ -135,11 +149,13 @@ def note_prompts(
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     try:
-        texts = parts(tokenizer, lexicon, raw.decode("utf-8"))
+        text = raw.decode("utf-8")
+        texts = parts(tokenizer, lexicon, text, max_model_len)
+        mids = mid_section_parts(mask(text), texts, lexicon)
         return [
-            Prompt(request_id, path.stem, digest, prompt_ids(tokenizer, text))
-            for request_id, text in zip(
-                part_ids(path.stem, len(texts)), texts, strict=True
+            Prompt(request_id, path.stem, digest, prompt_ids(tokenizer, text), mid)
+            for request_id, text, mid in zip(
+                part_ids(path.stem, len(texts)), texts, mids, strict=True
             )
         ]
     except RuntimeError as error:
@@ -148,7 +164,10 @@ def note_prompts(
 
 
 def parts(
-    tokenizer: PreTrainedTokenizerBase, lexicon: SectionLexicon, text: str
+    tokenizer: PreTrainedTokenizerBase,
+    lexicon: SectionLexicon,
+    text: str,
+    max_model_len: int = WINDOW,
 ) -> list[str]:
     """Zamaskuje zprávu a rozdělí ji podle okna a rezervy na překlad.
 
@@ -158,7 +177,10 @@ def parts(
     Raises:
         UnsplittableError: Řádek zprávy se nevejde do okna ani sám.
     """
-    return split(section_texts(mask(text), lexicon), functools.partial(fits, tokenizer))
+    return split(
+        section_texts(mask(text), lexicon),
+        functools.partial(fits, tokenizer, max_model_len=max_model_len),
+    )
 
 
 def note_fits(tokenizer: PreTrainedTokenizerBase, text: str) -> bool:
@@ -172,14 +194,16 @@ def note_fits(tokenizer: PreTrainedTokenizerBase, text: str) -> bool:
     return fits(tokenizer, mask(text))
 
 
-def fits(tokenizer: PreTrainedTokenizerBase, text: str) -> bool:
-    """Ověří okno a rezervu na překlad pro připravený text.
+def fits(
+    tokenizer: PreTrainedTokenizerBase, text: str, max_model_len: int = WINDOW
+) -> bool:
+    """Ověří, že se prompt vejde do okna a v celkové délce zbývá rezerva na překlad.
 
     Returns:
-        Zda v okně zbývá požadovaná rezerva na překlad.
+        Zda prompt nepřesáhne okno a v `max_model_len` zbývá rezerva.
     """
     prompt, source = budget(tokenizer, text)
-    return WINDOW - prompt >= SPLIT_RATIO * source
+    return prompt <= WINDOW and max_model_len - prompt >= SPLIT_RATIO * source
 
 
 def budget(tokenizer: PreTrainedTokenizerBase, text: str) -> tuple[int, int]:
@@ -225,13 +249,16 @@ def prompt_ids(tokenizer: PreTrainedTokenizerBase, text: str) -> list[int]:
     return token_ids
 
 
-def _requests(prompts: Sequence[Prompt], lexicon_path: Path) -> dict[str, object]:
+def _requests(
+    prompts: Sequence[Prompt], lexicon_path: Path, max_model_len: int
+) -> dict[str, object]:
     stop = GenerationConfig.from_pretrained(MODEL, revision=REVISION).eos_token_id
     header = {
         "model": MODEL,
         "revision": REVISION,
         "dtype": DTYPE,
         "window": WINDOW,
+        "max_model_len": max_model_len,
         "masking": PLACEHOLDER,
         "decoding": {"temperature": 0.0, "stop_token_ids": stop},
     }
@@ -250,6 +277,7 @@ def _requests(prompts: Sequence[Prompt], lexicon_path: Path) -> dict[str, object
         "splitting": {
             "lexicon_sha256": file_sha256(lexicon_path),
             "split_ratio": SPLIT_RATIO,
+            "mid_section_parts": sum(prompt.mid_section for prompt in prompts),
         },
         "requests": requests,
     }
@@ -280,6 +308,11 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--lexicon", type=Path, default=SECTION_LEXICON_PATH, help="JSON lexikon sekcí"
+    )
+    parser.add_argument(
+        "--output-beyond-window",
+        action="store_true",
+        help=f"okno omezuje jen prompt, výstup smí do {OUTPUT_BEYOND_WINDOW_LEN} tokenů",
     )
     return parser
 

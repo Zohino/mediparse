@@ -5,3 +5,4 @@ from pathlib import Path
 DATA_ROOT = Path("resources/mimic")
 RESULTS_ROOT = Path("results")
 CORPUS_ROOT = Path("resources/synthetic")
+TRANSLATION_ROOT = Path("translation")

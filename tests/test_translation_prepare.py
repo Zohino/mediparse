@@ -74,7 +74,7 @@ def _run_main(
     monkeypatch: pytest.MonkeyPatch,
     text: str,
     *,
-    lexicon: Path = REPOSITORY_SECTION_HEADERS,
+    arguments: tuple[str, ...] = (),
 ) -> int:
     source = tmp_path / "en"
     source.mkdir()
@@ -97,7 +97,8 @@ def _run_main(
             "--workdir",
             str(tmp_path / "work"),
             "--lexicon",
-            str(lexicon),
+            str(REPOSITORY_SECTION_HEADERS),
+            *arguments,
         ],
     )
     return prepare.main()
@@ -125,7 +126,12 @@ def test_prepare_logs_counts_without_note_ids(
     if lexicon_content is not None:
         lexicon = tmp_path / "invalid.json"
         lexicon.write_text(lexicon_content, encoding="utf-8")
-    assert _run_main(prepare, tmp_path, monkeypatch, text, lexicon=lexicon) == code
+    assert (
+        _run_main(
+            prepare, tmp_path, monkeypatch, text, arguments=("--lexicon", str(lexicon))
+        )
+        == code
+    )
     assert "private-note" not in caplog.text
     assert any(log.startswith(message) for log in caplog.messages)
     assert "Traceback" not in caplog.text
@@ -192,23 +198,119 @@ def test_parts_prefer_section_boundary(prepare: ModuleType) -> None:
     )
 
 
+@pytest.mark.parametrize("beyond", [False, True])
 def test_requests_record_splitting_without_changing_header(
-    prepare: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    prepare: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    *,
+    beyond: bool,
 ) -> None:
     """Provenance dělení je mimo hlavičku určující klíče požadavků."""
-    assert _run_main(prepare, tmp_path, monkeypatch, SECTION_NOTE) == 0
+    assert (
+        _run_main(
+            prepare,
+            tmp_path,
+            monkeypatch,
+            SECTION_NOTE,
+            arguments=("--output-beyond-window",) if beyond else (),
+        )
+        == 0
+    )
     plan = json.loads((tmp_path / "work/requests.json").read_text(encoding="utf-8"))
     assert plan["splitting"] == {
         "lexicon_sha256": hashlib.sha256(
             REPOSITORY_SECTION_HEADERS.read_bytes()
         ).hexdigest(),
         "split_ratio": 1.0,
+        "mid_section_parts": 0,
     }
     assert set(plan) - {"requests", "splitting"} == {
         "model",
         "revision",
         "dtype",
         "window",
+        "max_model_len",
         "masking",
         "decoding",
     }
+
+    assert plan["window"] == 25
+    assert plan["max_model_len"] == (50 if beyond else 25)
+
+
+def test_output_beyond_window_len_is_window_plus_reserve(
+    prepare: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Rezerva je zaokrouhlená nahoru a přidaná k oknu vstupu."""
+    assert prepare.OUTPUT_BEYOND_WINDOW_LEN == 50
+    assert (
+        load_script(
+            REPOSITORY / "translation/prepare.py", monkeypatch
+        ).OUTPUT_BEYOND_WINDOW_LEN
+        == 6554
+    )
+
+
+@pytest.mark.parametrize(
+    ("words", "limit", "expected"),
+    [(7, 25, True), (13, 25, False), (13, 50, True), (22, 50, True), (23, 50, False)],
+)
+def test_fits_with_output_beyond_window(
+    prepare: ModuleType, words: int, limit: int, *, expected: bool
+) -> None:
+    """Prompt má tři tokeny režie a zdroj jeden token na slovo."""
+    assert prepare.fits(word_tokenizer(), " ".join(["a"] * words), limit) is expected
+
+
+@pytest.mark.parametrize(("limit", "expected"), [(15, 1), (25, 0)])
+def test_mid_section_parts_are_counted_into_splitting(
+    prepare: ModuleType,
+    tmp_path: Path,
+    limit: int,
+    expected: int,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Zkonstruovaná zpráva přesekne při menším okně jen první sekci."""
+    path = tmp_path / "note.txt"
+    path.write_text(
+        "Chief Complaint:\na b c\na b c\nHistory of Present Illness:\nx",
+        encoding="utf-8",
+    )
+    # Sekce mají 8 a 5 slov, prompty 11 a 8. Při limitu 15 se vejde 6 slov:
+    # části „Chief Complaint:\na b c“ (5), „a b c“ (3), druhá sekce (5).
+    # Při limitu 25 se vejde 11 slov: části jsou celé sekce (8 a 5).
+    monkeypatch.setattr(
+        prepare.GenerationConfig,
+        "from_pretrained",
+        lambda *_a, **_k: SimpleNamespace(eos_token_id=2),
+    )
+    prompts = prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, limit)
+    plan = prepare._requests(prompts, REPOSITORY_SECTION_HEADERS, limit)
+    assert plan["splitting"]["mid_section_parts"] == expected
+
+
+def test_keys_differ_only_by_max_model_len(
+    prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Stejný prompt má při jiném rozpočtu výstupu jiný klíč."""
+    path = tmp_path / "note.txt"
+    path.write_text("a", encoding="utf-8")
+    monkeypatch.setattr(
+        prepare.GenerationConfig,
+        "from_pretrained",
+        lambda *_a, **_k: SimpleNamespace(eos_token_id=2),
+    )
+    plans = [
+        prepare._requests(
+            prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, limit),
+            REPOSITORY_SECTION_HEADERS,
+            limit,
+        )
+        for limit in (25, 50)
+    ]
+    assert (
+        plans[0]["requests"][0]["prompt_token_ids"]
+        == plans[1]["requests"][0]["prompt_token_ids"]
+    )
+    assert plans[0]["requests"][0]["key"] != plans[1]["requests"][0]["key"]

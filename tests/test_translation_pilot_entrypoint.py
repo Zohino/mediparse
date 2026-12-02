@@ -14,10 +14,11 @@ import pytest
 from mediparse.entrypoints import translation_pilot
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_pilot import run
-from tests.support import fixed_revision, mark_synthetic, missing_revision
+from tests.support import REPOSITORY, fixed_revision, mark_synthetic, missing_revision
 from tests.workdir_support import (
     LAST_START,
     batch_line,
+    output,
     request,
     run_line,
     write_workdir,
@@ -37,12 +38,22 @@ def _run(
     out, manifest = tmp_path / "pilot.parquet", tmp_path / "manifest.json"
     code = run(
         workdirs=workdirs,
+        source=tmp_path / "en",
+        translation=REPOSITORY / "translation",
         out=out,
         manifest=manifest,
         environ={"CODEX_THREAD_ID": "test"},
         revision=revision,
     )
     return code, out, manifest
+
+
+def _save_plan(root: Path, plan: dict[str, object]) -> None:
+    (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
+    digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
+    run = json.loads((root / "runs.jsonl").read_text(encoding="utf-8"))
+    run["requests_sha256"] = digest
+    (root / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
 
 
 @pytest.fixture
@@ -52,13 +63,17 @@ def workdirs(tmp_path: Path) -> list[Path]:
     Returns:
         Adresáře b25 a b256.
     """
+    source = tmp_path / "en"
+    source.mkdir()
+    (source / "n1.txt").write_text("syntetika", encoding="utf-8")
+    mark_synthetic(source)
     roots = [tmp_path / "b25", tmp_path / "b256"]
     for root, batch in zip(roots, (25, 256), strict=True):
         digest = write_workdir(
             root,
             [request("n1", "k", "syntetika")],
             [],
-            [],
+            [output("k", f"překlad {batch}", LAST_START)],
             batches=[batch_line(LAST_START, 1)],
         )
         (root / "runs.jsonl").write_text(
@@ -68,20 +83,55 @@ def workdirs(tmp_path: Path) -> list[Path]:
     return roots
 
 
+@pytest.mark.parametrize(
+    ("different_plans", "expected_code"),
+    [
+        ({"max_model_len": 6554}, ExitCode.OK),
+        (
+            {"decoding": {"temperature": 0.5, "stop_token_ids": [1, 106]}},
+            ExitCode.REFUSED,
+        ),
+        ({"masking": "[[n]]"}, ExitCode.REFUSED),
+    ],
+)
 def test_pilot_writes_one_row_per_workdir_and_manifest(
-    workdirs: list[Path], tmp_path: Path
+    workdirs: list[Path],
+    tmp_path: Path,
+    different_plans: dict[str, object],
+    expected_code: ExitCode,
 ) -> None:
     """Schéma je veřejné, hashe pocházejí z bajtů a manifest nese oba běhy."""
+    root = workdirs[1]
+    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
+    plan.update(different_plans)
+    _save_plan(root, plan)
     code, out, manifest = _run(workdirs, tmp_path)
-    assert code is ExitCode.OK
+    assert code is expected_code
+    if expected_code is ExitCode.REFUSED:
+        assert not out.exists()
+        assert not manifest.exists()
+        return
     assert pq.read_schema(out).names == [
         "batch",
         "gpu",
+        "window",
+        "max_model_len",
         "notes",
         "parts",
+        "mid_section_parts",
         "prompt_tokens",
         "output_tokens",
         "truncated_parts",
+        "empty_parts",
+        "notes_truncated",
+        "notes_marker_problems",
+        "missing_markers",
+        "extra_markers",
+        "duplicated_markers",
+        "notes_flagged",
+        "length_ratio_p5",
+        "length_ratio_p50",
+        "length_ratio_p95",
         "load_seconds",
         "translate_seconds",
         "memory_used_gb",
@@ -101,10 +151,15 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     assert out.read_bytes() != (workdirs[0] / "requests.json").read_bytes()
     saved = json.loads(manifest.read_text(encoding="utf-8"))
     assert saved["results_sha256"] == hashlib.sha256(out.read_bytes()).hexdigest()
-    assert (
-        saved["requests_sha256"]
-        == hashlib.sha256((workdirs[0] / "requests.json").read_bytes()).hexdigest()
-    )
+    for field, filename in (
+        ("requests_sha256", "requests.json"),
+        ("outputs_sha256", "outputs.jsonl"),
+    ):
+        assert saved[field] == [
+            hashlib.sha256((root / filename).read_bytes()).hexdigest()
+            for root in workdirs
+        ]
+    assert "window" not in saved
     assert len(saved["translation_runs"]) == 2
     assert tuple(saved["environment"]["packages"]) == ("python", "pyarrow", "pydantic")
     assert saved["environment"]["source"] == {"commit": "c" * 40, "dirty": False}
@@ -132,18 +187,23 @@ def test_pilot_refuses_invalid_workdir_or_real_data(
 def test_main_uses_conventional_outputs(
     monkeypatch: pytest.MonkeyPatch, options: list[str]
 ) -> None:
-    """CLI přijme dva poziční adresáře a odvodí výstupy pilotu."""
-    monkeypatch.setattr("sys.argv", ["command", "a", "b", *options])
+    """CLI přijme jméno tabulky, adresáře a zdroj a odvodí výstupy pilotu."""
+    monkeypatch.setattr(
+        "sys.argv",
+        ["command", "translation_window", "a", "b", "--source", "en", *options],
+    )
     run = Mock(return_value=ExitCode.OK)
     monkeypatch.setattr(translation_pilot, "run", run)
     assert translation_pilot.main() is ExitCode.OK
     assert run.call_args.kwargs["workdirs"] == [Path("a"), Path("b")]
+    assert run.call_args.kwargs["source"] == Path("en")
+    assert run.call_args.kwargs["translation"] == Path("translation")
     root = "R" if options else "results"
     assert run.call_args.kwargs["out"] == Path(
-        root + "/pilot/translation_pilot.parquet"
+        root + "/pilot/translation_window.parquet"
     )
     assert run.call_args.kwargs["manifest"] == Path(
-        root + "/pilot/translation_pilot_manifest.json"
+        root + "/pilot/translation_window_manifest.json"
     )
 
 
@@ -155,3 +215,91 @@ def test_unreadable_revision_is_refused_before_table(
     assert code is ExitCode.REFUSED
     assert not out.exists()
     assert not manifest.exists()
+
+
+def _missing_output(tmp_path: Path) -> None:
+    (tmp_path / "b25/outputs.jsonl").write_text("", encoding="utf-8")
+
+
+def _missing_text(tmp_path: Path) -> None:
+    (tmp_path / "b25/outputs.jsonl").write_text(
+        json.dumps({"key": "k", "run": LAST_START, "private": "private-text"}),
+        encoding="utf-8",
+    )
+
+
+def _changed_source(tmp_path: Path) -> None:
+    (tmp_path / "en/n1.txt").write_bytes(b"changed")
+
+
+def _missing_source(tmp_path: Path) -> None:
+    (tmp_path / "en/n1.txt").unlink()
+
+
+def _replace_source(tmp_path: Path, raw: bytes) -> None:
+    (tmp_path / "en/n1.txt").write_bytes(raw)
+    root = tmp_path / "b25"
+    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
+    plan["requests"][0]["source_sha256"] = hashlib.sha256(raw).hexdigest()
+    _save_plan(root, plan)
+
+
+def _invalid_utf8(tmp_path: Path) -> None:
+    _replace_source(tmp_path, b"\xff")
+
+
+def _empty_source(tmp_path: Path) -> None:
+    _replace_source(tmp_path, b"")
+
+
+def _unknown_masking(tmp_path: Path) -> None:
+    root = tmp_path / "b25"
+    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
+    plan["masking"] = "private-text"
+    _save_plan(root, plan)
+
+
+@pytest.mark.parametrize(
+    ("prepare", "cause"),
+    [
+        (_missing_output, "Chybí výstup překladu"),
+        (_missing_text, "neodpovídá schématu"),
+        (_changed_source, "jiný otisk"),
+        (_missing_source, "nelze přečíst"),
+        (_invalid_utf8, "nelze přečíst"),
+        (_empty_source, "jiný otisk"),
+        (_unknown_masking, "neodpovídá schématu"),
+    ],
+)
+def test_pilot_refuses_invalid_quality_inputs_without_text_or_ids(
+    workdirs: list[Path],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    prepare: Callable[[Path], None],
+    cause: str,
+) -> None:
+    """Vadný vstup se odmítne ze správné příčiny bez textu zprávy nebo ID."""
+    prepare(tmp_path)
+    code, out, manifest = _run(workdirs, tmp_path)
+    assert code is ExitCode.REFUSED
+    assert cause in caplog.text
+    assert not out.exists()
+    assert not manifest.exists()
+    assert "n1" not in caplog.text
+    assert "private-text" not in caplog.text
+    assert "překlad 25" not in caplog.text
+    assert "překlad 256" not in caplog.text
+
+
+def test_source_guard_checks_source_itself_before_reading(
+    workdirs: list[Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Značka rodiče neopravňuje čtení neoznačeného adresáře zdroje."""
+    (tmp_path / "en/synthetic.json").unlink()
+    mark_synthetic(tmp_path)
+    reader = Mock(side_effect=AssertionError("Zdroj se nesmí číst"))
+    monkeypatch.setattr(translation_pilot, "load_translation", reader)
+    code, out, _ = _run(workdirs, tmp_path)
+    assert code is ExitCode.REFUSED
+    assert not out.exists()
+    reader.assert_not_called()

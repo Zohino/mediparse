@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from itertools import chain
 from pathlib import Path
 from typing import Final
 
@@ -11,30 +12,27 @@ from pydantic import BaseModel, ConfigDict, PositiveInt
 
 from mediparse.domain.digest import CommitSha, Sha256
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.translation_plan import Decoding, Masking
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
+from mediparse.infrastructure.translation_outputs import (
+    REQUESTS_NAME,
+    RUNS_NAME,
+    TranslationRequest,
+    note_outputs,
+    note_sources,
+)
 from mediparse.synthetic.domain.corpus_provenance import (
-    Decoding,
-    Masking,
     Translation,
     TranslationRun,
 )
 from mediparse.synthetic.domain.translation_consistency import TranslatedNote
 
-REQUESTS_NAME: Final = "requests.json"
-RUNS_NAME: Final = "runs.jsonl"
-OUTPUTS_NAME: Final = "outputs.jsonl"
 WORKDIR_PATH: Final = Path("build/translation")
-_LENIENT: Final = ConfigDict(frozen=True, extra="ignore", strict=True)
-
-
-class _Request(BaseModel):
-    model_config = _LENIENT
-
-    note_id: str
-    key: str
-    source_sha256: Sha256
+_LENIENT: Final = ConfigDict(
+    frozen=True, extra="ignore", strict=True, hide_input_in_errors=True
+)
 
 
 class _Plan(BaseModel):
@@ -45,7 +43,7 @@ class _Plan(BaseModel):
     dtype: str
     window: PositiveInt
     decoding: Decoding
-    requests: tuple[_Request, ...]
+    requests: tuple[TranslationRequest, ...]
     masking: Masking | None = None
 
 
@@ -58,14 +56,6 @@ class _RunLine(BaseModel):
     gpu: str
     cuda: str
     packages: dict[str, str]
-
-
-class _Output(BaseModel):
-    model_config = _LENIENT
-
-    key: str
-    run: datetime
-    text: str
 
 
 @dataclass(frozen=True)
@@ -86,7 +76,12 @@ class TranslationWorkdir:
         """
         plan = self._plan()
         runs = self._runs()
-        started = sorted({output.run for output in self._latest(plan).values()})
+        started = sorted({
+            output.run
+            for output in chain.from_iterable(
+                note_outputs(self.root, plan.requests).values()
+            )
+        })
         unknown = [moment.isoformat() for moment in started if moment not in runs]
         if unknown:
             msg = f"Výstupy pocházejí z běhů, které {RUNS_NAME} nezná: {', '.join(unknown)}."
@@ -110,17 +105,13 @@ class TranslationWorkdir:
             Zprávy v pořadí prvního požadavku; u klíče platí poslední výstup.
         """
         plan = self._plan()
-        outputs = self._latest(plan)
-        grouped: dict[str, list[_Request]] = {}
-        for request in plan.requests:
-            grouped.setdefault(request.note_id, []).append(request)
+        outputs = note_outputs(self.root, plan.requests)
+        sources = note_sources(plan.requests)
         return tuple(
             TranslatedNote(
-                note_id,
-                requests[0].source_sha256,
-                tuple(outputs[request.key].text for request in requests),
+                note_id, sources[note_id], tuple(output.text for output in parts)
             )
-            for note_id, requests in grouped.items()
+            for note_id, parts in outputs.items()
         )
 
     def _plan(self) -> _Plan:
@@ -129,16 +120,3 @@ class TranslationWorkdir:
     def _runs(self) -> dict[datetime, TranslationRun]:
         lines = parse_file(self.root / RUNS_NAME, parse_lines(_RunLine))
         return {line.started: TranslationRun(**line.model_dump()) for line in lines}
-
-    def _latest(self, plan: _Plan) -> dict[str, _Output]:
-        outputs = {
-            output.key: output
-            for output in parse_file(self.root / OUTPUTS_NAME, parse_lines(_Output))
-        }
-        missing = [
-            request.key for request in plan.requests if request.key not in outputs
-        ]
-        if missing:
-            msg = f"Chybí výstup překladu pro klíče: {', '.join(missing)}."
-            raise InvalidInputError(msg)
-        return {request.key: outputs[request.key] for request in plan.requests}

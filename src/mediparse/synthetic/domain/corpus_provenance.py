@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime
-from typing import TYPE_CHECKING, Annotated, Final, Literal
+from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import (
     AfterValidator,
@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from mediparse.domain.digest import CommitSha, Sha256, fingerprint
+from mediparse.domain.translation_plan import Decoding, Masking
 from mediparse.synthetic.domain.verbalization import render_prompt
 
 if TYPE_CHECKING:
@@ -22,8 +23,6 @@ if TYPE_CHECKING:
 
     from mediparse.synthetic.domain.note_plan import NotePlan
     from mediparse.synthetic.domain.synthetic_plan import SamplerConfig
-
-type Masking = Literal["[[n]]"]
 
 _MODEL_ID: Final = re.compile(r"claude-[a-z0-9]+(-[a-z0-9]+)*")
 _VERSION: Final = re.compile(r"\d+\.\d+\.\d+")
@@ -75,15 +74,6 @@ class Generation(BaseModel):
     claude_code_version: Version
     generated_on: date
     specification_commit: CommitSha
-
-
-class Decoding(BaseModel):
-    """Dekódování překladu: teplota a tokeny, které generování ukončují."""
-
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
-
-    temperature: float
-    stop_token_ids: tuple[int, ...]
 
 
 class TranslationRun(BaseModel):

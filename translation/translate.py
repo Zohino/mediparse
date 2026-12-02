@@ -72,7 +72,7 @@ def main() -> int:
         revision=plan["revision"],
         tokenizer_revision=plan["revision"],
         dtype=plan["dtype"],
-        max_model_len=plan["window"],
+        max_model_len=plan["max_model_len"],
         seed=0,
         limit_mm_per_prompt={"image": 0},
     )
@@ -174,7 +174,7 @@ def _translate(
     sampling = [
         SamplingParams(
             **plan["decoding"],
-            max_tokens=plan["window"] - len(request["prompt_token_ids"]),
+            max_tokens=plan["max_model_len"] - len(request["prompt_token_ids"]),
         )
         for request in batch
     ]

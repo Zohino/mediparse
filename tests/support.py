@@ -15,6 +15,7 @@ from mediparse.domain.digest import Loaded
 from mediparse.domain.environment import SourceRevision
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.synthetic_marker import SyntheticMarker
+from mediparse.domain.translation_plan import Decoding
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
@@ -26,7 +27,6 @@ from mediparse.synthetic.domain.corpus_audit import (
     AuditRecord,
 )
 from mediparse.synthetic.domain.corpus_provenance import (
-    Decoding,
     Generation,
     Translation,
     TranslationRun,

@@ -96,7 +96,7 @@ def test_missing_output_for_key_is_invalid_input(tmp_path: Path) -> None:
         [],
     )
 
-    with pytest.raises(InvalidInputError, match="k1"):
+    with pytest.raises(InvalidInputError, match="Chybí výstup překladu"):
         TranslationWorkdir(tmp_path).translation()
 
 

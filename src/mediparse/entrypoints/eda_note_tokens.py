@@ -32,7 +32,7 @@ from mediparse.infrastructure.note_tokens_table import (
     tokens_key,
 )
 from mediparse.infrastructure.parallel_texts import ParallelTextFiles
-from mediparse.infrastructure.repository_layout import CORPUS_ROOT
+from mediparse.infrastructure.repository_layout import CORPUS_ROOT, TRANSLATION_ROOT
 from mediparse.infrastructure.section_lexicon_config import (
     SECTION_LEXICON_PATH,
     load_section_lexicon,
@@ -118,7 +118,7 @@ def _command(
         paths=NoteTokensPaths(
             parquet=parquet,
             out=out,
-            translation=root / "translation",
+            translation=root / TRANSLATION_ROOT,
             english=root / CORPUS_ROOT / "en",
             czech=root / CORPUS_ROOT / "cs",
             lexicon=root / SECTION_LEXICON_PATH,

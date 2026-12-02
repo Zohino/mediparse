@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sys
 import typing
+from importlib.machinery import ModuleSpec
 from types import ModuleType, SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
@@ -16,8 +17,12 @@ import pytest
 
 from mediparse.domain.note_text import deid_markers
 from mediparse.domain.translation_pilot import pilot_rows
-from mediparse.infrastructure.translation_pilot_workdir import read_pilot_workdir
-from mediparse.synthetic.domain.corpus_provenance import Masking
+from mediparse.domain.translation_plan import Masking
+from mediparse.infrastructure.translation_pilot_workdir import (
+    NoteTextDirectory,
+    read_pilot_workdir,
+)
+from mediparse.infrastructure.translation_script import load_translation
 from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
     restored_markers,
@@ -26,6 +31,7 @@ from mediparse.synthetic.infrastructure.translation_workdir import TranslationWo
 from tests.support import REPOSITORY, load_script, mark_synthetic
 from tests.workdir_support import (
     LAST_START,
+    batch_line,
     collect_argv,
     output,
     request,
@@ -63,10 +69,13 @@ def translate(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     inputs = ModuleType("vllm.inputs")
     vllm.LLM = vllm.SamplingParams = object  # ty: ignore[unresolved-attribute]
     inputs.TokensPrompt = dict  # ty: ignore[unresolved-attribute]
+    torch = ModuleType("torch")
+    # Transformers při prvním načtení zkoumá spec i u náhrady modulu v sys.modules.
+    torch.__spec__ = ModuleSpec("torch", loader=None)
     for name, module in (
         ("vllm", vllm),
         ("vllm.inputs", inputs),
-        ("torch", ModuleType("torch")),
+        ("torch", torch),
     ):
         monkeypatch.setitem(sys.modules, name, module)
     return load_script(TRANSLATION / "translate.py", monkeypatch)
@@ -236,7 +245,16 @@ def test_pilot_reads_records_written_by_translate(
 ) -> None:
     """Skutečné zapisovače metrik produkují formát přijatý agregátorem."""
     requests = [request("n1", "k1", "syntetika"), request("n2", "k2", "syntetika")]
-    digest = write_workdir(tmp_path, requests, [], [])
+    digest = write_workdir(
+        tmp_path,
+        requests,
+        [],
+        [output("k1", "překlad", LAST_START), output("k2", "překlad", LAST_START)],
+    )
+    source = tmp_path / "en"
+    source.mkdir()
+    for note in ("n1", "n2"):
+        (source / f"{note}.txt").write_text("syntetika", encoding="utf-8")
     mark_synthetic(tmp_path)
     results = [
         SimpleNamespace(
@@ -251,7 +269,9 @@ def test_pilot_reads_records_written_by_translate(
     batch = translate.batch_record(requests, results, LAST_START, 1.5)
     (tmp_path / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
     (tmp_path / "batches.jsonl").write_text(json.dumps(batch), encoding="utf-8")
-    workdir = read_pilot_workdir(tmp_path)
+    workdir = read_pilot_workdir(
+        tmp_path, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
     assert workdir.runs[0].batch == 25
     assert workdir.batches[0].requests == 2
     pilot_rows((workdir,))
@@ -350,4 +370,91 @@ def test_collected_split_note_is_accepted_by_provenance(
             adapter.translation().masking,
         )
         == ()
+    )
+
+
+def test_translate_budgets_output_from_max_model_len(
+    translate: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Z celkové délky 50 po promptu 10 zbývá 40 tokenů výstupu."""
+    monkeypatch.setattr(translate, "SamplingParams", SimpleNamespace)
+    captured: list[SimpleNamespace] = []
+
+    def generate(
+        _prompts: object, sampling: list[SimpleNamespace], *, use_tqdm: bool
+    ) -> list[SimpleNamespace]:
+        del use_tqdm
+        captured.extend(sampling)
+        return [
+            SimpleNamespace(
+                outputs=[SimpleNamespace(text="x", token_ids=[1], finish_reason="stop")]
+            )
+        ]
+
+    translate._translate(
+        SimpleNamespace(generate=generate),
+        {
+            "window": 25,
+            "max_model_len": 50,
+            "decoding": {"temperature": 0.0, "stop_token_ids": [1]},
+        },
+        [{"key": "k", "id": "n", "prompt_token_ids": [0] * 10}],
+        LAST_START,
+    )
+    assert captured[0].max_tokens == 40
+
+
+@pytest.mark.parametrize(
+    ("masking", "text", "markers", "ratio"),
+    [
+        ("[[n]]", "Ahoj [[1]]", (1, 0, 0, 1), 0.6),
+        (None, "Ahoj [[1]]", (0, 0, 0, 0), 11 / 15),
+        ("[[n]]", "Ahoj [[1]] [[1]] [[3]]", (1, 1, 1, 1), 17 / 15),
+    ],
+)
+def test_pilot_adapter_measures_masked_note_quality(
+    tmp_path: Path,
+    masking: str | None,
+    text: str,
+    markers: tuple[int, int, int, int],
+    ratio: float,
+) -> None:
+    """Zdroj má 15 znaků; značky se měří jen v maskovaném plánu."""
+    source = tmp_path / "en"
+    source.mkdir()
+    (source / "n.txt").write_text("Hi ___ and ___\n", encoding="utf-8")
+    root = tmp_path / "work"
+    first = output("k1", text, LAST_START)
+    first["finish_reason"] = "length"
+    digest = write_workdir(
+        root,
+        [request("n", key, "Hi ___ and ___\n") for key in ("k1", "k2")],
+        [],
+        [first, output("k2", "  ", LAST_START)],
+        masking,
+        batches=[batch_line(LAST_START, 2)],
+    )
+    (root / "runs.jsonl").write_text(
+        json.dumps(run_line(LAST_START, digest)), encoding="utf-8"
+    )
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
+    (row,) = pilot_rows((workdir,))
+    assert (row.parts, row.notes_truncated, row.empty_parts, row.notes_flagged) == (
+        2,
+        1,
+        1,
+        1,
+    )
+    assert (
+        row.missing_markers,
+        row.extra_markers,
+        row.duplicated_markers,
+        row.notes_marker_problems,
+    ) == markers
+    assert (row.length_ratio_p5, row.length_ratio_p50, row.length_ratio_p95) == (
+        ratio,
+        ratio,
+        ratio,
     )
