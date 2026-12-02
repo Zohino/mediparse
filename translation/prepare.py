@@ -4,8 +4,9 @@ Prompt skládá chat šablona modelu v pevné revizi, takže ID tokenů jsou př
 která model čeká, a překladový skript je na GPU jen předá. Klíč požadavku je hash
 všeho, co určuje překlad, a slouží zároveň jako cache. Zpráva, které v okně zbude
 na překlad méně než SPLIT_RATIO násobek tokenů maskovaného zdroje, se rozdělí na
-části po sekcích, záložně po blocích, řádcích, slovech a znacích, a každá část jde jako samostatný
-požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě před dělením.
+části po sekcích, záložně po blocích, řádcích, slovech a znacích, a každá část jde
+jako samostatný požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě
+před dělením.
 Volba --output-beyond-window omezuje oknem jen vstup a rezervu výstupu přidá za něj.
 """
 
@@ -69,7 +70,7 @@ def main() -> int:
     """Zapíše požadavky na překlad zpráv korpusu.
 
     Returns:
-        0 po zápisu požadavků, 1 když lexikon sekcí je neplatný, korpus nemá zprávy.
+        0 po zápisu požadavků, 1 když je lexikon sekcí neplatný nebo korpus nemá zprávy.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
@@ -162,6 +163,9 @@ def parts(
 
     Returns:
         Maskované části zprávy v původním pořadí.
+
+    Raises:
+        ValueError: Do okna se nevejde ani jeden znak.
     """
     return split(
         section_texts(mask(text), lexicon),
