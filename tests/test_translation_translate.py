@@ -469,11 +469,11 @@ def test_lock_is_held_while_translating(
     """Druhý běh stejného shardu během generování odmítne zámek bez načtení modelu."""
     step = model.engine.step
 
-    def checking_step(*args: object, **kwargs: object) -> list:
+    def checking_step() -> list:
         constructions = model.constructions
         assert translate.main() == 1
         assert model.constructions == constructions
-        return step(*args, **kwargs)
+        return step()
 
     monkeypatch.setattr(model.engine, "step", checking_step)
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--shard", "1", "--shards", "3"])
