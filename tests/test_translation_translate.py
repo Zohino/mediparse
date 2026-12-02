@@ -202,3 +202,17 @@ def test_drop_torn_tail_keeps_complete_records(
         path.write_bytes(content)
     translate.drop_torn_tail(path)
     assert (path.read_bytes() if path.exists() else None) == expected
+
+
+@pytest.mark.usefixtures("plan", "model")
+def test_torn_run_and_batch_tails_are_dropped(
+    translate: ModuleType, tmp_path: Path
+) -> None:
+    """Oprava odstraní půlřádky běhu i dávky a zachová jejich úplné záznamy."""
+    previous = {"runs.jsonl": '{"started":"x"}\n', "batches.jsonl": '{"run":"x"}\n'}
+    for name, tail in (("runs.jsonl", '{"sta'), ("batches.jsonl", '{"ru')):
+        (tmp_path / name).write_text(previous[name] + tail, encoding="utf-8")
+    assert translate.main() == 0
+    for name, prefix in previous.items():
+        assert (tmp_path / name).read_bytes().startswith(prefix.encode())
+        assert len(translate.read_records(tmp_path / name)) == 2
