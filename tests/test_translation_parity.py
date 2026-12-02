@@ -148,7 +148,7 @@ def test_batch_record_sums_tokens_and_truncation(translate: ModuleType) -> None:
         ),
     ]
     assert translate.batch_record(
-        batch, results, "2026-11-28T10:00:00.000000+00:00", 1.5
+        list(zip(batch, results, strict=True)), "2026-11-28T10:00:00.000000+00:00", 1.5
     ) == {
         "run": "2026-11-28T10:00:00.000000+00:00",
         "requests": 2,
@@ -243,7 +243,7 @@ def test_pilot_reads_records_written_by_translate(
         "batch": 25,
         **translate.load_metrics(measured_llm, 300.0),
     }
-    batch = translate.batch_record(requests[:1], results, LAST_START, 1.5)
+    batch = translate.batch_record([(requests[0], results[0])], LAST_START, 1.5)
     (tmp_path / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
     (tmp_path / "batches.jsonl").write_text(json.dumps(batch), encoding="utf-8")
     workdir = read_pilot_workdir(
@@ -356,30 +356,12 @@ def test_translate_budgets_output_from_max_model_len(
 ) -> None:
     """Z celkové délky 50 po promptu 10 zbývá 40 tokenů výstupu."""
     monkeypatch.setattr(translate, "SamplingParams", SimpleNamespace)
-    captured: list[SimpleNamespace] = []
-
-    def generate(
-        _prompts: object, sampling: list[SimpleNamespace], *, use_tqdm: bool
-    ) -> list[SimpleNamespace]:
-        del use_tqdm
-        captured.extend(sampling)
-        return [
-            SimpleNamespace(
-                outputs=[SimpleNamespace(text="x", token_ids=[1], finish_reason="stop")]
-            )
-        ]
-
-    translate._translate(
-        SimpleNamespace(generate=generate),
-        {
-            "window": 25,
-            "max_model_len": 50,
-            "decoding": {"temperature": 0.0, "stop_token_ids": [1]},
-        },
-        [{"key": "k", "id": "n", "prompt_token_ids": [0] * 10}],
-        LAST_START,
+    sampling = translate._sampling(
+        {"max_model_len": 50, "decoding": {"temperature": 0.0, "stop_token_ids": [1]}},
+        {"prompt_token_ids": [0] * 10},
     )
-    assert captured[0].max_tokens == 40
+    assert sampling.max_tokens == 40
+    assert sampling.output_kind == "final"
 
 
 @pytest.mark.parametrize(

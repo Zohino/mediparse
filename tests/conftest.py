@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass
 from importlib.machinery import ModuleSpec
 from multiprocessing import active_children
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
 import pytest
@@ -416,6 +416,8 @@ def translate(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     """
     vllm = ModuleType("vllm")
     inputs = ModuleType("vllm.inputs")
+    sampling = ModuleType("vllm.sampling_params")
+    sampling.RequestOutputKind = SimpleNamespace(FINAL_ONLY="final")  # ty: ignore[unresolved-attribute]
     vllm.LLM = vllm.SamplingParams = object  # ty: ignore[unresolved-attribute]
     inputs.TokensPrompt = dict  # ty: ignore[unresolved-attribute]
     torch = ModuleType("torch")
@@ -424,6 +426,7 @@ def translate(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     for name, module in (
         ("vllm", vllm),
         ("vllm.inputs", inputs),
+        ("vllm.sampling_params", sampling),
         ("torch", torch),
     ):
         monkeypatch.setitem(sys.modules, name, module)
