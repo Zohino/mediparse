@@ -30,6 +30,31 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 
+KEY_HEADER = {
+    "window": 2048,
+    "model": "m",
+    "revision": "r",
+    "dtype": "bfloat16",
+    "max_model_len": 2048,
+    "masking": "[[n]]",
+    "decoding": {"temperature": 0.0, "stop_token_ids": [1, 106]},
+}
+KEY_TOKEN_IDS = [2, 5, 7]
+
+
+def _stub_generation_config(
+    prepare: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    stop_tokens: int | list[int] = 2,
+) -> None:
+    """Nahradí načítání konfigurace generování bez přístupu k Hubu."""
+    monkeypatch.setattr(
+        prepare.GenerationConfig,
+        "from_pretrained",
+        lambda *_a, **_k: SimpleNamespace(eos_token_id=stop_tokens),
+    )
+
+
 @pytest.fixture
 def prepare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     """Načte kopii přípravy s malým oknem bez přístupu k Hubu.
@@ -82,11 +107,7 @@ def _run_main(
     monkeypatch.setattr(
         prepare.AutoTokenizer, "from_pretrained", lambda *_a, **_k: marker_tokenizer()
     )
-    monkeypatch.setattr(
-        prepare.GenerationConfig,
-        "from_pretrained",
-        lambda *_a, **_k: SimpleNamespace(eos_token_id=2),
-    )
+    _stub_generation_config(prepare, monkeypatch)
     monkeypatch.setattr(
         sys,
         "argv",
@@ -225,15 +246,7 @@ def test_requests_record_splitting_without_changing_header(
         "split_ratio": 1.0,
         "mid_section_parts": 0,
     }
-    assert set(plan) - {"requests", "splitting"} == {
-        "model",
-        "revision",
-        "dtype",
-        "window",
-        "max_model_len",
-        "masking",
-        "decoding",
-    }
+    assert set(plan) - {"requests", "splitting"} == set(KEY_HEADER)
 
     assert plan["window"] == 25
     assert plan["max_model_len"] == (50 if beyond else 25)
@@ -280,14 +293,80 @@ def test_mid_section_parts_are_counted_into_splitting(
     # Sekce mají 8 a 5 slov, prompty 11 a 8. Při limitu 15 se vejde 6 slov:
     # části „Chief Complaint:\na b c“ (5), „a b c“ (3), druhá sekce (5).
     # Při limitu 25 se vejde 11 slov: části jsou celé sekce (8 a 5).
-    monkeypatch.setattr(
-        prepare.GenerationConfig,
-        "from_pretrained",
-        lambda *_a, **_k: SimpleNamespace(eos_token_id=2),
-    )
+    _stub_generation_config(prepare, monkeypatch)
     prompts = prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, limit)
     plan = prepare._requests(prompts, REPOSITORY_SECTION_HEADERS, limit)
     assert plan["splitting"]["mid_section_parts"] == expected
+
+
+def test_key_is_sha256_of_canonical_json(prepare: ModuleType) -> None:
+    """Kanonický JSON odpovídá nezávislému orákulu spočítanému sha256sum."""
+    assert (
+        prepare._key(KEY_HEADER, KEY_TOKEN_IDS)
+        == "e5390a2bf6f0b49191fb4de3a0f0e7747c7bb932fddc52e0869d8d45c75c21b7"
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "token_ids"),
+    [
+        ({"model": "m2"}, KEY_TOKEN_IDS),
+        ({"revision": "r2"}, KEY_TOKEN_IDS),
+        ({"dtype": "float16"}, KEY_TOKEN_IDS),
+        ({"window": 4096}, KEY_TOKEN_IDS),
+        ({"max_model_len": 4096}, KEY_TOKEN_IDS),
+        ({"masking": "<<n>>"}, KEY_TOKEN_IDS),
+        ({"decoding": {"temperature": 0.7, "stop_token_ids": [1, 106]}}, KEY_TOKEN_IDS),
+        ({"decoding": {"temperature": 0.0, "stop_token_ids": [1]}}, KEY_TOKEN_IDS),
+        ({}, [2, 5, 8]),
+    ],
+    ids=[
+        "model",
+        "revision",
+        "dtype",
+        "window",
+        "max_model_len",
+        "masking",
+        "temperature",
+        "stop_token_ids",
+        "prompt_token_ids",
+    ],
+)
+def test_key_changes_with_each_component(
+    prepare: ModuleType, change: dict[str, object], token_ids: list[int]
+) -> None:
+    """Změna jediné složky vynutí nový překlad."""
+    assert prepare._key({**KEY_HEADER, **change}, token_ids) != prepare._key(
+        KEY_HEADER, KEY_TOKEN_IDS
+    )
+
+
+def test_requests_key_follows_revision_and_stop_tokens(
+    prepare: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Revize i stop tokeny konfigurace generování se promítnou do klíče."""
+    path = tmp_path / "note.txt"
+    path.write_text("a", encoding="utf-8")
+    prompts = prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, 25)
+
+    def key(stop_tokens: int | list[int]) -> str:
+        """Vrátí klíč požadavku pro zadané stop tokeny.
+
+        Returns:
+            Otisk požadavku s aktuální revizí modelu.
+        """
+        _stub_generation_config(prepare, monkeypatch, stop_tokens)
+        return prepare._requests(prompts, REPOSITORY_SECTION_HEADERS, 25)["requests"][
+            0
+        ]["key"]
+
+    baseline = key(2)
+    assert key(2) == baseline
+    assert key([2, 3]) != baseline
+    monkeypatch.setattr(prepare, "REVISION", "other")
+    assert key(2) != baseline
 
 
 def test_keys_differ_only_by_max_model_len(
@@ -296,11 +375,7 @@ def test_keys_differ_only_by_max_model_len(
     """Stejný prompt má při jiném rozpočtu výstupu jiný klíč."""
     path = tmp_path / "note.txt"
     path.write_text("a", encoding="utf-8")
-    monkeypatch.setattr(
-        prepare.GenerationConfig,
-        "from_pretrained",
-        lambda *_a, **_k: SimpleNamespace(eos_token_id=2),
-    )
+    _stub_generation_config(prepare, monkeypatch)
     plans = [
         prepare._requests(
             prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, limit),
