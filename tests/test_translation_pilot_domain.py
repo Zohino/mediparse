@@ -243,7 +243,12 @@ def test_pilot_rows_refuse_inconsistent_input(
             "notes": (_note("a", source_sha256="2" * 64), _note("b", 3), _note("c", 2))
         },
         "duplicate_note": {
-            "notes": (_note("a"), _note("a"), _note("b", 3), _note("c", 2))
+            "notes": (
+                _note("different"),
+                _note("different"),
+                _note("b", 3),
+                _note("c", 2),
+            )
         },
         "note_set": {"notes": (_note("different"), _note("b", 3), _note("c", 2))},
         "model": {"model": "other"},
