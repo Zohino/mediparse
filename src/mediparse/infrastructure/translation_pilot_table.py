@@ -21,6 +21,7 @@ PILOT_SCHEMA: Final = pa.schema([
     )
     for name, kind in (
         ("batch", pa.int64()),
+        ("filling", pa.string()),
         ("gpu", pa.string()),
         ("window", pa.int64()),
         ("max_model_len", pa.int64()),

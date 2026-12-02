@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveInt
 from mediparse.domain.digest import CommitSha
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_pilot import (
+    Filling,
     NoteTranslation,
     PilotWorkdir,
     TranslationBatch,
@@ -69,6 +70,9 @@ class _Plan(BaseModel):
 class _RunLine(TranslationRunLine):
     # Producent navíc zapisuje celkovou paměť GPU, kterou pilot nepublikuje.
     model_config = _LENIENT
+
+    # Běhy pilotů S51 a S61a pole nemají a všechny plnily pevně.
+    filling: Filling = "fixed"
 
 
 def read_pilot_workdir(

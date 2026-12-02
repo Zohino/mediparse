@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.note_text import deid_markers
-from mediparse.domain.translation_pilot import pilot_rows
+from mediparse.domain.translation_pilot import Filling, pilot_rows
 from mediparse.domain.translation_plan import Masking
 from mediparse.infrastructure.translation_outputs import TranslationOutput
 from mediparse.infrastructure.translation_pilot_workdir import (
@@ -241,6 +241,7 @@ def test_pilot_reads_records_written_by_translate(
     run = {
         **run_base(LAST_START, digest),
         "batch": 25,
+        "filling": "continuous",
         **translate.load_metrics(measured_llm, 300.0),
     }
     batch = translate.batch_record([(requests[0], results[0])], LAST_START, 1.5)
@@ -250,6 +251,7 @@ def test_pilot_reads_records_written_by_translate(
         tmp_path, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
     assert workdir.runs[0].batch == 25
+    assert workdir.runs[0].filling == "continuous"
     assert workdir.batches[0].requests == 1
     assert workdir.unique_requests == 1
     pilot_rows((workdir,))
@@ -494,3 +496,23 @@ def test_collect_reads_all_shard_outputs(
     code, target = _collect(collect, monkeypatch, workdir, english)
     assert code == 0
     assert {path.name: path.read_bytes() for path in target.iterdir()} == whole
+
+
+def test_filling_choices_match_domain(translate: ModuleType) -> None:
+    """CLI a doména přijímají stejné politiky plnění."""
+    assert typing.get_args(Filling.__value__) == translate.FILLINGS
+
+
+def test_pilot_reads_legacy_run_as_fixed(tmp_path: Path) -> None:
+    """Běhy pilotů před zavedením filling plnily engine pevně."""
+    root, source = _write_notes(tmp_path, {"n1": ("A\n", "překlad")})
+    line = json.loads((root / "runs.jsonl").read_text(encoding="utf-8"))
+    del line["filling"]
+    (root / "batches.jsonl").write_text(
+        json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
+    )
+    (root / "runs.jsonl").write_text(json.dumps(line), encoding="utf-8")
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
+    assert workdir.runs[0].filling == "fixed"
