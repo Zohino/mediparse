@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 type Record = dict[str, Any]
+
+REQUESTS: Final = "requests.json"
+OUTPUTS: Final = "outputs.jsonl"
+RUNS: Final = "runs.jsonl"
+BATCHES: Final = "batches.jsonl"
 
 
 def read_records(path: Path) -> list[Record]:

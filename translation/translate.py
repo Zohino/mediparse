@@ -25,7 +25,16 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 import torch
-from records import Record, read_records, record_files, shard_file
+from records import (
+    BATCHES,
+    OUTPUTS,
+    REQUESTS,
+    RUNS,
+    Record,
+    read_records,
+    record_files,
+    shard_file,
+)
 from vllm import LLM, SamplingParams
 from vllm.inputs import TokensPrompt
 
@@ -34,10 +43,6 @@ if TYPE_CHECKING:
 
     from vllm import RequestOutput
 
-REQUESTS: Final = "requests.json"
-OUTPUTS: Final = "outputs.jsonl"
-RUNS: Final = "runs.jsonl"
-BATCHES: Final = "batches.jsonl"
 BATCH: Final = 25
 MIN_MEMORY_GB: Final = 70
 LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
