@@ -12,6 +12,7 @@ obsahuje čas a tokeny jednotlivých dávek bez identifikátorů a textů.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import itertools
 import json
@@ -24,12 +25,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 import torch
-from records import Record, read_records
+from records import Record, read_records, record_files, shard_file
 from vllm import LLM, SamplingParams
 from vllm.inputs import TokensPrompt
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from vllm import RequestOutput
 
@@ -52,19 +53,53 @@ def main() -> int:
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
-    args = _parser().parse_args()
+    parser = _parser()
+    args = parser.parse_args()
+    if args.shard >= args.shards:
+        parser.error("Index shardu musí být menší než počet shardů.")
     raw = (args.workdir / REQUESTS).read_bytes()
     plan = json.loads(raw)
-    for name in (OUTPUTS, RUNS, BATCHES):
-        drop_torn_tail(args.workdir / name)
-    done = {record["key"] for record in read_records(args.workdir / OUTPUTS)}
+    paths = {
+        name: shard_file(args.workdir, name, args.shard, args.shards)
+        for name in (OUTPUTS, RUNS, BATCHES)
+    }
+    with paths[OUTPUTS].open("a", encoding="utf-8") as file:
+        # Opakované odeslání shardu nesmí míchat zápisy; flock zanikne i se smrtí procesu.
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            logger.exception(
+                "Shard %d z %d už překládá jiný běh.",
+                args.shard,
+                args.shards,
+            )
+            return 1
+        return _translate_pending(args, plan, raw, paths)
+
+
+def _translate_pending(
+    args: argparse.Namespace, plan: Record, raw: bytes, paths: Mapping[str, Path]
+) -> int:
+    for path in paths.values():
+        drop_torn_tail(path)
+    done = {
+        record["key"]
+        for path in record_files(args.workdir, OUTPUTS)
+        for record in read_records(path)
+    }
     selected: dict[str, Record] = {}
     for request in plan["requests"]:
-        if request["key"] not in done and (not args.ids or request["id"] in args.ids):
+        if (
+            request["key"] not in done
+            and (not args.ids or request["id"] in args.ids)
+            and int(request["key"], 16) % args.shards == args.shard
+        ):
             selected.setdefault(request["key"], request)
     pending = list(selected.values())
     logger.info(
-        "Požadavků %d, různých klíčů v plánu %d, k překladu %d.",
+        "Shard %d z %d: požadavků %d, různých klíčů v plánu %d, k překladu %d.",
+        args.shard,
+        args.shards,
         len(plan["requests"]),
         len({request["key"] for request in plan["requests"]}),
         len(pending),
@@ -72,7 +107,6 @@ def main() -> int:
     if not pending:
         return 0
     run = _run(hashlib.sha256(raw).hexdigest(), _checked_gpu())
-    runs = args.workdir / RUNS
     start = time.perf_counter()
     llm = LLM(
         model=plan["model"],
@@ -84,16 +118,16 @@ def main() -> int:
         limit_mm_per_prompt={"image": 0},
     )
     run = {**run, "batch": args.batch, **load_metrics(llm, time.perf_counter() - start)}
-    _append(runs, [run])
+    _append(paths[RUNS], [run])
     translated = 0
     for batch in itertools.batched(pending, args.batch, strict=False):
         start = time.perf_counter()
         records, results = _translate(llm, plan, batch, run["started"])
-        _append(args.workdir / OUTPUTS, records)
+        _append(paths[OUTPUTS], records)
         record = batch_record(
             batch, results, run["started"], time.perf_counter() - start
         )
-        _append(args.workdir / BATCHES, [record])
+        _append(paths[BATCHES], [record])
         translated += len(batch)
         logger.info("Přeloženo %d z %d.", translated, len(pending))
     return 0
@@ -229,22 +263,29 @@ def _append(path: Path, records: Iterable[Record]) -> None:
         os.fsync(file.fileno())
 
 
-def _positive_batch(value: str) -> int:
-    batch = int(value)
-    if batch < 1:
-        msg = "Velikost dávky musí být kladná."
-        raise argparse.ArgumentTypeError(msg)
-    return batch
+def _at_least(minimum: int) -> Callable[[str], int]:
+    def parse(value: str) -> int:
+        number = int(value)
+        if number < minimum:
+            msg = f"Hodnota musí být alespoň {minimum}."
+            raise argparse.ArgumentTypeError(msg)
+        return number
+
+    return parse
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--batch",
-        type=_positive_batch,
+        type=_at_least(1),
         default=BATCH,
         help="počet požadavků v jednom volání vLLM a mezi zápisy výstupů",
     )
+    parser.add_argument(
+        "--shard", type=_at_least(0), default=0, help="index shardu od nuly"
+    )
+    parser.add_argument("--shards", type=_at_least(1), default=1, help="počet shardů")
     parser.add_argument(
         "--workdir",
         type=Path,

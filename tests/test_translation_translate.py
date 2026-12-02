@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import fcntl
+import json
 import sys
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -111,7 +113,10 @@ def test_identical_parts_are_translated_once(
     write_workdir(tmp_path, [*plan, {**plan[0], "id": "n3_1", "note_id": "n3"}], [], [])
     assert translate.main() == 0
     assert model.calls == [[[1, 2], [3]]]
-    assert "Požadavků 3, různých klíčů v plánu 2, k překladu 2." in caplog.messages
+    assert (
+        "Shard 0 z 1: požadavků 3, různých klíčů v plánu 2, k překladu 2."
+        in caplog.messages
+    )
     outputs = translate.read_records(tmp_path / "outputs.jsonl")
     assert [row["key"] for row in outputs] == ["A", "B"]
     assert [row["id"] for row in outputs] == ["n1", "n2"]
@@ -230,3 +235,213 @@ def test_torn_run_and_batch_tails_are_dropped(
     for name, prefix in previous.items():
         assert (tmp_path / name).read_bytes().startswith(prefix.encode())
         assert len(translate.read_records(tmp_path / name)) == 2
+
+
+@pytest.fixture
+def shard_plan(tmp_path: Path) -> None:
+    """Zapíše plán P: zbytky klíčů 0, 4, 5 a 7 modulo 3 jsou 0, 1, 2 a 1."""
+    write_workdir(
+        tmp_path,
+        [
+            {
+                **request(note, f"{key:064x}", "syntetika"),
+                "id": f"r{index}",
+                "prompt_token_ids": [token],
+            }
+            for index, (note, key, token) in enumerate(
+                [
+                    ("n1", 0, 10),
+                    ("n1", 4, 11),
+                    ("n2", 5, 12),
+                    ("n2", 4, 11),
+                    ("n3", 7, 13),
+                ],
+                1,
+            )
+        ],
+        [],
+        [],
+    )
+
+
+@pytest.mark.usefixtures("shard_plan")
+def test_shard_translates_only_its_keys(
+    translate: ModuleType,
+    model: SimpleNamespace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Shard 1 dostane jen 4 a 7, sdílená čtyřka se přeloží jednou."""
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--shard", "1", "--shards", "3"])
+    assert translate.main() == 0
+    assert model.calls == [[[11], [13]]]
+    rows = translate.read_records(tmp_path / "outputs.1-of-3.jsonl")
+    assert [row["key"] for row in rows] == [f"{4:064x}", f"{7:064x}"]
+    assert [row["text"] for row in rows] == ["cs-11", "cs-13"]
+    for name in ("runs", "batches"):
+        assert len(translate.read_records(tmp_path / f"{name}.1-of-3.jsonl")) == 1
+    for name in FILES:
+        assert translate.read_records(tmp_path / name) == []
+    assert (
+        "Shard 1 z 3: požadavků 5, různých klíčů v plánu 4, k překladu 2."
+        in caplog.messages
+    )
+
+
+@pytest.fixture
+def translated_shards(
+    translate: ModuleType,
+    model: SimpleNamespace,
+    shard_plan: None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> Path:
+    """Přeloží tentýž plán vcelku a třemi shardy.
+
+    Returns:
+        Adresář shardů B vedle běhu vcelku A.
+    """
+    del model, shard_plan
+    assert translate.main() == 0
+    other = tmp_path / "sharded"
+    other.mkdir()
+    (other / "requests.json").write_bytes((tmp_path / "requests.json").read_bytes())
+    for shard in range(3):
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "translate.py",
+                "--workdir",
+                str(other),
+                "--shard",
+                str(shard),
+                "--shards",
+                "3",
+            ],
+        )
+        assert translate.main() == 0
+    return other
+
+
+def test_shards_together_equal_whole_run(
+    translate: ModuleType,
+    model: SimpleNamespace,
+    translated_shards: Path,
+    tmp_path: Path,
+) -> None:
+    """Ruční orákulum ověřuje texty, pořadí i právě jeden výstup na klíč."""
+    rows = []
+    for shard, keys in enumerate([[0], [4, 7], [5]]):
+        part = translate.read_records(translated_shards / f"outputs.{shard}-of-3.jsonl")
+        assert [row["key"] for row in part] == [f"{key:064x}" for key in keys]
+        rows.extend(part)
+    assert len(rows) == len({row["key"] for row in rows}) == 4
+    assert (
+        {row["key"]: row["text"] for row in rows}
+        == {
+            row["key"]: row["text"]
+            for row in translate.read_records(tmp_path / "outputs.jsonl")
+        }
+        == {
+            f"{0:064x}": "cs-10",
+            f"{4:064x}": "cs-11",
+            f"{5:064x}": "cs-12",
+            f"{7:064x}": "cs-13",
+        }
+    )
+    assert model.calls == [[[10], [11], [12], [13]], [[10]], [[11], [13]], [[12]]]
+
+
+def test_done_keys_come_from_all_shards(
+    translate: ModuleType,
+    model: SimpleNamespace,
+    translated_shards: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Změna počtu shardů ani běh vcelku už hotové klíče neopakuje."""
+    constructions = model.constructions
+    for options in ([], ["--shard", "0", "--shards", "2"]):
+        monkeypatch.setattr(
+            sys, "argv", ["translate.py", "--workdir", str(translated_shards), *options]
+        )
+        assert translate.main() == 0
+        assert model.constructions == constructions
+    for name in ("outputs.jsonl", "outputs.0-of-2.jsonl"):
+        assert translate.read_records(translated_shards / name) == []
+
+
+@pytest.mark.usefixtures("shard_plan")
+def test_other_shard_torn_tail_is_kept_and_its_records_count(
+    translate: ModuleType, model: SimpleNamespace, tmp_path: Path
+) -> None:
+    """Cizí úplný záznam platí, cizí půlřádek se neodřízne."""
+    path = tmp_path / "outputs.1-of-3.jsonl"
+    content = json.dumps({"key": f"{4:064x}"}) + '\n{"key": "'
+    path.write_text(content, encoding="utf-8")
+    assert translate.main() == 0
+    assert model.calls == [[[10], [12], [13]]]
+    assert path.read_bytes() == content.encode()
+    assert [
+        row["key"] for row in translate.read_records(tmp_path / "outputs.jsonl")
+    ] == [f"{key:064x}" for key in (0, 5, 7)]
+
+
+@pytest.mark.usefixtures("shard_plan")
+def test_locked_shard_exits_without_changes(
+    translate: ModuleType,
+    model: SimpleNamespace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Druhý běh odmítne zámek dřív, než odřízne useknutý konec."""
+    path = tmp_path / "outputs.1-of-3.jsonl"
+    path.write_bytes(b'{"key"')
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--shard", "1", "--shards", "3"])
+    with path.open("a") as file:
+        fcntl.flock(file, fcntl.LOCK_EX)
+        assert translate.main() == 1
+    assert model.constructions == 0
+    assert path.read_bytes() == b'{"key"'
+    assert caplog.messages == ["Shard 1 z 3 už překládá jiný běh."]
+
+
+@pytest.mark.usefixtures("shard_plan", "model")
+def test_lock_is_held_while_translating(
+    translate: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Zámek se drží i během volání modelu."""
+    generate = translate.LLM.generate
+    locked = []
+
+    def checking_generate(*args: object, **kwargs: object) -> list:
+        with (tmp_path / "outputs.1-of-3.jsonl").open("a") as file:
+            try:
+                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                locked.append(True)
+            else:
+                locked.append(False)
+        return generate(*args, **kwargs)
+
+    monkeypatch.setattr(translate.LLM, "generate", staticmethod(checking_generate))
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--shard", "1", "--shards", "3"])
+    assert translate.main() == 0
+    assert locked == [True]
+
+
+@pytest.mark.parametrize(
+    "options", [["--shard", "3", "--shards", "3"], ["--shards", "0"], ["--shard", "-1"]]
+)
+def test_shard_options_are_validated(
+    translate: ModuleType, monkeypatch: pytest.MonkeyPatch, options: list[str]
+) -> None:
+    """Neplatný index nebo počet skončí chybou CLI před čtením plánu."""
+    monkeypatch.setattr(sys, "argv", ["translate.py", *options])
+    with pytest.raises(SystemExit) as error:
+        translate.main()
+    assert error.value.code == 2

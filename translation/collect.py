@@ -33,7 +33,7 @@ from markers import (
     restore,
 )
 from note_parts import join
-from records import Record, read_records
+from records import Record, read_records, record_files
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -88,7 +88,7 @@ def main() -> int:
         logger.error("Neznámé maskování v %s: %r", REQUESTS, masking)
         return 1
     notes = _notes(plan["requests"])
-    outputs = _outputs(args.workdir / OUTPUTS)
+    outputs = _outputs(args.workdir)
     problems = {
         "Originál se od přípravy změnil": [
             note_id
@@ -149,8 +149,12 @@ def _truncated(request: Record, outputs: Mapping[str, Record]) -> bool:
     return output is not None and output["finish_reason"] != "stop"
 
 
-def _outputs(path: Path) -> dict[str, Record]:
-    return {record["key"]: record for record in read_records(path)}
+def _outputs(workdir: Path) -> dict[str, Record]:
+    return {
+        record["key"]: record
+        for path in record_files(workdir, OUTPUTS)
+        for record in read_records(path)
+    }
 
 
 def _changed(request: Record, source: Path) -> bool:

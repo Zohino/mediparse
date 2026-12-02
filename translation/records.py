@@ -21,5 +21,33 @@ def read_records(path: Path) -> list[Record]:
         return []
     # splitlines() láme i na U+0085 a U+2028, které _append s ensure_ascii=False
     # nechá v řetězci nezakódované; JSON Lines se dělí jen na LF.
-    lines = path.read_text(encoding="utf-8").split("\n")
+    # Cizí shard se může právě zapisovat; čteme jen řádky ukončené LF.
+    data = path.read_bytes()
+    lines = data[: data.rfind(b"\n") + 1].decode("utf-8").split("\n")
     return [json.loads(line) for line in lines if line.strip()]
+
+
+def shard_file(workdir: Path, name: str, shard: int, shards: int) -> Path:
+    """Určí vlastní soubor shardu, pro jeden shard zachová původní jméno.
+
+    Returns:
+        Cesta souboru v pracovním adresáři.
+    """
+    path = workdir / name
+    return (
+        path
+        if shards == 1
+        else path.with_name(f"{path.stem}.{shard}-of-{shards}{path.suffix}")
+    )
+
+
+def record_files(workdir: Path, name: str) -> list[Path]:
+    """Najde původní soubor i seřazené soubory všech shardů.
+
+    Returns:
+        Existující soubory v pořadí čtení.
+    """
+    path = workdir / name
+    return ([path] if path.exists() else []) + sorted(
+        workdir.glob(f"{path.stem}.*-of-*{path.suffix}")
+    )
