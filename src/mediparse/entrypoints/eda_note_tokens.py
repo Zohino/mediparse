@@ -20,6 +20,7 @@ from mediparse.entrypoints.cli import (
     invoke,
 )
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.entrypoints.stage_paths import stage_config_path
 from mediparse.infrastructure.eda_cache import EdaCache
 from mediparse.infrastructure.eda_duckdb import EdaDatabase
 from mediparse.infrastructure.file_digest import LoadedFile
@@ -128,7 +129,7 @@ def _command(
             english=root / CORPUS_ROOT / "en",
             czech=root / CORPUS_ROOT / "cs",
             lexicon=root / SECTION_LEXICON_PATH,
-            stage=root / "config/stage_transformers.json",
+            stage=root / stage_config_path("transformers"),
         ),
         environ=os.environ,
     )
