@@ -65,6 +65,7 @@ def workdir() -> PilotWorkdir:
         masking=None,
         max_model_len=2048,
         mid_section_parts=1,
+        unique_requests=6,
         notes=(_note("a"), _note("b", 3), _note("c", 2)),
         runs=(
             TranslationRunLine(
@@ -161,6 +162,7 @@ def test_pilot_rows_count_parts_per_note(workdir: PilotWorkdir) -> None:
     changed = workdir.model_copy(
         update={
             "notes": (_note("n1", 2), _note("n2")),
+            "unique_requests": 3,
             "batches": (workdir.batches[0].model_copy(update={"requests": 3}),),
         }
     )
@@ -182,6 +184,7 @@ def test_pilot_rows_p95_at_rank_boundary(workdir: PilotWorkdir) -> None:
                 *tuple(_note(f"n{index}") for index in range(19)),
                 _note("last", 2),
             ),
+            "unique_requests": 21,
             "batches": (workdir.batches[0].model_copy(update={"requests": 21}),),
         }
     )
@@ -317,6 +320,7 @@ def test_pilot_rows_quality_match_hand_computation(workdir: PilotWorkdir) -> Non
                 _note("C", extra_markers=1),
                 _note("D", target_chars=80),
             ),
+            "unique_requests": 4,
             "batches": (workdir.batches[0],),
             "max_model_len": 6554,
         }
@@ -358,6 +362,7 @@ def test_pilot_rows_length_ratios_at_rank_boundaries(workdir: PilotWorkdir) -> N
             "notes": tuple(
                 _note(f"n{value}", target_chars=value) for value in range(1, 21)
             ),
+            "unique_requests": 20,
             "batches": (workdir.batches[0].model_copy(update={"requests": 20}),),
         }
     )
@@ -394,6 +399,7 @@ def test_pilot_rows_content_ratios_and_shifts_match_hand_computation(
                 "C": (220, 7),
                 "D": (100, 7),
             }),
+            "unique_requests": 4,
             "batches": (workdir.batches[0],),
         }
     )
@@ -448,6 +454,7 @@ def test_pilot_rows_content_shifts_at_rank_boundaries(workdir: PilotWorkdir) -> 
     first = workdir.model_copy(
         update={
             "notes": tuple(_note(f"n{value}") for value in range(1, 101)),
+            "unique_requests": 100,
             "batches": (workdir.batches[0].model_copy(update={"requests": 100}),),
         }
     )
@@ -489,3 +496,21 @@ def test_note_translation_refuses_zero_source_content() -> None:
     """Poměr obsahu vyžaduje nenulový počet znaků zdroje."""
     with pytest.raises(ValidationError, match="source_content_chars"):
         _note("a", source_content_chars=0)
+
+
+def test_complete_plan_counts_distinct_keys(workdir: PilotWorkdir) -> None:
+    """Tři části se dvěma klíči potřebují dva prompty, nikoli tři."""
+    changed = workdir.model_copy(
+        update={
+            "notes": (_note("n1", 2), _note("n2")),
+            "unique_requests": 2,
+            "batches": (workdir.batches[0].model_copy(update={"requests": 2}),),
+        }
+    )
+    (row,) = pilot_rows((changed,))
+    assert row.parts == 3
+    with pytest.raises(
+        InvalidInputError,
+        match=r"^Počet požadavků dávek neodpovídá úplnému plánu pilotu\.$",
+    ):
+        pilot_rows((changed.model_copy(update={"unique_requests": 3}),))

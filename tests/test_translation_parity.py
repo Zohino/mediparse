@@ -222,12 +222,12 @@ def test_pilot_reads_records_written_by_translate(
     tmp_path: Path,
 ) -> None:
     """Skutečné zapisovače metrik produkují formát přijatý agregátorem."""
-    requests = [request("n1", "k1", "syntetika"), request("n2", "k2", "syntetika")]
+    requests = [request("n1", "k1", "syntetika"), request("n2", "k1", "syntetika")]
     digest = write_workdir(
         tmp_path,
         requests,
         [],
-        [output("k1", "překlad", LAST_START), output("k2", "překlad", LAST_START)],
+        [output("k1", "překlad", LAST_START)],
     )
     source = tmp_path / "en"
     source.mkdir()
@@ -238,20 +238,21 @@ def test_pilot_reads_records_written_by_translate(
         SimpleNamespace(
             outputs=[SimpleNamespace(token_ids=[1, 2], finish_reason="stop")]
         )
-    ] * 2
+    ]
     run = {
         **run_base(LAST_START, digest),
         "batch": 25,
         **translate.load_metrics(measured_llm, 300.0),
     }
-    batch = translate.batch_record(requests, results, LAST_START, 1.5)
+    batch = translate.batch_record(requests[:1], results, LAST_START, 1.5)
     (tmp_path / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
     (tmp_path / "batches.jsonl").write_text(json.dumps(batch), encoding="utf-8")
     workdir = read_pilot_workdir(
         tmp_path, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
     assert workdir.runs[0].batch == 25
-    assert workdir.batches[0].requests == 2
+    assert workdir.batches[0].requests == 1
+    assert workdir.unique_requests == 1
     pilot_rows((workdir,))
 
 

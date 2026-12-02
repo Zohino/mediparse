@@ -109,6 +109,7 @@ class PilotWorkdir(BaseModel):
     window: PositiveInt
     max_model_len: PositiveInt
     mid_section_parts: NonNegativeInt
+    unique_requests: PositiveInt
     notes: tuple[NoteTranslation, ...]
     runs: tuple[TranslationRunLine, ...]
     batches: tuple[TranslationBatch, ...]
@@ -222,9 +223,7 @@ def _ensure_complete(workdir: PilotWorkdir) -> None:
     if any(batch.run not in starts for batch in workdir.batches):
         msg = "Dávka odkazuje na neznámý běh pilotu."
         raise InvalidInputError(msg)
-    if sum(batch.requests for batch in workdir.batches) != sum(
-        note.parts for note in workdir.notes
-    ):
+    if sum(batch.requests for batch in workdir.batches) != workdir.unique_requests:
         msg = "Počet požadavků dávek neodpovídá úplnému plánu pilotu."
         raise InvalidInputError(msg)
 
