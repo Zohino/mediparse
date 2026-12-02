@@ -46,6 +46,25 @@ def _note(note_id: str, parts: int = 1, **changes: object) -> NoteTranslation:
     )
 
 
+def _complete(
+    workdir: PilotWorkdir, notes: tuple[NoteTranslation, ...], **changes: object
+) -> PilotWorkdir:
+    """Sestaví úplný testovací plán, jehož části mají různé klíče.
+
+    Returns:
+        Adresář s počtem promptů a dávkou odpovídajícími částem zpráv.
+    """
+    parts = sum(note.parts for note in notes)
+    return workdir.model_copy(
+        update={
+            "notes": notes,
+            "unique_requests": parts,
+            "batches": (workdir.batches[0].model_copy(update={"requests": parts}),),
+            **changes,
+        }
+    )
+
+
 @pytest.fixture
 def workdir() -> PilotWorkdir:
     """Šest částí tří zpráv s ručně spočítanými tokeny a časy.
@@ -159,13 +178,7 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
 
 def test_pilot_rows_count_parts_per_note(workdir: PilotWorkdir) -> None:
     """Pořadí nad [1, 2] dává p50=1 a p95=2."""
-    changed = workdir.model_copy(
-        update={
-            "notes": (_note("n1", 2), _note("n2")),
-            "unique_requests": 3,
-            "batches": (workdir.batches[0].model_copy(update={"requests": 3}),),
-        }
-    )
+    changed = _complete(workdir, (_note("n1", 2), _note("n2")))
     (row,) = pilot_rows([changed])
     assert (
         row.notes,
@@ -178,15 +191,9 @@ def test_pilot_rows_count_parts_per_note(workdir: PilotWorkdir) -> None:
 
 def test_pilot_rows_p95_at_rank_boundary(workdir: PilotWorkdir) -> None:
     """Devatenáct jedniček a dvojka mají p95 na 19. hodnotě, tedy jedna."""
-    changed = workdir.model_copy(
-        update={
-            "notes": (
-                *tuple(_note(f"n{index}") for index in range(19)),
-                _note("last", 2),
-            ),
-            "unique_requests": 21,
-            "batches": (workdir.batches[0].model_copy(update={"requests": 21}),),
-        }
+    changed = _complete(
+        workdir,
+        (*tuple(_note(f"n{index}") for index in range(19)), _note("last", 2)),
     )
     (row,) = pilot_rows([changed])
     assert row.parts_per_note_p95 == 1
@@ -312,18 +319,15 @@ def test_pilot_rows_refuse_inconsistent_input(
 
 def test_pilot_rows_quality_match_hand_computation(workdir: PilotWorkdir) -> None:
     """Poměry 0,5; 0,8; 1,0; 1,2 mají nejbližší pořadí 1, 2 a 4."""
-    changed = workdir.model_copy(
-        update={
-            "notes": (
-                _note("A", target_chars=120, truncated_parts=1),
-                _note("B", source_chars=200, target_chars=100, empty_parts=1),
-                _note("C", extra_markers=1),
-                _note("D", target_chars=80),
-            ),
-            "unique_requests": 4,
-            "batches": (workdir.batches[0],),
-            "max_model_len": 6554,
-        }
+    changed = _complete(
+        workdir,
+        (
+            _note("A", target_chars=120, truncated_parts=1),
+            _note("B", source_chars=200, target_chars=100, empty_parts=1),
+            _note("C", extra_markers=1),
+            _note("D", target_chars=80),
+        ),
+        max_model_len=6554,
     )
     (row,) = pilot_rows((changed,))
     assert (
@@ -357,14 +361,9 @@ def test_pilot_rows_accept_different_requests_with_same_notes(
 
 def test_pilot_rows_length_ratios_at_rank_boundaries(workdir: PilotWorkdir) -> None:
     """Nad 20 poměry leží p5 na 1. a p95 na 19. hodnotě."""
-    changed = workdir.model_copy(
-        update={
-            "notes": tuple(
-                _note(f"n{value}", target_chars=value) for value in range(1, 21)
-            ),
-            "unique_requests": 20,
-            "batches": (workdir.batches[0].model_copy(update={"requests": 20}),),
-        }
+    changed = _complete(
+        workdir,
+        tuple(_note(f"n{value}", target_chars=value) for value in range(1, 21)),
     )
     (row,) = pilot_rows((changed,))
     assert (row.length_ratio_p5, row.length_ratio_p95) == (0.01, 0.19)
@@ -391,17 +390,9 @@ def test_pilot_rows_content_ratios_and_shifts_match_hand_computation(
             )
         return tuple(measured)
 
-    first = workdir.model_copy(
-        update={
-            "notes": notes({
-                "A": (110, 7),
-                "B": (120, 7),
-                "C": (220, 7),
-                "D": (100, 7),
-            }),
-            "unique_requests": 4,
-            "batches": (workdir.batches[0],),
-        }
+    first = _complete(
+        workdir,
+        notes({"A": (110, 7), "B": (120, 7), "C": (220, 7), "D": (100, 7)}),
     )
     second = first.model_copy(
         update={
@@ -451,13 +442,7 @@ def test_pilot_rows_content_ratios_and_shifts_match_hand_computation(
 
 def test_pilot_rows_content_shifts_at_rank_boundaries(workdir: PilotWorkdir) -> None:
     """Sto zpráv dává percentilu p pořadí p včetně krajních posunů a číslic."""
-    first = workdir.model_copy(
-        update={
-            "notes": tuple(_note(f"n{value}") for value in range(1, 101)),
-            "unique_requests": 100,
-            "batches": (workdir.batches[0].model_copy(update={"requests": 100}),),
-        }
-    )
+    first = _complete(workdir, tuple(_note(f"n{value}") for value in range(1, 101)))
     second = first.model_copy(
         update={
             "notes": tuple(
