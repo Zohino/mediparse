@@ -11,11 +11,11 @@
 # pixi run --frozen bash scripts/metacentrum-fetch.sh translation-filling resources/mimic/translation/filling
 # pixi run --frozen mediparse-translation-pilot translation_filling resources/mimic/translation/filling/fixed resources/mimic/translation/filling/continuous --source resources/mimic/translation/pilot/en
 # Výstup prepare.py do chatu ani PR nekopírujte.
-# Obě varianty běží v jedné úloze kvůli téže kartě.
+# Oba způsoby plnění běží v jedné úloze kvůli téže kartě.
 # Srovnává se translate_seconds, ne load_seconds: první běh kompiluje vLLM,
 # druhý čte kompilaci z cache.
-# Při jiné kartě smažte outputs.jsonl, runs.jsonl a batches.jsonl obou variant a odešlete znovu; requests.json ponechte.
-# Při neúplném součtu smažte jen tyto tři soubory dotčené varianty; requests.json ponechte.
+# Při jiné kartě smažte outputs.jsonl, runs.jsonl a batches.jsonl obou adresářů a odešlete znovu; requests.json ponechte.
+# Při neúplném součtu smažte jen tyto tři soubory dotčeného způsobu plnění; requests.json ponechte.
 set -euo pipefail
 
 # shellcheck source=translation/job-env.sh
