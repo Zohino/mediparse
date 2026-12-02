@@ -238,7 +238,7 @@ export_table(
 ```{r}
 #| label: tbl-vzorek
 #| tbl-cap: "Přesné dělení na deterministickém vzorku zpráv: zprávy dělené na více částí, přesný počet částí, spodní mez, jejich poměr, rozdíly vzorce nad nemaskovaným textem a kontroly maskované zprávy."
-#| tbl-colwidths: [16, 12, 10, 8, 12, 12, 10, 20]
+#| tbl-colwidths: [14, 14, 10, 8, 14, 16, 10, 14]
 export_table(
   sample_table(samples),
   col.names = c(
