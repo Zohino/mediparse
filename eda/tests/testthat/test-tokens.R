@@ -15,14 +15,14 @@ write_token_input <- function(con, file, rows) {
 
 fixture_token_counts <- function(con, table, counts) {
   write_token_input(con, paste0("note_tokens_", table, ".parquet"), data.frame(
-    note_id = sprintf("n%d", seq_along(counts)), xlmr = as.integer(counts + 2),
+    note_id = sprintf("n%d", seq_along(counts)), mmbert = as.integer(counts + 2), xlmr = as.integer(counts + 2),
     mdeberta = as.integer(counts + 2), translategemma = as.integer(counts), stringsAsFactors = FALSE
   ))
   note_tokens(con, table)
 }
 
 window_frame <- function(specials = 2, capacity = 510, scale = 1) {
-  data.frame(tokenizer = "xlmr", specials = specials, capacity = capacity, scale = scale, stringsAsFactors = FALSE)
+  data.frame(tokenizer = "xlmr", okno = 512, specials = specials, capacity = capacity, scale = scale, stringsAsFactors = FALSE)
 }
 
 window_of <- function(counts, windows = window_frame()) {
@@ -134,7 +134,7 @@ test_that("window_summary vrátí řádek pro každou tabulku a tokenizér", {
   out <- window_summary(con, c("discharge", "radiology"), windows)
 
   expect_equal(nrow(out), 4)
-  expect_setequal(names(out), c("tabulka", "tokenizer", "zprav", "v_okne", "casti"))
+  expect_setequal(names(out), c("tabulka", "tokenizer", "okno", "zprav", "v_okne", "casti"))
   expect_equal(out$v_okne[out$tabulka == "discharge" & out$tokenizer == "translategemma"], 1)
 })
 
@@ -185,7 +185,7 @@ test_that("translation_limit dává známé hodnoty a hranici zprávy, která se
 
 test_that("spodní mez překladu na hranici limitu: 616 tokenů je jedna část, 617 dvě", {
   windows <- data.frame(
-    tokenizer = "translategemma", specials = 0, capacity = translation_limit(2048, 2.2, 75), scale = 1,
+    tokenizer = "translategemma", okno = 2048, specials = 0, capacity = translation_limit(2048, 2.2, 75), scale = 1,
     stringsAsFactors = FALSE
   )
   con <- mimic_con()
@@ -308,7 +308,7 @@ test_that("token_windows přijme měřítko pojmenované podle tokenizéru", {
 
 test_that("czech_table složí podíl v okně a části v angličtině a v odhadu pro češtinu", {
   english <- data.frame(
-    tabulka = "discharge", tokenizer = "xlmr", zprav = 200, v_okne = 80, casti = 500,
+    tabulka = "discharge", tokenizer = "xlmr", okno = 512, zprav = 200, v_okne = 80, casti = 500,
     stringsAsFactors = FALSE
   )
   czech <- transform(english, v_okne = 20, casti = 900)
@@ -328,7 +328,7 @@ test_that("czech_verdict porovná podíl v okně anglicky a česky", {
 
 test_that("czech_table vynechá tokenizér, který není encoder", {
   english <- data.frame(
-    tabulka = "discharge", tokenizer = c("xlmr", "translategemma"), zprav = 200,
+    tabulka = "discharge", tokenizer = c("xlmr", "translategemma"), okno = c(512, 2048), zprav = 200,
     v_okne = c(80, 90), casti = c(500, 300), stringsAsFactors = FALSE
   )
   out <- czech_table(english, english, c("xlmr", "mdeberta"))
@@ -338,7 +338,7 @@ test_that("czech_table vynechá tokenizér, který není encoder", {
 
 test_that("parallel_table formátuje poměr a podíl v okně a tokenizér pojmenuje", {
   ratio <- data.frame(
-    tokenizer = "xlmr", zprav = 200, median = 1.34, p95 = 1.42, v_okne_en = 74, v_okne_cs = 0,
+    tokenizer = "xlmr", okno = 512, zprav = 200, median = 1.34, p95 = 1.42, v_okne_en = 74, v_okne_cs = 0,
     stringsAsFactors = FALSE
   )
   out <- parallel_table(ratio)
@@ -353,7 +353,7 @@ test_that("parallel_table formátuje poměr a podíl v okně a tokenizér pojmen
 test_that("tokenizer_table zkrátí revizi a uvede okno, úlohu a verzi knihovny", {
   models <- data.frame(
     klic = "xlmr", model = "FacebookAI/xlm-roberta-base",
-    revize = "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089", okno = 512,
+    revize = "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089", okno = 512, model_length = 512,
     uloha = "encoder", stringsAsFactors = FALSE
   )
   out <- tokenizer_table(models, "5.18.0")
@@ -366,7 +366,7 @@ test_that("tokenizer_table zkrátí revizi a uvede okno, úlohu a verzi knihovny
 
 test_that("window_table spočítá podíl v okně a části na zprávu", {
   win <- data.frame(
-    tabulka = "discharge", tokenizer = "xlmr", zprav = 1000, v_okne = 250, casti = 4000,
+    tabulka = "discharge", tokenizer = "xlmr", okno = 512, zprav = 1000, v_okne = 250, casti = 4000,
     stringsAsFactors = FALSE
   )
   out <- window_table(win)
@@ -421,7 +421,7 @@ test_that("tokenová cache odmítá BIGINT místo INTEGER", {
   source <- file.path(CONTRACT_FIXTURES, "note_tokens_discharge.parquet")
   target <- file.path(directory, "note_tokens_discharge.parquet")
   DBI::dbExecute(con, sprintf(
-    "COPY (SELECT note_id, xlmr::BIGINT AS xlmr, mdeberta, translategemma FROM read_parquet(%s)) TO %s (FORMAT parquet)",
+    "COPY (SELECT note_id, mmbert, xlmr::BIGINT AS xlmr, mdeberta, translategemma FROM read_parquet(%s)) TO %s (FORMAT parquet)",
     DBI::dbQuoteString(con, source), DBI::dbQuoteString(con, target)
   ))
   expect_error(note_tokens(con, "discharge"), "sloupec xlmr")
@@ -486,4 +486,30 @@ test_that("split_parts nepočítá přesnou hranici jako překročený rozpočet
     prompt_tokens = 10L, source_tokens = 10L, mid_section = FALSE
   ))
   expect_equal(split_parts(con, "discharge", window = 20, split_ratio = 1.0)$nad_rozpoctem, 0)
+})
+
+
+test_that("window_summary counts mmBERT at stage window and model length", {
+  con <- mimic_con()
+  token_cache()
+  fixture_token_counts(con, "discharge", c(8, 598, 8998))
+  windows <- token_windows(c(mmbert = 2), numeric(), 512, model_length = c(mmbert = 8192))
+  out <- window_summary(con, "discharge", windows)
+
+  expect_equal(out$okno, c(512, 8192))
+  expect_equal(out$v_okne, c(1, 2))
+  expect_equal(out$casti, c(21, 4))
+})
+
+test_that("token_windows adds model length only when longer than stage window", {
+  out <- token_windows(
+    c(mmbert = 2, xlmr = 2), c(translategemma = 600), 512,
+    scale = c(mmbert = 1.5, xlmr = 1.2, translategemma = 1.7),
+    model_length = c(mmbert = 8192, xlmr = 512), translation_window = 2048
+  )
+
+  expect_equal(out$tokenizer, c("mmbert", "mmbert", "xlmr", "translategemma"))
+  expect_equal(out$okno, c(512, 8192, 512, 2048))
+  expect_equal(out$capacity, c(510, 8190, 510, 600))
+  expect_equal(out$scale, c(1.5, 1.5, 1.2, 1.7))
 })
