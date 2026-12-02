@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import batched
 from typing import TYPE_CHECKING
 
 from mediparse.domain.note_tokens import NoteSplit
@@ -118,10 +119,9 @@ class FakeSplitter:
             if self.fits(block):
                 parts.append(block)
             else:
-                words = block.split()
                 parts.extend(
-                    " ".join(words[start : start + self.capacity])
-                    for start in range(0, len(words), self.capacity)
+                    " ".join(words)
+                    for words in batched(block.split(), self.capacity, strict=False)
                 )
         return NoteSplit(text, tuple(parts))
 
