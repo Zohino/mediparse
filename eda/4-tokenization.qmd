@@ -56,6 +56,9 @@ share <- function(df, table, key, window) {
 median_tokens <- function(table, key) {
   percentiles$p50[percentiles$tabulka == table & percentiles$metrika == key]
 }
+encoder_medians <- paste(vapply(encoders$klic, function(key) {
+  sprintf("%s v %s", format_number(median_tokens("discharge", key)), tokenizer_label(key))
+}, character(1)), collapse = ", ")
 share_text <- function(x) paste0(percent_text(x, 1), NBSP, "%")
 
 divided_d <- pick(win, "discharge", "translategemma", "zprav") - pick(win, "discharge", "translategemma", "v_okne")
@@ -159,7 +162,7 @@ Zprávy se v tokenech uvádějí v logaritmických koších o šířce 0,1 deká
 
 ## Délka v tokenech {#sec-delky}
 
-@tbl-tokeny uvádí rozdělení délky v tokenech pro obě tabulky a všechny použité tokenizéry. Medián propouštěcí zprávy je `r format_number(median_gemma_d)` tokenů v tokenizéru translategemma a `r format_number(median_tokens("discharge", "xlmr"))` v XLM-R.
+@tbl-tokeny uvádí rozdělení délky v tokenech pro obě tabulky a všechny použité tokenizéry. Medián propouštěcí zprávy je `r format_number(median_gemma_d)` tokenů v tokenizéru translategemma a `r encoder_medians` (encodery).
 
 ```{r}
 #| label: tbl-tokeny
