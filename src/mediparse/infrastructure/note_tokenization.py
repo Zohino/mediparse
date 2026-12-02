@@ -53,18 +53,15 @@ class HfTokenization:
             Počítadla a nastavení měření.
         """
         script = load_translation(self.translation)
-        translation_model = (script.model, script.revision, script.window)
         loaded = {
             key: load_tokenizer(model, revision)
-            for key, model, revision, _ in tokenizer_specs(
-                self.encoders, *translation_model
-            )
+            for key, model, revision, _ in tokenizer_specs(self.encoders, script)
         }
         positions = {
             spec.name: load_position_limit(spec.model, spec.revision)
             for spec in self.encoders
         }
-        infos = tokenizer_info(self.encoders, translation_model, loaded, positions)
+        infos = tokenizer_info(self.encoders, script, loaded, positions)
         counters = {
             info.tokenizer: counter_for(info, loaded[info.tokenizer], parallel=False)
             for info in infos

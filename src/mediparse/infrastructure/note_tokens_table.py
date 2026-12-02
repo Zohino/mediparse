@@ -202,15 +202,12 @@ def tokens_key(
         InvalidInputError: Vstup klíče nelze přečíst.
     """
     script = load_translation(sources["translation"])
-    translation_model = (script.model, script.revision, script.window)
     try:
         inputs = [(name, file_sha256(views[name]).encode()) for name in TOKEN_TABLES]
         inputs.extend(_source_bytes(sources))
         inputs.append((
             "tokenizers",
-            json.dumps(
-                tokenizer_specs(encoders, *translation_model), sort_keys=True
-            ).encode(),
+            json.dumps(tokenizer_specs(encoders, script), sort_keys=True).encode(),
         ))
         inputs.extend(library_versions())
         return cache_key(inputs)

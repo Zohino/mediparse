@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from transformers import PreTrainedTokenizerBase
 
     from mediparse.domain.representation import EncoderSpec
+    from mediparse.infrastructure.translation_script import TranslationScript
 
 
 TRANSLATION_TOKENIZER: Final = "translategemma"
@@ -159,7 +160,7 @@ def tokenizer_keys(encoders: Sequence[EncoderSpec]) -> tuple[str, ...]:
 
 
 def tokenizer_specs(
-    encoders: Sequence[EncoderSpec], model: str, revision: str, window: int
+    encoders: Sequence[EncoderSpec], script: TranslationScript
 ) -> tuple[tuple[str, str, str, int], ...]:
     """Složí specifikace z pevných encoderů a přípravy překladu bez načítání modelů.
 
@@ -168,13 +169,13 @@ def tokenizer_specs(
     """
     return (
         *((spec.name, spec.model, spec.revision, spec.window) for spec in encoders),
-        (TRANSLATION_TOKENIZER, model, revision, window),
+        (TRANSLATION_TOKENIZER, script.model, script.revision, script.window),
     )
 
 
 def tokenizer_info(
     encoders: Sequence[EncoderSpec],
-    translation: tuple[str, str, int],
+    script: TranslationScript,
     loaded: Mapping[str, PreTrainedTokenizerBase],
     positions: Mapping[str, int],
 ) -> list[TokenizerInfo]:
@@ -183,7 +184,6 @@ def tokenizer_info(
     Returns:
         Konečná metadata encoderů a překladového tokenizéru.
     """
-    model, revision, window = translation
     transformers_version = version("transformers")
     return [
         *(
@@ -201,10 +201,10 @@ def tokenizer_info(
         ),
         TokenizerInfo(
             TRANSLATION_TOKENIZER,
-            model,
-            revision,
-            window,
-            window,
+            script.model,
+            script.revision,
+            script.window,
+            script.window,
             "translation",
             0,
             transformers_version,
