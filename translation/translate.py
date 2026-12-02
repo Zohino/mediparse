@@ -1,8 +1,8 @@
 """Přeloží požadavky z prepare.py modelem ve vLLM a po přerušení naváže podle klíčů.
 
-Skript nezná zprávy ani jazyky, jen klíče a ID tokenů promptu. Výstupy každé dávky
-se hned uloží, takže nové spuštění přeloží jen požadavky, jejichž klíč ve výstupech
-ještě není. Každé spuštění připíše do záznamu běhů GPU a verze knihoven, se kterými
+Skript nezná zprávy ani jazyky, jen klíče a ID tokenů promptu. Výstupy dávek
+se připisují; po přerušení se useknutý konec odřízne. Každý klíč se přeloží jen
+jednou a nové spuštění doplní jen klíče, které ve výstupech ještě nejsou. Každé spuštění připíše do záznamu běhů GPU a verze knihoven, se kterými
 překládalo, a každý výstup nese čas začátku běhu, který ho vytvořil.
 Záznam běhu nese i čas načtení a paměť zařízení po načtení; batches.jsonl
 obsahuje čas a tokeny jednotlivých dávek bez identifikátorů a textů.
@@ -15,6 +15,7 @@ import hashlib
 import itertools
 import json
 import logging
+import os
 import time
 from datetime import UTC, datetime
 from importlib.metadata import version
@@ -54,14 +55,20 @@ def main() -> int:
     args = _parser().parse_args()
     raw = (args.workdir / REQUESTS).read_bytes()
     plan = json.loads(raw)
-    outputs = read_records(args.workdir / OUTPUTS)
-    done = {output["key"] for output in outputs}
-    pending = [
-        request
-        for request in plan["requests"]
-        if request["key"] not in done and (not args.ids or request["id"] in args.ids)
-    ]
-    logger.info("Požadavků %d, k překladu %d.", len(plan["requests"]), len(pending))
+    for name in (OUTPUTS, RUNS, BATCHES):
+        drop_torn_tail(args.workdir / name)
+    done = {record["key"] for record in read_records(args.workdir / OUTPUTS)}
+    selected: dict[str, Record] = {}
+    for request in plan["requests"]:
+        if request["key"] not in done and (not args.ids or request["id"] in args.ids):
+            selected.setdefault(request["key"], request)
+    pending = list(selected.values())
+    logger.info(
+        "Požadavků %d, různých klíčů v plánu %d, k překladu %d.",
+        len(plan["requests"]),
+        len({request["key"] for request in plan["requests"]}),
+        len(pending),
+    )
     if not pending:
         return 0
     run = _run(hashlib.sha256(raw).hexdigest(), _checked_gpu())
@@ -77,18 +84,16 @@ def main() -> int:
         limit_mm_per_prompt={"image": 0},
     )
     run = {**run, "batch": args.batch, **load_metrics(llm, time.perf_counter() - start)}
-    _write(runs, [*read_records(runs), run])
+    _append(runs, [run])
     translated = 0
     for batch in itertools.batched(pending, args.batch, strict=False):
         start = time.perf_counter()
         records, results = _translate(llm, plan, batch, run["started"])
-        outputs.extend(records)
-        _write(args.workdir / OUTPUTS, outputs)
+        _append(args.workdir / OUTPUTS, records)
         record = batch_record(
             batch, results, run["started"], time.perf_counter() - start
         )
-        path = args.workdir / BATCHES
-        _write(path, [*read_records(path), record])
+        _append(args.workdir / BATCHES, [record])
         translated += len(batch)
         logger.info("Přeloženo %d z %d.", translated, len(pending))
     return 0
@@ -205,19 +210,37 @@ def read_records(path: Path) -> list[Record]:
     """
     if not path.exists():
         return []
-    # splitlines() láme i na U+0085 a U+2028, které _write s ensure_ascii=False
+    # splitlines() láme i na U+0085 a U+2028, které _append s ensure_ascii=False
     # nechá v řetězci nezakódované; JSON Lines se dělí jen na LF.
     lines = path.read_text(encoding="utf-8").split("\n")
     return [json.loads(line) for line in lines if line.strip()]
 
 
-def _write(path: Path, records: Iterable[Record]) -> None:
-    temporary = path.with_name(f"{path.name}.tmp")
-    temporary.write_text(
-        "".join(f"{json.dumps(record, ensure_ascii=False)}\n" for record in records),
-        encoding="utf-8",
-    )
-    temporary.replace(path)
+def drop_torn_tail(path: Path) -> None:
+    """Odřízne neúplný poslední řádek po přerušeném zápisu."""
+    if not path.exists():
+        return
+    # Append po pádu může nechat půlřádek, který rozbije čtení i další zápis.
+    data = path.read_bytes()
+    end = data.rfind(b"\n") + 1
+    if end < len(data):
+        logger.warning(
+            "%s končí neúplným záznamem po přerušeném zápisu, odříznuto %d bajtů.",
+            path.name,
+            len(data) - end,
+        )
+        with path.open("r+b") as file:
+            file.truncate(end)
+
+
+def _append(path: Path, records: Iterable[Record]) -> None:
+    with path.open("a", encoding="utf-8") as file:
+        file.write(
+            "".join(f"{json.dumps(record, ensure_ascii=False)}\n" for record in records)
+        )
+        file.flush()
+        # Pracovní adresář je na síťovém úložišti; zápis má přežít pád GPU uzlu.
+        os.fsync(file.fileno())
 
 
 def _positive_batch(value: str) -> int:
