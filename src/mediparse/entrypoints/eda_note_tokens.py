@@ -23,6 +23,7 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.eda_cache import EdaCache
 from mediparse.infrastructure.eda_duckdb import EdaDatabase
 from mediparse.infrastructure.file_digest import LoadedFile
+from mediparse.infrastructure.hf_tokenizers import tokenizer_keys
 from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
 from mediparse.infrastructure.note_tokenization import HfTokenization
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
@@ -69,7 +70,7 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
     database = EdaDatabase(paths.parquet, environ)
     views = database.required_views(TOKEN_TABLES)
     encoders = load_stage_config(paths.stage).encoders
-    keys = (*[spec.name for spec in encoders], "translategemma")
+    keys = tokenizer_keys(encoders)
     return CachedMeasurement(
         EdaCache(
             paths.out / "tokens",

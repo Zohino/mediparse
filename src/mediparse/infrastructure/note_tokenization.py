@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from mediparse.domain.note_tokens import TranslationPrompt
 from mediparse.infrastructure.hf_tokenizers import (
     OVERHEAD_SENTENCE,
+    TRANSLATION_TOKENIZER,
     HfTokenLengths,
     counter_for,
     load_position_limit,
@@ -70,8 +71,8 @@ class HfTokenization:
         }
         prompt = TranslationPrompt(
             prompt_overhead(
-                script.prompt_ids(loaded["translategemma"], OVERHEAD_SENTENCE),
-                counters["translategemma"].lengths([OVERHEAD_SENTENCE])[0],
+                script.prompt_ids(loaded[TRANSLATION_TOKENIZER], OVERHEAD_SENTENCE),
+                counters[TRANSLATION_TOKENIZER].lengths([OVERHEAD_SENTENCE])[0],
             ),
             script.split_ratio,
             SAMPLE_LIMIT,
@@ -87,5 +88,5 @@ class HfTokenization:
                 )
                 for info in infos
             ),
-            ScriptSplitter(script, loaded["translategemma"]),
+            ScriptSplitter(script, loaded[TRANSLATION_TOKENIZER]),
         )

@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from mediparse.domain.stage_tuning import EncoderSpec
 
 
+TRANSLATION_TOKENIZER: Final = "translategemma"
 OVERHEAD_SENTENCE: Final = "The weather is nice today."
 
 
@@ -148,6 +149,15 @@ def prompt_overhead(ids: Sequence[int], source_length: int) -> int:
     return len(ids) - source_length
 
 
+def tokenizer_keys(encoders: Sequence[EncoderSpec]) -> tuple[str, ...]:
+    """Složí pořadí klíčů encoderů a překladového tokenizéru.
+
+    Returns:
+        Klíče sloupců i počítadel měření.
+    """
+    return (*(spec.name for spec in encoders), TRANSLATION_TOKENIZER)
+
+
 def tokenizer_specs(
     encoders: Sequence[EncoderSpec], model: str, revision: str, window: int
 ) -> tuple[tuple[str, str, str, int], ...]:
@@ -158,7 +168,7 @@ def tokenizer_specs(
     """
     return (
         *((spec.name, spec.model, spec.revision, spec.window) for spec in encoders),
-        ("translategemma", model, revision, window),
+        (TRANSLATION_TOKENIZER, model, revision, window),
     )
 
 
@@ -190,7 +200,7 @@ def tokenizer_info(
             for spec in encoders
         ),
         TokenizerInfo(
-            "translategemma",
+            TRANSLATION_TOKENIZER,
             model,
             revision,
             window,
