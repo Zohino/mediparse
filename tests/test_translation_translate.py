@@ -152,8 +152,11 @@ def test_torn_tail_is_dropped_and_retranslated(
     assert [row["key"] for row in translate.read_records(path)] == ["B", "A"]
     assert any(
         record.levelname == "WARNING"
-        and "outputs.jsonl" in record.message
-        and "16" in record.message
+        and record.message
+        == (
+            "outputs.jsonl končí neúplným záznamem po přerušeném zápisu, "
+            "odříznuto 16 bajtů."
+        )
         for record in caplog.records
     )
 
@@ -199,7 +202,11 @@ def test_ids_select_part_sharing_key_with_earlier_request(
     [(None, None), (b"", b""), (b'{"a": 1}\n', b'{"a": 1}\n'), (b'{"a"', b"")],
 )
 def test_drop_torn_tail_keeps_complete_records(
-    translate: ModuleType, tmp_path: Path, content: bytes | None, expected: bytes | None
+    translate: ModuleType,
+    tmp_path: Path,
+    content: bytes | None,
+    expected: bytes | None,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Chybějící, prázdný a úplný soubor zůstanou, samotný půlřádek zmizí."""
     path = tmp_path / "records.jsonl"
@@ -207,6 +214,8 @@ def test_drop_torn_tail_keeps_complete_records(
         path.write_bytes(content)
     translate.drop_torn_tail(path)
     assert (path.read_bytes() if path.exists() else None) == expected
+    if content == expected:
+        assert caplog.records == []
 
 
 @pytest.mark.usefixtures("plan", "model")
