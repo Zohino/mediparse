@@ -64,11 +64,20 @@ class NoteTranslation(BaseModel):
     parts: PositiveInt
     source_chars: PositiveInt
     target_chars: NonNegativeInt
+    source_content_chars: PositiveInt
+    target_content_chars: NonNegativeInt
+    source_digits: NonNegativeInt
+    target_digits: NonNegativeInt
     truncated_parts: NonNegativeInt
     empty_parts: NonNegativeInt
     missing_markers: NonNegativeInt
     extra_markers: NonNegativeInt
     duplicated_markers: NonNegativeInt
+
+    @property
+    def content_ratio(self) -> float:
+        """Poměr délky překladu a zdroje bez bílých znaků."""
+        return self.target_content_chars / self.source_content_chars
 
     @property
     def marker_problems(self) -> bool:
@@ -142,6 +151,18 @@ class TranslationPilotRow(BaseModel):
     length_ratio_p5: float
     length_ratio_p50: float
     length_ratio_p95: float
+    content_ratio_p5: float
+    content_ratio_p50: float
+    content_ratio_p95: float
+    content_shift_p1: float
+    content_shift_p5: float
+    content_shift_p50: float
+    content_shift_p95: float
+    content_shift_p99: float
+    digits_delta_p1: int
+    digits_delta_p5: int
+    digits_delta_p50: int
+    notes_digits_lost: int
     load_seconds: float
     translate_seconds: float
     memory_used_gb: float
@@ -173,10 +194,14 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
     if len({run.gpu for workdir in workdirs for run in workdir.runs}) > 1:
         msg = "Všechny běhy pilotu musí používat stejnou kartu GPU."
         raise InvalidInputError(msg)
+    first = {note.note_id: note for note in workdirs[0].notes}
     rows = []
     for workdir in workdirs:
         if not workdir.notes or not workdir.runs:
             msg = "Adresář pilotu musí obsahovat požadavky i běhy."
+            raise InvalidInputError(msg)
+        if len({note.note_id for note in workdir.notes}) != len(workdir.notes):
+            msg = "Zprávy adresáře pilotu musí mít jedinečné identifikátory."
             raise InvalidInputError(msg)
         if any(run.requests_sha256 != workdir.requests_sha256 for run in workdir.runs):
             msg = "Otisk požadavků běhu neodpovídá adresáři pilotu."
@@ -195,6 +220,14 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
             raise InvalidInputError(msg)
         parts_per_note = [note.parts for note in workdir.notes]
         ratios = [note.target_chars / note.source_chars for note in workdir.notes]
+        content_ratios = [note.content_ratio for note in workdir.notes]
+        content_shifts = [
+            note.content_ratio - first[note.note_id].content_ratio
+            for note in workdir.notes
+        ]
+        digits_deltas = [
+            note.target_digits - note.source_digits for note in workdir.notes
+        ]
         last = max(workdir.runs, key=lambda run: run.started)
         rows.append(
             TranslationPilotRow(
@@ -224,6 +257,18 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
                 length_ratio_p5=nearest_rank(ratios, 5),
                 length_ratio_p50=nearest_rank(ratios, 50),
                 length_ratio_p95=nearest_rank(ratios, 95),
+                content_ratio_p5=nearest_rank(content_ratios, 5),
+                content_ratio_p50=nearest_rank(content_ratios, 50),
+                content_ratio_p95=nearest_rank(content_ratios, 95),
+                content_shift_p1=nearest_rank(content_shifts, 1),
+                content_shift_p5=nearest_rank(content_shifts, 5),
+                content_shift_p50=nearest_rank(content_shifts, 50),
+                content_shift_p95=nearest_rank(content_shifts, 95),
+                content_shift_p99=nearest_rank(content_shifts, 99),
+                digits_delta_p1=int(nearest_rank(digits_deltas, 1)),
+                digits_delta_p5=int(nearest_rank(digits_deltas, 5)),
+                digits_delta_p50=int(nearest_rank(digits_deltas, 50)),
+                notes_digits_lost=sum(delta < 0 for delta in digits_deltas),
                 load_seconds=sum(run.loaded_seconds for run in workdir.runs),
                 translate_seconds=sum(batch.seconds for batch in workdir.batches),
                 memory_used_gb=last.memory_used_gb,

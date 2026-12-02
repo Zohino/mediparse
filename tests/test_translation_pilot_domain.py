@@ -31,6 +31,10 @@ def _note(note_id: str, parts: int = 1, **changes: object) -> NoteTranslation:
             "parts": parts,
             "source_chars": 100,
             "target_chars": 100,
+            "source_content_chars": 100,
+            "target_content_chars": 100,
+            "source_digits": 0,
+            "target_digits": 0,
             "truncated_parts": 0,
             "empty_parts": 0,
             "missing_markers": 0,
@@ -119,6 +123,18 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
             length_ratio_p5=1.0,
             length_ratio_p50=1.0,
             length_ratio_p95=1.0,
+            content_ratio_p5=1.0,
+            content_ratio_p50=1.0,
+            content_ratio_p95=1.0,
+            content_shift_p1=0.0,
+            content_shift_p5=0.0,
+            content_shift_p50=0.0,
+            content_shift_p95=0.0,
+            content_shift_p99=0.0,
+            digits_delta_p1=0,
+            digits_delta_p5=0,
+            digits_delta_p50=0,
+            notes_digits_lost=0,
             notes=3,
             parts=6,
             prompt_tokens=550,
@@ -214,6 +230,7 @@ def test_pilot_rows_take_memory_from_last_resumed_run(workdir: PilotWorkdir) -> 
         ("gpus", "stejnou kartu GPU"),
         ("unknown_run", "neznámý běh"),
         ("incomplete", "Počet požadavků dávek"),
+        ("duplicate_note", "jedinečné"),
     ],
 )
 def test_pilot_rows_refuse_inconsistent_input(
@@ -224,6 +241,9 @@ def test_pilot_rows_refuse_inconsistent_input(
     changes = {
         "source_hash": {
             "notes": (_note("a", source_sha256="2" * 64), _note("b", 3), _note("c", 2))
+        },
+        "duplicate_note": {
+            "notes": (_note("a"), _note("a"), _note("b", 3), _note("c", 2))
         },
         "note_set": {"notes": (_note("different"), _note("b", 3), _note("c", 2))},
         "model": {"model": "other"},
@@ -336,3 +356,123 @@ def test_pilot_rows_length_ratios_at_rank_boundaries(workdir: PilotWorkdir) -> N
     )
     (row,) = pilot_rows((changed,))
     assert (row.length_ratio_p5, row.length_ratio_p95) == (0.01, 0.19)
+
+
+def test_pilot_rows_content_ratios_and_shifts_match_hand_computation(
+    workdir: PilotWorkdir,
+) -> None:
+    """Párování podle identity zachová ruční rozdíly i při jiném pořadí zpráv."""
+    first = workdir.model_copy(
+        update={
+            "notes": (
+                _note("A", target_content_chars=110, source_digits=7, target_digits=7),
+                _note("B", target_content_chars=120, source_digits=7, target_digits=7),
+                _note(
+                    "C",
+                    source_chars=200,
+                    source_content_chars=200,
+                    target_content_chars=220,
+                    source_digits=7,
+                    target_digits=7,
+                ),
+                _note("D", target_content_chars=100, source_digits=7, target_digits=7),
+            ),
+            "batches": (workdir.batches[0],),
+        }
+    )
+    second = first.model_copy(
+        update={
+            "notes": (
+                _note("B", target_content_chars=120, source_digits=7, target_digits=7),
+                _note("A", target_content_chars=90, source_digits=7, target_digits=5),
+                _note("D", target_content_chars=95, source_digits=7, target_digits=6),
+                _note(
+                    "C",
+                    source_chars=200,
+                    source_content_chars=200,
+                    target_content_chars=240,
+                    source_digits=7,
+                    target_digits=8,
+                ),
+            ),
+        }
+    )
+    baseline, row = pilot_rows((first, second))
+    assert (
+        baseline.content_ratio_p5,
+        baseline.content_ratio_p50,
+        baseline.content_ratio_p95,
+    ) == pytest.approx((1.0, 1.1, 1.2))
+    assert (
+        baseline.content_shift_p1,
+        baseline.content_shift_p5,
+        baseline.content_shift_p50,
+        baseline.content_shift_p95,
+        baseline.content_shift_p99,
+    ) == (0.0, 0.0, 0.0, 0.0, 0.0)
+    assert (
+        baseline.digits_delta_p1,
+        baseline.digits_delta_p5,
+        baseline.digits_delta_p50,
+        baseline.notes_digits_lost,
+    ) == (0, 0, 0, 0)
+    assert (
+        row.content_ratio_p5,
+        row.content_ratio_p50,
+        row.content_ratio_p95,
+    ) == pytest.approx((0.9, 0.95, 1.2))
+    assert (
+        row.content_shift_p1,
+        row.content_shift_p5,
+        row.content_shift_p50,
+        row.content_shift_p95,
+        row.content_shift_p99,
+    ) == pytest.approx((-0.2, -0.2, -0.05, 0.1, 0.1))
+    assert (
+        row.digits_delta_p1,
+        row.digits_delta_p5,
+        row.digits_delta_p50,
+        row.notes_digits_lost,
+    ) == (-2, -2, -1, 2)
+
+
+def test_pilot_rows_content_shifts_at_rank_boundaries(workdir: PilotWorkdir) -> None:
+    """Sto zpráv dává percentilu p pořadí p včetně krajních posunů a číslic."""
+    first = workdir.model_copy(
+        update={
+            "notes": tuple(_note(f"n{value}") for value in range(1, 101)),
+            "batches": (workdir.batches[0].model_copy(update={"requests": 100}),),
+        }
+    )
+    second = first.model_copy(
+        update={
+            "notes": tuple(
+                _note(
+                    f"n{value}",
+                    target_content_chars=value,
+                    source_digits=100,
+                    target_digits=value,
+                )
+                for value in range(1, 101)
+            ),
+        }
+    )
+    _, row = pilot_rows((first, second))
+    assert (
+        row.content_shift_p1,
+        row.content_shift_p5,
+        row.content_shift_p50,
+        row.content_shift_p95,
+        row.content_shift_p99,
+    ) == pytest.approx((-0.99, -0.95, -0.50, -0.05, -0.01))
+    assert (
+        row.content_ratio_p5,
+        row.content_ratio_p50,
+        row.content_ratio_p95,
+    ) == pytest.approx((0.05, 0.50, 0.95))
+    assert (row.digits_delta_p1, row.digits_delta_p5, row.digits_delta_p50) == (
+        -99,
+        -95,
+        -50,
+    )
+    assert row.notes_digits_lost == 99
