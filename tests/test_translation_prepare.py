@@ -9,7 +9,6 @@ import hashlib
 import json
 import shutil
 import sys
-from copy import deepcopy
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
@@ -40,6 +39,7 @@ KEY_HEADER = {
     "masking": "[[n]]",
     "decoding": {"temperature": 0.0, "stop_token_ids": [1, 106]},
 }
+KEY_TOKEN_IDS = [2, 5, 7]
 
 
 def _stub_generation_config(
@@ -246,15 +246,7 @@ def test_requests_record_splitting_without_changing_header(
         "split_ratio": 1.0,
         "mid_section_parts": 0,
     }
-    assert set(plan) - {"requests", "splitting"} == {
-        "model",
-        "revision",
-        "dtype",
-        "window",
-        "max_model_len",
-        "masking",
-        "decoding",
-    }
+    assert set(plan) - {"requests", "splitting"} == set(KEY_HEADER)
 
     assert plan["window"] == 25
     assert plan["max_model_len"] == (50 if beyond else 25)
@@ -310,7 +302,7 @@ def test_mid_section_parts_are_counted_into_splitting(
 def test_key_is_sha256_of_canonical_json(prepare: ModuleType) -> None:
     """Kanonický JSON odpovídá nezávislému orákulu spočítanému sha256sum."""
     assert (
-        prepare._key(KEY_HEADER, [2, 5, 7])
+        prepare._key(KEY_HEADER, KEY_TOKEN_IDS)
         == "e5390a2bf6f0b49191fb4de3a0f0e7747c7bb932fddc52e0869d8d45c75c21b7"
     )
 
@@ -318,19 +310,23 @@ def test_key_is_sha256_of_canonical_json(prepare: ModuleType) -> None:
 @pytest.mark.parametrize(
     ("change", "token_ids"),
     [
-        ({"model": "m2"}, [2, 5, 7]),
-        ({"revision": "r2"}, [2, 5, 7]),
-        ({"dtype": "float16"}, [2, 5, 7]),
-        ({"max_model_len": 4096}, [2, 5, 7]),
-        ({"decoding": {"temperature": 0.7, "stop_token_ids": [1, 106]}}, [2, 5, 7]),
-        ({"decoding": {"temperature": 0.0, "stop_token_ids": [1]}}, [2, 5, 7]),
+        ({"model": "m2"}, KEY_TOKEN_IDS),
+        ({"revision": "r2"}, KEY_TOKEN_IDS),
+        ({"dtype": "float16"}, KEY_TOKEN_IDS),
+        ({"window": 4096}, KEY_TOKEN_IDS),
+        ({"max_model_len": 4096}, KEY_TOKEN_IDS),
+        ({"masking": "<<n>>"}, KEY_TOKEN_IDS),
+        ({"decoding": {"temperature": 0.7, "stop_token_ids": [1, 106]}}, KEY_TOKEN_IDS),
+        ({"decoding": {"temperature": 0.0, "stop_token_ids": [1]}}, KEY_TOKEN_IDS),
         ({}, [2, 5, 8]),
     ],
     ids=[
         "model",
         "revision",
         "dtype",
+        "window",
         "max_model_len",
+        "masking",
         "temperature",
         "stop_token_ids",
         "prompt_token_ids",
@@ -339,40 +335,38 @@ def test_key_is_sha256_of_canonical_json(prepare: ModuleType) -> None:
 def test_key_changes_with_each_component(
     prepare: ModuleType, change: dict[str, object], token_ids: list[int]
 ) -> None:
-    """Stejný vstup drží klíč, změna jediné složky vynutí nový překlad."""
-    baseline = prepare._key(deepcopy(KEY_HEADER), [2, 5, 7])
-    assert prepare._key(deepcopy(KEY_HEADER), [2, 5, 7]) == baseline
-    assert prepare._key({**deepcopy(KEY_HEADER), **change}, token_ids) != baseline
+    """Změna jediné složky vynutí nový překlad."""
+    assert prepare._key({**KEY_HEADER, **change}, token_ids) != prepare._key(
+        KEY_HEADER, KEY_TOKEN_IDS
+    )
 
 
-@pytest.mark.parametrize(
-    ("revision", "stop_tokens"),
-    [("other", 2), (None, [2, 3])],
-    ids=["revision", "stop_token_ids"],
-)
 def test_requests_key_follows_revision_and_stop_tokens(
     prepare: ModuleType,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    revision: str | None,
-    stop_tokens: int | list[int],
 ) -> None:
     """Revize i stop tokeny konfigurace generování se promítnou do klíče."""
     path = tmp_path / "note.txt"
     path.write_text("a", encoding="utf-8")
     prompts = prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, 25)
-    _stub_generation_config(prepare, monkeypatch)
-    baseline = [
-        prepare._requests(prompts, REPOSITORY_SECTION_HEADERS, 25)["requests"][0]["key"]
-        for _ in range(2)
-    ]
-    assert baseline[0] == baseline[1]
 
-    if revision is not None:
-        monkeypatch.setattr(prepare, "REVISION", revision)
-    _stub_generation_config(prepare, monkeypatch, stop_tokens)
-    changed = prepare._requests(prompts, REPOSITORY_SECTION_HEADERS, 25)
-    assert changed["requests"][0]["key"] != baseline[0]
+    def key(stop_tokens: int | list[int]) -> str:
+        """Vrátí klíč požadavku pro zadané stop tokeny.
+
+        Returns:
+            Otisk požadavku s aktuální revizí modelu.
+        """
+        _stub_generation_config(prepare, monkeypatch, stop_tokens)
+        return prepare._requests(prompts, REPOSITORY_SECTION_HEADERS, 25)["requests"][
+            0
+        ]["key"]
+
+    baseline = key(2)
+    assert key(2) == baseline
+    assert key([2, 3]) != baseline
+    monkeypatch.setattr(prepare, "REVISION", "other")
+    assert key(2) != baseline
 
 
 def test_keys_differ_only_by_max_model_len(
