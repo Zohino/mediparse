@@ -28,7 +28,7 @@ def sha256_text(text: str) -> str:
 
 
 def request(note_id: str, key: str, source: str) -> Record:
-    """Požadavek překladu jedné části zprávy, bez tokenů zadání.
+    """Požadavek překladu jedné části zprávy s pevnými syntetickými tokeny zadání.
 
     Returns:
         Záznam požadavku.

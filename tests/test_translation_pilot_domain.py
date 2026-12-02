@@ -46,6 +46,25 @@ def _note(note_id: str, parts: int = 1, **changes: object) -> NoteTranslation:
     )
 
 
+def _complete(
+    workdir: PilotWorkdir, notes: tuple[NoteTranslation, ...], **changes: object
+) -> PilotWorkdir:
+    """Sestaví úplný testovací plán, jehož části mají různé klíče.
+
+    Returns:
+        Adresář s počtem promptů a dávkou odpovídajícími částem zpráv.
+    """
+    parts = sum(note.parts for note in notes)
+    return workdir.model_copy(
+        update={
+            "notes": notes,
+            "unique_requests": parts,
+            "batches": (workdir.batches[0].model_copy(update={"requests": parts}),),
+            **changes,
+        }
+    )
+
+
 @pytest.fixture
 def workdir() -> PilotWorkdir:
     """Šest částí tří zpráv s ručně spočítanými tokeny a časy.
@@ -65,6 +84,7 @@ def workdir() -> PilotWorkdir:
         masking=None,
         max_model_len=2048,
         mid_section_parts=1,
+        unique_requests=6,
         notes=(_note("a"), _note("b", 3), _note("c", 2)),
         runs=(
             TranslationRunLine(
@@ -141,7 +161,7 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
             parts=6,
             prompt_tokens=550,
             output_tokens=960,
-            truncated_parts=1,
+            truncated_parts=0,
             load_seconds=300.0,
             translate_seconds=15.5,
             memory_used_gb=85.2,
@@ -158,12 +178,7 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
 
 def test_pilot_rows_count_parts_per_note(workdir: PilotWorkdir) -> None:
     """Pořadí nad [1, 2] dává p50=1 a p95=2."""
-    changed = workdir.model_copy(
-        update={
-            "notes": (_note("n1", 2), _note("n2")),
-            "batches": (workdir.batches[0].model_copy(update={"requests": 3}),),
-        }
-    )
+    changed = _complete(workdir, (_note("n1", 2), _note("n2")))
     (row,) = pilot_rows([changed])
     assert (
         row.notes,
@@ -176,14 +191,9 @@ def test_pilot_rows_count_parts_per_note(workdir: PilotWorkdir) -> None:
 
 def test_pilot_rows_p95_at_rank_boundary(workdir: PilotWorkdir) -> None:
     """Devatenáct jedniček a dvojka mají p95 na 19. hodnotě, tedy jedna."""
-    changed = workdir.model_copy(
-        update={
-            "notes": (
-                *tuple(_note(f"n{index}") for index in range(19)),
-                _note("last", 2),
-            ),
-            "batches": (workdir.batches[0].model_copy(update={"requests": 21}),),
-        }
+    changed = _complete(
+        workdir,
+        (*tuple(_note(f"n{index}") for index in range(19)), _note("last", 2)),
     )
     (row,) = pilot_rows([changed])
     assert row.parts_per_note_p95 == 1
@@ -309,17 +319,15 @@ def test_pilot_rows_refuse_inconsistent_input(
 
 def test_pilot_rows_quality_match_hand_computation(workdir: PilotWorkdir) -> None:
     """Poměry 0,5; 0,8; 1,0; 1,2 mají nejbližší pořadí 1, 2 a 4."""
-    changed = workdir.model_copy(
-        update={
-            "notes": (
-                _note("A", target_chars=120, truncated_parts=1),
-                _note("B", source_chars=200, target_chars=100, empty_parts=1),
-                _note("C", extra_markers=1),
-                _note("D", target_chars=80),
-            ),
-            "batches": (workdir.batches[0],),
-            "max_model_len": 6554,
-        }
+    changed = _complete(
+        workdir,
+        (
+            _note("A", target_chars=120, truncated_parts=1),
+            _note("B", source_chars=200, target_chars=100, empty_parts=1),
+            _note("C", extra_markers=1),
+            _note("D", target_chars=80),
+        ),
+        max_model_len=6554,
     )
     (row,) = pilot_rows((changed,))
     assert (
@@ -353,13 +361,9 @@ def test_pilot_rows_accept_different_requests_with_same_notes(
 
 def test_pilot_rows_length_ratios_at_rank_boundaries(workdir: PilotWorkdir) -> None:
     """Nad 20 poměry leží p5 na 1. a p95 na 19. hodnotě."""
-    changed = workdir.model_copy(
-        update={
-            "notes": tuple(
-                _note(f"n{value}", target_chars=value) for value in range(1, 21)
-            ),
-            "batches": (workdir.batches[0].model_copy(update={"requests": 20}),),
-        }
+    changed = _complete(
+        workdir,
+        tuple(_note(f"n{value}", target_chars=value) for value in range(1, 21)),
     )
     (row,) = pilot_rows((changed,))
     assert (row.length_ratio_p5, row.length_ratio_p95) == (0.01, 0.19)
@@ -386,16 +390,9 @@ def test_pilot_rows_content_ratios_and_shifts_match_hand_computation(
             )
         return tuple(measured)
 
-    first = workdir.model_copy(
-        update={
-            "notes": notes({
-                "A": (110, 7),
-                "B": (120, 7),
-                "C": (220, 7),
-                "D": (100, 7),
-            }),
-            "batches": (workdir.batches[0],),
-        }
+    first = _complete(
+        workdir,
+        notes({"A": (110, 7), "B": (120, 7), "C": (220, 7), "D": (100, 7)}),
     )
     second = first.model_copy(
         update={
@@ -445,12 +442,7 @@ def test_pilot_rows_content_ratios_and_shifts_match_hand_computation(
 
 def test_pilot_rows_content_shifts_at_rank_boundaries(workdir: PilotWorkdir) -> None:
     """Sto zpráv dává percentilu p pořadí p včetně krajních posunů a číslic."""
-    first = workdir.model_copy(
-        update={
-            "notes": tuple(_note(f"n{value}") for value in range(1, 101)),
-            "batches": (workdir.batches[0].model_copy(update={"requests": 100}),),
-        }
-    )
+    first = _complete(workdir, tuple(_note(f"n{value}") for value in range(1, 101)))
     second = first.model_copy(
         update={
             "notes": tuple(
@@ -489,3 +481,50 @@ def test_note_translation_refuses_zero_source_content() -> None:
     """Poměr obsahu vyžaduje nenulový počet znaků zdroje."""
     with pytest.raises(ValidationError, match="source_content_chars"):
         _note("a", source_content_chars=0)
+
+
+def test_complete_plan_counts_distinct_keys(workdir: PilotWorkdir) -> None:
+    """Tři části se dvěma klíči potřebují dva prompty, nikoli tři."""
+    changed = workdir.model_copy(
+        update={
+            "notes": (_note("n1", 2), _note("n2")),
+            "unique_requests": 2,
+            "batches": (workdir.batches[0].model_copy(update={"requests": 2}),),
+        }
+    )
+    (row,) = pilot_rows((changed,))
+    assert row.parts == 3
+    with pytest.raises(
+        InvalidInputError,
+        match=r"^Počet požadavků dávek neodpovídá úplnému plánu pilotu\.$",
+    ):
+        pilot_rows((changed.model_copy(update={"unique_requests": 3}),))
+
+
+def test_shared_truncated_output_counts_each_part(workdir: PilotWorkdir) -> None:
+    """Jediný uříznutý prompt dává dvě uříznuté části dvou zpráv."""
+    shared = workdir.model_copy(
+        update={
+            "notes": (_note("n1", truncated_parts=1), _note("n2", truncated_parts=1)),
+            "unique_requests": 1,
+            "batches": (
+                workdir.batches[0].model_copy(update={"requests": 1, "truncated": 1}),
+            ),
+        }
+    )
+    (row,) = pilot_rows((shared,))
+    assert row.truncated_parts == 2
+    assert row.notes_truncated == 2
+    assert (row.prompt_tokens, row.output_tokens) == (400, 700)
+
+
+def test_empty_plan_is_refused_by_domain(workdir: PilotWorkdir) -> None:
+    """Prázdný plán projde schématem a doména ho odmítne jako neúplný."""
+    empty = PilotWorkdir.model_validate({
+        **workdir.model_dump(),
+        "notes": (),
+        "batches": (),
+        "unique_requests": 0,
+    })
+    with pytest.raises(InvalidInputError, match="požadavky i běhy"):
+        pilot_rows((empty,))

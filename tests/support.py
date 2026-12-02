@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from mediparse.synthetic.domain.note_plan import NotePlan
 
 REPOSITORY: Final = Path(__file__).parents[1]
+TRANSLATION: Final = REPOSITORY / "translation"
 AGE_MARKER_CASES: Final = json.loads(
     (REPOSITORY / "tests/fixtures/age_marker_cases.json").read_text(encoding="utf-8")
 )

@@ -109,6 +109,7 @@ def read_pilot_workdir(
         window=plan.window,
         max_model_len=plan.max_model_len,
         mid_section_parts=plan.splitting.mid_section_parts,
+        unique_requests=len({request.key for request in plan.requests}),
         notes=tuple(notes),
         runs=tuple(TranslationRunLine(**run.model_dump()) for run in runs),
         batches=parse_file(root / BATCHES_NAME, parse_lines(TranslationBatch)),

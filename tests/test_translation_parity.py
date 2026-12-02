@@ -10,7 +10,6 @@ import json
 import sys
 import typing
 from datetime import datetime
-from importlib.machinery import ModuleSpec
 from types import ModuleType, SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
@@ -30,7 +29,7 @@ from mediparse.synthetic.domain.translation_consistency import (
     restored_markers,
 )
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
-from tests.support import REPOSITORY, load_script, mark_synthetic
+from tests.support import TRANSLATION, load_script, mark_synthetic
 from tests.workdir_support import (
     LAST_START,
     batch_line,
@@ -46,7 +45,6 @@ from tests.workdir_support import (
 if TYPE_CHECKING:
     from pathlib import Path
 
-TRANSLATION: Final = REPOSITORY / "translation"
 LINE_BREAKS: Final = {"U+2028": "\u2028", "U+0085": "\x85"}
 
 
@@ -58,29 +56,6 @@ def collect(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
         Načtený modul.
     """
     return load_script(TRANSLATION / "collect.py", monkeypatch)
-
-
-@pytest.fixture
-def translate(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
-    """Načte translate.py s náhradními moduly vllm a torch, které `read_records` nepoužívá.
-
-    Returns:
-        Načtený modul.
-    """
-    vllm = ModuleType("vllm")
-    inputs = ModuleType("vllm.inputs")
-    vllm.LLM = vllm.SamplingParams = object  # ty: ignore[unresolved-attribute]
-    inputs.TokensPrompt = dict  # ty: ignore[unresolved-attribute]
-    torch = ModuleType("torch")
-    # Transformers při prvním načtení zkoumá spec i u náhrady modulu v sys.modules.
-    torch.__spec__ = ModuleSpec("torch", loader=None)
-    for name, module in (
-        ("vllm", vllm),
-        ("vllm.inputs", inputs),
-        ("torch", torch),
-    ):
-        monkeypatch.setitem(sys.modules, name, module)
-    return load_script(TRANSLATION / "translate.py", monkeypatch)
 
 
 def _write_notes(
@@ -246,12 +221,12 @@ def test_pilot_reads_records_written_by_translate(
     tmp_path: Path,
 ) -> None:
     """Skutečné zapisovače metrik produkují formát přijatý agregátorem."""
-    requests = [request("n1", "k1", "syntetika"), request("n2", "k2", "syntetika")]
+    requests = [request("n1", "k1", "syntetika"), request("n2", "k1", "syntetika")]
     digest = write_workdir(
         tmp_path,
         requests,
         [],
-        [output("k1", "překlad", LAST_START), output("k2", "překlad", LAST_START)],
+        [output("k1", "překlad", LAST_START)],
     )
     source = tmp_path / "en"
     source.mkdir()
@@ -262,20 +237,21 @@ def test_pilot_reads_records_written_by_translate(
         SimpleNamespace(
             outputs=[SimpleNamespace(token_ids=[1, 2], finish_reason="stop")]
         )
-    ] * 2
+    ]
     run = {
         **run_base(LAST_START, digest),
         "batch": 25,
         **translate.load_metrics(measured_llm, 300.0),
     }
-    batch = translate.batch_record(requests, results, LAST_START, 1.5)
+    batch = translate.batch_record(requests[:1], results, LAST_START, 1.5)
     (tmp_path / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
     (tmp_path / "batches.jsonl").write_text(json.dumps(batch), encoding="utf-8")
     workdir = read_pilot_workdir(
         tmp_path, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
     assert workdir.runs[0].batch == 25
-    assert workdir.batches[0].requests == 2
+    assert workdir.batches[0].requests == 1
+    assert workdir.unique_requests == 1
     pilot_rows((workdir,))
 
 

@@ -109,6 +109,7 @@ class PilotWorkdir(BaseModel):
     window: PositiveInt
     max_model_len: PositiveInt
     mid_section_parts: NonNegativeInt
+    unique_requests: NonNegativeInt
     notes: tuple[NoteTranslation, ...]
     runs: tuple[TranslationRunLine, ...]
     batches: tuple[TranslationBatch, ...]
@@ -125,7 +126,11 @@ class PilotWorkdir(BaseModel):
 
 
 class TranslationPilotRow(BaseModel):
-    """Veřejné agregáty jednoho adresáře pilotu v pořadí sloupců tabulky."""
+    """Veřejné agregáty jednoho adresáře pilotu v pořadí sloupců tabulky.
+
+    prompt_tokens a output_tokens počítají tokeny promptů poslaných modelu
+    po deduplikaci identických klíčů; parts a truncated_parts počítají části plánu.
+    """
 
     model_config = ConfigDict(
         frozen=True, strict=True, extra="forbid", allow_inf_nan=False
@@ -222,9 +227,7 @@ def _ensure_complete(workdir: PilotWorkdir) -> None:
     if any(batch.run not in starts for batch in workdir.batches):
         msg = "Dávka odkazuje na neznámý běh pilotu."
         raise InvalidInputError(msg)
-    if sum(batch.requests for batch in workdir.batches) != sum(
-        note.parts for note in workdir.notes
-    ):
+    if sum(batch.requests for batch in workdir.batches) != workdir.unique_requests:
         msg = "Počet požadavků dávek neodpovídá úplnému plánu pilotu."
         raise InvalidInputError(msg)
 
@@ -251,7 +254,7 @@ def _pilot_row(
         parts=sum(parts_per_note),
         prompt_tokens=sum(batch.prompt_tokens for batch in workdir.batches),
         output_tokens=sum(batch.output_tokens for batch in workdir.batches),
-        truncated_parts=sum(batch.truncated for batch in workdir.batches),
+        truncated_parts=sum(note.truncated_parts for note in workdir.notes),
         empty_parts=sum(note.empty_parts for note in workdir.notes),
         notes_truncated=sum(bool(note.truncated_parts) for note in workdir.notes),
         notes_marker_problems=sum(note.marker_problems for note in workdir.notes),
