@@ -130,8 +130,8 @@ translation_limit <- function(window, split_ratio, overhead) {
 
 token_windows <- function(encoders, translation, encoder_window, scale = 1, model_length = NULL, translation_window = translation) {
   rows <- lapply(names(encoders), function(key) {
-    lengths <- c(encoder_window, model_length[key])
-    lengths <- lengths[!is.na(lengths) & (seq_along(lengths) == 1 | lengths > encoder_window)]
+    longer <- model_length[key]
+    lengths <- c(encoder_window, longer[longer > encoder_window])
     data.frame(tokenizer = key, okno = lengths, specials = unname(encoders[key]), capacity = lengths - encoders[key])
   })
   rows[[length(rows) + 1L]] <- data.frame(

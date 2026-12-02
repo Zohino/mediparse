@@ -170,18 +170,16 @@ def tokenizer_info(
     return [
         *(
             TokenizerInfo(
-                key,
-                model,
-                revision,
-                window,
-                model_length(loaded[key], positions[key]),
+                spec.name,
+                spec.model,
+                spec.revision,
+                spec.window,
+                model_length(loaded[spec.name], positions[spec.name]),
                 "encoder",
-                special_tokens(loaded[key]),
+                special_tokens(loaded[spec.name]),
                 transformers_version,
             )
-            for key, model, revision, window in tokenizer_specs(
-                encoders, model, revision, window
-            )[:-1]
+            for spec in encoders
         ),
         TokenizerInfo(
             "translategemma",

@@ -141,8 +141,7 @@ class _TokenWriter:
         self,
         name: str,
         rows: Sequence[
-            NoteTokens
-            | SplitSample
+            SplitSample
             | ParallelTokens
             | TokenizerInfo
             | TranslationPrompt

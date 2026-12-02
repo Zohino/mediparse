@@ -61,6 +61,8 @@ from tests.note_tokens_support import (
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
 
+TOKENIZER_KEYS = ("mmbert", "xlmr", "mdeberta", "translategemma")
+
 
 @pytest.fixture
 def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
@@ -152,7 +154,7 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
     }
     fresh = out.parent / "fresh"
     assert eda_note_tokens.run(paths=replace(inputs, out=fresh), environ={}) is True
-    for name, schema in artifacts(("mmbert", "xlmr", "mdeberta", "translategemma")):
+    for name, schema in artifacts(TOKENIZER_KEYS):
         actual = pq.read_table(directory / name)
         assert actual.schema.equals(schema)
         assert all(not field.nullable for field in actual.schema)
@@ -444,11 +446,9 @@ def test_interrupted_publication_invalidates_both_keys_and_preserves_features(
 
 def test_empty_writer_preserves_all_schemas(tmp_path: Path) -> None:
     """I prázdná tabulka má čitelné artefakty s kontraktem."""
-    with ParquetNoteTokens(
-        tmp_path, ("mmbert", "xlmr", "mdeberta", "translategemma")
-    ).writer():
+    with ParquetNoteTokens(tmp_path, TOKENIZER_KEYS).writer():
         pass
-    for name, schema in artifacts(("mmbert", "xlmr", "mdeberta", "translategemma")):
+    for name, schema in artifacts(TOKENIZER_KEYS):
         table = pq.read_table(tmp_path / name)
         assert table.schema.equals(schema)
         assert table.num_rows == 0
