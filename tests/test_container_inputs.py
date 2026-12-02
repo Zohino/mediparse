@@ -127,12 +127,25 @@ def test_container_allowlist_matches_copy_sources() -> None:
 
 
 @BUILD_CONTEXT_PRESENT
-def test_translation_prepare_is_available_to_container_tests() -> None:
-    """Příprava překladu projde kontextem sestavení i COPY do běhového obrazu."""
-    required = "translation/prepare.py"
+@pytest.mark.parametrize(
+    "required",
+    [
+        f"translation/{path.name}"
+        for path in sorted((REPOSITORY / "translation").glob("*.py"))
+    ],
+)
+def test_translation_scripts_are_available_to_container_tests(required: str) -> None:
+    """Každý skript překladu projde kontextem sestavení i COPY do translation/."""
     included = _allowed_paths(
         (REPOSITORY / ".dockerignore").read_text(encoding="utf-8")
     )
-    copied = _copied_paths((REPOSITORY / "Containerfile").read_text(encoding="utf-8"))
+    containerfile = (REPOSITORY / "Containerfile").read_text(encoding="utf-8")
+    copied = _copied_paths(
+        "\n".join(
+            line
+            for line in containerfile.splitlines()
+            if line.split()[-1:] == ["translation/"]
+        )
+    )
     assert required in included
     assert required in copied

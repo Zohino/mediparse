@@ -480,3 +480,35 @@ def test_pilot_adapter_counts_content_and_digits(
     )
     assert (note.source_content_chars, note.target_content_chars) == content
     assert (note.source_digits, note.target_digits) == digits
+
+
+def test_collect_reads_all_shard_outputs(
+    collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Rozdělené části zpráv se složí stejně z jednoho souboru i ze shardů."""
+    notes = {"n1": ("A\n", "první\n"), "n2": ("B\n", "druhá\n")}
+    workdir, english = _write_notes(tmp_path, notes)
+    write_workdir(
+        workdir,
+        [
+            request("n1", "a", "A\n"),
+            request("n1", "b", "A\n"),
+            request("n2", "a", "B\n"),
+        ],
+        [],
+        [output("a", "první", LAST_START), output("b", "druhá", LAST_START)],
+    )
+    code, target = _collect(collect, monkeypatch, workdir, english)
+    assert code == 0
+    whole = {path.name: path.read_bytes() for path in target.iterdir()}
+    lines = (workdir / "outputs.jsonl").read_text(encoding="utf-8").splitlines()
+    (workdir / "outputs.jsonl").unlink()
+    for index, line in enumerate(lines):
+        (workdir / f"outputs.{index}-of-2.jsonl").write_text(
+            line + "\n", encoding="utf-8"
+        )
+    for path in target.iterdir():
+        path.unlink()
+    code, target = _collect(collect, monkeypatch, workdir, english)
+    assert code == 0
+    assert {path.name: path.read_bytes() for path in target.iterdir()} == whole

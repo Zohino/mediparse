@@ -6,6 +6,8 @@
 #   pixi run --frozen bash scripts/metacentrum-submit.sh <běh> <skript-úlohy> [cesta...]
 #   REV=origin/s39t1-transformery-stupne-4 pixi run --frozen bash scripts/metacentrum-submit.sh \
 #       stage4 job.sh resources/mimic/cohort.parquet resources/mimic/splits.parquet
+#   SHARDS=13 pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.json
+# SHARDS musí být kladné celé číslo; odešle tolik samostatných úloh a všechna ID uloží po řádcích.
 # Hostitel charon je alias z ~/.ssh/config s ControlMaster, takže se přihlašuje jen jednou.
 # Jméno běhu je ověřené regulárním výrazem, jeho rozvinutí na klientu v příkazech ssh je záměr.
 # shellcheck disable=SC2029
@@ -23,6 +25,10 @@ shift 2
     echo "Jméno běhu smí mít jen malá písmena, číslice a pomlčku: $run" >&2
     exit 1
 }
+if [[ -v SHARDS && ! $SHARDS =~ ^[1-9][0-9]*$ ]]; then
+    echo "SHARDS musí být kladné celé číslo." >&2
+    exit 1
+fi
 remote=mediparse-$run
 private=--chmod=Du=rwx,Dgo=,Fu=rw,Fgo=
 
@@ -51,7 +57,19 @@ if (($#)); then
 fi
 
 echo "== 3/3 odeslání úlohy"
-ssh charon "cd $remote && job=\$(qsub job.sh) && echo \"\$job\" | tee job.id && qstat -u \"\$USER\""
+if [[ -v SHARDS ]]; then
+    ssh charon "bash -s -- $(printf '%q ' "$remote" "$SHARDS")" <<'REMOTE'
+set -euo pipefail
+cd "$1"
+: >job.id
+for ((shard = 0; shard < $2; shard++)); do
+    qsub -v "SHARD=$shard,SHARDS=$2" job.sh | tee -a job.id
+done
+qstat -u "$USER"
+REMOTE
+else
+    ssh charon "cd $remote && job=\$(qsub job.sh) && echo \"\$job\" | tee job.id && qstat -u \"\$USER\""
+fi
 
 cat <<EOF
 

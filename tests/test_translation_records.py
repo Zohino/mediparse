@@ -1,0 +1,86 @@
+"""Formát souborů překladu a čtení během zápisu cizího shardu."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from tests.support import TRANSLATION, load_script
+
+if TYPE_CHECKING:
+    from pathlib import Path
+    from types import ModuleType
+
+
+@pytest.fixture
+def records(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    """Načte sdílený formát záznamů.
+
+    Returns:
+        Modul záznamů.
+    """
+    return load_script(TRANSLATION / "records.py", monkeypatch)
+
+
+@pytest.mark.parametrize("tail", [b'{"key": "b', '{"key": "č'.encode()[:-1]])
+def test_read_records_ignores_incomplete_last_line(
+    records: ModuleType, tmp_path: Path, tail: bytes
+) -> None:
+    """Neukončený záznam se zatím nečte ani s useknutým vícebajtovým znakem."""
+    path = tmp_path / "outputs.jsonl"
+    path.write_bytes(b'{"key": "a"}\n' + tail)
+    assert records.read_records(path) == [{"key": "a"}]
+
+
+def test_record_files_finds_whole_and_shard_files(
+    records: ModuleType, tmp_path: Path
+) -> None:
+    """Zálohy a podobně pojmenované soubory mezi výstupy nepatří."""
+    for name in (
+        "outputs.jsonl",
+        "outputs.1-of-3.jsonl",
+        "outputs.0-of-3.jsonl",
+        "outputs.jsonl.bak",
+        "outputs-old.jsonl",
+    ):
+        (tmp_path / name).touch()
+    assert records.record_files(tmp_path, "outputs.jsonl") == [
+        tmp_path / "outputs.jsonl",
+        tmp_path / "outputs.0-of-3.jsonl",
+        tmp_path / "outputs.1-of-3.jsonl",
+    ]
+
+
+def test_shard_file_names(records: ModuleType, tmp_path: Path) -> None:
+    """Jeden shard zachová jména pilotů, více shardů nese index i počet."""
+    assert records.shard_file(tmp_path, "runs.jsonl", 0, 1) == tmp_path / "runs.jsonl"
+    assert (
+        records.shard_file(tmp_path, "runs.jsonl", 2, 13)
+        == tmp_path / "runs.2-of-13.jsonl"
+    )
+
+
+def test_record_files_sorts_shards_lexicographically(
+    records: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pořadí shardů nezávisí na pořadí adresářových položek ani číselné hodnotě."""
+    for name in (
+        "outputs.jsonl",
+        "outputs.2-of-3.jsonl",
+        "outputs.10-of-11.jsonl",
+        "outputs.0-of-3.jsonl",
+    ):
+        (tmp_path / name).touch()
+    glob = type(tmp_path).glob
+    monkeypatch.setattr(
+        type(tmp_path),
+        "glob",
+        lambda path, pattern: iter(sorted(glob(path, pattern), reverse=True)),
+    )
+    assert records.record_files(tmp_path, "outputs.jsonl") == [
+        tmp_path / "outputs.jsonl",
+        tmp_path / "outputs.0-of-3.jsonl",
+        tmp_path / "outputs.10-of-11.jsonl",
+        tmp_path / "outputs.2-of-3.jsonl",
+    ]

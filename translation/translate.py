@@ -1,17 +1,19 @@
-"""Přeloží požadavky z prepare.py modelem ve vLLM a po přerušení naváže podle klíčů.
+"""Přeloží požadavky z prepare.py modelem ve vLLM, volitelně po shardech.
 
-Skript nezná zprávy ani jazyky, jen klíče a ID tokenů promptu. Výstupy dávek
-se připisují; po přerušení se useknutý konec odřízne. Každý klíč se přeloží jen
-jednou a nové spuštění doplní jen klíče, které ve výstupech ještě nejsou. Každé
-spuštění připíše do záznamu běhů GPU a verze knihoven, se kterými překládalo,
-a každý výstup nese čas začátku běhu, který ho vytvořil.
-Záznam běhu nese i čas načtení a paměť zařízení po načtení; batches.jsonl
-obsahuje čas a tokeny jednotlivých dávek bez identifikátorů a textů.
+Skript zná jen klíče a ID tokenů promptu. Shard vybírá klíče podle zbytku
+po dělení jejich hexadecimální hodnoty počtem shardů. Hotové klíče čte ze všech
+výstupních souborů, zapisuje jen do vlastních souborů shardu. Výhradní zámek
+brání souběžnému běhu stejného shardu. Pod zámkem odřízne vlastní useknuté konce
+a připisuje výstupy dávek; jediný shard zachovává původní jména souborů.
+Záznam běhu nese GPU, verze knihoven, čas načtení a paměť zařízení; každý výstup
+odkazuje časem na svůj běh. Záznamy dávek obsahují čas a počty tokenů bez textů
+a identifikátorů zpráv.
 """
 
 from __future__ import annotations
 
 import argparse
+import fcntl
 import hashlib
 import itertools
 import json
@@ -24,48 +26,87 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 import torch
+from records import (
+    BATCHES,
+    OUTPUTS,
+    REQUESTS,
+    RUNS,
+    Record,
+    read_records,
+    record_files,
+    shard_file,
+)
 from vllm import LLM, SamplingParams
 from vllm.inputs import TokensPrompt
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Mapping, Sequence
 
     from vllm import RequestOutput
 
-REQUESTS: Final = "requests.json"
-OUTPUTS: Final = "outputs.jsonl"
-RUNS: Final = "runs.jsonl"
-BATCHES: Final = "batches.jsonl"
 BATCH: Final = 25
 MIN_MEMORY_GB: Final = 70
 LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 
 logger = logging.getLogger(__name__)
 
-type Record = dict[str, Any]
-
 
 def main() -> int:
-    """Přeloží požadavky, které ještě nemají výstup, případně jen vybrané.
+    """Přeloží chybějící klíče vybraného shardu pod výhradním zámkem.
 
     Returns:
-        0, když má výstup každý vybraný požadavek.
+        0, když má výstup každý vybraný požadavek, 1 při obsazeném shardu.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
-    args = _parser().parse_args()
+    parser = _parser()
+    args = parser.parse_args()
+    if args.shard >= args.shards:
+        parser.error("Index shardu musí být menší než počet shardů.")
     raw = (args.workdir / REQUESTS).read_bytes()
     plan = json.loads(raw)
-    for name in (OUTPUTS, RUNS, BATCHES):
-        drop_torn_tail(args.workdir / name)
-    done = {record["key"] for record in read_records(args.workdir / OUTPUTS)}
+    paths = {
+        name: shard_file(args.workdir, name, args.shard, args.shards)
+        for name in (OUTPUTS, RUNS, BATCHES)
+    }
+    with paths[OUTPUTS].open("a", encoding="utf-8") as file:
+        # Opakované odeslání shardu nesmí míchat zápisy; flock zanikne i se smrtí procesu.
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            # Obsazený shard je očekávané odmítnutí, proto stačí příčina bez tracebacku.
+            logger.error(  # ruff: ignore[error-instead-of-exception]
+                "Shard %d z %d už překládá jiný běh.",
+                args.shard,
+                args.shards,
+            )
+            return 1
+        return _translate_pending(args, plan, raw, paths)
+
+
+def _translate_pending(
+    args: argparse.Namespace, plan: Record, raw: bytes, paths: Mapping[str, Path]
+) -> int:
+    for path in paths.values():
+        drop_torn_tail(path)
+    done = {
+        record["key"]
+        for path in record_files(args.workdir, OUTPUTS)
+        for record in read_records(path)
+    }
     selected: dict[str, Record] = {}
     for request in plan["requests"]:
-        if request["key"] not in done and (not args.ids or request["id"] in args.ids):
+        if (
+            request["key"] not in done
+            and (not args.ids or request["id"] in args.ids)
+            and int(request["key"], 16) % args.shards == args.shard
+        ):
             selected.setdefault(request["key"], request)
     pending = list(selected.values())
     logger.info(
-        "Požadavků %d, různých klíčů v plánu %d, k překladu %d.",
+        "Shard %d z %d: požadavků %d, různých klíčů v plánu %d, k překladu %d.",
+        args.shard,
+        args.shards,
         len(plan["requests"]),
         len({request["key"] for request in plan["requests"]}),
         len(pending),
@@ -73,7 +114,6 @@ def main() -> int:
     if not pending:
         return 0
     run = _run(hashlib.sha256(raw).hexdigest(), _checked_gpu())
-    runs = args.workdir / RUNS
     start = time.perf_counter()
     llm = LLM(
         model=plan["model"],
@@ -85,16 +125,16 @@ def main() -> int:
         limit_mm_per_prompt={"image": 0},
     )
     run = {**run, "batch": args.batch, **load_metrics(llm, time.perf_counter() - start)}
-    _append(runs, [run])
+    _append(paths[RUNS], [run])
     translated = 0
     for batch in itertools.batched(pending, args.batch, strict=False):
         start = time.perf_counter()
         records, results = _translate(llm, plan, batch, run["started"])
-        _append(args.workdir / OUTPUTS, records)
+        _append(paths[OUTPUTS], records)
         record = batch_record(
             batch, results, run["started"], time.perf_counter() - start
         )
-        _append(args.workdir / BATCHES, [record])
+        _append(paths[BATCHES], [record])
         translated += len(batch)
         logger.info("Přeloženo %d z %d.", translated, len(pending))
     return 0
@@ -203,20 +243,6 @@ def _output(request: Record, result: RequestOutput, run: str) -> Record:
     }
 
 
-def read_records(path: Path) -> list[Record]:
-    """Načte záznamy JSON Lines a přeskočí prázdné řádky.
-
-    Returns:
-        Záznamy v pořadí řádků, nebo prázdný seznam, když soubor neexistuje.
-    """
-    if not path.exists():
-        return []
-    # splitlines() láme i na U+0085 a U+2028, které _append s ensure_ascii=False
-    # nechá v řetězci nezakódované; JSON Lines se dělí jen na LF.
-    lines = path.read_text(encoding="utf-8").split("\n")
-    return [json.loads(line) for line in lines if line.strip()]
-
-
 def drop_torn_tail(path: Path) -> None:
     """Odřízne neúplný poslední řádek po přerušeném zápisu."""
     if not path.exists():
@@ -244,27 +270,42 @@ def _append(path: Path, records: Iterable[Record]) -> None:
         os.fsync(file.fileno())
 
 
-def _positive_batch(value: str) -> int:
-    batch = int(value)
-    if batch < 1:
-        msg = "Velikost dávky musí být kladná."
-        raise argparse.ArgumentTypeError(msg)
-    return batch
+def _at_least(minimum: int) -> Callable[[str], int]:
+    def parse(value: str) -> int:
+        number = int(value)
+        if number < minimum:
+            msg = f"Hodnota musí být alespoň {minimum}."
+            raise argparse.ArgumentTypeError(msg)
+        return number
+
+    return parse
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--batch",
-        type=_positive_batch,
+        type=_at_least(1),
         default=BATCH,
         help="počet požadavků v jednom volání vLLM a mezi zápisy výstupů",
+    )
+    parser.add_argument(
+        "--shard",
+        type=_at_least(0),
+        default=0,
+        help="index shardu od nuly; vybírá klíče s int(klíč, 16) %% počet == index",
+    )
+    parser.add_argument(
+        "--shards", type=_at_least(1), default=1, help="počet shardů, výchozí 1"
     )
     parser.add_argument(
         "--workdir",
         type=Path,
         default=Path("build/translation"),
-        help=f"adresář s {REQUESTS}, kam se zapíšou {OUTPUTS}, {RUNS} a {BATCHES}",
+        help=(
+            f"adresář s {REQUESTS}; hotové klíče čte ze všech výstupních souborů; "
+            f"{OUTPUTS}, {RUNS} a {BATCHES} dostanou při více shardech index a počet"
+        ),
     )
     parser.add_argument(
         "--ids",

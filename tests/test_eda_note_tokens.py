@@ -331,11 +331,15 @@ def test_sample_has_limit_1000(inputs: NoteTokensPaths) -> None:
     assert len(rows) == 1000
 
 
+@pytest.mark.parametrize("records_present", [False, True])
 def test_translation_import_restores_modules_and_path(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, *, records_present: bool
 ) -> None:
     """Jiná kopie skriptů nesmí sdílet moduly; úklid funguje i po selhání."""
     original = {name: ModuleType(name) for name in ("prepare", "markers", "note_parts")}
+    monkeypatch.delitem(sys.modules, "records", raising=False)
+    if records_present:
+        original["records"] = ModuleType("records")
     for name, module in original.items():
         monkeypatch.setitem(sys.modules, name, module)
     path = sys.path[:]
@@ -348,12 +352,14 @@ def test_translation_import_restores_modules_and_path(
     ) == (2048, 2.2, 40)
     assert sys.path == path
     assert all(sys.modules[name] is module for name, module in original.items())
+    assert ("records" in sys.modules) is records_present
     with pytest.raises(
         InvalidInputError, match=r"^Skripty překladu nelze načíst: FileNotFoundError\.$"
     ):
         load_translation(tmp_path)
     assert sys.path == path
     assert all(sys.modules[name] is module for name, module in original.items())
+    assert ("records" in sys.modules) is records_present
 
 
 def test_real_script_splitter_handles_fitting_and_divided(

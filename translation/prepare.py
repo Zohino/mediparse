@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, Any, Final, cast
 
 from markers import PLACEHOLDER, mask
 from note_parts import part_ids, split
+from records import REQUESTS
 from transformers import AutoTokenizer, GenerationConfig
 
 from mediparse.domain.inputs import InvalidInputError
@@ -49,7 +50,6 @@ OUTPUT_BEYOND_WINDOW_LEN: Final = WINDOW + math.ceil(SPLIT_RATIO * WINDOW)
 DTYPE: Final = "bfloat16"
 SOURCE_LANG: Final = "en"
 TARGET_LANG: Final = "cs"
-REQUESTS: Final = "requests.json"
 LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 
 logger = logging.getLogger(__name__)

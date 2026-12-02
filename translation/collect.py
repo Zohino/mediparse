@@ -23,7 +23,7 @@ import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Final
 
 from markers import (
     MARKER,
@@ -33,17 +33,14 @@ from markers import (
     restore,
 )
 from note_parts import join
+from records import OUTPUTS, REQUESTS, Record, read_records, record_files
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-REQUESTS: Final = "requests.json"
-OUTPUTS: Final = "outputs.jsonl"
 LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 
 logger = logging.getLogger(__name__)
-
-type Record = dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -89,7 +86,7 @@ def main() -> int:
         logger.error("Neznámé maskování v %s: %r", REQUESTS, masking)
         return 1
     notes = _notes(plan["requests"])
-    outputs = _outputs(args.workdir / OUTPUTS)
+    outputs = _outputs(args.workdir)
     problems = {
         "Originál se od přípravy změnil": [
             note_id
@@ -150,14 +147,12 @@ def _truncated(request: Record, outputs: Mapping[str, Record]) -> bool:
     return output is not None and output["finish_reason"] != "stop"
 
 
-def _outputs(path: Path) -> dict[str, Record]:
-    if not path.exists():
-        return {}
-    # splitlines() láme i na U+0085 a U+2028, které translate.py s ensure_ascii=False
-    # nechá v řetězci nezakódované; JSON Lines se dělí jen na LF.
-    lines = path.read_text(encoding="utf-8").split("\n")
-    records = (json.loads(line) for line in lines if line.strip())
-    return {record["key"]: record for record in records}
+def _outputs(workdir: Path) -> dict[str, Record]:
+    return {
+        record["key"]: record
+        for path in record_files(workdir, OUTPUTS)
+        for record in read_records(path)
+    }
 
 
 def _changed(request: Record, source: Path) -> bool:
