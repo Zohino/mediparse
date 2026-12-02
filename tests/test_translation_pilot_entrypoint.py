@@ -316,3 +316,13 @@ def test_source_guard_checks_source_itself_before_reading(
     assert code is ExitCode.REFUSED
     assert not out.exists()
     reader.assert_not_called()
+
+
+def test_help_explains_workdir_baseline(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nápověda u adresářů vysvětluje význam jejich pořadí."""
+    monkeypatch.setattr("sys.argv", ["mediparse-translation-pilot", "--help"])
+    assert translation_pilot.main() is ExitCode.OK
+    arguments = capsys.readouterr().out.split("Arguments", 1)[1]
+    assert "První adresář" in arguments

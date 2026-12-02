@@ -179,11 +179,15 @@ class TranslationPilotRow(BaseModel):
 def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, ...]:
     """Ověří porovnatelnost a úplnost pilotu a sečte měření adresářů.
 
+    Posun obsahu a notes_digits_below_first se počítají proti téže zprávě
+    prvního adresáře.
+
     Returns:
         Jeden veřejný řádek na adresář ve vstupním pořadí.
 
     Raises:
-        InvalidInputError: Pilot je prázdný, neúplný nebo běhy nejsou porovnatelné.
+        InvalidInputError: Pilot je prázdný, neúplný, běhy nejsou porovnatelné
+            nebo adresář obsahuje duplicitní zprávu.
     """
     if (
         not workdirs
@@ -195,7 +199,7 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
     if len({run.gpu for workdir in workdirs for run in workdir.runs}) > 1:
         msg = "Všechny běhy pilotu musí používat stejnou kartu GPU."
         raise InvalidInputError(msg)
-    first = {note.note_id: note for note in workdirs[0].notes}
+    baseline_notes = {note.note_id: note for note in workdirs[0].notes}
     rows = []
     for workdir in workdirs:
         if not workdir.notes or not workdir.runs:
@@ -223,7 +227,7 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
         ratios = [note.target_chars / note.source_chars for note in workdir.notes]
         content_ratios = [note.content_ratio for note in workdir.notes]
         content_shifts = [
-            note.content_ratio - first[note.note_id].content_ratio
+            note.content_ratio - baseline_notes[note.note_id].content_ratio
             for note in workdir.notes
         ]
         digits_deltas = [
@@ -271,7 +275,7 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
                 digits_delta_p50=int(nearest_rank(digits_deltas, 50)),
                 notes_digits_lost=sum(delta < 0 for delta in digits_deltas),
                 notes_digits_below_first=sum(
-                    note.target_digits < first[note.note_id].target_digits
+                    note.target_digits < baseline_notes[note.note_id].target_digits
                     for note in workdir.notes
                 ),
                 load_seconds=sum(run.loaded_seconds for run in workdir.runs),

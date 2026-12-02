@@ -3,7 +3,6 @@
 Spuštění z kořene repa: pixi run --frozen mediparse-translation-pilot
 translation_window resources/mimic/translation/window/total
 resources/mimic/translation/window/input --source resources/mimic/translation/pilot/en
-První adresář je výchozí variantou párového posunu.
 Agregáty a manifest se uloží do pilot/ pod --results (results).
 """
 
@@ -63,7 +62,10 @@ def main() -> ExitCode:
 @command
 def _command(
     name: str,
-    workdirs: Annotated[list[Path], typer.Argument()],
+    workdirs: Annotated[
+        list[Path],
+        typer.Argument(help="První adresář je výchozí variantou párového posunu."),
+    ],
     *,
     source: Annotated[Path, typer.Option()],
     results: ResultsOption = RESULTS_ROOT,
