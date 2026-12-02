@@ -178,9 +178,11 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
         {"prompt_overhead": 3, "split_ratio": 2.2, "sample_limit": 1000}
     ]
     sample = pq.read_table(directory / "translation_sample.parquet").to_pylist()
-    assert {
-        (r["note_id"], r["fits"], r["parts"], r["unsplittable"]) for r in sample
-    } == {("n1", False, 0, True), ("n3", True, 1, False), ("n4", False, 3, False)}
+    assert {(r["note_id"], r["fits"], r["parts"]) for r in sample} == {
+        ("n1", False, 2),
+        ("n3", True, 1),
+        ("n4", False, 3),
+    }
     parts = pq.read_table(directory / "translation_parts.parquet").to_pylist()
     assert {
         (
@@ -196,6 +198,8 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
         (table, *row)
         for table in ("discharge", "radiology")
         for row in (
+            ("n1", 1, 5, 2, False),
+            ("n1", 2, 4, 1, True),
             ("n3", 1, 5, 2, False),
             ("n4", 1, 4, 1, False),
             ("n4", 2, 4, 1, True),
@@ -352,7 +356,7 @@ def test_translation_import_restores_modules_and_path(
     assert all(sys.modules[name] is module for name, module in original.items())
 
 
-def test_real_script_splitter_handles_fitting_divided_and_unsplittable(
+def test_real_script_splitter_handles_fitting_and_divided(
     inputs: NoteTokensPaths,
 ) -> None:
     """Skutečné PEP 723 dělení pracuje nad tokenizérem bez Hubu."""
@@ -364,9 +368,10 @@ def test_real_script_splitter_handles_fitting_divided_and_unsplittable(
     assert splitter.budget("a b c") == (6, 3)
     assert not splitter.fits("a b c\n\na b c")
     divided = splitter.split("a b c\n\na b c", REPOSITORY_LEXICON)
-    assert divided is not None
     assert divided.parts == ("a b c", "a b c")
-    assert splitter.split("a b c a b c", REPOSITORY_LEXICON) is None
+    assert splitter.split("a b c a b c", REPOSITORY_LEXICON) == NoteSplit(
+        "a b c a b c", ("a b c a", "b c")
+    )
 
 
 def test_script_splitter_uses_masked_preparation(
@@ -383,7 +388,6 @@ def test_script_splitter_uses_masked_preparation(
     assert splitter.fits(text) is False
     assert splitter.fits(text) == prepare.note_fits(tokenizer, text)
     split = splitter.split(text, REPOSITORY_LEXICON)
-    assert split is not None
     assert split.parts == tuple(prepare.parts(tokenizer, REPOSITORY_LEXICON, text))
     assert split.masked == "a [[1]] [[2]]\n\nb [[3]] [[4]]"
 

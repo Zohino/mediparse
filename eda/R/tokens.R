@@ -17,7 +17,7 @@ TOKENIZER_COLUMNS <- c(
   role = "VARCHAR", special_tokens = "INTEGER", transformers = "VARCHAR"
 )
 PROMPT_COLUMNS <- c(prompt_overhead = "INTEGER", split_ratio = "DOUBLE", sample_limit = "INTEGER")
-SPLIT_COLUMNS <- c(note_table = "VARCHAR", note_id = "VARCHAR", fits = "BOOLEAN", parts = "INTEGER", unsplittable = "BOOLEAN")
+SPLIT_COLUMNS <- c(note_table = "VARCHAR", note_id = "VARCHAR", fits = "BOOLEAN", parts = "INTEGER")
 PART_COLUMNS <- c(note_table = "VARCHAR", note_id = "VARCHAR", part = "INTEGER", prompt_tokens = "INTEGER", source_tokens = "INTEGER", mid_section = "BOOLEAN")
 PARALLEL_COLUMNS <- c(pair_id = "VARCHAR", tokenizer = "VARCHAR", english = "INTEGER", czech = "INTEGER")
 
@@ -151,13 +151,11 @@ split_sample <- function(con, table, limit) {
     source, DBI::dbQuoteIdentifier(con, tokens_for(con, table)), DBI::dbQuoteString(con, table)
   ))
   lengths <- notes$translategemma
-  splittable <- !notes$unsplittable
-  exact <- notes$parts[splittable]
-  lower <- sum(ceiling(lengths[splittable] / limit))
+  exact <- notes$parts
+  lower <- sum(ceiling(lengths / limit))
   data.frame(
     tabulka = table,
     zprav = nrow(notes),
-    nedelitelnych = sum(!splittable),
     deleno = sum(exact > 1),
     casti_presne = sum(exact),
     casti_dolni = lower,
@@ -213,7 +211,6 @@ sample_table <- function(sample) {
     casti_dolni = format_number(sample$casti_dolni),
     pomer = ratio_text(sample$pomer),
     neshod = format_number(sample$neshod),
-    nedelitelnych = format_number(sample$nedelitelnych),
     stringsAsFactors = FALSE
   )
 }

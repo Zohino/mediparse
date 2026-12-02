@@ -38,8 +38,8 @@ class TranslationSplitter(Protocol):
         """Určí, zda se zpráva vejde bez dělení."""
         ...
 
-    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit | None:
-        """Vrátí maskovaný text a části, nebo None pro nedělitelnou zprávu."""
+    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit:
+        """Vrátí maskovaný text a části."""
         ...
 
     def budget(self, part: str) -> tuple[int, int]:
@@ -131,12 +131,10 @@ class MeasureNoteTokens:
                         table,
                         note_id,
                         self.splitter.fits(text),
-                        0 if split is None else len(split.parts),
-                        split is None,
+                        len(split.parts),
                     )
                 )
-                if split is not None:
-                    part_rows.extend(self._parts(table, note_id, split))
+                part_rows.extend(self._parts(table, note_id, split))
             self.sink.sample(rows)
             self.sink.parts(part_rows)
 

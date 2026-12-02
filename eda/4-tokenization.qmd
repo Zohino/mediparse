@@ -233,19 +233,19 @@ export_table(
 
 ## Přesné dělení překladu na vzorku {#sec-vzorek}
 
-@tbl-vzorek porovnává spodní mez s přesným dělením skutečným algoritmem přípravy překladu na deterministickém vzorku. Poměr přesného počtu částí ke spodní mezi říká, o kolik spodní mez podhodnocuje počet požadavků. Neshody uvádějí rozdíl mezi vzorcem nad nemaskovanou délkou a kontrolou okna přípravy (`prepare.note_fits`) nad maskovaným textem. Zahrnují tedy i zprávy, které se vejdou jen bez maskování; takový rozdíl není chybou vzorce. Nedělitelná zpráva je ta, jejíž řádek se nevejde do okna ani sám; do částí se nepočítá.
+@tbl-vzorek porovnává spodní mez s přesným dělením skutečným algoritmem přípravy překladu na deterministickém vzorku. Poměr přesného počtu částí ke spodní mezi říká, o kolik spodní mez podhodnocuje počet požadavků. Neshody uvádějí rozdíl mezi vzorcem nad nemaskovanou délkou a kontrolou okna přípravy (`prepare.note_fits`) nad maskovaným textem. Zahrnují tedy i zprávy, které se vejdou jen bez maskování; takový rozdíl není chybou vzorce.
 
 ```{r}
 #| label: tbl-vzorek
-#| tbl-cap: "Přesné dělení na deterministickém vzorku zpráv: zprávy dělené na více částí, přesný počet částí, spodní mez, jejich poměr, rozdíly vzorce nad nemaskovaným textem a kontroly maskované zprávy a nedělitelné zprávy."
-#| tbl-colwidths: [14, 10, 10, 8, 12, 12, 10, 12, 12]
+#| tbl-cap: "Přesné dělení na deterministickém vzorku zpráv: zprávy dělené na více částí, přesný počet částí, spodní mez, jejich poměr, rozdíly vzorce nad nemaskovaným textem a kontroly maskované zprávy."
+#| tbl-colwidths: [16, 12, 10, 8, 12, 12, 10, 20]
 export_table(
   sample_table(samples),
   col.names = c(
     "Tabulka", "Zpráv ve vzorku", "Dělených", "%", "Částí přesně", "Částí spodní mez",
-    "Poměr", "Neshod", "Nedělitelných"
+    "Poměr", "Neshod"
   ),
-  align = "lrrrrrrrr",
+  align = "lrrrrrrr",
   code = "tabulka"
 )
 ```
@@ -254,7 +254,7 @@ export_table(
 
 ## Rozpočet a hranice sekcí {#sec-casti}
 
-Část se vejde, když zbytek okna po promptu je aspoň poměr dělení krát počet tokenů zdroje. Část začíná uprostřed sekce, když před ní v téže sekci parseru sekcí leží text, včetně hlavičky ponechané v předchozí části. Dělení balí celé sekce a sekci, která se do části nevejde ani sama, dělí po blocích a řádcích; část proto začíná uprostřed sekce jen u sekce delší než rozpočet. Sekce určuje parser nad maskovanou zprávou; opakovaná hlavička je text těla. Lexikon popisuje šablonu propouštěcí zprávy, proto je podíl u radiologie orientační. @tbl-casti uvádí rozpočet a počet přeseknutých sekcí na vzorku.
+Část se vejde, když zbytek okna po promptu je aspoň poměr dělení krát počet tokenů zdroje. Část začíná uprostřed sekce, když před ní v téže sekci parseru sekcí leží text, včetně hlavičky ponechané v předchozí části. Dělení balí celé sekce a sekci, která se do části nevejde ani sama, dělí po blocích, řádcích, slovech a znacích; část proto začíná uprostřed sekce jen u sekce delší než rozpočet. Sekce určuje parser nad maskovanou zprávou; opakovaná hlavička je text těla. Lexikon popisuje šablonu propouštěcí zprávy, proto je podíl u radiologie orientační. @tbl-casti uvádí rozpočet a počet přeseknutých sekcí na vzorku.
 
 ```{r}
 #| label: tbl-casti

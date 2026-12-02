@@ -93,7 +93,7 @@ def word_tokenizer() -> PreTrainedTokenizerFast:
 
 @dataclass(frozen=True)
 class FakeSplitter:
-    """Ruční orákulum: nejvýš dvě slova, jinak dělení po prázdných řádcích."""
+    """Ruční orákulum: bloky po prázdných řádcích, nejvýš dvě slova na část."""
 
     capacity: int = 2
 
@@ -105,19 +105,25 @@ class FakeSplitter:
         """
         return len(text.split()) <= self.capacity
 
-    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit | None:
-        """Rozdělí zprávu po blocích, pokud se každý vejde.
+    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit:
+        """Rozdělí zprávu po blocích a přerostlé bloky po slovech.
 
         Returns:
-            Text a bloky nebo None pro nedělitelnou zprávu.
+            Text a části do kapacity slov.
         """
         del lexicon
         blocks = tuple(block.strip() for block in text.split("\n\n") if block.strip())
-        return (
-            NoteSplit(text, blocks)
-            if all(self.fits(block) for block in blocks)
-            else None
-        )
+        parts = []
+        for block in blocks:
+            if self.fits(block):
+                parts.append(block)
+            else:
+                words = block.split()
+                parts.extend(
+                    " ".join(words[start : start + self.capacity])
+                    for start in range(0, len(words), self.capacity)
+                )
+        return NoteSplit(text, tuple(parts))
 
     @staticmethod
     def budget(part: str) -> tuple[int, int]:

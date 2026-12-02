@@ -28,7 +28,6 @@ class TranslationScript:
     """Typovaná hranice přípravy, dělení a skládání překladů."""
 
     _prepare: ModuleType
-    _note_parts: ModuleType
     _collect: ModuleType
 
     def assemble(
@@ -108,20 +107,17 @@ class TranslationScript:
 
     def split(
         self, tokenizer: PreTrainedTokenizerBase, lexicon: SectionLexicon, text: str
-    ) -> NoteSplit | None:
+    ) -> NoteSplit:
         """Použije přípravu překladu včetně maskování před dělením.
 
         Returns:
-            Maskovaný text a části nebo None pro nedělitelný řádek.
+            Maskovaný text a části.
         """
-        try:
-            # PEP 723 příprava je jediným zdrojem pořadí maskování a dělení.
-            return NoteSplit(
-                self._prepare.mask(text),
-                tuple(self._prepare.parts(tokenizer, lexicon, text)),
-            )
-        except self._note_parts.UnsplittableError:
-            return None
+        # PEP 723 příprava je jediným zdrojem pořadí maskování a dělení.
+        return NoteSplit(
+            self._prepare.mask(text),
+            tuple(self._prepare.parts(tokenizer, lexicon, text)),
+        )
 
     def budget(self, tokenizer: PreTrainedTokenizerBase, text: str) -> tuple[int, int]:
         """Změří rozpočet původní přípravou překladu.
@@ -147,11 +143,11 @@ class ScriptSplitter:
         """
         return self.script.fits(self.tokenizer, text)
 
-    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit | None:
+    def split(self, text: str, lexicon: SectionLexicon) -> NoteSplit:
         """Rozdělí zprávu původní přípravou překladu.
 
         Returns:
-            Maskovaný text a části nebo None pro nedělitelnou zprávu.
+            Maskovaný text a části.
         """
         return self.script.split(self.tokenizer, lexicon, text)
 
@@ -181,10 +177,8 @@ def load_translation(directory: Path) -> TranslationScript:
     try:
         sys.path.insert(0, str(directory.resolve()))
         prepare = _load_prepare(directory)
-        return TranslationScript(
-            prepare, sys.modules["note_parts"], importlib.import_module("collect")
-        )
-    except (OSError, ImportError, SyntaxError, KeyError) as error:
+        return TranslationScript(prepare, importlib.import_module("collect"))
+    except (OSError, ImportError, SyntaxError) as error:
         msg = f"Skripty překladu nelze načíst: {type(error).__name__}."
         raise InvalidInputError(msg) from None
     finally:
