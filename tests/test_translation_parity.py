@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sys
 import typing
+from datetime import datetime
 from importlib.machinery import ModuleSpec
 from types import ModuleType, SimpleNamespace
 from typing import TYPE_CHECKING, Final
@@ -18,6 +19,7 @@ import pytest
 from mediparse.domain.note_text import deid_markers
 from mediparse.domain.translation_pilot import pilot_rows
 from mediparse.domain.translation_plan import Masking
+from mediparse.infrastructure.translation_outputs import TranslationOutput
 from mediparse.infrastructure.translation_pilot_workdir import (
     NoteTextDirectory,
     read_pilot_workdir,
@@ -458,3 +460,47 @@ def test_pilot_adapter_measures_masked_note_quality(
         ratio,
         ratio,
     )
+
+
+@pytest.mark.parametrize(
+    ("source", "texts", "masked", "content", "digits"),
+    [
+        (
+            "Hello  world\n\n\tend !",
+            ("Ahoj  světe", "\n konec "),
+            False,
+            (14, 14),
+            (0, 0),
+        ),
+        ("Pt ___ ok", ("Pac [[1]] ok",), True, (7, 8), (0, 0)),
+        ("BP 120/80, HR 72", ("TK 120/80, TF 72",), False, (13, 13), (7, 7)),
+        ("BP 120/80, HR 72", ("TK 120/80",), False, (13, 8), (7, 5)),
+        ("Pt ___ 5", ("Pac [[1]] 5",), True, (6, 7), (1, 1)),
+    ],
+)
+def test_pilot_adapter_counts_content_and_digits(
+    source: str,
+    texts: tuple[str, ...],
+    *,
+    masked: bool,
+    content: tuple[int, int],
+    digits: tuple[int, int],
+) -> None:
+    """Zkonstruované věty měří obsah i číslice až po obnovení značek."""
+    note = load_translation(TRANSLATION).assemble(
+        [
+            TranslationOutput(
+                key=str(index),
+                run=datetime.fromisoformat(LAST_START),
+                text=text,
+                finish_reason="stop",
+            )
+            for index, text in enumerate(texts)
+        ],
+        source,
+        note_id="synthetic",
+        source_sha256="1" * 64,
+        masked=masked,
+    )
+    assert (note.source_content_chars, note.target_content_chars) == content
+    assert (note.source_digits, note.target_digits) == digits

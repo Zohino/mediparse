@@ -13,7 +13,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_plan import Decoding, Masking
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
 
 class TranslationRunLine(BaseModel):
@@ -64,11 +64,20 @@ class NoteTranslation(BaseModel):
     parts: PositiveInt
     source_chars: PositiveInt
     target_chars: NonNegativeInt
+    source_content_chars: PositiveInt
+    target_content_chars: NonNegativeInt
+    source_digits: NonNegativeInt
+    target_digits: NonNegativeInt
     truncated_parts: NonNegativeInt
     empty_parts: NonNegativeInt
     missing_markers: NonNegativeInt
     extra_markers: NonNegativeInt
     duplicated_markers: NonNegativeInt
+
+    @property
+    def content_ratio(self) -> float:
+        """Poměr délky překladu a zdroje bez bílých znaků."""
+        return self.target_content_chars / self.source_content_chars
 
     @property
     def marker_problems(self) -> bool:
@@ -142,6 +151,19 @@ class TranslationPilotRow(BaseModel):
     length_ratio_p5: float
     length_ratio_p50: float
     length_ratio_p95: float
+    content_ratio_p5: float
+    content_ratio_p50: float
+    content_ratio_p95: float
+    content_shift_p1: float
+    content_shift_p5: float
+    content_shift_p50: float
+    content_shift_p95: float
+    content_shift_p99: float
+    digits_delta_p1: int
+    digits_delta_p5: int
+    digits_delta_p50: int
+    notes_digits_lost: int
+    notes_digits_below_first: int
     load_seconds: float
     translate_seconds: float
     memory_used_gb: float
@@ -157,11 +179,15 @@ class TranslationPilotRow(BaseModel):
 def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, ...]:
     """Ověří porovnatelnost a úplnost pilotu a sečte měření adresářů.
 
+    Posun obsahu a notes_digits_below_first se počítají proti téže zprávě
+    prvního adresáře.
+
     Returns:
         Jeden veřejný řádek na adresář ve vstupním pořadí.
 
     Raises:
-        InvalidInputError: Pilot je prázdný, neúplný nebo běhy nejsou porovnatelné.
+        InvalidInputError: Pilot je prázdný, neúplný, běhy nejsou porovnatelné
+            nebo adresář obsahuje duplicitní zprávu.
     """
     if (
         not workdirs
@@ -173,67 +199,93 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
     if len({run.gpu for workdir in workdirs for run in workdir.runs}) > 1:
         msg = "Všechny běhy pilotu musí používat stejnou kartu GPU."
         raise InvalidInputError(msg)
-    rows = []
     for workdir in workdirs:
-        if not workdir.notes or not workdir.runs:
-            msg = "Adresář pilotu musí obsahovat požadavky i běhy."
-            raise InvalidInputError(msg)
-        if any(run.requests_sha256 != workdir.requests_sha256 for run in workdir.runs):
-            msg = "Otisk požadavků běhu neodpovídá adresáři pilotu."
-            raise InvalidInputError(msg)
-        if len({run.batch for run in workdir.runs}) != 1:
-            msg = "Běhy jednoho adresáře musí mít stejnou velikost dávky."
-            raise InvalidInputError(msg)
-        starts = {run.started for run in workdir.runs}
-        if any(batch.run not in starts for batch in workdir.batches):
-            msg = "Dávka odkazuje na neznámý běh pilotu."
-            raise InvalidInputError(msg)
-        if sum(batch.requests for batch in workdir.batches) != sum(
-            note.parts for note in workdir.notes
-        ):
-            msg = "Počet požadavků dávek neodpovídá úplnému plánu pilotu."
-            raise InvalidInputError(msg)
-        parts_per_note = [note.parts for note in workdir.notes]
-        ratios = [note.target_chars / note.source_chars for note in workdir.notes]
-        last = max(workdir.runs, key=lambda run: run.started)
-        rows.append(
-            TranslationPilotRow(
-                batch=last.batch,
-                gpu=last.gpu,
-                window=workdir.window,
-                max_model_len=workdir.max_model_len,
-                mid_section_parts=workdir.mid_section_parts,
-                notes=len(parts_per_note),
-                parts=sum(parts_per_note),
-                prompt_tokens=sum(batch.prompt_tokens for batch in workdir.batches),
-                output_tokens=sum(batch.output_tokens for batch in workdir.batches),
-                truncated_parts=sum(batch.truncated for batch in workdir.batches),
-                empty_parts=sum(note.empty_parts for note in workdir.notes),
-                notes_truncated=sum(
-                    bool(note.truncated_parts) for note in workdir.notes
-                ),
-                notes_marker_problems=sum(
-                    note.marker_problems for note in workdir.notes
-                ),
-                missing_markers=sum(note.missing_markers for note in workdir.notes),
-                extra_markers=sum(note.extra_markers for note in workdir.notes),
-                duplicated_markers=sum(
-                    note.duplicated_markers for note in workdir.notes
-                ),
-                notes_flagged=sum(note.flagged for note in workdir.notes),
-                length_ratio_p5=nearest_rank(ratios, 5),
-                length_ratio_p50=nearest_rank(ratios, 50),
-                length_ratio_p95=nearest_rank(ratios, 95),
-                load_seconds=sum(run.loaded_seconds for run in workdir.runs),
-                translate_seconds=sum(batch.seconds for batch in workdir.batches),
-                memory_used_gb=last.memory_used_gb,
-                kv_cache_tokens=last.kv_cache_tokens,
-                kv_cache_max_concurrency=last.kv_cache_max_concurrency,
-                max_num_seqs=last.max_num_seqs,
-                max_num_batched_tokens=last.max_num_batched_tokens,
-                parts_per_note_p50=int(nearest_rank(parts_per_note, 50)),
-                parts_per_note_p95=int(nearest_rank(parts_per_note, 95)),
-                parts_per_note_max=max(parts_per_note),
-            )
-        )
-    return tuple(rows)
+        _ensure_complete(workdir)
+    baseline_notes = {note.note_id: note for note in workdirs[0].notes}
+    return tuple(_pilot_row(workdir, baseline_notes) for workdir in workdirs)
+
+
+def _ensure_complete(workdir: PilotWorkdir) -> None:
+    if not workdir.notes or not workdir.runs:
+        msg = "Adresář pilotu musí obsahovat požadavky i běhy."
+        raise InvalidInputError(msg)
+    if len({note.note_id for note in workdir.notes}) != len(workdir.notes):
+        msg = "Zprávy adresáře pilotu musí mít jedinečné identifikátory."
+        raise InvalidInputError(msg)
+    if any(run.requests_sha256 != workdir.requests_sha256 for run in workdir.runs):
+        msg = "Otisk požadavků běhu neodpovídá adresáři pilotu."
+        raise InvalidInputError(msg)
+    if len({run.batch for run in workdir.runs}) != 1:
+        msg = "Běhy jednoho adresáře musí mít stejnou velikost dávky."
+        raise InvalidInputError(msg)
+    starts = {run.started for run in workdir.runs}
+    if any(batch.run not in starts for batch in workdir.batches):
+        msg = "Dávka odkazuje na neznámý běh pilotu."
+        raise InvalidInputError(msg)
+    if sum(batch.requests for batch in workdir.batches) != sum(
+        note.parts for note in workdir.notes
+    ):
+        msg = "Počet požadavků dávek neodpovídá úplnému plánu pilotu."
+        raise InvalidInputError(msg)
+
+
+def _pilot_row(
+    workdir: PilotWorkdir, baseline_notes: Mapping[str, NoteTranslation]
+) -> TranslationPilotRow:
+    parts_per_note = [note.parts for note in workdir.notes]
+    ratios = [note.target_chars / note.source_chars for note in workdir.notes]
+    content_ratios = [note.content_ratio for note in workdir.notes]
+    content_shifts = [
+        note.content_ratio - baseline_notes[note.note_id].content_ratio
+        for note in workdir.notes
+    ]
+    digits_deltas = [note.target_digits - note.source_digits for note in workdir.notes]
+    last = max(workdir.runs, key=lambda run: run.started)
+    return TranslationPilotRow(
+        batch=last.batch,
+        gpu=last.gpu,
+        window=workdir.window,
+        max_model_len=workdir.max_model_len,
+        mid_section_parts=workdir.mid_section_parts,
+        notes=len(parts_per_note),
+        parts=sum(parts_per_note),
+        prompt_tokens=sum(batch.prompt_tokens for batch in workdir.batches),
+        output_tokens=sum(batch.output_tokens for batch in workdir.batches),
+        truncated_parts=sum(batch.truncated for batch in workdir.batches),
+        empty_parts=sum(note.empty_parts for note in workdir.notes),
+        notes_truncated=sum(bool(note.truncated_parts) for note in workdir.notes),
+        notes_marker_problems=sum(note.marker_problems for note in workdir.notes),
+        missing_markers=sum(note.missing_markers for note in workdir.notes),
+        extra_markers=sum(note.extra_markers for note in workdir.notes),
+        duplicated_markers=sum(note.duplicated_markers for note in workdir.notes),
+        notes_flagged=sum(note.flagged for note in workdir.notes),
+        length_ratio_p5=nearest_rank(ratios, 5),
+        length_ratio_p50=nearest_rank(ratios, 50),
+        length_ratio_p95=nearest_rank(ratios, 95),
+        content_ratio_p5=nearest_rank(content_ratios, 5),
+        content_ratio_p50=nearest_rank(content_ratios, 50),
+        content_ratio_p95=nearest_rank(content_ratios, 95),
+        content_shift_p1=nearest_rank(content_shifts, 1),
+        content_shift_p5=nearest_rank(content_shifts, 5),
+        content_shift_p50=nearest_rank(content_shifts, 50),
+        content_shift_p95=nearest_rank(content_shifts, 95),
+        content_shift_p99=nearest_rank(content_shifts, 99),
+        digits_delta_p1=int(nearest_rank(digits_deltas, 1)),
+        digits_delta_p5=int(nearest_rank(digits_deltas, 5)),
+        digits_delta_p50=int(nearest_rank(digits_deltas, 50)),
+        notes_digits_lost=sum(delta < 0 for delta in digits_deltas),
+        notes_digits_below_first=sum(
+            note.target_digits < baseline_notes[note.note_id].target_digits
+            for note in workdir.notes
+        ),
+        load_seconds=sum(run.loaded_seconds for run in workdir.runs),
+        translate_seconds=sum(batch.seconds for batch in workdir.batches),
+        memory_used_gb=last.memory_used_gb,
+        kv_cache_tokens=last.kv_cache_tokens,
+        kv_cache_max_concurrency=last.kv_cache_max_concurrency,
+        max_num_seqs=last.max_num_seqs,
+        max_num_batched_tokens=last.max_num_batched_tokens,
+        parts_per_note_p50=int(nearest_rank(parts_per_note, 50)),
+        parts_per_note_p95=int(nearest_rank(parts_per_note, 95)),
+        parts_per_note_max=max(parts_per_note),
+    )

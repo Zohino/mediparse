@@ -62,7 +62,10 @@ def main() -> ExitCode:
 @command
 def _command(
     name: str,
-    workdirs: Annotated[list[Path], typer.Argument()],
+    workdirs: Annotated[
+        list[Path],
+        typer.Argument(help="První adresář je výchozí variantou párového posunu."),
+    ],
     *,
     source: Annotated[Path, typer.Option()],
     results: ResultsOption = RESULTS_ROOT,

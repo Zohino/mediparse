@@ -59,6 +59,10 @@ class TranslationScript:
             parts=len(outputs),
             source_chars=assembled.source_chars,
             target_chars=len(assembled.text),
+            source_content_chars=_content_chars(source),
+            target_content_chars=_content_chars(assembled.text),
+            source_digits=_digits(source),
+            target_digits=_digits(assembled.text),
             truncated_parts=assembled.truncated_parts,
             empty_parts=assembled.empty_parts,
             missing_markers=len(problems.missing) if problems else 0,
@@ -197,3 +201,11 @@ def _load_prepare(directory: Path) -> ModuleType:
     sys.modules["prepare"] = prepare
     spec.loader.exec_module(prepare)
     return prepare
+
+
+def _content_chars(text: str) -> int:
+    return sum(not char.isspace() for char in text)
+
+
+def _digits(text: str) -> int:
+    return sum(char.isdecimal() for char in text)

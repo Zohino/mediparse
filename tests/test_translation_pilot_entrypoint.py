@@ -111,37 +111,50 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         assert not out.exists()
         assert not manifest.exists()
         return
-    assert pq.read_schema(out).names == [
-        "batch",
-        "gpu",
-        "window",
-        "max_model_len",
-        "notes",
-        "parts",
-        "mid_section_parts",
-        "prompt_tokens",
-        "output_tokens",
-        "truncated_parts",
-        "empty_parts",
-        "notes_truncated",
-        "notes_marker_problems",
-        "missing_markers",
-        "extra_markers",
-        "duplicated_markers",
-        "notes_flagged",
-        "length_ratio_p5",
-        "length_ratio_p50",
-        "length_ratio_p95",
-        "load_seconds",
-        "translate_seconds",
-        "memory_used_gb",
-        "kv_cache_tokens",
-        "kv_cache_max_concurrency",
-        "max_num_seqs",
-        "max_num_batched_tokens",
-        "parts_per_note_p50",
-        "parts_per_note_p95",
-        "parts_per_note_max",
+    assert [(field.name, str(field.type)) for field in pq.read_schema(out)] == [
+        ("batch", "int64"),
+        ("gpu", "string"),
+        ("window", "int64"),
+        ("max_model_len", "int64"),
+        ("notes", "int64"),
+        ("parts", "int64"),
+        ("mid_section_parts", "int64"),
+        ("prompt_tokens", "int64"),
+        ("output_tokens", "int64"),
+        ("truncated_parts", "int64"),
+        ("empty_parts", "int64"),
+        ("notes_truncated", "int64"),
+        ("notes_marker_problems", "int64"),
+        ("missing_markers", "int64"),
+        ("extra_markers", "int64"),
+        ("duplicated_markers", "int64"),
+        ("notes_flagged", "int64"),
+        ("length_ratio_p5", "double"),
+        ("length_ratio_p50", "double"),
+        ("length_ratio_p95", "double"),
+        ("content_ratio_p5", "double"),
+        ("content_ratio_p50", "double"),
+        ("content_ratio_p95", "double"),
+        ("content_shift_p1", "double"),
+        ("content_shift_p5", "double"),
+        ("content_shift_p50", "double"),
+        ("content_shift_p95", "double"),
+        ("content_shift_p99", "double"),
+        ("digits_delta_p1", "int64"),
+        ("digits_delta_p5", "int64"),
+        ("digits_delta_p50", "int64"),
+        ("notes_digits_lost", "int64"),
+        ("notes_digits_below_first", "int64"),
+        ("load_seconds", "double"),
+        ("translate_seconds", "double"),
+        ("memory_used_gb", "double"),
+        ("kv_cache_tokens", "int64"),
+        ("kv_cache_max_concurrency", "double"),
+        ("max_num_seqs", "int64"),
+        ("max_num_batched_tokens", "int64"),
+        ("parts_per_note_p50", "int64"),
+        ("parts_per_note_p95", "int64"),
+        ("parts_per_note_max", "int64"),
     ]
     assert pq.read_table(out)["batch"].to_pylist() == [25, 256]
     assert [field.name for field in pq.read_schema(out) if field.nullable] == [
@@ -303,3 +316,13 @@ def test_source_guard_checks_source_itself_before_reading(
     assert code is ExitCode.REFUSED
     assert not out.exists()
     reader.assert_not_called()
+
+
+def test_help_explains_workdir_baseline(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Nápověda u adresářů vysvětluje význam jejich pořadí."""
+    monkeypatch.setattr("sys.argv", ["mediparse-translation-pilot", "--help"])
+    assert translation_pilot.main() is ExitCode.OK
+    arguments = capsys.readouterr().out.split("Arguments", 1)[1]
+    assert "První adresář" in arguments
