@@ -40,11 +40,12 @@ from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
 from mediparse.infrastructure.note_tokens_table import (
     ARTIFACT_NAMES,
-    ARTIFACTS,
     ParquetNoteTokens,
+    artifacts,
     tokens_key,
 )
 from mediparse.infrastructure.parallel_texts import read_parallel
+from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.translation_script import ScriptSplitter, load_translation
 from tests.note_tokens_support import (
     MASKED_SECTION_NOTE,
@@ -59,6 +60,8 @@ from tests.note_tokens_support import (
 )
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
+
+TOKENIZER_KEYS = ("mmbert", "xlmr", "mdeberta", "translategemma")
 
 
 @pytest.fixture
@@ -97,10 +100,14 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
         note_tokenization, "load_tokenizer", lambda *_: word_tokenizer()
     )
     monkeypatch.setattr(note_tokenization, "ScriptSplitter", lambda *_: FakeSplitter())
+    monkeypatch.setattr(note_tokenization, "load_position_limit", lambda *_: 512)
     lexicon = tmp_path / "config/section_headers.json"
     lexicon.parent.mkdir()
     shutil.copyfile(REPOSITORY_SECTION_HEADERS, lexicon)
+    stage = lexicon.parent / "stage_transformers.json"
+    shutil.copyfile(REPOSITORY / "config/stage_transformers.json", stage)
     return NoteTokensPaths(
+        stage=stage,
         lexicon=lexicon,
         parquet=parquet,
         translation=translation,
@@ -147,7 +154,7 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
     }
     fresh = out.parent / "fresh"
     assert eda_note_tokens.run(paths=replace(inputs, out=fresh), environ={}) is True
-    for name, schema in ARTIFACTS:
+    for name, schema in artifacts(TOKENIZER_KEYS):
         actual = pq.read_table(directory / name)
         assert actual.schema.equals(schema)
         assert all(not field.nullable for field in actual.schema)
@@ -159,10 +166,14 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
         actual = pq.read_table(directory / f"note_tokens_{name}.parquet").to_pydict()
         assert actual == {
             "note_id": ["n1", "n2", "n3", "n4"],
+            "mmbert": [5, 2, 4, 5],
             "xlmr": [5, 2, 4, 5],
             "mdeberta": [5, 2, 4, 5],
             "translategemma": [3, 0, 2, 3],
         }
+    assert pq.read_table(directory / "tokenizers.parquet")[
+        "model_length"
+    ].to_pylist() == [512, 512, 512, 2048]
     assert pq.read_table(directory / "translation_prompt.parquet").to_pylist() == [
         {"prompt_overhead": 3, "split_ratio": 2.2, "sample_limit": 1000}
     ]
@@ -192,10 +203,10 @@ def test_cache_and_fresh_result_match_manual_oracle(inputs: NoteTokensPaths) -> 
         )
     }
     assert pq.read_table(directory / "parallel_tokens.parquet").to_pydict() == {
-        "pair_id": ["a"] * 3,
-        "tokenizer": ["xlmr", "mdeberta", "translategemma"],
-        "english": [2, 2, 2],
-        "czech": [3, 3, 3],
+        "pair_id": ["a"] * 4,
+        "tokenizer": ["mmbert", "xlmr", "mdeberta", "translategemma"],
+        "english": [2, 2, 2, 2],
+        "czech": [3, 3, 3, 3],
     }
 
 
@@ -236,12 +247,9 @@ def test_each_scientific_input_invalidates_cache(
     elif changed == "czech_pair":
         (inputs.czech / "a.txt").write_bytes("č b\n".encode())
     elif changed == "revision":
-        key, model, _, window = hf_tokenizers.ENCODERS[0]
-        monkeypatch.setattr(
-            hf_tokenizers,
-            "ENCODERS",
-            ((key, model, "f" * 40, window), hf_tokenizers.ENCODERS[1]),
-        )
+        config = json.loads(inputs.stage.read_bytes())
+        config["representations"][0]["revision"] = "f" * 40
+        inputs.stage.write_text(json.dumps(config), encoding="utf-8")
     else:
         original_version = hf_tokenizers.version
         monkeypatch.setattr(
@@ -267,11 +275,12 @@ def test_cache_key_tracks_directory_after_file_source(inputs: NoteTokensPaths) -
         "czech": inputs.czech,
         "translation": inputs.translation,
     }
-    before = tokens_key(views, sources)
+    encoders = load_stage_config(inputs.stage).encoders
+    before = tokens_key(views, sources, encoders)
 
     (inputs.english / "a.txt").write_bytes(b"changed")
 
-    assert tokens_key(views, sources) != before
+    assert tokens_key(views, sources, encoders) != before
 
 
 def test_guard_precedes_hashing_and_parquet_open(
@@ -436,9 +445,9 @@ def test_interrupted_publication_invalidates_both_keys_and_preserves_features(
 
 def test_empty_writer_preserves_all_schemas(tmp_path: Path) -> None:
     """I prázdná tabulka má čitelné artefakty s kontraktem."""
-    with ParquetNoteTokens(tmp_path).writer():
+    with ParquetNoteTokens(tmp_path, TOKENIZER_KEYS).writer():
         pass
-    for name, schema in ARTIFACTS:
+    for name, schema in artifacts(TOKENIZER_KEYS):
         table = pq.read_table(tmp_path / name)
         assert table.schema.equals(schema)
         assert table.num_rows == 0
@@ -468,6 +477,7 @@ def test_streaming_keeps_order_across_batches(inputs: NoteTokensPaths) -> None:
     ).to_pydict()
     assert rows == {
         "note_id": ids,
+        "mmbert": [3] * 2000 + [2],
         "xlmr": [3] * 2000 + [2],
         "mdeberta": [3] * 2000 + [2],
         "translategemma": [1] * 2000 + [0],
@@ -534,7 +544,14 @@ def test_counter_policy_counts_whitespace_sensitive_tokens(
 ) -> None:
     """Dvě slova, nový řádek a BOS/EOS dávají ručně pět tokenů encoderu."""
     info = TokenizerInfo(
-        "test", "model", "revision", 512, role, 2 if role == "encoder" else 0, "test"
+        "test",
+        "model",
+        "revision",
+        512,
+        512,
+        role,
+        2 if role == "encoder" else 0,
+        "test",
     )
     counter = hf_tokenizers.counter_for(info, whitespace_tokenizer(), parallel=parallel)
     assert counter.lengths(["a b c", "", "  a b \n"]) == expected
@@ -716,9 +733,7 @@ def test_measure_returns_total_across_tables_and_batches(
     use_case = MeasureNoteTokens(
         texts={"discharge": discharge, "radiology": radiology},
         samples={},
-        xlmr=counter,
-        mdeberta=counter,
-        translategemma=counter,
+        counters=(("test", counter),),
         parallel_tokenizers=(),
         splitter=FakeSplitter(),
         sink=Mock(),
@@ -745,6 +760,7 @@ def test_cli_uses_repository_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
         english=Path("resources/synthetic/en"),
         czech=Path("resources/synthetic/cs"),
         lexicon=Path("config/section_headers.json"),
+        stage=Path("config/stage_transformers.json"),
     )
 
 
@@ -787,17 +803,26 @@ def test_measurement_tokenizers_load_with_fixed_model_revisions(
     inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Načtené tokenizéry odpovídají deklarovaným modelům a pevným revizím."""
+    positions = Mock(return_value=512)
+    monkeypatch.setattr(note_tokenization, "load_position_limit", positions)
     loader = Mock(return_value=word_tokenizer())
     monkeypatch.setattr(note_tokenization, "load_tokenizer", loader)
 
-    note_tokenization.HfTokenization(inputs.translation).load()
+    encoders = load_stage_config(inputs.stage).encoders
+    note_tokenization.HfTokenization(inputs.translation, encoders).load()
 
     assert loader.call_args_list == [
+        call("jhu-clsp/mmBERT-base", "c5955035435e2bf121cde7f3c8863ef52ff35d82"),
         call("FacebookAI/xlm-roberta-base", "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"),
         call("microsoft/mdeberta-v3-base", "a0484667b22365f84929a935b5e50a51f71f159d"),
         call(
             "google/translategemma-27b-it", "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2"
         ),
+    ]
+    assert positions.call_args_list == [
+        call("jhu-clsp/mmBERT-base", "c5955035435e2bf121cde7f3c8863ef52ff35d82"),
+        call("FacebookAI/xlm-roberta-base", "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089"),
+        call("microsoft/mdeberta-v3-base", "a0484667b22365f84929a935b5e50a51f71f159d"),
     ]
 
 
@@ -808,3 +833,50 @@ def test_script_splitter_prefers_section_boundary(inputs: NoteTokensPaths) -> No
     assert splitter.split(SECTION_NOTE, REPOSITORY_LEXICON) == NoteSplit(
         MASKED_SECTION_NOTE, SECTION_PARTS
     )
+
+
+def test_trials_change_preserves_cache(inputs: NoteTokensPaths) -> None:
+    """Počet pokusů ladění neovlivní délky tokenů."""
+    assert eda_note_tokens.run(paths=inputs, environ={})
+    config = json.loads(inputs.stage.read_bytes())
+    config["trials"] += 1
+    inputs.stage.write_text(json.dumps(config), encoding="utf-8")
+    assert eda_note_tokens.run(paths=inputs, environ={}) is False
+
+
+@pytest.mark.parametrize(
+    ("tokenizer_limit", "positions", "expected"),
+    [(512, 514, 512), (10**30, 512, 512), (8192, 8192, 8192)],
+)
+def test_model_length_takes_smaller_limit(
+    tokenizer_limit: int, positions: int, expected: int
+) -> None:
+    """Minimum řeší padding XLM-R i nedeklarovaný limit mDeBERTa."""
+    tokenizer = Mock(model_max_length=tokenizer_limit)
+    assert hf_tokenizers.model_length(tokenizer, positions) == expected
+
+
+def test_position_limit_loading_preserves_revision() -> None:
+    """Config dostane pevný model a revizi a dodá svůj limit pozic."""
+    model, revision = "synthetic/config", "c" * 40
+    with patch(
+        "transformers.AutoConfig.from_pretrained",
+        return_value=Mock(max_position_embeddings=8192),
+    ) as loader:
+        assert hf_tokenizers.load_position_limit(model, revision) == 8192
+    loader.assert_called_once_with(model, revision=revision)
+
+
+@pytest.mark.parametrize("error", [OSError, ValueError])
+def test_position_limit_loading_translates_error(error: type[Exception]) -> None:
+    """Chyba configu zachová model, revizi a typ bez obsahu chyby Hubu."""
+    model, revision = "synthetic/config", "d" * 40
+    message = f"Config {model}@{revision} nelze načíst: {error.__name__}."
+    with (
+        patch(
+            "transformers.AutoConfig.from_pretrained",
+            side_effect=error("syntetická chyba"),
+        ),
+        pytest.raises(InvalidInputError, match=f"^{re.escape(message)}$"),
+    ):
+        hf_tokenizers.load_position_limit(model, revision)

@@ -10,25 +10,15 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_tokens import TokenizerInfo
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from transformers import PreTrainedTokenizerBase
 
+    from mediparse.domain.representation import EncoderSpec
+    from mediparse.infrastructure.translation_script import TranslationScript
 
-ENCODERS: Final = (
-    (
-        "xlmr",
-        "FacebookAI/xlm-roberta-base",
-        "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
-        512,
-    ),
-    (
-        "mdeberta",
-        "microsoft/mdeberta-v3-base",
-        "a0484667b22365f84929a935b5e50a51f71f159d",
-        512,
-    ),
-)
+
+TRANSLATION_TOKENIZER: Final = "translategemma"
 OVERHEAD_SENTENCE: Final = "The weather is nice today."
 
 
@@ -94,14 +84,52 @@ def load_tokenizer(model: str, revision: str) -> PreTrainedTokenizerBase:
 
     # Diagnostika knihovny nesmí přidat řetězce do výstupů sešitu.
     logging.set_verbosity_error()
+    return cast(
+        "PreTrainedTokenizerBase",
+        _from_hub("Tokenizér", AutoTokenizer.from_pretrained, model, revision),
+    )
+
+
+def load_position_limit(model: str, revision: str) -> int:
+    """Načte limit pozic configu v pevné revizi bez vah.
+
+    Returns:
+        Počet pozic modelu.
+
+    Raises:
+        InvalidInputError: Config modelu nelze načíst.
+    """
+    from transformers import AutoConfig
+
+    return _from_hub(
+        "Config", AutoConfig.from_pretrained, model, revision
+    ).max_position_embeddings
+
+
+def _from_hub[T](kind: str, load: Callable[..., T], model: str, revision: str) -> T:
+    """Přeloží selhání Hubu na doménovou chybu bez obsahu vstupu.
+
+    Returns:
+        Objekt načtený v pevné revizi.
+
+    Raises:
+        InvalidInputError: Hub nebo knihovna odmítly načtení.
+    """
     try:
-        return cast(
-            "PreTrainedTokenizerBase",
-            AutoTokenizer.from_pretrained(model, revision=revision),
-        )
+        return load(model, revision=revision)
     except (OSError, ValueError) as error:
-        msg = f"Tokenizér {model}@{revision} nelze načíst: {type(error).__name__}."
+        msg = f"{kind} {model}@{revision} nelze načíst: {type(error).__name__}."
         raise InvalidInputError(msg) from None
+
+
+def model_length(tokenizer: PreTrainedTokenizerBase, positions: int) -> int:
+    """Zohlední limit tokenizéru i pozic modelu.
+
+    Returns:
+        Menší z obou limitů.
+    """
+    # XLM-R počítá dvě pozice paddingu navíc, mDeBERTa má v tokenizéru sentinel.
+    return min(tokenizer.model_max_length, positions)
 
 
 def special_tokens(tokenizer: PreTrainedTokenizerBase) -> int:
@@ -122,22 +150,34 @@ def prompt_overhead(ids: Sequence[int], source_length: int) -> int:
     return len(ids) - source_length
 
 
+def tokenizer_keys(encoders: Sequence[EncoderSpec]) -> tuple[str, ...]:
+    """Složí pořadí klíčů encoderů a překladového tokenizéru.
+
+    Returns:
+        Klíče sloupců i počítadel měření.
+    """
+    return (*(spec.name for spec in encoders), TRANSLATION_TOKENIZER)
+
+
 def tokenizer_specs(
-    model: str, revision: str, window: int
+    encoders: Sequence[EncoderSpec], script: TranslationScript
 ) -> tuple[tuple[str, str, str, int], ...]:
     """Složí specifikace z pevných encoderů a přípravy překladu bez načítání modelů.
 
     Returns:
-        Klíče, modely, revize a okna všech tří tokenizérů.
+        Klíče, modely, revize a okna všech tokenizérů.
     """
-    return (*ENCODERS, ("translategemma", model, revision, window))
+    return (
+        *((spec.name, spec.model, spec.revision, spec.window) for spec in encoders),
+        (TRANSLATION_TOKENIZER, script.model, script.revision, script.window),
+    )
 
 
 def tokenizer_info(
-    model: str,
-    revision: str,
-    window: int,
+    encoders: Sequence[EncoderSpec],
+    script: TranslationScript,
     loaded: Mapping[str, PreTrainedTokenizerBase],
+    positions: Mapping[str, int],
 ) -> list[TokenizerInfo]:
     """Spojí specifikace s počtem skutečně změřených speciálních tokenů.
 
@@ -148,21 +188,23 @@ def tokenizer_info(
     return [
         *(
             TokenizerInfo(
-                key,
-                model,
-                revision,
-                window,
+                spec.name,
+                spec.model,
+                spec.revision,
+                spec.window,
+                model_length(loaded[spec.name], positions[spec.name]),
                 "encoder",
-                special_tokens(loaded[key]),
+                special_tokens(loaded[spec.name]),
                 transformers_version,
             )
-            for key, model, revision, window in ENCODERS
+            for spec in encoders
         ),
         TokenizerInfo(
-            "translategemma",
-            model,
-            revision,
-            window,
+            TRANSLATION_TOKENIZER,
+            script.model,
+            script.revision,
+            script.window,
+            script.window,
             "translation",
             0,
             transformers_version,

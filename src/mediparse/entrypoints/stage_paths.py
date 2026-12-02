@@ -40,6 +40,15 @@ JobsOption = Annotated[
 ]
 
 
+def stage_config_path(stage: str) -> Path:
+    """Odvodí cestu vědeckého configu stupně.
+
+    Returns:
+        Relativní cesta v repozitáři.
+    """
+    return Path(f"config/stage_{stage}.json")
+
+
 @dataclass(frozen=True, kw_only=True)
 class StageTuningPaths:
     """Společná konvence vstupů a výstupů ladění."""
@@ -71,7 +80,7 @@ class StageTuningPaths:
         scratch = scratch if scratch is not None else data / "screening/scratch"
         paths = cls(
             corpus=ModelCorpusPaths.by_convention(data=data),
-            config=Path(f"config/stage_{stage}.json"),
+            config=stage_config_path(stage),
             out=results / f"screening/{stage}_trials.parquet",
             predictions=data / f"screening/{stage}_trial_predictions.parquet",
             checkpoint=data / f"screening/{stage}_trials_checkpoint",

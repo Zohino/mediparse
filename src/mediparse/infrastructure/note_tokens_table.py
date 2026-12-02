@@ -30,18 +30,14 @@ if TYPE_CHECKING:
         TranslationPart,
         TranslationPrompt,
     )
+    from mediparse.domain.representation import EncoderSpec
 
-NOTE_TOKENS_SCHEMA: Final = pa.schema([
-    pa.field("note_id", pa.string(), nullable=False),
-    pa.field("xlmr", pa.int32(), nullable=False),
-    pa.field("mdeberta", pa.int32(), nullable=False),
-    pa.field("translategemma", pa.int32(), nullable=False),
-])
 TOKENIZERS_SCHEMA: Final = pa.schema([
     pa.field("tokenizer", pa.string(), nullable=False),
     pa.field("model", pa.string(), nullable=False),
     pa.field("revision", pa.string(), nullable=False),
     pa.field("window", pa.int32(), nullable=False),
+    pa.field("model_length", pa.int32(), nullable=False),
     pa.field("role", pa.string(), nullable=False),
     pa.field("special_tokens", pa.int32(), nullable=False),
     pa.field("transformers", pa.string(), nullable=False),
@@ -72,15 +68,40 @@ PARALLEL_SCHEMA: Final = pa.schema([
     pa.field("english", pa.int32(), nullable=False),
     pa.field("czech", pa.int32(), nullable=False),
 ])
-ARTIFACTS: Final = (
-    *((f"note_tokens_{table}.parquet", NOTE_TOKENS_SCHEMA) for table in TOKEN_TABLES),
-    ("tokenizers.parquet", TOKENIZERS_SCHEMA),
-    ("translation_prompt.parquet", PROMPT_SCHEMA),
-    ("translation_sample.parquet", SAMPLE_SCHEMA),
-    ("translation_parts.parquet", PARTS_SCHEMA),
-    ("parallel_tokens.parquet", PARALLEL_SCHEMA),
-)
-ARTIFACT_NAMES: Final = tuple(name for name, _ in ARTIFACTS)
+
+
+def note_tokens_schema(keys: Sequence[str]) -> pa.Schema:
+    """Vrátí schéma délek podle pořadí tokenizérů.
+
+    Returns:
+        Identifikátor zprávy a celočíselné délky.
+    """
+    return pa.schema([
+        pa.field("note_id", pa.string(), nullable=False),
+        *(pa.field(key, pa.int32(), nullable=False) for key in keys),
+    ])
+
+
+def artifacts(keys: Sequence[str]) -> tuple[tuple[str, pa.Schema], ...]:
+    """Vrátí jména artefaktů a jejich schémata.
+
+    Returns:
+        Kontrakty všech tabulek skupiny tokens.
+    """
+    return (
+        *(
+            (f"note_tokens_{table}.parquet", note_tokens_schema(keys))
+            for table in TOKEN_TABLES
+        ),
+        ("tokenizers.parquet", TOKENIZERS_SCHEMA),
+        ("translation_prompt.parquet", PROMPT_SCHEMA),
+        ("translation_sample.parquet", SAMPLE_SCHEMA),
+        ("translation_parts.parquet", PARTS_SCHEMA),
+        ("parallel_tokens.parquet", PARALLEL_SCHEMA),
+    )
+
+
+ARTIFACT_NAMES: Final = tuple(name for name, _ in artifacts(()))
 
 
 @dataclass(frozen=True)
@@ -89,43 +110,37 @@ class _TokenWriter:
 
     def notes(self, table: str, rows: Sequence[NoteTokens]) -> None:
         """Zapíše délky zpráv jedné tabulky."""
-        self._write(f"note_tokens_{table}.parquet", rows)
+        self._write(
+            f"note_tokens_{table}.parquet",
+            [{"note_id": row.note_id, **row.lengths} for row in rows],
+        )
 
     def sample(self, rows: Sequence[SplitSample]) -> None:
         """Zapíše přesné dělení vzorku."""
-        self._write("translation_sample.parquet", rows)
+        self._write("translation_sample.parquet", [asdict(row) for row in rows])
 
     def parts(self, rows: Sequence[TranslationPart]) -> None:
         """Zapíše rozpočet a hranice sekcí částí."""
-        self._write("translation_parts.parquet", rows)
+        self._write("translation_parts.parquet", [asdict(row) for row in rows])
 
     def parallel(self, rows: Sequence[ParallelTokens]) -> None:
         """Zapíše délky paralelních syntetických textů."""
-        self._write("parallel_tokens.parquet", rows)
+        self._write("parallel_tokens.parquet", [asdict(row) for row in rows])
 
     def settings(
         self, infos: Sequence[TokenizerInfo], prompt: TranslationPrompt
     ) -> None:
         """Zapíše parametry tokenizérů a překladu."""
-        self._write("tokenizers.parquet", infos)
-        self._write("translation_prompt.parquet", [prompt])
+        self._write("tokenizers.parquet", [asdict(info) for info in infos])
+        self._write("translation_prompt.parquet", [asdict(prompt)])
 
     def _write(
         self,
         name: str,
-        rows: Sequence[
-            NoteTokens
-            | SplitSample
-            | ParallelTokens
-            | TokenizerInfo
-            | TranslationPrompt
-            | TranslationPart
-        ],
+        rows: Sequence[Mapping[str, object]],
     ) -> None:
         writer = self.writers[name]
-        writer.write_table(
-            pa.Table.from_pylist([asdict(row) for row in rows], schema=writer.schema)
-        )
+        writer.write_table(pa.Table.from_pylist(rows, schema=writer.schema))
 
 
 @dataclass(frozen=True)
@@ -133,6 +148,7 @@ class ParquetNoteTokens:
     """Vlastník zapisovačů všech artefaktů skupiny tokenů."""
 
     directory: Path
+    keys: Sequence[str]
 
     @contextmanager
     def writer(self) -> Generator[_TokenWriter]:
@@ -153,7 +169,7 @@ class ParquetNoteTokens:
                             self.directory / name, schema, compression=COMPRESSION
                         )
                     )
-                    for name, schema in ARTIFACTS
+                    for name, schema in artifacts(self.keys)
                 }
                 yield _TokenWriter(writers)
         except (OSError, pa.ArrowException) as error:
@@ -164,6 +180,7 @@ class ParquetNoteTokens:
 def tokens_key(
     views: Mapping[str, Path],
     sources: Mapping[str, Path],
+    encoders: Sequence[EncoderSpec],
 ) -> str:
     """Otiskne tabulky, skripty, páry, lexikon, revize a verze tokenizace.
 
@@ -174,13 +191,12 @@ def tokens_key(
         InvalidInputError: Vstup klíče nelze přečíst.
     """
     script = load_translation(sources["translation"])
-    translation_model = (script.model, script.revision, script.window)
     try:
         inputs = [(name, file_sha256(views[name]).encode()) for name in TOKEN_TABLES]
         inputs.extend(_source_bytes(sources))
         inputs.append((
             "tokenizers",
-            json.dumps(tokenizer_specs(*translation_model), sort_keys=True).encode(),
+            json.dumps(tokenizer_specs(encoders, script), sort_keys=True).encode(),
         ))
         inputs.extend(library_versions())
         return cache_key(inputs)

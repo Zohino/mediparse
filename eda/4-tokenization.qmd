@@ -1,7 +1,7 @@
 ---
 title: "Explorační analýza datové sady: tokenizace"
 abstract: |
-  Dokument přepočítává délky propouštěcích a radiologických zpráv na tokeny modelů, které práce používá: encodery XLM-R a mDeBERTa a překladový model translategemma, každý s vlastním oknem. Uvádí rozdělení délky v tokenech, podíl zpráv, které se vejdou do okna celé, a počet částí, na něž se zbytek rozpadne, u překladu i přesným dělením na vzorku. Na vzorku měří také rozpočet jednotlivých částí překladu a hranice sekcí. Z veřejné paralelní syntetiky odhaduje, o kolik tokenů má čeština víc než angličtina. Výsledky podkládají rozpočet požadavků na překlad, volbu mezi chunkováním a ořezem u encoderů a volbu primárního korpusu.
+  Dokument přepočítává délky propouštěcích a radiologických zpráv na tokeny modelů, které práce používá: encodery z configu stupně 4 a překladový model translategemma; rozlišuje okno stupně a délku modelu. Uvádí rozdělení délky v tokenech, podíl zpráv, které se vejdou do okna celé, a počet částí, na něž se zbytek rozpadne, u překladu i přesným dělením na vzorku. Na vzorku měří také rozpočet jednotlivých částí překladu a hranice sekcí. Z veřejné paralelní syntetiky odhaduje, o kolik tokenů má čeština víc než angličtina. Výsledky podkládají rozpočet požadavků na překlad, volbu mezi chunkováním a ořezem u encoderů a volbu primárního korpusu.
 ---
 
 ```{r}
@@ -19,7 +19,7 @@ metadata <- tokenizer_settings(con)
 encoder_capacity <- encoder_window(metadata)
 models <- data.frame(
   klic = metadata$tokenizer, model = metadata$model, revize = metadata$revision,
-  okno = metadata$window, uloha = ifelse(metadata$role == "encoder", "encoder", "překlad"),
+  okno = metadata$window, model_length = metadata$model_length, uloha = ifelse(metadata$role == "encoder", "encoder", "překlad"),
   stringsAsFactors = FALSE
 )
 encoders <- models[metadata$role == "encoder", ]
@@ -34,7 +34,9 @@ for (table in tables) note_tokens(con, table)
 percentiles <- token_percentiles(con, tables, keys)
 shown <- format_percentiles(percentiles)
 hist <- token_histogram(con, tables, keys)
-windows <- token_windows(specials, c(translategemma = limit), encoder_capacity)
+model_lengths <- setNames(encoders$model_length, encoders$klic)
+windows <- token_windows(specials, c(translategemma = limit), encoder_capacity, model_length = model_lengths, translation_window = settings$window)
+encoder_windows <- windows[windows$tokenizer %in% encoders$klic, ]
 win <- window_summary(con, tables, windows)
 samples <- do.call(rbind, lapply(tables, function(table) split_sample(con, table, limit)))
 parts <- do.call(rbind, lapply(tables, function(table) split_parts(con, table, settings$window, settings$split_ratio)))
@@ -42,14 +44,21 @@ parts_discharge <- parts[parts$tabulka == "discharge", ]
 ratio <- parallel_ratio(con, windows)
 pair_count <- ratio$zprav[1]
 scales <- setNames(ratio$median, ratio$tokenizer)
-win_cs <- window_summary(con, tables, token_windows(specials, c(translategemma = limit), encoder_capacity, scale = scales))
+win_cs <- window_summary(con, tables, token_windows(specials, c(translategemma = limit), encoder_capacity, scale = scales, model_length = model_lengths, translation_window = settings$window))
 transformers_version <- metadata$transformers[1]
 
-pick <- function(df, table, key, column) df[[column]][df$tabulka == table & df$tokenizer == key]
-share <- function(df, table, key) pick(df, table, key, "v_okne") / pick(df, table, key, "zprav")
+pick <- function(df, table, key, column, window = settings$window) {
+  df[[column]][df$tabulka == table & df$tokenizer == key & df$okno == window]
+}
+share <- function(df, table, key, window) {
+  pick(df, table, key, "v_okne", window) / pick(df, table, key, "zprav", window)
+}
 median_tokens <- function(table, key) {
   percentiles$p50[percentiles$tabulka == table & percentiles$metrika == key]
 }
+encoder_medians <- paste(vapply(encoders$klic, function(key) {
+  sprintf("%s v %s", format_number(median_tokens("discharge", key)), tokenizer_label(key))
+}, character(1)), collapse = ", ")
 share_text <- function(x) paste0(percent_text(x, 1), NBSP, "%")
 
 divided_d <- pick(win, "discharge", "translategemma", "zprav") - pick(win, "discharge", "translategemma", "v_okne")
@@ -65,28 +74,28 @@ median_gemma_d <- median_tokens("discharge", "translategemma")
 median_gemma_r <- median_tokens("radiology", "translategemma")
 corpus_choice <- corpus_verdict(median_gemma_d, median_gemma_r)
 
-encoder_sentence <- function(key) {
+encoder_sentence <- function(key, window) {
   label <- tokenizer_label(key)
-  in_window <- share(win, "discharge", key)
+  in_window <- share(win, "discharge", key, window)
   median <- median_tokens("discharge", key)
   prefix <- sprintf(
-    "%s: v okně je %s propouštěcích zpráv, medián délky je %s tokenů. ",
-    label, share_text(in_window), format_number(median)
+    "%s (okno %s tokenů): v okně je %s propouštěcích zpráv, medián délky je %s tokenů. ",
+    label, format_number(window), share_text(in_window), format_number(median)
   )
   paste0(prefix, switch(
-    encoder_verdict(in_window, median, encoder_capacity),
+    encoder_verdict(in_window, median, window),
     orez = "Ořez na okno ztratí text jen u malé části zpráv, takže chunkování není nutné.",
     vetsina = "Většina zpráv se vejde, ale zbytek je znatelný, takže ořez ztrácí text a chunkování stojí za zvážení.",
     chunkovani = "Typická zpráva se do okna nevejde, takže ořez ztrácí většinu textu a encoder potřebuje chunkování.",
     nelze = "Počet zpráv nestačí na závěr."
   ))
 }
-czech_sentence <- function(key) {
-  english <- share(win, "discharge", key)
-  czech <- share(win_cs, "discharge", key)
+czech_sentence <- function(key, window) {
+  english <- share(win, "discharge", key, window)
+  czech <- share(win_cs, "discharge", key, window)
   prefix <- sprintf(
-    "%s: z %s v okně v angličtině se podíl v češtině odhaduje na %s. ",
-    tokenizer_label(key), share_text(english), share_text(czech)
+    "%s (okno %s tokenů): z %s v okně v angličtině se podíl v češtině odhaduje na %s. ",
+    tokenizer_label(key), format_number(window), share_text(english), share_text(czech)
   )
   paste0(prefix, switch(
     czech_verdict(english, czech),
@@ -99,9 +108,9 @@ czech_sentence <- function(key) {
 
 # Úvod
 
-Tento sešit je čtvrtým z řady sešitů explorační analýzy. Navazuje na sešit o délce zpráv, který je měřil ve znacích a ve slovech, a přepočítává je na tokeny modelů, které práce používá. Sešit klade čtyři otázky:
+Tento sešit je čtvrtým z řady sešitů explorační analýzy. Navazuje na sešit o délce zpráv, který je měřil ve znacích a ve slovech, a přepočítává je na tokeny modelů, které práce používá. Encodery jsou `r paste(tokenizer_label(encoders$klic), collapse = ", ")` a překlad používá translategemma. Sešit klade čtyři otázky:
 
-- jak dlouhé jsou propouštěcí (`discharge`) a radiologické (`radiology`) zprávy v tokenech tří tokenizérů,
+- jak dlouhé jsou propouštěcí (`discharge`) a radiologické (`radiology`) zprávy v tokenech použitých tokenizérů,
 - kolik zpráv se vejde do okna encoderu celých a na kolik částí se zbytek rozpadne, a zda proto encoder potřebuje chunkování, nebo stačí ořez,
 - kolik zpráv musí překlad dělit a kolik požadavků to znamená,
 - o kolik tokenů je česká zpráva delší než anglická a co to znamená pro okno encoderu.
@@ -112,32 +121,32 @@ Kapitola @sec-data popisuje modely a metody. Kapitola @sec-vysledky uvádí výs
 
 # Data a metody {#sec-data}
 
-Sešit čte sloupec `text` propouštěcích a radiologických zpráv. Tokenizuje se celý korpus, ne vzorek: nástroj `mediparse-eda-note-tokens` čte celé tabulky po dávkách 2 000, každou dávku tokenizují všechny tři tokenizéry a počty uloží do parquetu. R soubory čte přes DuckDB s kontrolou kontraktu a agreguje je funkcemi v `eda/R/tokens.R`. Výpočet v Pythonu se testuje lokálním tokenizérem bez sítě.
+Sešit čte sloupec `text` propouštěcích a radiologických zpráv. Tokenizuje se celý korpus, ne vzorek: nástroj `mediparse-eda-note-tokens` čte celé tabulky po dávkách 2 000, každou dávku tokenizují všechny použité tokenizéry a počty uloží do parquetu. R soubory čte přes DuckDB s kontrolou kontraktu a agreguje je funkcemi v `eda/R/tokens.R`. Výpočet v Pythonu se testuje lokálním tokenizérem bez sítě.
 
 ## Tokenizéry {#sec-tokenizery}
 
-@tbl-tokenizery uvádí tokenizéry, jejich pevné revize a okna. Klasické modely (TF-IDF) okno nemají, a proto se netokenizují. Model, revize, okno a poměr dělení překladu se čtou přímo z `translation/prepare.py`, takže se sešit s překladem nerozejde.
+@tbl-tokenizery uvádí tokenizéry, jejich pevné revize a okna. Klasické modely (TF-IDF) okno nemají, a proto se netokenizují. Encodery, jejich revize a okno stupně 4 se čtou z `config/stage_transformers.json`. Model, revize, okno a poměr dělení překladu se čtou přímo z `translation/prepare.py`, takže se sešit s laděním ani překladem nerozejde. mmBERT popisuje @Marone2025.
 
 ```{r}
 #| label: tbl-tokenizery
-#| tbl-cap: "Tokenizéry modelů práce: model, revize, okno a úloha."
-#| tbl-colwidths: [13, 29, 17, 8, 17, 16]
+#| tbl-cap: "Tokenizéry modelů práce: model, revize, okno stupně či překladu, délka modelu a úloha."
+#| tbl-colwidths: [12, 27, 14, 8, 10, 13, 16]
 export_table(
   tokenizer_table(models, transformers_version),
-  col.names = c("Tokenizér", "Model", "Revize", "Okno", "Úloha", "Verze transformers"),
-  align = "llllll",
+  col.names = c("Tokenizér", "Model", "Revize", "Okno", "Délka modelu", "Úloha", "Verze transformers"),
+  align = "lllllll",
   code = c("model", "revize")
 )
 ```
 
-*Zdroj:* Hugging Face Hub, revize zkrácena na 12 znaků; okno encoderů je délka předtrénování, okno překladu uvádí karta modelu.
+*Zdroj:* Hugging Face Hub, revize zkrácena na 12 znaků; okno encoderů je okno stupně 4 z `config/stage_transformers.json`, okno překladu určuje příprava překladu. Délka modelu encoderu je menší z `model_max_length` tokenizéru a `max_position_embeddings` configu modelu v pevné revizi. U překladu se rovná oknu.
 
 ## Délka a okno
 
 Délky se definují takto:
 
-- *délka pro encoder* je počet tokenů včetně speciálních tokenů (`add_special_tokens = TRUE`). Okno `r encoder_capacity` zahrnuje oba speciální tokeny, obsah části je tedy `r encoder_capacity` minus `r specials[["xlmr"]]` tokenů. U XLM-R je `r encoder_capacity` tvrdý limit (absolutní pozice), u mDeBERTa délka předtrénování: relativní pozice delší vstup technicky připustí, ale model ho neviděl,
-- *části encoderu* jsou ceil((n − s) / (`r encoder_capacity` − s)) bez překryvu, kde `s` je počet speciálních tokenů. Je to odhad, protože politika chunkování encoderu (překryv, ořez) ještě rozhodnutá není,
+- *délka pro encoder* je počet tokenů včetně speciálních tokenů (`add_special_tokens = TRUE`). Okno stupně 4 je `r format_number(encoder_capacity)` tokenů pro všechny encodery. Sešit navíc ukazuje délku modelu, pokud je delší než okno stupně; nejde o změnu okna ladění,
+- *části encoderu* jsou ceil((n − s) / (okno − s)) bez překryvu, kde `s` je počet speciálních tokenů a okno odpovídá řádku tabulky. Je to odhad, protože politika chunkování encoderu (překryv, ořez) ještě rozhodnutá není,
 - *délka pro překlad* `s` je počet tokenů nemaskovaného zdroje bez speciálních tokenů po ořezu okrajových mezer. Vzorec `okno − (s + režie) ≥ poměr · s` proto posuzuje vejití nemaskovaného textu. Režie chat šablony se změřila jednou na pevné neklinické větě a je `r overhead` tokenů, poměr dělení je `r format(settings$split_ratio, decimal.mark = ",")` a okno `r format_number(settings$window)`. Hranice `r format(floor(limit), decimal.mark = ",")` tokenů nemaskovaného zdroje slouží jen pro spodní mez počtu dělených zpráv a částí. Skutečné vejití ověřuje `prepare.note_fits` nad maskovaným textem, kde značky `[[n]]` přidají tokeny; zpráva pod touto hranicí se proto přesto nemusí vejít,
 - *spodní mez částí překladu* je `ceil(s / limit)` s `limit = (okno − režie) / (1 + poměr)`, vychází na `r format(round(limit, 1), decimal.mark = ",")` tokenu. Prázdná zpráva má nula částí, takže součet částí nepočítá prázdné zprávy.
 
@@ -153,12 +162,12 @@ Zprávy se v tokenech uvádějí v logaritmických koších o šířce 0,1 deká
 
 ## Délka v tokenech {#sec-delky}
 
-@tbl-tokeny uvádí rozdělení délky v tokenech pro obě tabulky a všechny tři tokenizéry. Medián propouštěcí zprávy je `r format_number(median_gemma_d)` tokenů v tokenizéru translategemma a `r format_number(median_tokens("discharge", "xlmr"))` v XLM-R.
+@tbl-tokeny uvádí rozdělení délky v tokenech pro obě tabulky a všechny použité tokenizéry. Medián propouštěcí zprávy je `r format_number(median_gemma_d)` tokenů v tokenizéru translategemma a `r encoder_medians` (encodery).
 
 ```{r}
 #| label: tbl-tokeny
 #| tbl-cap: "Rozdělení délky zpráv v tokenech podle tabulky a tokenizéru (včetně nejmenší a největší hodnoty)."
-#| tbl-colwidths: [19, 13.5, 13.5, 13.5, 13.5, 13.5, 13.5]
+#| tbl-colwidths: [16, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5, 10.5]
 token_columns <- expand.grid(metrika = keys, tabulka = tables, stringsAsFactors = FALSE)[c("tabulka", "metrika")]
 table_labels <- c(discharge = "Prop.", radiology = "Rad.")
 export_table(
@@ -211,16 +220,16 @@ export_figure(plot, height_cm = 10)
 ```{r}
 #| label: tbl-okno
 #| tbl-cap: "Zprávy v okně a počet částí podle tabulky a tokenizéru (encodery: odhad bez překryvu, překlad: spodní mez)."
-#| tbl-colwidths: [14, 16, 14, 14, 10, 14, 18]
+#| tbl-colwidths: [13, 15, 9, 13, 13, 9, 13, 15]
 export_table(
   window_table(win),
-  col.names = c("Tabulka", "Tokenizér", "Zpráv", "V okně", "%", "Mimo okno", "Částí"),
-  align = "llrrrrr",
+  col.names = c("Tabulka", "Tokenizér", "Okno", "Zpráv", "V okně", "%", "Mimo okno", "Částí"),
+  align = "llrrrrrr",
   code = "tabulka"
 )
 ```
 
-*Zdroj:* dotazy v DuckDB; okno encoderu je `r encoder_capacity` tokenů včetně speciálních, okno překladu `r format_number(settings$window)` tokenů s limitem zdroje `r format(round(limit, 1), decimal.mark = ",")`.
+*Zdroj:* dotazy v DuckDB; okno encoderu je okno stupně (`r format_number(encoder_capacity)` tokenů) a navíc délka modelu, pokud je delší; obě zahrnují speciální tokeny, okno překladu `r format_number(settings$window)` tokenů s limitem zdroje `r format(round(limit, 1), decimal.mark = ",")`.
 
 ## Přesné dělení překladu na vzorku {#sec-vzorek}
 
@@ -283,11 +292,11 @@ export_table(
 ```{r}
 #| label: tbl-cestina-okno
 #| tbl-cap: "Podíl zpráv v okně a počet částí v angličtině a v odhadu pro češtinu (délka krát medián poměru CS/EN)."
-#| tbl-colwidths: [14, 16, 12, 14, 14, 15, 15]
+#| tbl-colwidths: [13, 15, 9, 11, 13, 13, 13, 13]
 export_table(
   czech_table(win, win_cs, encoders$klic),
-  col.names = c("Tabulka", "Tokenizér", "Zpráv", "V okně: EN (%)", "V okně: CS (%)", "Částí EN", "Částí CS"),
-  align = "llrrrrr",
+  col.names = c("Tabulka", "Tokenizér", "Okno", "Zpráv", "V okně: EN (%)", "V okně: CS (%)", "Částí EN", "Částí CS"),
+  align = "llrrrrrr",
   code = "tabulka"
 )
 ```
@@ -296,18 +305,18 @@ export_table(
 
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
-Dokument přepočítal délky zpráv na tokeny tří tokenizérů. Pro další práci z toho plyne:
+Dokument přepočítal délky zpráv na tokeny použitých tokenizérů. Pro další práci z toho plyne:
 
 - **Dělení při překladu.** `r switch(translation_choice, nedeli = "Podle nemaskovaných délek je spodní mez počtu dělených propouštěcích zpráv nulová; maskování může dělení přesto vyžadovat.", deli = sprintf("Překlad musí dělit aspoň %s propouštěcích zpráv (podle nemaskovaných délek; %s). Spodní mez počtu požadavků na propouštěcí zprávy je %s částí; po přepočtu poměrem přesného dělení ke spodní mezi na vzorku (%s) vychází odhad %s požadavků.", divided_text, divided_share, parts_text, ratio_text(sample_d$pomer), requests_text), nelze = "Počet zpráv nestačí na odhad.")`
 - **Hranice sekcí při překladu.** Ve vzorku propouštěcích zpráv: přeseknutých sekcí `r format_number(parts_discharge$preseknuto)` z `r format_number(parts_discharge$hranic)` hranic (`r percent_text(parts_discharge$preseknuto, parts_discharge$hranic)` %); částí nad rozpočtem `r format_number(parts_discharge$nad_rozpoctem)`; nejdelší prompt `r format_number(parts_discharge$max_prompt)` tokenů z okna `r format_number(settings$window)` tokenů.
-- **Encodery.** `r encoder_sentence("xlmr")` `r encoder_sentence("mdeberta")`
-- **Čeština.** `r czech_sentence("xlmr")` `r czech_sentence("mdeberta")` Odhad vychází z paralelní syntetiky, ne z překladu MIMIC.
+- **Encodery.** `r paste(mapply(encoder_sentence, encoder_windows$tokenizer, encoder_windows$okno), collapse = " ")`
+- **Čeština.** `r paste(mapply(czech_sentence, encoder_windows$tokenizer, encoder_windows$okno), collapse = " ")` Odhad vychází z paralelní syntetiky, ne z překladu MIMIC.
 - **Volba korpusu.** Medián propouštěcí zprávy je `r format_number(median_gemma_d)` tokenů, radiologické `r format_number(median_gemma_r)` tokenů (translategemma). `r switch(corpus_choice, radiologie_kratsi = "Radiologické zprávy jsou kratší, takže se do okna vejdou častěji a překlad je dělí méně.", propousteci_kratsi = "Propouštěcí zprávy jsou kratší než radiologické.", stejne = "Mediány jsou stejné.", nelze = "Počet zpráv nestačí na srovnání.")` Počty zpráv v okně a částí obou korpusů jsou v @tbl-okno a slouží jako podklad pro volbu primárního korpusu a splitu.
 
 # Omezení {#sec-omezeni}
 
 Začátek části se určuje z jejího prvního neprázdného řádku a sekce parserem S29 nad maskovaným textem.
 
-Počty částí encoderů předpokládají dělení bez překryvu; politika chunkování ještě není rozhodnutá, takže jde o odhad. Spodní mez částí překladu podhodnocuje skutečný počet, protože příprava balí celé sekce (záložně bloky a řádky) a navíc maskuje značky, které mohou přidat tokeny; rozsah rozdílu ukazují sloupce vzorku, který pokrývá `r format_number(prompt$sample_limit)` zpráv na tabulku, nikoli celý korpus. Součet částí nepočítá prázdné zprávy. Odhad pro češtinu vychází z `r pair_count` syntetických zpráv a z jediného měřítka pro všechny zprávy, i když poměr CS/EN se mezi zprávami liší (95. percentil je v @tbl-cestina-pomer); syntetika navíc nemusí mít stejný slovník jako klinické zprávy. U mDeBERTa je okno `r encoder_capacity` délka předtrénování, ne technický limit. Délka v tokenech se měří na nemaskovaném textu, který vidí encodery. Příprava překladu nejprve nahradí značky `___` číslovanými `[[n]]` a pak dělí maskovaný text; spodní mez nad nemaskovanými délkami proto podhodnocuje počet částí i kvůli maskování. Metriky tokenů jsou metriky textu, a proto se zveřejňují přesně, bez potlačení malých počtů. Z textu zpráv se nezveřejňuje žádný řetězec ani kontext.
+Počty částí encoderů předpokládají dělení bez překryvu; politika chunkování ještě není rozhodnutá, takže jde o odhad. Spodní mez částí překladu podhodnocuje skutečný počet, protože příprava balí celé sekce (záložně bloky a řádky) a navíc maskuje značky, které mohou přidat tokeny; rozsah rozdílu ukazují sloupce vzorku, který pokrývá `r format_number(prompt$sample_limit)` zpráv na tabulku, nikoli celý korpus. Součet částí nepočítá prázdné zprávy. Odhad pro češtinu vychází z `r pair_count` syntetických zpráv a z jediného měřítka pro všechny zprávy, i když poměr CS/EN se mezi zprávami liší (95. percentil je v @tbl-cestina-pomer); syntetika navíc nemusí mít stejný slovník jako klinické zprávy. Okno stupně 4 je vědecká konfigurace ladění; delší modelové okno samo o sobě neurčuje politiku vstupu do encoderu. U mDeBERTa je délka modelu délkou předtrénování: relativní pozice delší vstup technicky připustí, model ho ale neviděl. U XLM-R je 512 tokenů tvrdý limit absolutních pozic. Délka v tokenech se měří na nemaskovaném textu, který vidí encodery. Příprava překladu nejprve nahradí značky `___` číslovanými `[[n]]` a pak dělí maskovaný text; spodní mez nad nemaskovanými délkami proto podhodnocuje počet částí i kvůli maskování. Metriky tokenů jsou metriky textu, a proto se zveřejňují přesně, bez potlačení malých počtů. Z textu zpráv se nezveřejňuje žádný řetězec ani kontext.
 
 {{< include _partials/appendix.qmd >}}

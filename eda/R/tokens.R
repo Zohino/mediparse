@@ -11,9 +11,9 @@ tokens_for <- function(con, table) {
   name
 }
 
-TOKEN_COLUMNS <- c(note_id = "VARCHAR", xlmr = "INTEGER", mdeberta = "INTEGER", translategemma = "INTEGER")
+TOKEN_COLUMNS <- c(note_id = "VARCHAR", mmbert = "INTEGER", xlmr = "INTEGER", mdeberta = "INTEGER", translategemma = "INTEGER")
 TOKENIZER_COLUMNS <- c(
-  tokenizer = "VARCHAR", model = "VARCHAR", revision = "VARCHAR", window = "INTEGER",
+  tokenizer = "VARCHAR", model = "VARCHAR", revision = "VARCHAR", window = "INTEGER", model_length = "INTEGER",
   role = "VARCHAR", special_tokens = "INTEGER", transformers = "VARCHAR"
 )
 PROMPT_COLUMNS <- c(prompt_overhead = "INTEGER", split_ratio = "DOUBLE", sample_limit = "INTEGER")
@@ -100,17 +100,18 @@ window_summary <- function(con, tables, windows) {
       sprintf("
         SELECT
           %s AS tokenizer,
+          %s AS okno,
           count(*) AS zprav,
           count(*) FILTER (WHERE %s <= %s) AS v_okne,
           coalesce(sum(CASE WHEN %s > 0 THEN ceil(%s / %s) END), 0) AS casti
         FROM %s
-      ", DBI::dbQuoteString(con, name), content, capacity, content, content, capacity, source)
+      ", DBI::dbQuoteString(con, name), number_literal(window$okno), content, capacity, content, content, capacity, source)
     })
   })
   out <- do.call(rbind, rows)
-  out <- out[order(match(out$tabulka, tables)), c("tabulka", "tokenizer", "zprav", "v_okne", "casti")]
+  out <- out[order(match(out$tabulka, tables)), c("tabulka", "tokenizer", "okno", "zprav", "v_okne", "casti")]
   rownames(out) <- NULL
-  as_numeric_columns(out, c("zprav", "v_okne", "casti"))
+  as_numeric_columns(out, c("okno", "zprav", "v_okne", "casti"))
 }
 
 encoder_verdict <- function(share, median, window) {
@@ -127,16 +128,20 @@ translation_limit <- function(window, split_ratio, overhead) {
   (window - overhead) / (1 + split_ratio)
 }
 
-token_windows <- function(encoders, translation, encoder_window, scale = 1) {
-  tokenizer <- c(names(encoders), names(translation))
-  scales <- if (is.null(names(scale))) rep_len(scale, length(tokenizer)) else unname(scale[tokenizer])
-  data.frame(
-    tokenizer = tokenizer,
-    specials = c(unname(encoders), rep(0, length(translation))),
-    capacity = c(encoder_window - unname(encoders), unname(translation)),
-    scale = scales,
-    stringsAsFactors = FALSE
+token_windows <- function(encoders, translation, encoder_window, scale = 1, model_length = NULL, translation_window) {
+  rows <- lapply(names(encoders), function(key) {
+    longer <- model_length[key]
+    lengths <- c(encoder_window, longer[longer > encoder_window])
+    data.frame(tokenizer = key, okno = lengths, specials = unname(encoders[key]), capacity = lengths - encoders[key])
+  })
+  rows[[length(rows) + 1L]] <- data.frame(
+    tokenizer = names(translation), okno = unname(translation_window),
+    specials = rep(0, length(translation)), capacity = unname(translation)
   )
+  out <- do.call(rbind, rows)
+  out$scale <- if (is.null(names(scale))) rep_len(scale, nrow(out)) else unname(scale[out$tokenizer])
+  rownames(out) <- NULL
+  out
 }
 
 split_sample <- function(con, table, limit) {
@@ -220,13 +225,15 @@ translation_verdict <- function(divided, total) {
   if (divided == 0) "nedeli" else "deli"
 }
 
-TOKENIZER_LABELS <- c(xlmr = "XLM-R", mdeberta = "mDeBERTa", translategemma = "translategemma")
+TOKENIZER_LABELS <- c(mmbert = "mmBERT", xlmr = "XLM-R", mdeberta = "mDeBERTa", translategemma = "translategemma")
 
 tokenizer_label <- function(keys) {
   unname(TOKENIZER_LABELS[keys])
 }
 
 parallel_ratio <- function(con, windows) {
+  # Poměr měříme jednou na tokenizér v okně stupně, které token_windows řadí první.
+  windows <- windows[!duplicated(windows$tokenizer), ]
   source <- tokens_source(con, "parallel_tokens.parquet", PARALLEL_COLUMNS)
   pairs <- DBI::dbGetQuery(con, sprintf("SELECT * FROM %s", source))
   rows <- lapply(windows$tokenizer, function(key) {
@@ -267,6 +274,7 @@ czech_table <- function(english, czech, tokenizers) {
   data.frame(
     tabulka = english$tabulka,
     tokenizer = tokenizer_label(english$tokenizer),
+    okno = format_number(english$okno),
     zprav = format_number(english$zprav),
     podil_en = percent_text(english$v_okne, english$zprav),
     podil_cs = percent_text(czech$v_okne, czech$zprav),
@@ -289,6 +297,7 @@ tokenizer_table <- function(models, version) {
     model = models$model,
     revize = substr(models$revize, 1, 12),
     okno = format_number(models$okno),
+    model_length = format_number(models$model_length),
     uloha = models$uloha,
     transformers = rep(version, nrow(models)),
     stringsAsFactors = FALSE
@@ -299,6 +308,7 @@ window_table <- function(win) {
   data.frame(
     tabulka = win$tabulka,
     tokenizer = tokenizer_label(win$tokenizer),
+    okno = format_number(win$okno),
     zprav = format_number(win$zprav),
     v_okne = format_number(win$v_okne),
     podil = percent_text(win$v_okne, win$zprav),
