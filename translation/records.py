@@ -22,6 +22,7 @@ def read_records(path: Path) -> list[Record]:
     # splitlines() láme i na U+0085 a U+2028, které _append s ensure_ascii=False
     # nechá v řetězci nezakódované; JSON Lines se dělí jen na LF.
     # Cizí shard se může právě zapisovat; čteme jen řádky ukončené LF.
+    # Řežeme před dekódováním: useknutý vícebajtový znak není platné UTF-8.
     data = path.read_bytes()
     lines = data[: data.rfind(b"\n") + 1].decode("utf-8").split("\n")
     return [json.loads(line) for line in lines if line.strip()]

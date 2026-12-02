@@ -23,12 +23,13 @@ def records(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     return load_script(TRANSLATION / "records.py", monkeypatch)
 
 
+@pytest.mark.parametrize("tail", [b'{"key": "b', '{"key": "č'.encode()[:-1]])
 def test_read_records_ignores_incomplete_last_line(
-    records: ModuleType, tmp_path: Path
+    records: ModuleType, tmp_path: Path, tail: bytes
 ) -> None:
-    """Neukončený záznam cizího zapisovatele se zatím nečte."""
+    """Neukončený záznam se zatím nečte ani s useknutým vícebajtovým znakem."""
     path = tmp_path / "outputs.jsonl"
-    path.write_text('{"key": "a"}\n{"key": "b', encoding="utf-8")
+    path.write_bytes(b'{"key": "a"}\n' + tail)
     assert records.read_records(path) == [{"key": "a"}]
 
 
