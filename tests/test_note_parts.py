@@ -118,7 +118,7 @@ def test_split_line_does_not_merge_with_neighbours(parts: ModuleType) -> None:
 
 def test_character_that_does_not_fit_raises(parts: ModuleType) -> None:
     """Okno bez místa na jediný znak je neplatné."""
-    with pytest.raises(ValueError, match="Znak se nevejde do okna"):
+    with pytest.raises(ValueError, match=r"^Znak se nevejde do okna\.$"):
         parts.split(("ab",), _within(0))
 
 
