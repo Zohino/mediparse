@@ -70,12 +70,11 @@ def model(
             self.added = []
 
         def add_request(
-            self, request_id: str, prompt: dict, params: SimpleNamespace
+            self, request_id: str, prompt: dict, _params: SimpleNamespace
         ) -> None:
             ids = prompt["prompt_token_ids"]
             self.running[request_id] = (ids, state.steps.get(ids[0], 1))
             self.added.append(ids)
-            assert params.output_kind == "final"
 
         def step(self) -> list:
             if self.added:

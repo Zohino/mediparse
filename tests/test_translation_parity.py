@@ -353,10 +353,10 @@ def test_collected_split_note_is_accepted_by_provenance(
     )
 
 
-def test_translate_budgets_output_from_max_model_len(
+def test_sampling_budgets_output_and_returns_final_only(
     translate: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Z celkové délky 50 po promptu 10 zbývá 40 tokenů výstupu."""
+    """Z délky 50 po promptu 10 zbývá 40 tokenů a engine vrací jen hotový výstup."""
     monkeypatch.setattr(translate, "SamplingParams", SimpleNamespace)
     sampling = translate._sampling(
         {"max_model_len": 50, "decoding": {"temperature": 0.0, "stop_token_ids": [1]}},
