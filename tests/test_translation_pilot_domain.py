@@ -142,7 +142,7 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
             parts=6,
             prompt_tokens=550,
             output_tokens=960,
-            truncated_parts=1,
+            truncated_parts=0,
             load_seconds=300.0,
             translate_seconds=15.5,
             memory_used_gb=85.2,
@@ -514,3 +514,20 @@ def test_complete_plan_counts_distinct_keys(workdir: PilotWorkdir) -> None:
         match=r"^Počet požadavků dávek neodpovídá úplnému plánu pilotu\.$",
     ):
         pilot_rows((changed.model_copy(update={"unique_requests": 3}),))
+
+
+def test_shared_truncated_output_counts_each_part(workdir: PilotWorkdir) -> None:
+    """Jediný uříznutý prompt dává dvě uříznuté části dvou zpráv."""
+    shared = workdir.model_copy(
+        update={
+            "notes": (_note("n1", truncated_parts=1), _note("n2", truncated_parts=1)),
+            "unique_requests": 1,
+            "batches": (
+                workdir.batches[0].model_copy(update={"requests": 1, "truncated": 1}),
+            ),
+        }
+    )
+    (row,) = pilot_rows((shared,))
+    assert row.truncated_parts == 2
+    assert row.notes_truncated == 2
+    assert (row.prompt_tokens, row.output_tokens) == (400, 700)
