@@ -408,30 +408,26 @@ def test_locked_shard_exits_without_changes(
     assert caplog.messages == ["Shard 1 z 3 už překládá jiný běh."]
 
 
-@pytest.mark.usefixtures("shard_plan", "model")
+@pytest.mark.usefixtures("shard_plan")
 def test_lock_is_held_while_translating(
     translate: ModuleType,
-    tmp_path: Path,
+    model: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Zámek se drží i během volání modelu."""
+    """Druhý běh stejného shardu během generování odmítne zámek bez načtení modelu."""
     generate = translate.LLM.generate
-    locked = []
 
     def checking_generate(*args: object, **kwargs: object) -> list:
-        with (tmp_path / "outputs.1-of-3.jsonl").open("a", encoding="utf-8") as file:
-            try:
-                fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
-                locked.append(True)
-            else:
-                locked.append(False)
+        constructions = model.constructions
+        assert translate.main() == 1
+        assert model.constructions == constructions
         return generate(*args, **kwargs)
 
     monkeypatch.setattr(translate.LLM, "generate", staticmethod(checking_generate))
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--shard", "1", "--shards", "3"])
     assert translate.main() == 0
-    assert locked == [True]
+    assert "Shard 1 z 3 už překládá jiný běh." in caplog.messages
 
 
 @pytest.mark.parametrize(
