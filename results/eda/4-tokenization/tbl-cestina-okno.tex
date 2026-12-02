@@ -1,10 +1,14 @@
-\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.14\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.16\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.12\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.14\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.14\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.15\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.15\linewidth-2\tabcolsep\relax}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.13\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.15\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.09\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.11\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.13\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.13\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.13\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.13\linewidth-2\tabcolsep\relax}}
 \toprule
-Tabulka & Tokenizér & Zpráv & V okně: EN (\%) & V okně: CS (\%) & Částí EN & Částí CS\\
+Tabulka & Tokenizér & Okno & Zpráv & V okně: EN (\%) & V okně: CS (\%) & Částí EN & Částí CS\\
 \midrule
-\texttt{discharge} & XLM-R & 331 793 & 0,1 & \textless{} 0,1 & 2 119 032 & 2 788 096\\
-\texttt{discharge} & mDeBERTa & 331 793 & 0,1 & \textless{} 0,1 & 2 092 877 & 3 012 748\\
-\texttt{radiology} & XLM-R & 2 321 355 & 83,5 & 75,0 & 2 774 929 & 3 124 272\\
-\texttt{radiology} & mDeBERTa & 2 321 355 & 83,3 & 71,9 & 2 785 600 & 3 284 493\\
+\texttt{discharge} & mmBERT & 512 & 331 793 & 0,1 & \textless{} 0,1 & 2 327 253 & 3 871 059\\
+\texttt{discharge} & mmBERT & 8 192 & 331 793 & 99,3 & 86,9 & 334 026 & 376 002\\
+\texttt{discharge} & XLM-R & 512 & 331 793 & 0,1 & \textless{} 0,1 & 2 119 032 & 2 788 096\\
+\texttt{discharge} & mDeBERTa & 512 & 331 793 & 0,1 & \textless{} 0,1 & 2 092 877 & 3 012 748\\
+\texttt{radiology} & mmBERT & 512 & 2 321 355 & 86,0 & 70,3 & 2 700 627 & 3 368 594\\
+\texttt{radiology} & mmBERT & 8 192 & 2 321 355 & 100,0 & 100,0 & 2 321 355 & 2 321 362\\
+\texttt{radiology} & XLM-R & 512 & 2 321 355 & 83,5 & 75,0 & 2 774 929 & 3 124 272\\
+\texttt{radiology} & mDeBERTa & 512 & 2 321 355 & 83,3 & 71,9 & 2 785 600 & 3 284 493\\
 \bottomrule
 \end{tabular}
