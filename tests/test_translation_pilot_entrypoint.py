@@ -68,7 +68,9 @@ def workdirs(tmp_path: Path) -> list[Path]:
     (source / "n1.txt").write_text("syntetika", encoding="utf-8")
     mark_synthetic(source)
     roots = [tmp_path / "b25", tmp_path / "b256"]
-    for root, batch in zip(roots, (25, 256), strict=True):
+    for root, batch, filling in zip(
+        roots, (25, 256), ("fixed", "continuous"), strict=True
+    ):
         digest = write_workdir(
             root,
             [request("n1", "k", "syntetika")],
@@ -77,14 +79,7 @@ def workdirs(tmp_path: Path) -> list[Path]:
             batches=[batch_line(LAST_START, 1)],
         )
         (root / "runs.jsonl").write_text(
-            json.dumps(
-                run_line(
-                    LAST_START,
-                    digest,
-                    batch=batch,
-                    filling="fixed" if batch == 25 else "continuous",
-                )
-            ),
+            json.dumps(run_line(LAST_START, digest, batch=batch, filling=filling)),
             encoding="utf-8",
         )
         mark_synthetic(root)
