@@ -68,7 +68,9 @@ def workdirs(tmp_path: Path) -> list[Path]:
     (source / "n1.txt").write_text("syntetika", encoding="utf-8")
     mark_synthetic(source)
     roots = [tmp_path / "b25", tmp_path / "b256"]
-    for root, batch in zip(roots, (25, 256), strict=True):
+    for root, batch, filling in zip(
+        roots, (25, 256), ("fixed", "continuous"), strict=True
+    ):
         digest = write_workdir(
             root,
             [request("n1", "k", "syntetika")],
@@ -77,7 +79,8 @@ def workdirs(tmp_path: Path) -> list[Path]:
             batches=[batch_line(LAST_START, 1)],
         )
         (root / "runs.jsonl").write_text(
-            json.dumps(run_line(LAST_START, digest, batch=batch)), encoding="utf-8"
+            json.dumps(run_line(LAST_START, digest, batch=batch, filling=filling)),
+            encoding="utf-8",
         )
         mark_synthetic(root)
     return roots
@@ -99,6 +102,7 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     tmp_path: Path,
     different_plans: dict[str, object],
     expected_code: ExitCode,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Schéma je veřejné, hashe pocházejí z bajtů a manifest nese oba běhy."""
     root = workdirs[1]
@@ -108,11 +112,16 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     code, out, manifest = _run(workdirs, tmp_path)
     assert code is expected_code
     if expected_code is ExitCode.REFUSED:
+        assert (
+            "Pilot musí obsahovat porovnatelné plány nad stejnými zdroji zpráv."
+            in caplog.messages
+        )
         assert not out.exists()
         assert not manifest.exists()
         return
     assert [(field.name, str(field.type)) for field in pq.read_schema(out)] == [
         ("batch", "int64"),
+        ("filling", "string"),
         ("gpu", "string"),
         ("window", "int64"),
         ("max_model_len", "int64"),
@@ -157,6 +166,7 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         ("parts_per_note_max", "int64"),
     ]
     assert pq.read_table(out)["batch"].to_pylist() == [25, 256]
+    assert pq.read_table(out)["filling"].to_pylist() == ["fixed", "continuous"]
     assert [field.name for field in pq.read_schema(out) if field.nullable] == [
         "kv_cache_tokens",
         "kv_cache_max_concurrency",
@@ -178,15 +188,21 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     assert saved["environment"]["source"] == {"commit": "c" * 40, "dirty": False}
 
 
-@pytest.mark.parametrize("reason", ["invalid", "real"])
+@pytest.mark.parametrize("reason", ["invalid", "filling", "real"])
 def test_pilot_refuses_invalid_workdir_or_real_data(
     workdirs: list[Path], tmp_path: Path, reason: str
 ) -> None:
-    """Chybná provenance i neoznačená data skončí před zápisem výstupů."""
+    """Chybná provenance, plnění i neoznačená data skončí před zápisem."""
     root = workdirs[0]
     if reason == "invalid":
         (root / "runs.jsonl").write_text(
             json.dumps(run_line(LAST_START, "f" * 64)), encoding="utf-8"
+        )
+    elif reason == "filling":
+        digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
+        (root / "runs.jsonl").write_text(
+            json.dumps(run_line(LAST_START, digest, filling="dynamic")),
+            encoding="utf-8",
         )
     else:
         (root / "synthetic.json").unlink()

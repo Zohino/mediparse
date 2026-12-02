@@ -96,6 +96,7 @@ def workdir() -> PilotWorkdir:
                 cuda="13.0",
                 packages={"vllm": "0.30.0"},
                 batch=4,
+                filling="fixed",
                 loaded_seconds=300.0,
                 memory_used_gb=85.2,
                 kv_cache_tokens=120000,
@@ -130,6 +131,7 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
     assert pilot_rows([workdir]) == (
         TranslationPilotRow(
             batch=4,
+            filling="fixed",
             gpu="NVIDIA RTX PRO 6000",
             window=2048,
             max_model_len=2048,
@@ -238,7 +240,8 @@ def test_pilot_rows_take_memory_from_last_resumed_run(workdir: PilotWorkdir) -> 
         ("no_requests", "požadavky i běhy"),
         ("no_runs", "požadavky i běhy"),
         ("run_hash", "Otisk požadavků běhu"),
-        ("batches", "stejnou velikost dávky"),
+        ("batches", "stejnou velikost dávky i plnění"),
+        ("filling", "stejnou velikost dávky i plnění"),
         ("gpus", "stejnou kartu GPU"),
         ("unknown_run", "neznámý běh"),
         ("incomplete", "Počet požadavků dávek"),
@@ -271,6 +274,7 @@ def test_pilot_rows_refuse_inconsistent_input(
         "no_requests": {"notes": (), "batches": ()},
         "no_runs": {"runs": ()},
         "run_hash": {"runs": (run.model_copy(update={"requests_sha256": "b" * 64}),)},
+        "filling": {"runs": (run, run.model_copy(update={"filling": "continuous"}))},
         "batches": {
             "runs": (
                 run.model_copy(update={"batch": 25}),

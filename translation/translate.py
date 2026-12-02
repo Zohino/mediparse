@@ -7,7 +7,8 @@ brání souběžnému běhu stejného shardu. Pod zámkem odřízne vlastní use
 a připisuje výstupy dávek; jediný shard zachovává původní jména souborů.
 Záznam běhu nese GPU, verze knihoven, čas načtení a paměť zařízení; každý výstup
 odkazuje časem na svůj běh. Záznamy dávek obsahují čas a počty tokenů bez textů
-a identifikátorů zpráv.
+a identifikátorů zpráv. Engine se plní po pevných dávkách nebo průběžně
+do stejného stropu; hotové výstupy se zapisují po skupinách velikosti dávky.
 """
 
 from __future__ import annotations
@@ -38,12 +39,14 @@ from records import (
 )
 from vllm import LLM, SamplingParams
 from vllm.inputs import TokensPrompt
+from vllm.sampling_params import RequestOutputKind
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
-    from vllm import RequestOutput
+    from vllm import LLMEngine, RequestOutput
 
+FILLINGS: Final = ("fixed", "continuous")
 BATCH: Final = 25
 MIN_MEMORY_GB: Final = 70
 LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
@@ -124,19 +127,27 @@ def _translate_pending(
         seed=0,
         limit_mm_per_prompt={"image": 0},
     )
-    run = {**run, "batch": args.batch, **load_metrics(llm, time.perf_counter() - start)}
+    run = {
+        **run,
+        "batch": args.batch,
+        "filling": args.fill,
+        **load_metrics(llm, time.perf_counter() - start),
+    }
     _append(paths[RUNS], [run])
     translated = 0
-    for batch in itertools.batched(pending, args.batch, strict=False):
-        start = time.perf_counter()
-        records, results = _translate(llm, plan, batch, run["started"])
-        _append(paths[OUTPUTS], records)
-        record = batch_record(
-            batch, results, run["started"], time.perf_counter() - start
+    start = time.perf_counter()
+    for finished in fill_engine(
+        llm.llm_engine, plan, pending, args.batch, continuous=args.fill == "continuous"
+    ):
+        _append(
+            paths[OUTPUTS],
+            [_output(request, result, run["started"]) for request, result in finished],
         )
-        _append(paths[BATCHES], [record])
-        translated += len(batch)
+        seconds = time.perf_counter() - start
+        _append(paths[BATCHES], [batch_record(finished, run["started"], seconds)])
+        translated += len(finished)
         logger.info("Přeloženo %d z %d.", translated, len(pending))
+        start = time.perf_counter()
     return 0
 
 
@@ -160,21 +171,25 @@ def load_metrics(llm: LLM, seconds: float) -> Record:
 
 
 def batch_record(
-    batch: Sequence[Record], results: Sequence[RequestOutput], run: str, seconds: float
+    finished: Sequence[tuple[Record, RequestOutput]], run: str, seconds: float
 ) -> Record:
-    """Sečte tokeny a zkrácené výstupy dávky bez identifikátorů.
+    """Sečte tokeny a zkrácené výstupy jedné zapsané skupiny bez identifikátorů.
 
     Returns:
-        Agregát dávky s odkazem na běh.
+        Agregát skupiny s odkazem na běh.
     """
     return {
         "run": run,
-        "requests": len(batch),
+        "requests": len(finished),
         "seconds": seconds,
-        "prompt_tokens": sum(len(request["prompt_token_ids"]) for request in batch),
-        "output_tokens": sum(len(result.outputs[0].token_ids) for result in results),
+        "prompt_tokens": sum(
+            len(request["prompt_token_ids"]) for request, _ in finished
+        ),
+        "output_tokens": sum(
+            len(result.outputs[0].token_ids) for _, result in finished
+        ),
         "truncated": sum(
-            result.outputs[0].finish_reason == "length" for result in results
+            result.outputs[0].finish_reason == "length" for _, result in finished
         ),
     }
 
@@ -211,24 +226,53 @@ def _run(requests_sha256: str, gpu: Record) -> Record:
     }
 
 
-def _translate(
-    llm: LLM, plan: Mapping[str, Any], batch: Sequence[Record], run: str
-) -> tuple[list[Record], list[RequestOutput]]:
-    prompts = [
-        TokensPrompt(prompt_token_ids=request["prompt_token_ids"]) for request in batch
-    ]
-    sampling = [
-        SamplingParams(
-            **plan["decoding"],
-            max_tokens=plan["max_model_len"] - len(request["prompt_token_ids"]),
-        )
-        for request in batch
-    ]
-    results = llm.generate(prompts, sampling, use_tqdm=False)
-    return [
-        _output(request, result, run)
-        for request, result in zip(batch, results, strict=True)
-    ], results
+def fill_engine(
+    engine: LLMEngine,
+    plan: Mapping[str, Any],
+    pending: Sequence[Record],
+    size: int,
+    *,
+    continuous: bool,
+) -> Iterator[list[tuple[Record, RequestOutput]]]:
+    """Doplňuje engine do stropu a vydává skupiny hotových požadavků.
+
+    Yields:
+        Hotové páry v pořadí dokončení; poslední skupina může být menší.
+    """
+    queue = iter(pending)
+    running: dict[str, Record] = {}
+    finished: list[tuple[Record, RequestOutput]] = []
+    while True:
+        if continuous or not running:
+            for request in itertools.islice(queue, size - len(running)):
+                # Holý TokensPrompt ve vLLM 0.30 varuje, ale renderuje stejně jako
+                # generate; při upgradu předat výstup Renderer.render_cmpl.
+                engine.add_request(
+                    request["key"],
+                    TokensPrompt(prompt_token_ids=request["prompt_token_ids"]),
+                    _sampling(plan, request),
+                )
+                running[request["key"]] = request
+        if not running:
+            return
+        finished += [
+            (running.pop(output.request_id), output)
+            for output in engine.step()
+            if output.finished
+        ]
+        if finished and (len(finished) >= size or not running):
+            yield finished
+            finished = []
+
+
+def _sampling(plan: Mapping[str, Any], request: Record) -> SamplingParams:
+    # Bez FINAL_ONLY vrací step() kumulativní výstup každého běžícího požadavku
+    # po každém kroku; hotové výstupy vybírá filtr finished.
+    return SamplingParams(
+        **plan["decoding"],
+        max_tokens=plan["max_model_len"] - len(request["prompt_token_ids"]),
+        output_kind=RequestOutputKind.FINAL_ONLY,
+    )
 
 
 def _output(request: Record, result: RequestOutput, run: str) -> Record:
@@ -287,7 +331,13 @@ def _parser() -> argparse.ArgumentParser:
         "--batch",
         type=_at_least(1),
         default=BATCH,
-        help="počet požadavků v jednom volání vLLM a mezi zápisy výstupů",
+        help="strop požadavků v enginu a velikost skupiny zápisu",
+    )
+    parser.add_argument(
+        "--fill",
+        choices=FILLINGS,
+        default="fixed",
+        help="fixed doplňuje prázdný engine, continuous průběžně do stropu --batch",
     )
     parser.add_argument(
         "--shard",

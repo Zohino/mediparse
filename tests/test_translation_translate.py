@@ -32,6 +32,25 @@ def key(n: int) -> str:
     return f"{n:064x}"
 
 
+def _engine_output(
+    request_id: str, ids: list[int], *, finished: bool
+) -> SimpleNamespace:
+    """Sestaví hotový nebo průběžný výstup falešného enginu.
+
+    Returns:
+        Výstup požadavku s textem jen při dokončení.
+    """
+    return SimpleNamespace(
+        request_id=request_id,
+        finished=finished,
+        outputs=[
+            SimpleNamespace(text=f"cs-{ids[0]}", token_ids=[1], finish_reason="stop")
+        ]
+        if finished
+        else [],
+    )
+
+
 @pytest.fixture
 def model(
     translate: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -41,33 +60,55 @@ def model(
     Returns:
         Pozorování falešného modelu.
     """
-    state = SimpleNamespace(constructions=0, calls=[], counts=[])
+    state = SimpleNamespace(
+        constructions=0, calls=[], counts=[], clock=0.0, step_count=0, steps={}
+    )
+
+    class Engine:
+        def __init__(self) -> None:
+            self.running = {}
+            self.added = []
+
+        def add_request(
+            self, request_id: str, prompt: dict, _params: SimpleNamespace
+        ) -> None:
+            ids = prompt["prompt_token_ids"]
+            self.running[request_id] = (ids, state.steps.get(ids[0], 1))
+            self.added.append(ids)
+
+        def step(self) -> list:
+            if self.added:
+                state.calls.append(self.added)
+                self.added = []
+                state.counts.append(
+                    tuple(
+                        len(translate.read_records(tmp_path / name))
+                        for name in ("outputs.jsonl", "batches.jsonl")
+                    )
+                )
+            state.clock += 1.0
+            state.step_count += 1
+            outputs = [
+                _engine_output(request_id, ids, finished=left == 1)
+                for request_id, (ids, left) in self.running.items()
+            ]
+            self.running = {
+                request_id: (ids, left - 1)
+                for request_id, (ids, left) in self.running.items()
+                if left > 1
+            }
+            return outputs
+
+    state.engine = Engine()
 
     class LLM:
         def __init__(self, **_kwargs: object) -> None:
             state.constructions += 1
+            self.llm_engine = state.engine
 
-        @staticmethod
-        def generate(prompts: list[dict], *_args: object, **_kwargs: object) -> list:
-            ids = [prompt["prompt_token_ids"] for prompt in prompts]
-            state.calls.append(ids)
-            state.counts.append(
-                tuple(
-                    len(translate.read_records(tmp_path / name))
-                    for name in ("outputs.jsonl", "batches.jsonl")
-                )
-            )
-            return [
-                SimpleNamespace(
-                    outputs=[
-                        SimpleNamespace(
-                            text=f"cs-{tokens[0]}", token_ids=[1], finish_reason="stop"
-                        )
-                    ]
-                )
-                for tokens in ids
-            ]
-
+    monkeypatch.setattr(
+        translate, "time", SimpleNamespace(perf_counter=lambda: state.clock)
+    )
     monkeypatch.setattr(translate, "_checked_gpu", lambda: {"gpu": "test"})
     monkeypatch.setattr(
         translate,
@@ -426,15 +467,15 @@ def test_lock_is_held_while_translating(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Druhý běh stejného shardu během generování odmítne zámek bez načtení modelu."""
-    generate = translate.LLM.generate
+    step = model.engine.step
 
-    def checking_generate(*args: object, **kwargs: object) -> list:
+    def checking_step() -> list:
         constructions = model.constructions
         assert translate.main() == 1
         assert model.constructions == constructions
-        return generate(*args, **kwargs)
+        return step()
 
-    monkeypatch.setattr(translate.LLM, "generate", staticmethod(checking_generate))
+    monkeypatch.setattr(model.engine, "step", checking_step)
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--shard", "1", "--shards", "3"])
     assert translate.main() == 0
     assert "Shard 1 z 3 už překládá jiný běh." in caplog.messages
@@ -451,3 +492,40 @@ def test_shard_options_are_validated(
     with pytest.raises(SystemExit) as error:
         translate.main()
     assert error.value.code == 2
+
+
+@pytest.mark.parametrize(
+    ("filling", "keys", "seconds", "steps"),
+    [
+        ("continuous", ["B", "C", "A", "D", "E"], [2.0, 1.0, 1.0], 4),
+        ("fixed", ["B", "A", "C", "D", "E"], [3.0, 1.0, 1.0], 5),
+    ],
+)
+def test_fill_policy_orders_groups_and_times_writes(  # ruff: ignore[too-many-arguments]
+    translate: ModuleType,
+    model: SimpleNamespace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    filling: str,
+    keys: list[str],
+    seconds: list[float],
+    steps: int,
+) -> None:
+    """Ruční orákulum rozlišuje doplňování, pořadí a čas skupin zápisu."""
+    requests = [
+        {**request(key, key, "syntetika"), "prompt_token_ids": [index]}
+        for index, key in enumerate("ABCDE", 1)
+    ]
+    write_workdir(tmp_path, requests, [], [])
+    model.steps = {1: 3}
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--batch", "2", "--fill", filling])
+    assert translate.main() == 0
+    assert [
+        row["key"] for row in translate.read_records(tmp_path / "outputs.jsonl")
+    ] == keys
+    batches = translate.read_records(tmp_path / "batches.jsonl")
+    assert [row["requests"] for row in batches] == [2, 2, 1]
+    assert [row["seconds"] for row in batches] == seconds
+    assert model.step_count == steps
+    assert translate.read_records(tmp_path / "runs.jsonl")[0]["filling"] == filling

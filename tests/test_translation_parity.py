@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.note_text import deid_markers
-from mediparse.domain.translation_pilot import pilot_rows
+from mediparse.domain.translation_pilot import Filling, pilot_rows
 from mediparse.domain.translation_plan import Masking
 from mediparse.infrastructure.translation_outputs import TranslationOutput
 from mediparse.infrastructure.translation_pilot_workdir import (
@@ -148,7 +148,7 @@ def test_batch_record_sums_tokens_and_truncation(translate: ModuleType) -> None:
         ),
     ]
     assert translate.batch_record(
-        batch, results, "2026-11-28T10:00:00.000000+00:00", 1.5
+        list(zip(batch, results, strict=True)), "2026-11-28T10:00:00.000000+00:00", 1.5
     ) == {
         "run": "2026-11-28T10:00:00.000000+00:00",
         "requests": 2,
@@ -241,15 +241,17 @@ def test_pilot_reads_records_written_by_translate(
     run = {
         **run_base(LAST_START, digest),
         "batch": 25,
+        "filling": "continuous",
         **translate.load_metrics(measured_llm, 300.0),
     }
-    batch = translate.batch_record(requests[:1], results, LAST_START, 1.5)
+    batch = translate.batch_record([(requests[0], results[0])], LAST_START, 1.5)
     (tmp_path / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
     (tmp_path / "batches.jsonl").write_text(json.dumps(batch), encoding="utf-8")
     workdir = read_pilot_workdir(
         tmp_path, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
     assert workdir.runs[0].batch == 25
+    assert workdir.runs[0].filling == "continuous"
     assert workdir.batches[0].requests == 1
     assert workdir.unique_requests == 1
     pilot_rows((workdir,))
@@ -351,35 +353,17 @@ def test_collected_split_note_is_accepted_by_provenance(
     )
 
 
-def test_translate_budgets_output_from_max_model_len(
+def test_sampling_budgets_output_and_returns_final_only(
     translate: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Z celkové délky 50 po promptu 10 zbývá 40 tokenů výstupu."""
+    """Z délky 50 po promptu 10 zbývá 40 tokenů a engine vrací jen hotový výstup."""
     monkeypatch.setattr(translate, "SamplingParams", SimpleNamespace)
-    captured: list[SimpleNamespace] = []
-
-    def generate(
-        _prompts: object, sampling: list[SimpleNamespace], *, use_tqdm: bool
-    ) -> list[SimpleNamespace]:
-        del use_tqdm
-        captured.extend(sampling)
-        return [
-            SimpleNamespace(
-                outputs=[SimpleNamespace(text="x", token_ids=[1], finish_reason="stop")]
-            )
-        ]
-
-    translate._translate(
-        SimpleNamespace(generate=generate),
-        {
-            "window": 25,
-            "max_model_len": 50,
-            "decoding": {"temperature": 0.0, "stop_token_ids": [1]},
-        },
-        [{"key": "k", "id": "n", "prompt_token_ids": [0] * 10}],
-        LAST_START,
+    sampling = translate._sampling(
+        {"max_model_len": 50, "decoding": {"temperature": 0.0, "stop_token_ids": [1]}},
+        {"prompt_token_ids": [0] * 10},
     )
-    assert captured[0].max_tokens == 40
+    assert sampling.max_tokens == 40
+    assert sampling.output_kind == "final"
 
 
 @pytest.mark.parametrize(
@@ -512,3 +496,23 @@ def test_collect_reads_all_shard_outputs(
     code, target = _collect(collect, monkeypatch, workdir, english)
     assert code == 0
     assert {path.name: path.read_bytes() for path in target.iterdir()} == whole
+
+
+def test_filling_choices_match_domain(translate: ModuleType) -> None:
+    """CLI a doména přijímají stejné politiky plnění."""
+    assert typing.get_args(Filling.__value__) == translate.FILLINGS
+
+
+def test_pilot_reads_legacy_run_as_fixed(tmp_path: Path) -> None:
+    """Běhy pilotů před zavedením filling plnily engine pevně."""
+    root, source = _write_notes(tmp_path, {"n1": ("A\n", "překlad")})
+    line = json.loads((root / "runs.jsonl").read_text(encoding="utf-8"))
+    del line["filling"]
+    (root / "batches.jsonl").write_text(
+        json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
+    )
+    (root / "runs.jsonl").write_text(json.dumps(line), encoding="utf-8")
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
+    assert workdir.runs[0].filling == "fixed"

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt
 
@@ -14,6 +14,9 @@ from mediparse.domain.translation_plan import Decoding, Masking
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+
+type Filling = Literal["fixed", "continuous"]
 
 
 class TranslationRunLine(BaseModel):
@@ -31,6 +34,7 @@ class TranslationRunLine(BaseModel):
     cuda: str
     packages: dict[str, str]
     batch: PositiveInt
+    filling: Filling
     loaded_seconds: Annotated[float, Field(ge=0)]
     memory_used_gb: Annotated[float, Field(ge=0)]
     kv_cache_tokens: int | None
@@ -40,7 +44,10 @@ class TranslationRunLine(BaseModel):
 
 
 class TranslationBatch(BaseModel):
-    """Čas a tokeny jedné dokončené dávky bez identifikátorů zpráv."""
+    """Čas a tokeny jedné skupiny zápisu bez identifikátorů zpráv.
+
+    Skupinou je pevná dávka nebo skupina hotových požadavků.
+    """
 
     model_config = ConfigDict(
         frozen=True, strict=True, extra="forbid", allow_inf_nan=False
@@ -137,6 +144,7 @@ class TranslationPilotRow(BaseModel):
     )
 
     batch: int
+    filling: Filling
     gpu: str
     window: int
     max_model_len: int
@@ -220,8 +228,8 @@ def _ensure_complete(workdir: PilotWorkdir) -> None:
     if any(run.requests_sha256 != workdir.requests_sha256 for run in workdir.runs):
         msg = "Otisk požadavků běhu neodpovídá adresáři pilotu."
         raise InvalidInputError(msg)
-    if len({run.batch for run in workdir.runs}) != 1:
-        msg = "Běhy jednoho adresáře musí mít stejnou velikost dávky."
+    if len({(run.batch, run.filling) for run in workdir.runs}) != 1:
+        msg = "Běhy jednoho adresáře musí mít stejnou velikost dávky i plnění."
         raise InvalidInputError(msg)
     starts = {run.started for run in workdir.runs}
     if any(batch.run not in starts for batch in workdir.batches):
@@ -246,6 +254,7 @@ def _pilot_row(
     last = max(workdir.runs, key=lambda run: run.started)
     return TranslationPilotRow(
         batch=last.batch,
+        filling=last.filling,
         gpu=last.gpu,
         window=workdir.window,
         max_model_len=workdir.max_model_len,
