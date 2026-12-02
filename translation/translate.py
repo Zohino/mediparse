@@ -44,8 +44,7 @@ from vllm.sampling_params import RequestOutputKind
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 
-    from vllm import RequestOutput
-    from vllm.v1.engine.llm_engine import LLMEngine
+    from vllm import LLMEngine, RequestOutput
 
 FILLINGS: Final = ("fixed", "continuous")
 BATCH: Final = 25
