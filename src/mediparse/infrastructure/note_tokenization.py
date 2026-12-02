@@ -19,9 +19,11 @@ from mediparse.infrastructure.note_tokens_sample import SAMPLE_LIMIT
 from mediparse.infrastructure.translation_script import ScriptSplitter, load_translation
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from pathlib import Path
 
     from mediparse.domain.note_tokens import TokenizerInfo
+    from mediparse.domain.stage_tuning import EncoderSpec
 
 
 @dataclass(frozen=True)
@@ -30,9 +32,7 @@ class LoadedTokenization:
 
     infos: tuple[TokenizerInfo, ...]
     prompt: TranslationPrompt
-    xlmr: HfTokenLengths
-    mdeberta: HfTokenLengths
-    translategemma: HfTokenLengths
+    counters: tuple[tuple[str, HfTokenLengths], ...]
     parallel: tuple[tuple[str, HfTokenLengths], ...]
     splitter: ScriptSplitter
 
@@ -42,6 +42,7 @@ class HfTokenization:
     """Tokenizace podle pevně revidovaných modelů a skriptu překladu."""
 
     translation: Path
+    encoders: Sequence[EncoderSpec]
 
     def load(self) -> LoadedTokenization:
         """Načte tokenizéry a změří režii překladového promptu.
@@ -53,9 +54,11 @@ class HfTokenization:
         translation_model = (script.model, script.revision, script.window)
         loaded = {
             key: load_tokenizer(model, revision)
-            for key, model, revision, _ in tokenizer_specs(*translation_model)
+            for key, model, revision, _ in tokenizer_specs(
+                self.encoders, *translation_model
+            )
         }
-        infos = tokenizer_info(*translation_model, loaded)
+        infos = tokenizer_info(self.encoders, *translation_model, loaded)
         counters = {
             info.tokenizer: counter_for(info, loaded[info.tokenizer], parallel=False)
             for info in infos
@@ -71,9 +74,7 @@ class HfTokenization:
         return LoadedTokenization(
             tuple(infos),
             prompt,
-            counters["xlmr"],
-            counters["mdeberta"],
-            counters["translategemma"],
+            tuple(counters.items()),
             tuple(
                 (
                     info.tokenizer,

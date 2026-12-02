@@ -14,21 +14,9 @@ if TYPE_CHECKING:
 
     from transformers import PreTrainedTokenizerBase
 
+    from mediparse.domain.stage_tuning import EncoderSpec
 
-ENCODERS: Final = (
-    (
-        "xlmr",
-        "FacebookAI/xlm-roberta-base",
-        "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
-        512,
-    ),
-    (
-        "mdeberta",
-        "microsoft/mdeberta-v3-base",
-        "a0484667b22365f84929a935b5e50a51f71f159d",
-        512,
-    ),
-)
+
 OVERHEAD_SENTENCE: Final = "The weather is nice today."
 
 
@@ -123,17 +111,21 @@ def prompt_overhead(ids: Sequence[int], source_length: int) -> int:
 
 
 def tokenizer_specs(
-    model: str, revision: str, window: int
+    encoders: Sequence[EncoderSpec], model: str, revision: str, window: int
 ) -> tuple[tuple[str, str, str, int], ...]:
     """Složí specifikace z pevných encoderů a přípravy překladu bez načítání modelů.
 
     Returns:
-        Klíče, modely, revize a okna všech tří tokenizérů.
+        Klíče, modely, revize a okna všech tokenizérů.
     """
-    return (*ENCODERS, ("translategemma", model, revision, window))
+    return (
+        *((spec.name, spec.model, spec.revision, spec.window) for spec in encoders),
+        ("translategemma", model, revision, window),
+    )
 
 
 def tokenizer_info(
+    encoders: Sequence[EncoderSpec],
     model: str,
     revision: str,
     window: int,
@@ -156,7 +148,9 @@ def tokenizer_info(
                 special_tokens(loaded[key]),
                 transformers_version,
             )
-            for key, model, revision, window in ENCODERS
+            for key, model, revision, window in tokenizer_specs(
+                encoders, model, revision, window
+            )[:-1]
         ),
         TokenizerInfo(
             "translategemma",

@@ -403,7 +403,7 @@ test_that("tokenové fixtury Pythonu splňují všechny kontrakty konzumenta", {
   file.copy(file.path(CONTRACT_FIXTURES, files), directory)
   expect_identical(note_tokens(con, "discharge"), "note_tokens_discharge")
   expect_identical(note_tokens(con, "radiology"), "note_tokens_radiology")
-  expect_equal(nrow(tokenizer_settings(con)), 3)
+  expect_equal(nrow(tokenizer_settings(con)), 4)
   expect_equal(translation_prompt(con)$prompt_overhead, 3)
   expect_equal(translation_prompt(con)$sample_limit, 1000)
   source <- tokens_source(con, "translation_sample.parquet", SPLIT_COLUMNS)

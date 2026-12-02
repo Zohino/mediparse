@@ -78,9 +78,7 @@ class MeasureNoteTokens:
 
     texts: Mapping[str, NoteTexts]
     samples: Mapping[str, NoteTexts]
-    xlmr: TokenLengths
-    mdeberta: TokenLengths
-    translategemma: TokenLengths
+    counters: Sequence[tuple[str, TokenLengths]]
     parallel_tokenizers: Sequence[tuple[str, TokenLengths]]
     splitter: TranslationSplitter
     sink: NoteTokenSink
@@ -108,16 +106,14 @@ class MeasureNoteTokens:
         total = 0
         for batch in source.batches():
             texts = [text for _, text in batch]
+            lengths = [counter.lengths(texts) for _, counter in self.counters]
+            keys = [key for key, _ in self.counters]
             self.sink.notes(
                 table,
                 [
-                    NoteTokens(note[0], xlmr, mdeberta, gemma)
-                    for note, xlmr, mdeberta, gemma in zip(
-                        batch,
-                        self.xlmr.lengths(texts),
-                        self.mdeberta.lengths(texts),
-                        self.translategemma.lengths(texts),
-                        strict=True,
+                    NoteTokens(note_id, dict(zip(keys, row, strict=True)))
+                    for (note_id, _), row in zip(
+                        batch, zip(*lengths, strict=True), strict=True
                     )
                 ],
             )
@@ -168,16 +164,8 @@ class Tokenization(Protocol):
         """Vrátí režii a rozpočet překladového promptu."""
 
     @property
-    def xlmr(self) -> TokenLengths:
-        """Vrátí počítadlo tokenů XLM-R."""
-
-    @property
-    def mdeberta(self) -> TokenLengths:
-        """Vrátí počítadlo tokenů mDeBERTa."""
-
-    @property
-    def translategemma(self) -> TokenLengths:
-        """Vrátí počítadlo tokenů TranslateGemma."""
+    def counters(self) -> Sequence[tuple[str, TokenLengths]]:
+        """Vrátí pojmenovaná počítadla v pořadí metadat."""
 
     @property
     def parallel(self) -> Sequence[tuple[str, TokenLengths]]:
@@ -225,9 +213,7 @@ class NoteTokensMeasurement:
         return MeasureNoteTokens(
             self.texts,
             self.samples,
-            tokenization.xlmr,
-            tokenization.mdeberta,
-            tokenization.translategemma,
+            tokenization.counters,
             tokenization.parallel,
             tokenization.splitter,
             sink,

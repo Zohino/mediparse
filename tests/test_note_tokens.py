@@ -14,9 +14,7 @@ def test_measurement_writes_loaded_settings_and_counts_all_tables() -> None:
     counter = Mock()
     counter.lengths.side_effect = lambda texts: [len(text.split()) for text in texts]
     tokenization = Mock(
-        xlmr=counter,
-        mdeberta=counter,
-        translategemma=counter,
+        counters=(("test", counter),),
         parallel=(),
         splitter=FakeSplitter(),
     )

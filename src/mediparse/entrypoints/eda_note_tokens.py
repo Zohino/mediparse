@@ -37,6 +37,7 @@ from mediparse.infrastructure.section_lexicon_config import (
     SECTION_LEXICON_PATH,
     load_section_lexicon,
 )
+from mediparse.infrastructure.stage_config import load_stage_config
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -52,6 +53,7 @@ class NoteTokensPaths:
     czech: Path
     out: Path
     lexicon: Path
+    stage: Path
 
 
 def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
@@ -66,6 +68,8 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
     """
     database = EdaDatabase(paths.parquet, environ)
     views = database.required_views(TOKEN_TABLES)
+    encoders = load_stage_config(paths.stage).encoders
+    keys = (*[spec.name for spec in encoders], "translategemma")
     return CachedMeasurement(
         EdaCache(
             paths.out / "tokens",
@@ -78,15 +82,16 @@ def run(*, paths: NoteTokensPaths, environ: Mapping[str, str]) -> bool:
                     "czech": paths.czech,
                     "lexicon": paths.lexicon,
                 },
+                encoders,
             ),
-            lambda path: ParquetNoteTokens(path).writer(),
+            lambda path: ParquetNoteTokens(path, keys).writer(),
         ),
         NoteTokensMeasurement(
             {name: ParquetNoteTexts(views[name]) for name in TOKEN_TABLES},
             {name: SampleNoteTexts(database, name) for name in TOKEN_TABLES},
             ParallelTextFiles(paths.english, paths.czech),
             LoadedFile(paths.lexicon, load_section_lexicon),
-            HfTokenization(paths.translation),
+            HfTokenization(paths.translation, encoders),
         ),
     ).run()
 
@@ -122,6 +127,7 @@ def _command(
             english=root / CORPUS_ROOT / "en",
             czech=root / CORPUS_ROOT / "cs",
             lexicon=root / SECTION_LEXICON_PATH,
+            stage=root / "config/stage_transformers.json",
         ),
         environ=os.environ,
     )

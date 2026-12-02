@@ -9,19 +9,17 @@ from typing import TYPE_CHECKING, Final, Literal
 from mediparse.domain.section_headers import SectionLexicon, section_texts
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
 TOKEN_TABLES: Final = ("discharge", "radiology")
 
 
 @dataclass(frozen=True)
 class NoteTokens:
-    """Délky jedné zprávy ve třech tokenizérech."""
+    """Délky jedné zprávy v pojmenovaných tokenizérech."""
 
     note_id: str
-    xlmr: int
-    mdeberta: int
-    translategemma: int
+    lengths: Mapping[str, int]
 
 
 @dataclass(frozen=True)
