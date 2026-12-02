@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 import pytest
+from pydantic import ValidationError
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_pilot import (
@@ -482,3 +483,9 @@ def test_pilot_rows_content_shifts_at_rank_boundaries(workdir: PilotWorkdir) -> 
         -50,
     )
     assert row.notes_digits_lost == 99
+
+
+def test_note_translation_refuses_zero_source_content() -> None:
+    """Poměr obsahu vyžaduje nenulový počet znaků zdroje."""
+    with pytest.raises(ValidationError, match="source_content_chars"):
+        _note("a", source_content_chars=0)
