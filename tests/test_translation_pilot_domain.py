@@ -368,39 +368,37 @@ def test_pilot_rows_content_ratios_and_shifts_match_hand_computation(
     workdir: PilotWorkdir,
 ) -> None:
     """Párování podle identity zachová ruční rozdíly i při jiném pořadí zpráv."""
+
+    def notes(targets: dict[str, tuple[int, int]]) -> tuple[NoteTranslation, ...]:
+        measured = []
+        for note_id, (content_chars, digits) in targets.items():
+            source_chars = 200 if note_id == "C" else 100
+            measured.append(
+                _note(
+                    note_id,
+                    source_chars=source_chars,
+                    source_content_chars=source_chars,
+                    target_content_chars=content_chars,
+                    source_digits=7,
+                    target_digits=digits,
+                )
+            )
+        return tuple(measured)
+
     first = workdir.model_copy(
         update={
-            "notes": (
-                _note("A", target_content_chars=110, source_digits=7, target_digits=7),
-                _note("B", target_content_chars=120, source_digits=7, target_digits=7),
-                _note(
-                    "C",
-                    source_chars=200,
-                    source_content_chars=200,
-                    target_content_chars=220,
-                    source_digits=7,
-                    target_digits=7,
-                ),
-                _note("D", target_content_chars=100, source_digits=7, target_digits=7),
-            ),
+            "notes": notes({
+                "A": (110, 7),
+                "B": (120, 7),
+                "C": (220, 7),
+                "D": (100, 7),
+            }),
             "batches": (workdir.batches[0],),
         }
     )
     second = first.model_copy(
         update={
-            "notes": (
-                _note("B", target_content_chars=120, source_digits=7, target_digits=7),
-                _note("A", target_content_chars=90, source_digits=7, target_digits=5),
-                _note("D", target_content_chars=95, source_digits=7, target_digits=6),
-                _note(
-                    "C",
-                    source_chars=200,
-                    source_content_chars=200,
-                    target_content_chars=240,
-                    source_digits=7,
-                    target_digits=8,
-                ),
-            ),
+            "notes": notes({"B": (120, 7), "A": (90, 5), "D": (95, 6), "C": (240, 8)}),
         }
     )
     baseline, row = pilot_rows((first, second))
