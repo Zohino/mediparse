@@ -59,3 +59,28 @@ def test_shard_file_names(records: ModuleType, tmp_path: Path) -> None:
         records.shard_file(tmp_path, "runs.jsonl", 2, 13)
         == tmp_path / "runs.2-of-13.jsonl"
     )
+
+
+def test_record_files_sorts_shards_lexicographically(
+    records: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pořadí shardů nezávisí na pořadí adresářových položek ani číselné hodnotě."""
+    for name in (
+        "outputs.jsonl",
+        "outputs.2-of-3.jsonl",
+        "outputs.10-of-11.jsonl",
+        "outputs.0-of-3.jsonl",
+    ):
+        (tmp_path / name).touch()
+    glob = type(tmp_path).glob
+    monkeypatch.setattr(
+        type(tmp_path),
+        "glob",
+        lambda path, pattern: iter(sorted(glob(path, pattern), reverse=True)),
+    )
+    assert records.record_files(tmp_path, "outputs.jsonl") == [
+        tmp_path / "outputs.jsonl",
+        tmp_path / "outputs.0-of-3.jsonl",
+        tmp_path / "outputs.10-of-11.jsonl",
+        tmp_path / "outputs.2-of-3.jsonl",
+    ]
