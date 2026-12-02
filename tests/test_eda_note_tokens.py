@@ -275,13 +275,12 @@ def test_cache_key_tracks_directory_after_file_source(inputs: NoteTokensPaths) -
         "czech": inputs.czech,
         "translation": inputs.translation,
     }
-    before = tokens_key(views, sources, load_stage_config(inputs.stage).encoders)
+    encoders = load_stage_config(inputs.stage).encoders
+    before = tokens_key(views, sources, encoders)
 
     (inputs.english / "a.txt").write_bytes(b"changed")
 
-    assert (
-        tokens_key(views, sources, load_stage_config(inputs.stage).encoders) != before
-    )
+    assert tokens_key(views, sources, encoders) != before
 
 
 def test_guard_precedes_hashing_and_parquet_open(
@@ -809,9 +808,8 @@ def test_measurement_tokenizers_load_with_fixed_model_revisions(
     loader = Mock(return_value=word_tokenizer())
     monkeypatch.setattr(note_tokenization, "load_tokenizer", loader)
 
-    note_tokenization.HfTokenization(
-        inputs.translation, load_stage_config(inputs.stage).encoders
-    ).load()
+    encoders = load_stage_config(inputs.stage).encoders
+    note_tokenization.HfTokenization(inputs.translation, encoders).load()
 
     assert loader.call_args_list == [
         call("jhu-clsp/mmBERT-base", "c5955035435e2bf121cde7f3c8863ef52ff35d82"),
