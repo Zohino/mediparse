@@ -101,12 +101,17 @@ def test_second_run_does_not_load_model(
 
 
 def test_identical_parts_are_translated_once(
-    translate: ModuleType, model: SimpleNamespace, plan: list, tmp_path: Path
+    translate: ModuleType,
+    model: SimpleNamespace,
+    plan: list,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Třetí část sdílí A s první, takže model vidí jen A a B."""
     write_workdir(tmp_path, [*plan, {**plan[0], "id": "n3_1", "note_id": "n3"}], [], [])
     assert translate.main() == 0
     assert model.calls == [[[1, 2], [3]]]
+    assert "Požadavků 3, různých klíčů v plánu 2, k překladu 2." in caplog.messages
     outputs = translate.read_records(tmp_path / "outputs.jsonl")
     assert [row["key"] for row in outputs] == ["A", "B"]
     assert [row["id"] for row in outputs] == ["n1", "n2"]
