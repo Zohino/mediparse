@@ -32,6 +32,25 @@ def key(n: int) -> str:
     return f"{n:064x}"
 
 
+def _engine_output(
+    request_id: str, ids: list[int], *, finished: bool
+) -> SimpleNamespace:
+    """Sestaví hotový nebo průběžný výstup falešného enginu.
+
+    Returns:
+        Výstup požadavku s textem jen při dokončení.
+    """
+    return SimpleNamespace(
+        request_id=request_id,
+        finished=finished,
+        outputs=[
+            SimpleNamespace(text=f"cs-{ids[0]}", token_ids=[1], finish_reason="stop")
+        ]
+        if finished
+        else [],
+    )
+
+
 @pytest.fixture
 def model(
     translate: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -70,26 +89,15 @@ def model(
                 )
             state.clock += 1.0
             state.step_count += 1
-            outputs = []
-            for request_id, (ids, remaining) in list(self.running.items()):
-                finished = remaining == 1
-                outputs.append(
-                    SimpleNamespace(
-                        request_id=request_id,
-                        finished=finished,
-                        outputs=[
-                            SimpleNamespace(
-                                text=f"cs-{ids[0]}", token_ids=[1], finish_reason="stop"
-                            )
-                        ]
-                        if finished
-                        else [],
-                    )
-                )
-                if finished:
-                    del self.running[request_id]
-                else:
-                    self.running[request_id] = (ids, remaining - 1)
+            outputs = [
+                _engine_output(request_id, ids, finished=left == 1)
+                for request_id, (ids, left) in self.running.items()
+            ]
+            self.running = {
+                request_id: (ids, left - 1)
+                for request_id, (ids, left) in self.running.items()
+                if left > 1
+            }
             return outputs
 
     state.engine = Engine()
