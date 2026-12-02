@@ -109,17 +109,13 @@ def _notes(draw: st.DrawFn) -> str:
 def _split(text: str, limit: int) -> list[str]:
     with pytest.MonkeyPatch.context() as monkeypatch:
         script = load_script(REPOSITORY / "translation/note_parts.py", monkeypatch)
-        try:
-            parts = script.split(
-                section_texts(text, REPOSITORY_LEXICON),
-                lambda value: len(value) <= limit,
-            )
-        except script.UnsplittableError:
-            assume(False)  # ruff: ignore[boolean-positional-value-in-call]
-    return parts
+        return script.split(
+            section_texts(text, REPOSITORY_LEXICON),
+            lambda value: len(value) <= limit,
+        )
 
 
-@given(_notes(), st.integers(20, 200))
+@given(_notes(), st.integers(1, 200))
 def test_starts_locate_real_split(text: str, limit: int) -> None:
     """Skutečné dělení zachová pořadí začátků a první část nezačíná uprostřed."""
     assume(text.strip())

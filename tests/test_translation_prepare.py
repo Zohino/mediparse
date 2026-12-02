@@ -108,10 +108,10 @@ def _run_main(
     "case",
     [
         ("a ___ ___\n\nb ___ ___", None, 0, "Rozděleno 1 zpráv na 2 částí z 1 zpráv."),
-        (" ".join(["a"] * 30), None, 1, "Nejde rozdělit 1 zpráv."),
+        (" ".join(["a"] * 30), None, 0, "Rozděleno 1 zpráv na 3 částí z 1 zpráv."),
         ("a", "{}", 1, "Neplatný lexikon sekcí"),
     ],
-    ids=["split", "unsplittable", "invalid-lexicon"],
+    ids=["split", "long-line", "invalid-lexicon"],
 )
 def test_prepare_logs_counts_without_note_ids(
     prepare: ModuleType,

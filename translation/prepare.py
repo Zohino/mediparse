@@ -4,10 +4,9 @@ Prompt skládá chat šablona modelu v pevné revizi, takže ID tokenů jsou př
 která model čeká, a překladový skript je na GPU jen předá. Klíč požadavku je hash
 všeho, co určuje překlad, a slouží zároveň jako cache. Zpráva, které v okně zbude
 na překlad méně než SPLIT_RATIO násobek tokenů maskovaného zdroje, se rozdělí na
-části po sekcích, záložně po blocích a řádcích, a každá část jde jako samostatný
+části po sekcích, záložně po blocích, řádcích, slovech a znacích, a každá část jde jako samostatný
 požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě před dělením.
 Volba --output-beyond-window omezuje oknem jen vstup a rezervu výstupu přidá za něj.
-Pokud některé zprávy rozdělit nejde, skript ohlásí jejich počet a požadavky nezapíše.
 """
 
 from __future__ import annotations
@@ -24,7 +23,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, cast
 
 from markers import PLACEHOLDER, mask
-from note_parts import UnsplittableError, part_ids, split
+from note_parts import part_ids, split
 from transformers import AutoTokenizer, GenerationConfig
 
 from mediparse.domain.inputs import InvalidInputError
@@ -67,11 +66,10 @@ class Prompt:
 
 
 def main() -> int:
-    """Zapíše požadavky na překlad, když jde rozdělit každá zpráva, která se nevejde.
+    """Zapíše požadavky na překlad zpráv korpusu.
 
     Returns:
-        0 po zápisu požadavků, 1 když lexikon sekcí je neplatný, korpus nemá zprávy
-        nebo se některé zprávě nevejde do okna ani jeden řádek.
+        0 po zápisu požadavků, 1 když lexikon sekcí je neplatný, korpus nemá zprávy.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
@@ -93,16 +91,8 @@ def main() -> int:
         return 1
     max_model_len = OUTPUT_BEYOND_WINDOW_LEN if args.output_beyond_window else WINDOW
     prompts: list[Prompt] = []
-    unsplittable: list[str] = []
     for path in paths:
-        try:
-            prompts.extend(note_prompts(tokenizer, lexicon, path, max_model_len))
-        except UnsplittableError:
-            unsplittable.append(path.stem)
-    # Příprava běží nad MIMIC a terminál nesmí nést identifikátory zpráv.
-    if unsplittable:
-        logger.error("Nejde rozdělit %d zpráv.", len(unsplittable))
-        return 1
+        prompts.extend(note_prompts(tokenizer, lexicon, path, max_model_len))
     lengths = [len(prompt.token_ids) for prompt in prompts]
     logger.info(
         "Požadavků %d, prompt má medián %s a nejvýš %d tokenů z okna %d.",
@@ -144,7 +134,6 @@ def note_prompts(
 
     Raises:
         RuntimeError: Prompt zprávy nezačíná právě jedním BOS.
-        UnsplittableError: Řádek zprávy se nevejde do okna ani sám.
     """
     raw = path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
@@ -173,9 +162,6 @@ def parts(
 
     Returns:
         Maskované části zprávy v původním pořadí.
-
-    Raises:
-        UnsplittableError: Řádek zprávy se nevejde do okna ani sám.
     """
     return split(
         section_texts(mask(text), lexicon),
