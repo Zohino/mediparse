@@ -193,15 +193,21 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     assert saved["environment"]["source"] == {"commit": "c" * 40, "dirty": False}
 
 
-@pytest.mark.parametrize("reason", ["invalid", "real"])
+@pytest.mark.parametrize("reason", ["invalid", "filling", "real"])
 def test_pilot_refuses_invalid_workdir_or_real_data(
     workdirs: list[Path], tmp_path: Path, reason: str
 ) -> None:
-    """Chybná provenance i neoznačená data skončí před zápisem výstupů."""
+    """Chybná provenance, plnění i neoznačená data skončí před zápisem."""
     root = workdirs[0]
     if reason == "invalid":
         (root / "runs.jsonl").write_text(
             json.dumps(run_line(LAST_START, "f" * 64)), encoding="utf-8"
+        )
+    elif reason == "filling":
+        digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
+        (root / "runs.jsonl").write_text(
+            json.dumps(run_line(LAST_START, digest, filling="dynamic")),
+            encoding="utf-8",
         )
     else:
         (root / "synthetic.json").unlink()
