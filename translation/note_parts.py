@@ -56,24 +56,11 @@ def split(sections: tuple[str, ...], fits: Callable[[str], bool]) -> list[str]:
 
 
 def _split_blocks(text: str, fits: Callable[[str], bool]) -> list[str]:
-    parts: list[str] = []
-    current: list[str] = []
-    for block in _units(text, BLOCK_SEPARATOR):
-        if fits(BLOCK_SEPARATOR.join([*current, block])):
-            current.append(block)
-            continue
-        if current:
-            parts.append(BLOCK_SEPARATOR.join(current))
-        current = []
-        if fits(block):
-            current.append(block)
-        else:
-            parts.extend(
-                _pack(_units(block, LINE_SEPARATOR), LINE_SEPARATOR, fits, _split_words)
-            )
-    if current:
-        parts.append(BLOCK_SEPARATOR.join(current))
-    return parts
+    return _pack(_units(text, BLOCK_SEPARATOR), BLOCK_SEPARATOR, fits, _split_lines)
+
+
+def _split_lines(block: str, fits: Callable[[str], bool]) -> list[str]:
+    return _pack(_units(block, LINE_SEPARATOR), LINE_SEPARATOR, fits, _split_words)
 
 
 def join(parts: Sequence[str]) -> str:
