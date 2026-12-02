@@ -513,3 +513,17 @@ test_that("token_windows adds model length only when longer than stage window", 
   expect_equal(out$capacity, c(510, 8190, 510, 600))
   expect_equal(out$scale, c(1.5, 1.5, 1.2, 1.7))
 })
+
+test_that("parallel_ratio uses the stage capacity once per tokenizer", {
+  con <- mimic_con()
+  token_cache()
+  write_token_input(con, "parallel_tokens.parquet", data.frame(
+    pair_id = "a", tokenizer = "mmbert", english = 510L, czech = 511L
+  ))
+  windows <- token_windows(c(mmbert = 2), numeric(), 512, model_length = c(mmbert = 8192), translation_window = numeric())
+  out <- parallel_ratio(con, windows)
+
+  expect_equal(out$tokenizer, "mmbert")
+  expect_equal(out$v_okne_en, 1)
+  expect_equal(out$v_okne_cs, 0)
+})

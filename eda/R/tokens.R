@@ -232,6 +232,7 @@ tokenizer_label <- function(keys) {
 }
 
 parallel_ratio <- function(con, windows) {
+  # Poměr měříme jednou na tokenizér v okně stupně, které token_windows řadí první.
   windows <- windows[!duplicated(windows$tokenizer), ]
   source <- tokens_source(con, "parallel_tokens.parquet", PARALLEL_COLUMNS)
   pairs <- DBI::dbGetQuery(con, sprintf("SELECT * FROM %s", source))
