@@ -23,6 +23,15 @@ PREVIOUS = (
 )
 
 
+def key(n: int) -> str:
+    """Zapíše číslo jako 64 hex znaků, pro něž platí ``int(key(n), 16) == n``.
+
+    Returns:
+        Klíč ručního orákula.
+    """
+    return f"{n:064x}"
+
+
 @pytest.fixture
 def model(
     translate: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -244,11 +253,11 @@ def shard_plan(tmp_path: Path) -> None:
         tmp_path,
         [
             {
-                **request(note, f"{key:064x}", "syntetika"),
+                **request(note, key(number), "syntetika"),
                 "id": f"r{index}",
                 "prompt_token_ids": [token],
             }
-            for index, (note, key, token) in enumerate(
+            for index, (note, number, token) in enumerate(
                 [
                     ("n1", 0, 10),
                     ("n1", 4, 11),
@@ -277,7 +286,7 @@ def test_shard_translates_only_its_keys(
     assert translate.main() == 0
     assert model.calls == [[[11], [13]]]
     rows = translate.read_records(tmp_path / "outputs.1-of-3.jsonl")
-    assert [row["key"] for row in rows] == [f"{4:064x}", f"{7:064x}"]
+    assert [row["key"] for row in rows] == [key(4), key(7)]
     assert [row["text"] for row in rows] == ["cs-11", "cs-13"]
     for name in ("runs", "batches"):
         assert len(translate.read_records(tmp_path / f"{name}.1-of-3.jsonl")) == 1
@@ -335,7 +344,7 @@ def test_shards_together_equal_whole_run(
     rows = []
     for shard, keys in enumerate([[0], [4, 7], [5]]):
         part = translate.read_records(translated_shards / f"outputs.{shard}-of-3.jsonl")
-        assert [row["key"] for row in part] == [f"{key:064x}" for key in keys]
+        assert [row["key"] for row in part] == [key(number) for number in keys]
         rows.extend(part)
     assert len(rows) == len({row["key"] for row in rows}) == 4
     assert (
@@ -345,10 +354,10 @@ def test_shards_together_equal_whole_run(
             for row in translate.read_records(tmp_path / "outputs.jsonl")
         }
         == {
-            f"{0:064x}": "cs-10",
-            f"{4:064x}": "cs-11",
-            f"{5:064x}": "cs-12",
-            f"{7:064x}": "cs-13",
+            key(0): "cs-10",
+            key(4): "cs-11",
+            key(5): "cs-12",
+            key(7): "cs-13",
         }
     )
     assert model.calls == [[[10], [11], [12], [13]], [[10]], [[11], [13]], [[12]]]
@@ -378,14 +387,14 @@ def test_other_shard_torn_tail_is_kept_and_its_records_count(
 ) -> None:
     """Cizí úplný záznam platí, cizí půlřádek se neodřízne."""
     path = tmp_path / "outputs.1-of-3.jsonl"
-    content = json.dumps({"key": f"{4:064x}"}) + '\n{"key": "'
+    content = json.dumps({"key": key(4)}) + '\n{"key": "'
     path.write_text(content, encoding="utf-8")
     assert translate.main() == 0
     assert model.calls == [[[10], [12], [13]]]
     assert path.read_bytes() == content.encode()
     assert [
         row["key"] for row in translate.read_records(tmp_path / "outputs.jsonl")
-    ] == [f"{key:064x}" for key in (0, 5, 7)]
+    ] == [key(number) for number in (0, 5, 7)]
 
 
 @pytest.mark.usefixtures("shard_plan")
