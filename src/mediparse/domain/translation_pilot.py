@@ -109,7 +109,7 @@ class PilotWorkdir(BaseModel):
     window: PositiveInt
     max_model_len: PositiveInt
     mid_section_parts: NonNegativeInt
-    unique_requests: PositiveInt
+    unique_requests: NonNegativeInt
     notes: tuple[NoteTranslation, ...]
     runs: tuple[TranslationRunLine, ...]
     batches: tuple[TranslationBatch, ...]

@@ -531,3 +531,15 @@ def test_shared_truncated_output_counts_each_part(workdir: PilotWorkdir) -> None
     assert row.truncated_parts == 2
     assert row.notes_truncated == 2
     assert (row.prompt_tokens, row.output_tokens) == (400, 700)
+
+
+def test_empty_plan_is_refused_by_domain(workdir: PilotWorkdir) -> None:
+    """Prázdný plán projde schématem a doména ho odmítne jako neúplný."""
+    empty = PilotWorkdir.model_validate({
+        **workdir.model_dump(),
+        "notes": (),
+        "batches": (),
+        "unique_requests": 0,
+    })
+    with pytest.raises(InvalidInputError, match="požadavky i běhy"):
+        pilot_rows((empty,))
