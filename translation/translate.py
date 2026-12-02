@@ -1,12 +1,13 @@
-"""Přeloží požadavky z prepare.py modelem ve vLLM a po přerušení naváže podle klíčů.
+"""Přeloží požadavky z prepare.py modelem ve vLLM, volitelně po shardech.
 
-Skript nezná zprávy ani jazyky, jen klíče a ID tokenů promptu. Výstupy dávek
-se připisují; po přerušení se useknutý konec odřízne. Každý klíč se přeloží jen
-jednou a nové spuštění doplní jen klíče, které ve výstupech ještě nejsou. Každé
-spuštění připíše do záznamu běhů GPU a verze knihoven, se kterými překládalo,
-a každý výstup nese čas začátku běhu, který ho vytvořil.
-Záznam běhu nese i čas načtení a paměť zařízení po načtení; batches.jsonl
-obsahuje čas a tokeny jednotlivých dávek bez identifikátorů a textů.
+Skript zná jen klíče a ID tokenů promptu. Shard vybírá klíče podle zbytku
+po dělení jejich hexadecimální hodnoty počtem shardů. Hotové klíče čte ze všech
+výstupních souborů, zapisuje jen do vlastních souborů shardu. Výhradní zámek
+brání souběžnému běhu stejného shardu. Pod zámkem odřízne vlastní useknuté konce
+a připisuje výstupy dávek; jediný shard zachovává původní jména souborů.
+Záznam běhu nese GPU, verze knihoven, čas načtení a paměť zařízení; každý výstup
+odkazuje časem na svůj běh. Záznamy dávek obsahují čas a počty tokenů bez textů
+a identifikátorů zpráv.
 """
 
 from __future__ import annotations
@@ -51,10 +52,10 @@ logger = logging.getLogger(__name__)
 
 
 def main() -> int:
-    """Přeloží požadavky, které ještě nemají výstup, případně jen vybrané.
+    """Přeloží chybějící klíče vybraného shardu pod výhradním zámkem.
 
     Returns:
-        0, když má výstup každý vybraný požadavek.
+        0, když má výstup každý vybraný požadavek, 1 při obsazeném shardu.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
@@ -289,14 +290,22 @@ def _parser() -> argparse.ArgumentParser:
         help="počet požadavků v jednom volání vLLM a mezi zápisy výstupů",
     )
     parser.add_argument(
-        "--shard", type=_at_least(0), default=0, help="index shardu od nuly"
+        "--shard",
+        type=_at_least(0),
+        default=0,
+        help="index shardu od nuly; vybírá klíče s int(klíč, 16) %% počet == index",
     )
-    parser.add_argument("--shards", type=_at_least(1), default=1, help="počet shardů")
+    parser.add_argument(
+        "--shards", type=_at_least(1), default=1, help="počet shardů, výchozí 1"
+    )
     parser.add_argument(
         "--workdir",
         type=Path,
         default=Path("build/translation"),
-        help=f"adresář s {REQUESTS}, kam se zapíšou {OUTPUTS}, {RUNS} a {BATCHES}",
+        help=(
+            f"adresář s {REQUESTS}; hotové klíče čte ze všech výstupních souborů; "
+            f"{OUTPUTS}, {RUNS} a {BATCHES} dostanou při více shardech index a počet"
+        ),
     )
     parser.add_argument(
         "--ids",
