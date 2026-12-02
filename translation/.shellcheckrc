@@ -1,0 +1,2 @@
+# Kontrola jednotlivého skriptu musí načíst i společné prostředí úlohy.
+external-sources=true

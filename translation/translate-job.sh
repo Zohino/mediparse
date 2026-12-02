@@ -1,31 +1,20 @@
 #!/bin/bash
 #PBS -N mediparse-translate
+#PBS -q gpu
 #PBS -l select=1:ncpus=8:mem=128gb:ngpus=1:gpu_mem=80gb:gpu_cap=compute_80:scratch_ssd=200gb
-#PBS -l walltime=2:00:00
+#PBS -l walltime=48:00:00
+# Spouští jen uživatel z kořene hlavního checkoutu (zdroj EN a N určí S61):
+# pixi run --frozen python translation/prepare.py --source <adresář EN zpráv kohorty> --workdir resources/mimic/translation/cohort --output-beyond-window
+# SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.json
+# Opakované odeslání jednoho shardu bez nového nahrávání plánu:
+# ssh charon 'cd mediparse-<běh> && qsub -v SHARD=3,SHARDS=13 job.sh | tee -a job.id'
+# pixi run --frozen bash scripts/metacentrum-fetch.sh translation-cohort resources/mimic/translation/cohort
+# pixi run --frozen python translation/collect.py --workdir resources/mimic/translation/cohort --source <adresář EN zpráv kohorty> --target <adresář CS zpráv kohorty>
+# Výstup prepare.py do chatu ani PR nekopírujte.
+: "${SHARD:?}" "${SHARDS:?}"
 set -euo pipefail
 
-workdir=${PBS_O_WORKDIR:-$PWD}
-cache=${CACHE_DIR:-${SCRATCHDIR:?CACHE_DIR ani SCRATCHDIR nejsou nastavené}}
-
-if [[ ${PBS_ENVIRONMENT:-} == PBS_BATCH ]]; then
-    trap 'clean_scratch' EXIT TERM
-fi
-
-export PATH="$workdir/bin:$PATH"
-export HF_HOME="$cache/huggingface"
-export PIXI_HOME="$cache/pixi-home"
-export PIXI_CACHE_DIR="$cache/pixi"
-mkdir -p "$PIXI_HOME"
-printf 'detached-environments = "%s"\n' "$cache/envs" >"$PIXI_HOME/config.toml"
-HF_TOKEN=$(<"$workdir/.hf_token")
-export HF_TOKEN
-
-args=(--workdir "$workdir")
-if [[ -n ${IDS:-} ]]; then
-    read -ra ids <<<"$IDS"
-    args+=(--ids "${ids[@]}")
-fi
-
-nvidia-smi
-pixi --version
-time pixi run --manifest-path "$workdir/pyproject.toml" --frozen -e translate python "$workdir/translate.py" "${args[@]}"
+# shellcheck source=translation/job-env.sh
+source "$PBS_O_WORKDIR/repo/translation/job-env.sh"
+download_weights "$repo/resources/mimic/translation/cohort/requests.json"
+time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python "$repo/translation/translate.py" --workdir "$repo/resources/mimic/translation/cohort" --shard "${SHARD:?}" --shards "${SHARDS:?}" --batch 256
