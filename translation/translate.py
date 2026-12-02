@@ -174,10 +174,10 @@ def load_metrics(llm: LLM, seconds: float) -> Record:
 def batch_record(
     finished: Sequence[tuple[Record, RequestOutput]], run: str, seconds: float
 ) -> Record:
-    """Sečte tokeny a zkrácené výstupy dávky bez identifikátorů.
+    """Sečte tokeny a zkrácené výstupy jedné zapsané skupiny bez identifikátorů.
 
     Returns:
-        Agregát dávky s odkazem na běh.
+        Agregát skupiny s odkazem na běh.
     """
     return {
         "run": run,

@@ -44,7 +44,10 @@ class TranslationRunLine(BaseModel):
 
 
 class TranslationBatch(BaseModel):
-    """Čas a tokeny jedné dokončené dávky bez identifikátorů zpráv."""
+    """Čas a tokeny jedné skupiny zápisu bez identifikátorů zpráv.
+
+    Skupinou je pevná dávka nebo skupina hotových požadavků.
+    """
 
     model_config = ConfigDict(
         frozen=True, strict=True, extra="forbid", allow_inf_nan=False
