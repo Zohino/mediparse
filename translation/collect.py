@@ -1,15 +1,9 @@
-# /// script
-# requires-python = ">=3.13"
-#
-# [tool.ty.environment]
-# extra-paths = ["."]
-# ///
 """Zapíše přeložené zprávy do korpusu a ohlásí, co chybí nebo nesedí s originálem.
 
 Části rozdělené zprávy se skládají podle ``note_id`` v pořadí požadavků. Hlásí
 se chybějící, přebývající a zdvojená čísla značek [[n]] a počet značek ___ se
 porovná po obnově v každé části. Vady značek a poměr obsahu části mimo rozmezí
-se pouze hlásí. Fakta o částech čte z parts.json. Výstup se k požadavku páruje
+se pouze hlásí. Fakta o částech čte z řádků plánu. Výstup se k požadavku páruje
 klíčem a požadavek s originálem hashem, takže do korpusu se nedostane překlad
 jiné verze zprávy. Zpráva s uříznutou, prázdnou nebo anglickou částí jde bez
 opakování do workdir/quarantine/ s textem a seznamem vad v defects.json. Text se
@@ -24,7 +18,9 @@ import hashlib
 import itertools
 import json
 import logging
-from dataclasses import dataclass
+from contextlib import ExitStack
+from dataclasses import dataclass, field
+from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -42,18 +38,20 @@ from records import (
     DEFECTS,
     LOG_FORMAT,
     OUTPUTS,
-    PARTS,
     QUARANTINE,
     REQUESTS,
     SOURCE_LANG,
     TARGET_LANG,
     Record,
-    read_records,
+    plan_header,
+    plan_requests,
     record_files,
+    record_lines,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping, Sequence
+    from collections.abc import Callable, Iterator, Mapping, Sequence
+    from typing import BinaryIO
 
 logger = logging.getLogger(__name__)
 
@@ -108,6 +106,18 @@ PART_DEFECTS: Final[Mapping[str, Callable[[Record], bool]]] = {
     "Prázdný překlad": empty,
     "Anglický překlad": untranslated,
 }
+
+
+_PLACEHOLDER_LABELS: Final = {
+    "missing": "Chybí značky [[n]]",
+    "extra": "Značky [[n]] navíc",
+    "duplicated": "Zdvojené značky [[n]]",
+}
+_PART_WARNINGS: Final = {
+    "Jiný počet značek ___ v části než ve vstupu": "mismatched_marker_parts",
+    "Poměr obsahu části mimo rozmezí": "content_outlier_indices",
+}
+_WARNING_LABELS: Final = (*_PLACEHOLDER_LABELS.values(), *_PART_WARNINGS, *PART_DEFECTS)
 
 
 @dataclass(frozen=True)
@@ -185,136 +195,165 @@ def main() -> int:
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
     args = _parser().parse_args()
-    plan = json.loads((args.workdir / REQUESTS).read_text(encoding="utf-8"))
-    masking = plan.get("masking")
+    header = plan_header(args.workdir)
+    masking = header.get("masking")
     if masking != PLACEHOLDER:
         logger.error("Neznámé maskování v %s: %r", REQUESTS, masking)
         return 1
-    facts = _part_facts(args.workdir, plan)
-    if facts is None:
-        logger.error(
-            "Fakta o částech (parts.json) chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
-        )
+    # Druhý průchod stojí I/O, ale odmítne neplatný plán před prvním zápisem
+    # bez držení všech tokenů a textů kohorty v paměti.
+    if not _valid_plan(args.workdir):
         return 1
-    notes = _notes(plan["requests"])
-    outputs = _outputs(args.workdir)
-    incomplete = {
-        "Originál se od přípravy změnil": [
-            note_id
-            for note_id, requests in notes.items()
-            if any(_changed(request, args.source) for request in requests)
-        ],
-        "Chybí překlad": [
-            note_id
-            for note_id, requests in notes.items()
-            if any(request["key"] not in outputs for request in requests)
-        ],
-    }
-    flagged = set(itertools.chain.from_iterable(incomplete.values()))
-    sources = {
-        note_id: (args.source / f"{note_id}.txt").read_text(encoding="utf-8")
-        for note_id in notes
-        if note_id not in flagged
-    }
-    assembled = {
-        note_id: assemble(
-            [outputs[request["key"]] for request in notes[note_id]],
-            source,
-            parts=[facts[request["id"]] for request in notes[note_id]],
-        )
-        for note_id, source in sources.items()
-    }
-    quarantined = {note_id: note for note_id, note in assembled.items() if note.defects}
-    conflicts = [
-        note_id for note_id in quarantined if (args.target / f"{note_id}.txt").exists()
-    ]
-    if conflicts:
-        logger.error(
-            "Zpráva v karanténě už je v korpusu, odstraňte ji: %s", ", ".join(conflicts)
-        )
-        return 1
-    complete = {
-        note_id: note for note_id, note in assembled.items() if not note.defects
-    }
-    defects = {
-        note_id: {
-            label: [notes[note_id][index]["id"] for index in indices]
-            for label, indices in note.defects.items()
-        }
-        for note_id, note in quarantined.items()
-    }
-    warnings = _warnings(complete, notes, defects)
-    _write_quarantine(
-        args.workdir / QUARANTINE,
-        {note_id: note.text for note_id, note in quarantined.items()},
-        defects,
-    )
-    args.target.mkdir(parents=True, exist_ok=True)
-    for note_id, note in complete.items():
-        (args.target / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
-    logger.info(
-        "Zapsáno %d z %d překladů do %s.", len(complete), len(notes), args.target
-    )
-    for label, note_ids in incomplete.items():
-        if note_ids:
-            logger.error("%s: %s", label, ", ".join(note_ids))
-    for label, request_ids in warnings.items():
-        if request_ids:
-            logger.warning("%s: %s", label, ", ".join(request_ids))
-    return 1 if any(incomplete.values()) else 0
-
-
-def _part_facts(workdir: Path, plan: Record) -> dict[str, Record] | None:
-    try:
-        part_facts = json.loads((workdir / PARTS).read_text(encoding="utf-8"))
-        facts = part_facts["parts"]
-        requests_sha256 = hashlib.sha256((workdir / REQUESTS).read_bytes()).hexdigest()
-        request_ids = {request["id"] for request in plan["requests"]}
-        if (
-            part_facts["requests_sha256"] == requests_sha256
-            and set(facts) == request_ids
-            and all(
-                type(fact[name]) is int
-                for fact in facts.values()
-                for name in ("markers", "content_chars")
-            )
-        ):
-            return facts
-    except (OSError, ValueError, KeyError, TypeError):
-        return None
-    return None
-
-
-def _notes(requests: Sequence[Record]) -> dict[str, list[Record]]:
-    notes: dict[str, list[Record]] = {}
-    for request in requests:
-        notes.setdefault(request["note_id"], []).append(request)
-    return notes
-
-
-def _write_quarantine(
-    directory: Path,
-    texts: Mapping[str, str],
-    defects: Mapping[str, Mapping[str, Sequence[str]]],
-) -> None:
-    directory.mkdir(parents=True, exist_ok=True)
-    for path in directory.glob("*.txt"):
+    index = _output_index(args.workdir)
+    quarantine = args.workdir / QUARANTINE
+    quarantine.mkdir(parents=True, exist_ok=True)
+    for path in quarantine.glob("*.txt"):
         path.unlink()
-    for note_id, text in texts.items():
-        (directory / f"{note_id}.txt").write_text(text, encoding="utf-8")
-    (directory / DEFECTS).write_text(
-        json.dumps(defects, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+    (quarantine / DEFECTS).unlink(missing_ok=True)
+    args.target.mkdir(parents=True, exist_ok=True)
+    result = _collect_notes(args, index)
+    (quarantine / DEFECTS).write_text(
+        json.dumps(result.defects, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    logger.info("V karanténě %d zpráv v %s.", len(texts), directory)
+    logger.info("V karanténě %d zpráv v %s.", len(result.defects), quarantine)
+    logger.info(
+        "Zapsáno %d z %d překladů do %s.", result.written, result.total, args.target
+    )
+    for label, note_ids in result.incomplete.items():
+        if note_ids:
+            logger.error("%s: %s", label, ", ".join(note_ids))
+    for label, request_ids in result.warnings.items():
+        if request_ids:
+            logger.warning("%s: %s", label, ", ".join(request_ids))
+    if result.conflicts:
+        logger.error(
+            "Zpráva v karanténě už je v korpusu, odstraňte ji: %s",
+            ", ".join(result.conflicts),
+        )
+    return int(any(result.incomplete.values()) or bool(result.conflicts))
 
 
-def _outputs(workdir: Path) -> dict[str, Record]:
-    return {
-        record["key"]: record
-        for path in record_files(workdir, OUTPUTS)
-        for record in read_records(path)
-    }
+@dataclass
+class _Collection:
+    incomplete: dict[str, list[str]] = field(
+        default_factory=lambda: {
+            "Originál se od přípravy změnil": [],
+            "Chybí překlad": [],
+        }
+    )
+    defects: dict[str, dict[str, list[str]]] = field(default_factory=dict)
+    warnings: dict[str, list[str]] = field(
+        default_factory=lambda: {label: [] for label in _WARNING_LABELS}
+    )
+    conflicts: list[str] = field(default_factory=list)
+    written: int = 0
+    total: int = 0
+
+
+def _collect_notes(
+    args: argparse.Namespace, index: Mapping[str, tuple[Path, int]]
+) -> _Collection:
+    result = _Collection()
+    with ExitStack() as stack:
+        streams = {
+            path: stack.enter_context(path.open("rb"))
+            for path in record_files(args.workdir, OUTPUTS)
+        }
+        for note_id, requests in _note_groups(args.workdir):
+            result.total += 1
+            changed = any(_changed(request, args.source) for request in requests)
+            missing = any(request["key"] not in index for request in requests)
+            if changed:
+                result.incomplete["Originál se od přípravy změnil"].append(note_id)
+            if missing:
+                result.incomplete["Chybí překlad"].append(note_id)
+            if changed or missing:
+                continue
+            note = _assemble_indexed(requests, index, streams, args.source)
+            _store_note(args, result, note_id, requests, note)
+    return result
+
+
+def _store_note(
+    args: argparse.Namespace,
+    result: _Collection,
+    note_id: str,
+    requests: Sequence[Record],
+    note: AssembledNote,
+) -> None:
+    if note.defects:
+        (args.workdir / QUARANTINE / f"{note_id}.txt").write_text(
+            note.text, encoding="utf-8"
+        )
+        defects: dict[str, list[str]] = {}
+        for label, indices in note.defects.items():
+            ids = [requests[index]["id"] for index in indices]
+            defects[label] = ids
+            result.warnings[label].extend(ids)
+        result.defects[note_id] = defects
+        if (args.target / f"{note_id}.txt").exists():
+            result.conflicts.append(note_id)
+        return
+    (args.target / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
+    result.written += 1
+    for label, ids in _warnings(note_id, note, requests).items():
+        result.warnings[label].extend(ids)
+
+
+def _assemble_indexed(
+    requests: Sequence[Record],
+    index: Mapping[str, tuple[Path, int]],
+    streams: Mapping[Path, BinaryIO],
+    source: Path,
+) -> AssembledNote:
+    outputs = []
+    for request in requests:
+        path, offset = index[request["key"]]
+        stream = streams[path]
+        stream.seek(offset)
+        outputs.append(json.loads(stream.readline()))
+    text = (source / f"{requests[0]['note_id']}.txt").read_text(encoding="utf-8")
+    return assemble(outputs, text, parts=requests)
+
+
+def _valid_plan(workdir: Path) -> bool:
+    seen: set[str] = set()
+    previous: str | None = None
+    for request in plan_requests(workdir):
+        note_id = request["note_id"]
+        if note_id != previous and note_id in seen:
+            logger.error(
+                "Plán není seřazený po zprávách: části zprávy %s nejsou za sebou.",
+                note_id,
+            )
+            return False
+        seen.add(note_id)
+        previous = note_id
+        if any(
+            type(request.get(name)) is not int for name in ("markers", "content_chars")
+        ):
+            logger.error(
+                "Plán neobsahuje fakta o částech, připravte ho znovu prepare.py."
+            )
+            return False
+    return True
+
+
+def _note_groups(workdir: Path) -> Iterator[tuple[str, list[Record]]]:
+    for note_id, requests in itertools.groupby(
+        plan_requests(workdir), key=itemgetter("note_id")
+    ):
+        yield note_id, list(requests)
+
+
+def _output_index(workdir: Path) -> dict[str, tuple[Path, int]]:
+    # Texty celé kohorty by zabraly GB; index ponechá jen cestu a posun.
+    index: dict[str, tuple[Path, int]] = {}
+    for path in record_files(workdir, OUTPUTS):
+        for offset, line in record_lines(path):
+            index[json.loads(line)["key"]] = (path, offset)
+    return index
 
 
 def _changed(request: Record, source: Path) -> bool:
@@ -330,47 +369,19 @@ def _normalized(text: str) -> str:
 
 
 def _warnings(
-    complete: Mapping[str, AssembledNote],
-    notes: Mapping[str, Sequence[Record]],
-    defects: Mapping[str, Mapping[str, Sequence[str]]],
+    note_id: str,
+    note: AssembledNote,
+    requests: Sequence[Record],
 ) -> dict[str, list[str]]:
-    warnings = _placeholder_problems(complete)
-    for label, field in (
-        ("Jiný počet značek ___ v části než ve vstupu", "mismatched_marker_parts"),
-        ("Poměr obsahu části mimo rozmezí", "content_outlier_indices"),
-    ):
-        warnings[label] = [
-            notes[note_id][index]["id"]
-            for note_id, note in complete.items()
-            for index in getattr(note, field)
-        ]
-    warnings.update({
-        label: list(
-            itertools.chain.from_iterable(
-                note.get(label, ()) for note in defects.values()
-            )
+    warnings: dict[str, list[str]] = {}
+    for attribute, label in _PLACEHOLDER_LABELS.items():
+        numbers = getattr(note.placeholders, attribute)
+        warnings[label] = (
+            [f"{note_id} ({', '.join(map(str, numbers))})"] if numbers else []
         )
-        for label in PART_DEFECTS
-    })
+    for label, attribute in _PART_WARNINGS.items():
+        warnings[label] = [requests[index]["id"] for index in getattr(note, attribute)]
     return warnings
-
-
-def _placeholder_problems(
-    assembled: Mapping[str, AssembledNote],
-) -> dict[str, list[str]]:
-    labels = {
-        "missing": "Chybí značky [[n]]",
-        "extra": "Značky [[n]] navíc",
-        "duplicated": "Zdvojené značky [[n]]",
-    }
-    found: dict[str, list[str]] = {label: [] for label in labels.values()}
-    for note_id, note in assembled.items():
-        problems = note.placeholders
-        for field, label in labels.items():
-            numbers = getattr(problems, field)
-            if numbers:
-                found[label].append(f"{note_id} ({', '.join(map(str, numbers))})")
-    return found
 
 
 def _markers(text: str) -> int:

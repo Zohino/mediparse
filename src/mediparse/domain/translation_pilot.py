@@ -126,12 +126,11 @@ class PilotWorkdir(BaseModel):
 
     requests_sha256: Sha256
     outputs_sha256: Sha256
-    parts_sha256: Sha256
     model: str
     revision: CommitSha
     dtype: str
     decoding: Decoding
-    masking: Masking | None
+    masking: Masking
     window: PositiveInt
     max_model_len: PositiveInt
     mid_section_parts: NonNegativeInt
@@ -141,7 +140,7 @@ class PilotWorkdir(BaseModel):
     batches: tuple[TranslationBatch, ...]
 
     @property
-    def setup(self) -> tuple[str, str, str, Decoding, Masking | None]:
+    def setup(self) -> tuple[str, str, str, Decoding, Masking]:
         """Nastavení překladu, které musí srovnávané plány sdílet."""
         return self.model, self.revision, self.dtype, self.decoding, self.masking
 

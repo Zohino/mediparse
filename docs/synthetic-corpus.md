@@ -267,8 +267,12 @@ i plán; labely jdou z plánů, ne z textu překladu. Zprávy, které se do okna
 se dělí po sekcích, blocích, řádcích, slovech a znacích a po překladu se skládají zpět.
 Značky `___` se v celé zprávě nahradí číslovanými `[[n]]` od 1 a teprve pak se
 dělí maskovaný text, aby rezerva na překlad platila pro skutečný prompt.
-Číslování zůstává průběžné napříč částmi jedné zprávy a hlavička `requests.json`
-nese `"masking": "[[n]]"`. Sběr překladů (`translation/collect.py`) zapisuje `cs/<note_id>.txt` jen z úplných
+Číslování zůstává průběžné napříč částmi jedné zprávy a hlavička `requests.jsonl`
+nese `"masking": "[[n]]"`. Plán je JSON Lines: první řádek obsahuje konfiguraci
+modelu, dekódování a dělení, každý další jeden požadavek s tokeny,
+`markers`, `content_chars` a příznakem `mid_section`. Požadavky jedné zprávy
+jsou za sebou. Fakta o částech kryje otisk plánu.
+Sběr překladů (`translation/collect.py`) zapisuje `cs/<note_id>.txt` jen z úplných
 výstupů aktuálních originálů a text normalizuje stejně jako hooky repa. Při
 maskování vrátí každé `[[n]]`, i s mezerou uvnitř a s číslem navíc, na `___`
 a před obnovou ohlásí po zprávách chybějící, přebývající a zdvojená čísla
@@ -300,7 +304,7 @@ Syntetický korpus se pak musí přeložit znovu nebo se zpráva musí vyřadit 
 Na český korpus se uplatní tentýž audit proti MIMIC jako na anglický.
 
 Provenance překladu je část `translation` v `provenance.json`: model, celá revize,
-dtype, okno, dekódování, otisk `requests.json`, použité běhy překladu
+dtype, okno, dekódování, otisk `requests.jsonl`, použité běhy překladu
 (začátek, otisky požadavků a skriptu, GPU, CUDA, verze balíčků), seřazená
 `marker_mismatches` a `masking`, když výstupy nesly číslované značky; starší
 provenance bez něj se načte. Vazba na `cs/` pak porovnává texty se složením výstupů

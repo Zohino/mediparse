@@ -14,13 +14,20 @@ import pytest
 from mediparse.entrypoints import translation_pilot
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_pilot import run
+from mediparse.infrastructure.translation_pilot_workdir import (
+    NoteTextDirectory,
+    read_pilot_workdir,
+)
+from mediparse.infrastructure.translation_script import load_translation
 from tests.support import REPOSITORY, fixed_revision, mark_synthetic, missing_revision
 from tests.workdir_support import (
     LAST_START,
     batch_line,
     output,
+    read_plan_lines,
     request,
     run_line,
+    write_plan_lines,
     write_workdir,
 )
 
@@ -48,13 +55,8 @@ def _run(
     return code, out, manifest
 
 
-def _save_plan(root: Path, plan: dict[str, object]) -> None:
-    (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
-    digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
-    path = root / "parts.json"
-    facts = json.loads(path.read_text(encoding="utf-8"))
-    facts["requests_sha256"] = digest
-    path.write_text(json.dumps(facts), encoding="utf-8")
+def _save_plan(root: Path, plan: list[dict[str, object]]) -> None:
+    digest = write_plan_lines(root, plan)
     run = json.loads((root / "runs.jsonl").read_text(encoding="utf-8"))
     run["requests_sha256"] = digest
     (root / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
@@ -98,7 +100,6 @@ def workdirs(tmp_path: Path) -> list[Path]:
             {"decoding": {"temperature": 0.5, "stop_token_ids": [1, 106]}},
             ExitCode.REFUSED,
         ),
-        ({"masking": None}, ExitCode.REFUSED),
     ],
 )
 def test_pilot_writes_one_row_per_workdir_and_manifest(
@@ -110,8 +111,8 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
 ) -> None:
     """Schéma je veřejné, hashe pocházejí z bajtů a manifest nese oba běhy."""
     root = workdirs[1]
-    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
-    plan.update(different_plans)
+    plan = read_plan_lines(root)
+    plan[0].update(different_plans)
     _save_plan(root, plan)
     code, out, manifest = _run(workdirs, tmp_path)
     assert code is expected_code
@@ -192,18 +193,18 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         "kv_cache_tokens",
         "kv_cache_max_concurrency",
     ]
-    assert out.read_bytes() != (workdirs[0] / "requests.json").read_bytes()
+    assert out.read_bytes() != (workdirs[0] / "requests.jsonl").read_bytes()
     saved = json.loads(manifest.read_text(encoding="utf-8"))
     assert saved["results_sha256"] == hashlib.sha256(out.read_bytes()).hexdigest()
     for field, filename in (
-        ("requests_sha256", "requests.json"),
+        ("requests_sha256", "requests.jsonl"),
         ("outputs_sha256", "outputs.jsonl"),
-        ("parts_sha256", "parts.json"),
     ):
         assert saved[field] == [
             hashlib.sha256((root / filename).read_bytes()).hexdigest()
             for root in workdirs
         ]
+    assert "parts_sha256" not in saved
     assert "window" not in saved
     assert len(saved["translation_runs"]) == 2
     assert tuple(saved["environment"]["packages"]) == (
@@ -226,7 +227,7 @@ def test_pilot_refuses_invalid_workdir_or_real_data(
             json.dumps(run_line(LAST_START, "f" * 64)), encoding="utf-8"
         )
     elif reason == "filling":
-        digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
+        digest = hashlib.sha256((root / "requests.jsonl").read_bytes()).hexdigest()
         (root / "runs.jsonl").write_text(
             json.dumps(run_line(LAST_START, digest, filling="dynamic")),
             encoding="utf-8",
@@ -295,8 +296,8 @@ def _missing_source(tmp_path: Path) -> None:
 def _replace_source(tmp_path: Path, raw: bytes) -> None:
     (tmp_path / "en/n1.txt").write_bytes(raw)
     root = tmp_path / "b25"
-    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
-    plan["requests"][0]["source_sha256"] = hashlib.sha256(raw).hexdigest()
+    plan = read_plan_lines(root)
+    plan[1]["source_sha256"] = hashlib.sha256(raw).hexdigest()
     _save_plan(root, plan)
 
 
@@ -310,8 +311,8 @@ def _empty_source(tmp_path: Path) -> None:
 
 def _unknown_masking(tmp_path: Path) -> None:
     root = tmp_path / "b25"
-    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
-    plan["masking"] = "private-text"
+    plan = read_plan_lines(root)
+    plan[0]["masking"] = "private-text"
     _save_plan(root, plan)
 
 
@@ -371,20 +372,21 @@ def test_help_explains_workdir_baseline(
     assert "První adresář" in arguments
 
 
-def test_save_plan_preserves_part_facts(workdirs: list[Path]) -> None:
-    """Aktualizace otisku plánu zachová vlastní počty obsahu a značek."""
-    root = workdirs[0]
-    path = root / "parts.json"
-    facts = json.loads(path.read_text(encoding="utf-8"))
-    for index, fact in enumerate(facts["parts"].values(), start=1):
-        fact["content_chars"] = index * 140
-    path.write_text(json.dumps(facts), encoding="utf-8")
-    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
-    plan["window"] = 4096
-    _save_plan(root, plan)
-    assert json.loads(path.read_text(encoding="utf-8")) == {
-        **facts,
-        "requests_sha256": hashlib.sha256(
-            (root / "requests.json").read_bytes()
-        ).hexdigest(),
-    }
+def test_pilot_mid_section_parts_sum_request_flags(tmp_path: Path) -> None:
+    """Tři příznaky true, false, true dají ručně sečtené dvě části."""
+    source = tmp_path / "en"
+    source.mkdir()
+    (source / "n1.txt").write_text("syntetika", encoding="utf-8")
+    root = tmp_path / "work"
+    write_workdir(
+        root,
+        [request("n1", f"k{i}", "syntetika", request_id=f"n1/{i}") for i in range(3)],
+        [],
+        [output(f"k{i}", "překlad", LAST_START) for i in range(3)],
+        batches=[],
+        mid_section={"n1/0": True, "n1/1": False, "n1/2": True},
+    )
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(REPOSITORY / "translation")
+    )
+    assert workdir.mid_section_parts == 2

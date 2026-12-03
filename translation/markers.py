@@ -1,6 +1,3 @@
-# /// script
-# requires-python = ">=3.13"
-# ///
 """Maskuje značky ___ číslovanými [[n]] pro překlad a po překladu je vrací.
 
 Číslování běží napříč celou zprávou, dělí se až maskovaný text. Číslo určuje,

@@ -32,6 +32,7 @@ from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from types import ModuleType
 
 
@@ -106,13 +107,14 @@ def _run_main(
     prepare: ModuleType,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    text: str,
+    texts: Sequence[str],
     *,
     arguments: tuple[str, ...] = (),
 ) -> int:
     source = tmp_path / "en"
     source.mkdir()
-    (source / "n1.txt").write_text(text, encoding="utf-8")
+    for number, text in enumerate(texts, 1):
+        (source / f"n{number}.txt").write_text(text, encoding="utf-8")
     monkeypatch.setattr(
         prepare.AutoTokenizer, "from_pretrained", lambda *_a, **_k: marker_tokenizer()
     )
@@ -158,7 +160,11 @@ def test_prepare_logs_counts_without_note_ids(
         lexicon.write_text(lexicon_content, encoding="utf-8")
     assert (
         _run_main(
-            prepare, tmp_path, monkeypatch, text, arguments=("--lexicon", str(lexicon))
+            prepare,
+            tmp_path,
+            monkeypatch,
+            [text],
+            arguments=("--lexicon", str(lexicon)),
         )
         == code
     )
@@ -242,20 +248,23 @@ def test_requests_record_splitting_without_changing_header(
             prepare,
             tmp_path,
             monkeypatch,
-            SECTION_NOTE,
+            [SECTION_NOTE],
             arguments=("--output-beyond-window",) if beyond else (),
         )
         == 0
     )
-    plan = json.loads((tmp_path / "work/requests.json").read_text(encoding="utf-8"))
+    plan = json.loads(
+        (tmp_path / "work/requests.jsonl")
+        .read_text(encoding="utf-8")
+        .partition("\n")[0]
+    )
     assert plan["splitting"] == {
         "lexicon_sha256": hashlib.sha256(
             REPOSITORY_SECTION_HEADERS.read_bytes()
         ).hexdigest(),
         "split_ratio": 1.0,
-        "mid_section_parts": 0,
     }
-    assert set(plan) - {"requests", "splitting"} == set(KEY_HEADER)
+    assert set(plan) - {"splitting"} == set(KEY_HEADER)
 
     assert plan["window"] == 25
     assert plan["max_model_len"] == (50 if beyond else 25)
@@ -286,7 +295,7 @@ def test_fits_with_output_beyond_window(
 
 
 @pytest.mark.parametrize(("limit", "expected"), [(15, 1), (25, 0)])
-def test_mid_section_parts_are_counted_into_splitting(
+def test_mid_section_parts_are_counted_in_requests(
     prepare: ModuleType,
     tmp_path: Path,
     limit: int,
@@ -304,8 +313,13 @@ def test_mid_section_parts_are_counted_into_splitting(
     # Při limitu 25 se vejde 11 slov: části jsou celé sekce (8 a 5).
     _stub_generation_config(prepare, monkeypatch)
     prompts = prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, limit)
-    plan = prepare._requests(prompts, REPOSITORY_SECTION_HEADERS, limit)
-    assert plan["splitting"]["mid_section_parts"] == expected
+    assert (
+        sum(
+            prepare._request_line(prepare._key_header(limit), prompt)["mid_section"]
+            for prompt in prompts
+        )
+        == expected
+    )
 
 
 def test_key_is_sha256_of_canonical_json(prepare: ModuleType) -> None:
@@ -367,9 +381,7 @@ def test_requests_key_follows_revision_and_stop_tokens(
             Otisk požadavku s aktuální revizí modelu.
         """
         _stub_generation_config(prepare, monkeypatch, stop_tokens)
-        return prepare._requests(prompts, REPOSITORY_SECTION_HEADERS, 25)["requests"][
-            0
-        ]["key"]
+        return prepare._request_line(prepare._key_header(25), prompts[0])["key"]
 
     baseline = key(2)
     assert key(2) == baseline
@@ -386,18 +398,14 @@ def test_keys_differ_only_by_max_model_len(
     path.write_text("a", encoding="utf-8")
     _stub_generation_config(prepare, monkeypatch)
     plans = [
-        prepare._requests(
-            prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, limit),
-            REPOSITORY_SECTION_HEADERS,
-            limit,
+        prepare._request_line(
+            prepare._key_header(limit),
+            prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, limit)[0],
         )
         for limit in (25, 50)
     ]
-    assert (
-        plans[0]["requests"][0]["prompt_token_ids"]
-        == plans[1]["requests"][0]["prompt_token_ids"]
-    )
-    assert plans[0]["requests"][0]["key"] != plans[1]["requests"][0]["key"]
+    assert plans[0]["prompt_token_ids"] == plans[1]["prompt_token_ids"]
+    assert plans[0]["key"] != plans[1]["key"]
 
 
 def test_prompts_record_marker_count_per_part(
@@ -410,31 +418,91 @@ def test_prompts_record_marker_count_per_part(
     assert [prompt.markers for prompt in prompts] == [1, 2]
 
 
-def test_main_writes_part_facts_bound_to_plan(
+def test_main_writes_part_facts_in_request_lines(
     prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Vedlejší soubor váže počty na přesné bajty nezměněného plánu."""
-    assert _run_main(prepare, tmp_path, monkeypatch, "a b c ___\n\nb ___ ___") == 0
+    """Počty značek a obsahu kryje přímo plán."""
+    assert _run_main(prepare, tmp_path, monkeypatch, ["a b c ___\n\nb ___ ___"]) == 0
     workdir = tmp_path / "work"
-    plan_path = workdir / "requests.json"
-    facts = json.loads((workdir / "parts.json").read_text(encoding="utf-8"))
+    requests = [
+        json.loads(line)
+        for line in (workdir / "requests.jsonl").read_text(encoding="utf-8").split("\n")
+        if line
+    ][1:]
+    assert [
+        (request["id"], request["markers"], request["content_chars"])
+        for request in requests
+    ] == [
+        ("n1/1", 1, 8),
+        ("n1/2", 2, 11),
+    ]
+    assert {path.name for path in workdir.iterdir()} == {"requests.jsonl"}
+
+
+def test_plan_is_header_line_then_one_request_per_note_part(
+    prepare: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Dvě zprávy dají hlavičku a tři části v pořadí zdroje."""
     assert (
-        facts["requests_sha256"] == hashlib.sha256(plan_path.read_bytes()).hexdigest()
+        _run_main(prepare, tmp_path, monkeypatch, ["a ___ ___\n\nb ___ ___", "a"]) == 0
     )
-    assert set(facts) == {"requests_sha256", "parts"}
-    assert facts["parts"] == {
-        "n1/1": {"markers": 1, "content_chars": 8},
-        "n1/2": {"markers": 2, "content_chars": 11},
-    }
-    assert {path.name for path in workdir.iterdir()} == {"requests.json", "parts.json"}
-    for request in json.loads(plan_path.read_text(encoding="utf-8"))["requests"]:
-        assert set(request) == {
-            "id",
-            "note_id",
-            "key",
-            "source_sha256",
-            "prompt_token_ids",
-        }
+    lines = (tmp_path / "work/requests.jsonl").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 4
+    header, *requests = map(json.loads, lines)
+    assert set(header) == {*KEY_HEADER, "splitting"}
+    assert set(header["splitting"]) == {"lexicon_sha256", "split_ratio"}
+    assert [request["id"] for request in requests] == ["n1/1", "n1/2", "n2"]
+    assert all(
+        {"markers", "content_chars", "mid_section"} <= request.keys()
+        for request in requests
+    )
+    assert not (tmp_path / "work/parts.json").exists()
+    assert not (tmp_path / "work/requests.jsonl.tmp").exists()
+
+    assert "Rozděleno 1 zpráv na 2 částí z 2 zpráv." in caplog.messages
+
+
+def test_keys_unchanged_by_line_format(
+    prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Klíč vychází z kanonické hlavičky bez provenance dělení."""
+    assert _run_main(prepare, tmp_path, monkeypatch, ["a ___ ___\n\nb ___ ___"]) == 0
+    header, *requests = [
+        json.loads(line)
+        for line in (tmp_path / "work/requests.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+    header.pop("splitting")
+    for request in requests:
+        canonical = json.dumps(
+            {**header, "prompt_token_ids": request["prompt_token_ids"]},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        assert request["key"] == hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def test_interrupted_prepare_leaves_no_plan(
+    prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Výjimka na druhé zprávě odstraní rozpracovaný plán."""
+    original = prepare.note_prompts
+
+    def fail(tokenizer: object, lexicon: object, path: Path, limit: int) -> object:
+        if path.stem == "n2":
+            message = "přerušení"
+            raise RuntimeError(message)
+        return original(tokenizer, lexicon, path, limit)
+
+    monkeypatch.setattr(prepare, "note_prompts", fail)
+    with pytest.raises(RuntimeError, match="přerušení"):
+        _run_main(prepare, tmp_path, monkeypatch, ["a", "a"])
+    assert not (tmp_path / "work/requests.jsonl").exists()
+    assert not (tmp_path / "work/requests.jsonl.tmp").exists()
 
 
 @given(notes())

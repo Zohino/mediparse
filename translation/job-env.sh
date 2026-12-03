@@ -22,7 +22,7 @@ findmnt -no FSTYPE,OPTIONS -T "$repo"
 
 download_weights() {
     local model revision
-    read -r model revision < <(pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python -c 'import json, sys; plan = json.load(open(sys.argv[1])); print(plan["model"], plan["revision"])' "$1")
+    read -r model revision < <(head -n 1 "$1" | pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python -c 'import json, sys; header = json.load(sys.stdin); print(header["model"], header["revision"])')
     # Po stažení vah měří load_seconds jen načtení modelu.
     time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate hf download "$model" --revision "$revision"
 }

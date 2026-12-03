@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -137,6 +137,30 @@ def output(key: str, text: str, started: str) -> Record:
     }
 
 
+def read_plan_lines(root: Path) -> list[Record]:
+    """Načte řádky testovacího plánu včetně hlavičky.
+
+    Returns:
+        Neprázdné záznamy v pořadí plánu.
+    """
+    return [
+        json.loads(line)
+        for line in (root / "requests.jsonl").read_text(encoding="utf-8").split("\n")
+        if line.strip()
+    ]
+
+
+def write_plan_lines(root: Path, rows: Sequence[Record]) -> str:
+    """Zapíše hlavičku a požadavky testovacího plánu.
+
+    Returns:
+        SHA-256 zapsaných bajtů plánu.
+    """
+    content = "".join(json.dumps(row) + "\n" for row in rows)
+    (root / "requests.jsonl").write_text(content, encoding="utf-8")
+    return sha256_text(content)
+
+
 # Každý soubor pracovního adresáře má vlastní vstup fixture.
 def write_workdir(  # ruff: ignore[too-many-arguments]
     root: Path,
@@ -148,21 +172,23 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
     batches: Sequence[Record] | None = None,
     markers: Mapping[str, int] | None = None,
     content_chars: Mapping[str, int] | None = None,
+    mid_section: Mapping[str, bool] | None = None,
 ) -> str:
-    """Zapíše requests.json, runs.jsonl a outputs.jsonl.
+    """Zapíše requests.jsonl, runs.jsonl a outputs.jsonl.
 
     Args:
         root: Cílový adresář.
         requests: Požadavky.
         runs: Běhy.
         outputs: Výstupy.
-        masking: Hodnota ``masking`` v hlavičce; ``None`` pole vynechá jako starý plán.
+        masking: Hodnota ``masking`` v hlavičce; ``None`` pole vynechá pro test neplatné hlavičky.
         batches: Volitelné agregáty dávek pro pilot.
         markers: Počty značek částí; výchozí počet je nula.
         content_chars: Obsah částí; výchozí počet je jedna.
+        mid_section: Příznaky přeseknutí sekce; výchozí je false.
 
     Returns:
-        SHA-256 zapsaného requests.json.
+        SHA-256 zapsaného requests.jsonl.
     """
     root.mkdir(parents=True, exist_ok=True)
     plan: dict[str, object] = {
@@ -174,15 +200,21 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         "splitting": {
             "lexicon_sha256": "0" * 64,
             "split_ratio": 2.2,
-            "mid_section_parts": 0,
         },
         "decoding": {"temperature": 0.0, "stop_token_ids": [1, 106]},
-        "requests": list(requests),
     }
     if masking is not None:
         plan["masking"] = masking
-    content = json.dumps(plan)
-    (root / "requests.json").write_text(content, encoding="utf-8")
+    rows = [plan]
+    for item in requests:
+        request_id = str(item["id"])
+        rows.append({
+            **item,
+            "markers": (markers or {}).get(request_id, 0),
+            "content_chars": (content_chars or {}).get(request_id, 1),
+            "mid_section": (mid_section or {}).get(request_id, False),
+        })
+    digest = write_plan_lines(root, rows)
     for name, records in (("runs.jsonl", runs), ("outputs.jsonl", outputs)):
         (root / name).write_text(
             "".join(f"{json.dumps(record)}\n" for record in records), encoding="utf-8"
@@ -191,12 +223,7 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         (root / "batches.jsonl").write_text(
             "".join(f"{json.dumps(record)}\n" for record in batches), encoding="utf-8"
         )
-    write_part_facts(
-        root,
-        markers if markers is not None else {str(item["id"]): 0 for item in requests},
-        content_chars,
-    )
-    return sha256_text(content)
+    return digest
 
 
 def write_single_part_workdir(root: Path, notes: Mapping[str, tuple[str, str]]) -> str:
@@ -207,7 +234,7 @@ def write_single_part_workdir(root: Path, notes: Mapping[str, tuple[str, str]]) 
         notes: note_id → dvojice anglický originál a text výstupu překladu.
 
     Returns:
-        SHA-256 zapsaného requests.json.
+        SHA-256 zapsaného requests.jsonl.
     """
     requests = [
         request(note_id, f"key-{note_id}", en) for note_id, (en, _) in notes.items()
@@ -244,44 +271,37 @@ def key(n: int) -> str:
     return f"{n:064x}"
 
 
-def write_part_facts(
-    root: Path,
-    markers: Mapping[str, int],
-    content_chars: Mapping[str, int] | None = None,
-) -> None:
-    """Zapíše fakta o značkách a obsahu částí svázaná s bajty plánu."""
-    (root / "parts.json").write_text(
-        json.dumps({
-            "requests_sha256": hashlib.sha256(
-                (root / "requests.json").read_bytes()
-            ).hexdigest(),
-            "parts": {
-                key: {
-                    "markers": count,
-                    "content_chars": content_chars.get(key, 1)
-                    if content_chars is not None
-                    else 1,
-                }
-                for key, count in markers.items()
-            },
-        }),
-        encoding="utf-8",
-    )
+def write_large_plan(root: Path, *, output_text: str = "Český překlad.") -> None:
+    """Zapíše dvacet zpráv po sto tisících nesdílených tokenech.
 
-
-def spoil_part_facts(
-    root: Path, how: Literal["missing", "digest", "ids", "zero_content"]
-) -> None:
-    """Poškodí fakta částí pro ověření chybějících, cizích či nulových údajů."""
-    path = root / "parts.json"
-    if how == "missing":
-        path.unlink()
-        return
-    facts = json.loads(path.read_text(encoding="utf-8"))
-    if how == "digest":
-        facts["requests_sha256"] = "0" * 64
-    elif how == "zero_content":
-        next(iter(facts["parts"].values()))["content_chars"] = 0
-    else:
-        facts["parts"].pop(next(iter(facts["parts"])))
-    path.write_text(json.dumps(facts), encoding="utf-8")
+    Args:
+        root: Pracovní adresář se zdroji v podadresáři en.
+        output_text: Text každého výstupu, který může přesáhnout paměťový práh.
+    """
+    write_workdir(root, [], [], [])
+    source = root / "en"
+    source.mkdir()
+    tokens = [1000 + (i * 7919) % 200_000 for i in range(100_000)]
+    with (
+        (root / "requests.jsonl").open("a", encoding="utf-8") as plan,
+        (root / "outputs.jsonl").open("w", encoding="utf-8") as outputs,
+    ):
+        for number in range(20):
+            note_id = f"n{number}"
+            (source / f"{note_id}.txt").write_text("syntetika", encoding="utf-8")
+            plan.write(
+                json.dumps({
+                    **request(note_id, key(number), "syntetika"),
+                    "prompt_token_ids": tokens,
+                    "markers": 0,
+                    "content_chars": 1,
+                    "mid_section": False,
+                })
+                + "\n"
+            )
+            outputs.write(
+                json.dumps(
+                    output(key(number), output_text, LAST_START), ensure_ascii=False
+                )
+                + "\n"
+            )

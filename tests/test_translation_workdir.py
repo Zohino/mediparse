@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.translation_outputs import TranslationRequest, read_plan
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
 from tests.workdir_support import (
     FIRST_START,
@@ -45,7 +46,7 @@ def _workdir(tmp_path: Path) -> Path:
         output("k2a", "dva a", LAST_START),
         output("k2b", "dva b", LAST_START),
     ]
-    write_workdir(tmp_path, requests, runs, outputs, masking=None)
+    write_workdir(tmp_path, requests, runs, outputs)
     return tmp_path
 
 
@@ -62,7 +63,7 @@ def test_runs_are_only_those_that_produced_used_outputs(tmp_path: Path) -> None:
 
 
 def test_translation_carries_model_and_requests_digest(tmp_path: Path) -> None:
-    """Model, revize, okno i dekódování jdou z requests.json, otisk z jeho bajtů."""
+    """Model, revize, okno i dekódování jdou z requests.jsonl, otisk z jeho bajtů."""
     workdir = _workdir(tmp_path)
 
     translation = TranslationWorkdir(workdir).translation()
@@ -71,7 +72,7 @@ def test_translation_carries_model_and_requests_digest(tmp_path: Path) -> None:
     assert translation.window == WINDOW
     assert translation.decoding.stop_token_ids == (1, 106)
     assert translation.requests_sha256 == sha256_text(
-        (workdir / "requests.json").read_text(encoding="utf-8")
+        (workdir / "requests.jsonl").read_text(encoding="utf-8")
     )
     assert translation.marker_mismatches == ()
 
@@ -113,7 +114,7 @@ def test_output_of_unknown_run_is_invalid_input(tmp_path: Path) -> None:
         TranslationWorkdir(tmp_path).translation()
 
 
-@pytest.mark.parametrize("name", ["requests.json", "runs.jsonl", "outputs.jsonl"])
+@pytest.mark.parametrize("name", ["requests.jsonl", "runs.jsonl", "outputs.jsonl"])
 def test_missing_file_is_invalid_input(tmp_path: Path, name: str) -> None:
     """Chybějící soubor pracovního adresáře se přeloží na InvalidInputError."""
     workdir = _workdir(tmp_path)
@@ -135,7 +136,7 @@ def test_invalid_json_is_invalid_input(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("name", "old", "new"),
     [
-        ("requests.json", '"revision": "' + "d" * 40 + '"', '"revision": "abc"'),
+        ("requests.jsonl", '"revision": "' + "d" * 40 + '"', '"revision": "abc"'),
         ("runs.jsonl", '"script_sha256": "' + "5" * 64 + '"', '"script_sha256": "xyz"'),
     ],
     ids=["short-revision", "non-hex-sha"],
@@ -155,7 +156,7 @@ def test_invalid_values_are_invalid_input(
 
 
 def test_masking_from_header_reaches_translation(tmp_path: Path) -> None:
-    """Pole masking z hlavičky requests.json se dostane do Translation."""
+    """Pole masking z hlavičky requests.jsonl se dostane do Translation."""
     write_workdir(
         tmp_path,
         [request("n1", "k1", "one")],
@@ -167,6 +168,25 @@ def test_masking_from_header_reaches_translation(tmp_path: Path) -> None:
     assert TranslationWorkdir(tmp_path).translation().masking == "[[n]]"
 
 
-def test_old_requests_without_masking_give_none(tmp_path: Path) -> None:
-    """Starý requests.json bez pole masking dá None."""
-    assert TranslationWorkdir(_workdir(tmp_path)).translation().masking is None
+def test_header_without_masking_is_invalid_input(tmp_path: Path) -> None:
+    """Nový formát plánu vyžaduje maskování v hlavičce."""
+    write_workdir(tmp_path, [], [], [], masking=None)
+    with pytest.raises(InvalidInputError, match="masking"):
+        TranslationWorkdir(tmp_path).translation()
+
+
+@pytest.mark.parametrize("content", ["", "\n   \n"])
+def test_empty_plan_is_invalid_input(tmp_path: Path, content: str) -> None:
+    """Prázdný plán nemá platnou hlavičku."""
+    (tmp_path / "requests.jsonl").write_text(content, encoding="utf-8")
+    with pytest.raises(InvalidInputError, match=r"requests\.jsonl neodpovídá schématu"):
+        read_plan(tmp_path / "requests.jsonl", TranslationRequest)
+
+
+def test_plan_with_leading_empty_line_is_invalid_input(tmp_path: Path) -> None:
+    """Platná hlavička patří na první řádek, stejně jako ve skriptech."""
+    write_workdir(tmp_path, [], [], [])
+    path = tmp_path / "requests.jsonl"
+    path.write_text("\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
+    with pytest.raises(InvalidInputError, match=r"requests\.jsonl neodpovídá schématu"):
+        read_plan(path, TranslationRequest)
