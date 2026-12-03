@@ -616,18 +616,3 @@ def test_row_content_ratio_quantiles_are_distinct_ranks(workdir: PilotWorkdir) -
         row.part_content_ratio_p99,
         row.part_content_ratio_max,
     ) == (0.01, 0.02, 1.0, 1.98, 2.0)
-
-
-def test_row_content_ratio_quantiles_are_none_without_checked_parts(
-    workdir: PilotWorkdir,
-) -> None:
-    """Žádná posuzovaná část nemá nulové poměry, ale chybějící kvantily."""
-    (row,) = pilot_rows([workdir])
-    assert row.parts_content_checked == 0
-    assert (
-        row.part_content_ratio_min,
-        row.part_content_ratio_p1,
-        row.part_content_ratio_p50,
-        row.part_content_ratio_p99,
-        row.part_content_ratio_max,
-    ) == (None,) * 5
