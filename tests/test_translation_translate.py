@@ -14,6 +14,7 @@ import pytest
 from tests.workdir_support import key, request, write_large_plan, write_workdir
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
     from types import ModuleType
 
@@ -202,7 +203,7 @@ def test_torn_tail_is_dropped_and_retranslated(
     assert translate.main() == 0
     assert model.calls == [[[1, 2]]]
     assert path.read_bytes().startswith(PREVIOUS.encode())
-    assert [row["key"] for row in list(records.read_records(path))] == ["B", "A"]
+    assert [row["key"] for row in records.read_records(path)] == ["B", "A"]
     assert any(
         record.levelname == "WARNING"
         and record.message
@@ -226,9 +227,7 @@ def test_each_batch_is_appended(
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--batch", "1"])
     assert translate.main() == 0
     assert model.counts == [(0, 0), (1, 1)]
-    assert [
-        row["key"] for row in list(records.read_records(tmp_path / "outputs.jsonl"))
-    ] == [
+    assert [row["key"] for row in records.read_records(tmp_path / "outputs.jsonl")] == [
         "A",
         "B",
     ]
@@ -400,7 +399,7 @@ def test_shards_together_equal_whole_run(
         {row["key"]: row["text"] for row in rows}
         == {
             row["key"]: row["text"]
-            for row in list(records.read_records(tmp_path / "outputs.jsonl"))
+            for row in records.read_records(tmp_path / "outputs.jsonl")
         }
         == {
             key(0): "cs-10",
@@ -442,9 +441,9 @@ def test_other_shard_torn_tail_is_kept_and_its_records_count(
     assert translate.main() == 0
     assert model.calls == [[[10], [12], [13]]]
     assert path.read_bytes() == content.encode()
-    assert [
-        row["key"] for row in list(records.read_records(tmp_path / "outputs.jsonl"))
-    ] == [key(number) for number in (0, 5, 7)]
+    assert [row["key"] for row in records.read_records(tmp_path / "outputs.jsonl")] == [
+        key(number) for number in (0, 5, 7)
+    ]
 
 
 @pytest.mark.usefixtures("shard_plan")
@@ -532,7 +531,7 @@ def test_fill_policy_orders_groups_and_times_writes(  # ruff: ignore[too-many-ar
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--batch", "2", "--fill", filling])
     assert translate.main() == 0
     assert [
-        row["key"] for row in list(records.read_records(tmp_path / "outputs.jsonl"))
+        row["key"] for row in records.read_records(tmp_path / "outputs.jsonl")
     ] == keys
     batches = list(records.read_records(tmp_path / "batches.jsonl"))
     assert [row["requests"] for row in batches] == [2, 2, 1]
@@ -578,9 +577,7 @@ def test_interrupted_run_resumes_only_unwritten_keys(
     monkeypatch.setattr(model.engine, "step", interrupted_step)
     with pytest.raises(RuntimeError, match=r"^zabito$"):
         translate.main()
-    assert [
-        row["key"] for row in list(records.read_records(tmp_path / "outputs.jsonl"))
-    ] == [
+    assert [row["key"] for row in records.read_records(tmp_path / "outputs.jsonl")] == [
         key(1),
         key(3),
     ]
@@ -595,8 +592,7 @@ def test_interrupted_run_resumes_only_unwritten_keys(
     assert [row["text"] for row in rows] == ["cs-1", "cs-3", "cs-4", "cs-5", "cs-2"]
     assert len(list(records.read_records(tmp_path / "runs.jsonl"))) == 2
     assert [
-        row["requests"]
-        for row in list(records.read_records(tmp_path / "batches.jsonl"))
+        row["requests"] for row in records.read_records(tmp_path / "batches.jsonl")
     ] == [2, 2, 1]
 
 
@@ -605,6 +601,7 @@ def test_translate_peak_memory_is_own_shard(
     model: SimpleNamespace,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
+    record_property: Callable[[str, object], None],
 ) -> None:
     """Dva miliony velkých tokenů se do paměti nenačtou najednou."""
     write_large_plan(tmp_path)
@@ -614,6 +611,7 @@ def test_translate_peak_memory_is_own_shard(
     try:
         assert translate.main() == 0
         _, peak = tracemalloc.get_traced_memory()
+        record_property("peak_bytes", peak)
         assert peak < 40_000_000
     finally:
         tracemalloc.stop()

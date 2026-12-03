@@ -22,6 +22,7 @@ from tests.workdir_support import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
     from types import ModuleType
 
@@ -539,18 +540,22 @@ def test_plan_without_valid_part_facts_is_refused(
     caplog: pytest.LogCaptureFixture,
     invalid: dict[str, object],
 ) -> None:
-    """Chybějící, cizí či neúplná fakta odmítnou plán bez tracebacku."""
+    """Chybějící či neúplná fakta odmítnou plán bez tracebacku."""
     sources, requests = _split_note()
     workdir, source, target = _write_case(
         tmp_path,
         Case(sources, requests, [_output("n1/1", "první"), _output("n1/2", "druhá")]),
     )
     path = workdir / "requests.jsonl"
-    header, *rows = [json.loads(line) for line in path.read_text().splitlines()]
+    header, *rows = [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+    ]
     rows[0].pop("markers")
     rows[0].pop("content_chars")
     rows[0].update(invalid)
-    path.write_text("".join(json.dumps(row) + "\n" for row in [header, *rows]))
+    path.write_text(
+        "".join(json.dumps(row) + "\n" for row in [header, *rows]), encoding="utf-8"
+    )
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == 1
     assert not target.exists()
@@ -854,10 +859,12 @@ def test_last_output_of_key_wins_across_shard_files(
         tmp_path,
         Case({NOTE: "x"}, [request(NOTE, "key-n1", "x")], [_output(NOTE, "A")]),
     )
-    (workdir / "outputs.0-of-2.jsonl").write_text(json.dumps(_output(NOTE, "B")) + "\n")
+    (workdir / "outputs.0-of-2.jsonl").write_text(
+        json.dumps(_output(NOTE, "B")) + "\n", encoding="utf-8"
+    )
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == 0
-    assert (target / "n1.txt").read_text() == "B\n"
+    assert (target / "n1.txt").read_text(encoding="utf-8") == "B\n"
 
 
 def test_torn_tail_of_shard_output_is_ignored_by_collect(
@@ -887,7 +894,7 @@ def test_stale_defects_are_removed_before_collecting(
     workdir, source, target = _write_case(tmp_path, _mixed_quarantine_case())
     quarantine = _quarantine(tmp_path)
     quarantine.mkdir()
-    (quarantine / "defects.json").write_text('{"old": {}}')
+    (quarantine / "defects.json").write_text('{"old": {}}', encoding="utf-8")
     write_text = type(target).write_text
 
     def fail(path: Path, text: str, **kwargs: str | None) -> int:
@@ -918,13 +925,14 @@ def test_plan_last_line_without_newline_is_read(
     path.write_bytes(path.read_bytes().rstrip(b"\n"))
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == 0
-    assert (target / "n1.txt").read_text() == "první\n\ndruhá\n"
+    assert (target / "n1.txt").read_text(encoding="utf-8") == "první\n\ndruhá\n"
 
 
 def test_collect_peak_memory_is_one_note(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
+    record_property: Callable[[str, object], None],
 ) -> None:
     """Šedesát MB výstupů a dva miliony tokenů se skládají po zprávě."""
     write_large_plan(tmp_path, output_text="x" * 3_000_000)
@@ -938,6 +946,7 @@ def test_collect_peak_memory_is_one_note(
     try:
         assert collect.main() == 0
         _, peak = tracemalloc.get_traced_memory()
+        record_property("peak_bytes", peak)
         assert peak < 40_000_000
     finally:
         tracemalloc.stop()

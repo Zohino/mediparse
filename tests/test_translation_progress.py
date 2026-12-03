@@ -12,6 +12,7 @@ from tests.support import TRANSLATION, load_script
 from tests.workdir_support import key, request, write_large_plan, write_workdir
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
     from types import ModuleType
 
@@ -95,7 +96,9 @@ def test_progress_rejects_zero_shards(
 
 
 def test_progress_peak_memory_is_one_request(
-    progress: ModuleType, tmp_path: Path
+    progress: ModuleType,
+    tmp_path: Path,
+    record_property: Callable[[str, object], None],
 ) -> None:
     """Dva miliony velkých tokenů se do paměti nenačtou najednou."""
     write_large_plan(tmp_path)
@@ -103,6 +106,7 @@ def test_progress_peak_memory_is_one_request(
     try:
         assert progress.main() == 0
         _, peak = tracemalloc.get_traced_memory()
+        record_property("peak_bytes", peak)
         assert peak < 40_000_000
     finally:
         tracemalloc.stop()

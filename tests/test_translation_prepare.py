@@ -424,15 +424,16 @@ def test_main_writes_part_facts_in_request_lines(
     workdir = tmp_path / "work"
     requests = [
         json.loads(line)
-        for line in (workdir / "requests.jsonl").read_text().split("\n")
+        for line in (workdir / "requests.jsonl").read_text(encoding="utf-8").split("\n")
         if line
     ][1:]
-    assert {
-        r["id"]: {k: r[k] for k in ("markers", "content_chars")} for r in requests
-    } == {
-        "n1/1": {"markers": 1, "content_chars": 8},
-        "n1/2": {"markers": 2, "content_chars": 11},
-    }
+    assert [
+        (request["id"], request["markers"], request["content_chars"])
+        for request in requests
+    ] == [
+        ("n1/1", 1, 8),
+        ("n1/2", 2, 11),
+    ]
     assert {path.name for path in workdir.iterdir()} == {"requests.jsonl"}
 
 
@@ -446,14 +447,15 @@ def test_plan_is_header_line_then_one_request_per_note_part(
         )
         == 0
     )
-    lines = (tmp_path / "work/requests.jsonl").read_text().splitlines()
+    lines = (tmp_path / "work/requests.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == 4
     header, *requests = map(json.loads, lines)
     assert set(header) == {*KEY_HEADER, "splitting"}
     assert set(header["splitting"]) == {"lexicon_sha256", "split_ratio"}
-    assert [r["id"] for r in requests] == ["n1/1", "n1/2", "n2"]
+    assert [request["id"] for request in requests] == ["n1/1", "n1/2", "n2"]
     assert all(
-        {"markers", "content_chars", "mid_section"} <= r.keys() for r in requests
+        {"markers", "content_chars", "mid_section"} <= request.keys()
+        for request in requests
     )
     assert not (tmp_path / "work/parts.json").exists()
     assert not (tmp_path / "work/requests.jsonl.tmp").exists()
@@ -466,7 +468,9 @@ def test_keys_unchanged_by_line_format(
     assert _run_main(prepare, tmp_path, monkeypatch, "a ___ ___\n\nb ___ ___") == 0
     header, *requests = [
         json.loads(line)
-        for line in (tmp_path / "work/requests.jsonl").read_text().splitlines()
+        for line in (tmp_path / "work/requests.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
     ]
     header.pop("splitting")
     for request in requests:

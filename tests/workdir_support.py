@@ -157,7 +157,7 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         requests: Požadavky.
         runs: Běhy.
         outputs: Výstupy.
-        masking: Hodnota ``masking`` v hlavičce; ``None`` pole vynechá jako starý plán.
+        masking: Hodnota ``masking`` v hlavičce; ``None`` pole vynechá pro test neplatné hlavičky.
         batches: Volitelné agregáty dávek pro pilot.
         markers: Počty značek částí; výchozí počet je nula.
         content_chars: Obsah částí; výchozí počet je jedna.
