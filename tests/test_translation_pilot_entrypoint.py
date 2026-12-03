@@ -186,7 +186,12 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         ]
     assert "window" not in saved
     assert len(saved["translation_runs"]) == 2
-    assert tuple(saved["environment"]["packages"]) == ("python", "pyarrow", "pydantic")
+    assert tuple(saved["environment"]["packages"]) == (
+        "python",
+        "pyarrow",
+        "pydantic",
+        "lingua-language-detector",
+    )
     assert saved["environment"]["source"] == {"commit": "c" * 40, "dirty": False}
 
 
