@@ -142,8 +142,8 @@ class TranslationPilotRow(BaseModel):
     """Veřejné agregáty jednoho adresáře pilotu v pořadí sloupců tabulky.
 
     prompt_tokens a output_tokens počítají tokeny promptů poslaných modelu
-    po deduplikaci identických klíčů; parts, truncated_parts a untranslated_parts
-    počítají části plánu.
+    po deduplikaci identických klíčů; parts a počty vadných částí
+    (truncated_parts, empty_parts, untranslated_parts) počítají části plánu.
     """
 
     model_config = ConfigDict(
