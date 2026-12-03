@@ -438,7 +438,10 @@ def test_main_writes_part_facts_in_request_lines(
 
 
 def test_plan_is_header_line_then_one_request_per_note_part(
-    prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    prepare: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Dvě zprávy dají hlavičku a tři části v pořadí zdroje."""
     assert (
@@ -459,6 +462,8 @@ def test_plan_is_header_line_then_one_request_per_note_part(
     )
     assert not (tmp_path / "work/parts.json").exists()
     assert not (tmp_path / "work/requests.jsonl.tmp").exists()
+
+    assert "Rozděleno 1 zpráv na 2 částí z 2 zpráv." in caplog.messages
 
 
 def test_keys_unchanged_by_line_format(
