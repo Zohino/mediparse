@@ -450,6 +450,25 @@ def test_pilot_adapter_counts_content_and_digits(
     assert (note.source_digits, note.target_digits) == digits
 
 
+def test_pilot_adapter_counts_untranslated_parts() -> None:
+    """Adaptér předá doméně počet anglických částí ze skládání."""
+    note = load_translation(TRANSLATION).assemble(
+        [
+            TranslationOutput(
+                key="english",
+                run=datetime.fromisoformat(LAST_START),
+                text="Allergies:\nPenicillin",
+                finish_reason="stop",
+            )
+        ],
+        "Allergies:\nPenicillin",
+        note_id="synthetic",
+        source_sha256="1" * 64,
+        masked=False,
+    )
+    assert note.untranslated_parts == 1
+
+
 def test_collect_reads_all_shard_outputs(
     collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
