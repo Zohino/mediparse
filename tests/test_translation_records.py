@@ -6,21 +6,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.support import TRANSLATION, load_script
-
 if TYPE_CHECKING:
     from pathlib import Path
     from types import ModuleType
-
-
-@pytest.fixture
-def records(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
-    """Načte sdílený formát záznamů.
-
-    Returns:
-        Modul záznamů.
-    """
-    return load_script(TRANSLATION / "records.py", monkeypatch)
 
 
 @pytest.mark.parametrize("tail", [b'{"key": "b', '{"key": "č'.encode()[:-1]])
@@ -84,3 +72,16 @@ def test_record_files_sorts_shards_lexicographically(
         tmp_path / "outputs.10-of-11.jsonl",
         tmp_path / "outputs.2-of-3.jsonl",
     ]
+
+
+def test_reads_missing_outputs_as_empty(records: ModuleType, tmp_path: Path) -> None:
+    """Bez výstupů z dřívějšího běhu nezbývá nic přeskočit."""
+    assert records.read_records(tmp_path / "outputs.jsonl") == []
+
+
+def test_read_keeps_record_order(records: ModuleType, tmp_path: Path) -> None:
+    """Záznamy se vrací v pořadí řádků, prázdné a mezerové řádky se přeskočí."""
+    path = tmp_path / "outputs.jsonl"
+    path.write_text('{"key": "b"}\n\n   \n{"key": "a"}\n', encoding="utf-8")
+
+    assert [record["key"] for record in records.read_records(path)] == ["b", "a"]

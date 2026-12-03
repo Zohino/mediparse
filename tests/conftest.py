@@ -431,3 +431,13 @@ def translate(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     ):
         monkeypatch.setitem(sys.modules, name, module)
     return load_script(TRANSLATION / "translate.py", monkeypatch)
+
+
+@pytest.fixture
+def records(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    """Načte sdílený formát záznamů.
+
+    Returns:
+        Modul záznamů.
+    """
+    return load_script(TRANSLATION / "records.py", monkeypatch)

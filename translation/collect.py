@@ -23,7 +23,7 @@ import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from markers import (
     MARKER,
@@ -33,12 +33,10 @@ from markers import (
     restore,
 )
 from note_parts import join
-from records import OUTPUTS, REQUESTS, Record, read_records, record_files
+from records import LOG_FORMAT, OUTPUTS, REQUESTS, Record, read_records, record_files
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-
-LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 
 logger = logging.getLogger(__name__)
 

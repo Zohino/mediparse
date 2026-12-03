@@ -29,27 +29,28 @@ from typing import TYPE_CHECKING, Any, Final
 import torch
 from records import (
     BATCHES,
+    LOG_FORMAT,
     OUTPUTS,
     REQUESTS,
     RUNS,
     Record,
-    read_records,
-    record_files,
+    at_least,
+    done_keys,
     shard_file,
+    shard_of,
 )
 from vllm import LLM, SamplingParams
 from vllm.inputs import TokensPrompt
 from vllm.sampling_params import RequestOutputKind
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
 
     from vllm import LLMEngine, RequestOutput
 
 FILLINGS: Final = ("fixed", "continuous")
 BATCH: Final = 25
 MIN_MEMORY_GB: Final = 70
-LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 
 logger = logging.getLogger(__name__)
 
@@ -92,17 +93,13 @@ def _translate_pending(
 ) -> int:
     for path in paths.values():
         drop_torn_tail(path)
-    done = {
-        record["key"]
-        for path in record_files(args.workdir, OUTPUTS)
-        for record in read_records(path)
-    }
+    done = done_keys(args.workdir)
     selected: dict[str, Record] = {}
     for request in plan["requests"]:
         if (
             request["key"] not in done
             and (not args.ids or request["id"] in args.ids)
-            and int(request["key"], 16) % args.shards == args.shard
+            and shard_of(request["key"], args.shards) == args.shard
         ):
             selected.setdefault(request["key"], request)
     pending = list(selected.values())
@@ -314,22 +311,11 @@ def _append(path: Path, records: Iterable[Record]) -> None:
         os.fsync(file.fileno())
 
 
-def _at_least(minimum: int) -> Callable[[str], int]:
-    def parse(value: str) -> int:
-        number = int(value)
-        if number < minimum:
-            msg = f"Hodnota musí být alespoň {minimum}."
-            raise argparse.ArgumentTypeError(msg)
-        return number
-
-    return parse
-
-
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--batch",
-        type=_at_least(1),
+        type=at_least(1),
         default=BATCH,
         help="strop požadavků v enginu a velikost skupiny zápisu",
     )
@@ -341,12 +327,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--shard",
-        type=_at_least(0),
+        type=at_least(0),
         default=0,
         help="index shardu od nuly; vybírá klíče s int(klíč, 16) %% počet == index",
     )
     parser.add_argument(
-        "--shards", type=_at_least(1), default=1, help="počet shardů, výchozí 1"
+        "--shards", type=at_least(1), default=1, help="počet shardů, výchozí 1"
     )
     parser.add_argument(
         "--workdir",

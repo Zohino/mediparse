@@ -97,7 +97,7 @@ def _collect(
 
 @pytest.mark.parametrize("separator", LINE_BREAKS.values(), ids=LINE_BREAKS.keys())
 def test_json_lines_with_unicode_line_breaks_are_read_alike(
-    translate: ModuleType,
+    records: ModuleType,
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -108,7 +108,7 @@ def test_json_lines_with_unicode_line_breaks_are_read_alike(
     notes = {note_id: ("A\n", text) for note_id, text in texts.items()}
     workdir, english = _write_notes(tmp_path, notes)
 
-    read = translate.read_records(workdir / "outputs.jsonl")
+    read = records.read_records(workdir / "outputs.jsonl")
     code, target = _collect(collect, monkeypatch, workdir, english)
     domain = TranslationWorkdir(workdir).notes()
 
@@ -127,13 +127,6 @@ def test_json_lines_with_unicode_line_breaks_are_read_alike(
         )
         == ()
     )
-
-
-def test_translate_reads_missing_outputs_as_empty(
-    translate: ModuleType, tmp_path: Path
-) -> None:
-    """Bez výstupů z dřívějšího běhu nezbývá nic přeskočit."""
-    assert translate.read_records(tmp_path / "outputs.jsonl") == []
 
 
 def test_batch_record_sums_tokens_and_truncation(translate: ModuleType) -> None:
@@ -255,16 +248,6 @@ def test_pilot_reads_records_written_by_translate(
     assert workdir.batches[0].requests == 1
     assert workdir.unique_requests == 1
     pilot_rows((workdir,))
-
-
-def test_translate_read_keeps_record_order(
-    translate: ModuleType, tmp_path: Path
-) -> None:
-    """Záznamy se vrací v pořadí řádků, prázdné a mezerové řádky se přeskočí."""
-    path = tmp_path / "outputs.jsonl"
-    path.write_text('{"key": "b"}\n\n   \n{"key": "a"}\n', encoding="utf-8")
-
-    assert [record["key"] for record in translate.read_records(path)] == ["b", "a"]
 
 
 @pytest.fixture
