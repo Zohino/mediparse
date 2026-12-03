@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import batched
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
+
+from hypothesis import strategies as st
 
 from mediparse.domain.note_tokens import NoteSplit
+from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
@@ -159,3 +162,39 @@ def whitespace_tokenizer() -> PreTrainedTokenizerFast:
     tokenizer = word_tokenizer()
     tokenizer.backend_tokenizer.pre_tokenizer = Split(" ", behavior="removed")
     return tokenizer
+
+
+_HEADERS: Final = tuple(
+    f"{name}:"
+    for section in REPOSITORY_LEXICON.sections.values()
+    for name in section.synonyms
+)
+
+
+@st.composite
+def notes(draw: st.DrawFn) -> str:
+    """Sestaví řádky a hlavičky s různým počtem prázdných řádků.
+
+    Returns:
+        Neprázdný text vhodný pro skutečné dělení.
+    """
+    lines = draw(
+        st.lists(
+            st.one_of(
+                st.from_regex(r"[a-z ]{1,20}", fullmatch=True),
+                st.sampled_from(_HEADERS),
+                st.sampled_from(REPOSITORY_LEXICON.preamble).map(
+                    lambda name: f"{name}: ___"
+                ),
+            ),
+            min_size=1,
+            max_size=20,
+        )
+    )
+    indents = draw(
+        st.lists(st.sampled_from(("", "  ")), min_size=len(lines), max_size=len(lines))
+    )
+    separator = draw(st.sampled_from(("\n", "\n\n", "\n\n\n")))
+    return separator.join(
+        indent + line for indent, line in zip(indents, lines, strict=True)
+    )

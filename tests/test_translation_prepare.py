@@ -9,24 +9,28 @@ import hashlib
 import json
 import shutil
 import sys
+import tempfile
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
+from hypothesis import assume, given
 
+from mediparse.domain.note_text import deid_markers
 from mediparse.domain.section_headers import section_texts
 from tests.note_tokens_support import (
     SECTION_NOTE,
     SECTION_PARTS,
     copy_prepare,
     marker_tokenizer,
+    notes,
     word_tokenizer,
 )
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
 
 if TYPE_CHECKING:
-    from pathlib import Path
     from types import ModuleType
 
 
@@ -103,7 +107,7 @@ def _run_main(
 ) -> int:
     source = tmp_path / "en"
     source.mkdir()
-    (source / "private-note.txt").write_text(text, encoding="utf-8")
+    (source / "n1.txt").write_text(text, encoding="utf-8")
     monkeypatch.setattr(
         prepare.AutoTokenizer, "from_pretrained", lambda *_a, **_k: marker_tokenizer()
     )
@@ -153,7 +157,7 @@ def test_prepare_logs_counts_without_note_ids(
         )
         == code
     )
-    assert "private-note" not in caplog.text
+    assert "n1" not in caplog.text
     assert any(log.startswith(message) for log in caplog.messages)
     assert "Traceback" not in caplog.text
     if lexicon_content is not None:
@@ -389,3 +393,59 @@ def test_keys_differ_only_by_max_model_len(
         == plans[1]["requests"][0]["prompt_token_ids"]
     )
     assert plans[0]["requests"][0]["key"] != plans[1]["requests"][0]["key"]
+
+
+def test_prompts_record_marker_count_per_part(
+    prepare: ModuleType, tmp_path: Path
+) -> None:
+    """Každá část nese vlastní počet značek vstupu."""
+    path = tmp_path / "n1.txt"
+    path.write_text("a b c ___\n\nb ___ ___", encoding="utf-8")
+    prompts = prepare.note_prompts(marker_tokenizer(), REPOSITORY_LEXICON, path)
+    assert [prompt.markers for prompt in prompts] == [1, 2]
+
+
+def test_main_writes_marker_counts_bound_to_plan(
+    prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Vedlejší soubor váže počty na přesné bajty nezměněného plánu."""
+    assert _run_main(prepare, tmp_path, monkeypatch, "a b c ___\n\nb ___ ___") == 0
+    workdir = tmp_path / "work"
+    plan_path = workdir / "requests.json"
+    counts = json.loads((workdir / "markers.json").read_text())
+    assert (
+        counts["requests_sha256"] == hashlib.sha256(plan_path.read_bytes()).hexdigest()
+    )
+    assert counts["markers"] == {"n1/1": 1, "n1/2": 2}
+    for request in json.loads(plan_path.read_text())["requests"]:
+        assert set(request) == {
+            "id",
+            "note_id",
+            "key",
+            "source_sha256",
+            "prompt_token_ids",
+        }
+
+
+@given(notes())
+def test_part_marker_counts_sum_to_source_markers(text: str) -> None:
+    """Skutečné dělení zachová součet značek podle nezávislé definice."""
+    with (
+        pytest.MonkeyPatch.context() as monkeypatch,
+        tempfile.TemporaryDirectory() as directory,
+    ):
+        root = Path(directory) / "translation"
+        shutil.copytree(
+            REPOSITORY / "translation",
+            root,
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        prepare = load_script(
+            copy_prepare(root, window=25, split_ratio=1.0), monkeypatch
+        )
+        markers = load_script(root / "markers.py", monkeypatch)
+        parts = prepare.parts(marker_tokenizer(), REPOSITORY_LEXICON, text)
+        assume(len(parts) > 1)
+        assert sum(markers.restored_blanks(part) for part in parts) == deid_markers(
+            text
+        )

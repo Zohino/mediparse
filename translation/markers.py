@@ -72,3 +72,12 @@ def placeholder_problems(text: str, expected: int) -> PlaceholderProblems:
         extra=tuple(sorted(number for number in seen if number not in wanted)),
         duplicated=tuple(number for number in wanted if seen[number] > 1),
     )
+
+
+def restored_blanks(text: str) -> int:
+    """Spočítá značky ___ v textu po obnově číslovaných značek.
+
+    Returns:
+        Počet samostatných řad právě tří podtržítek.
+    """
+    return len(MARKER.findall(restore(text)))

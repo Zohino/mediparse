@@ -79,3 +79,18 @@ def test_problems_note_without_markers(markers: ModuleType) -> None:
     assert markers.placeholder_problems("text", 0) == markers.PlaceholderProblems(
         (), (), ()
     )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("a [[1]] [[ 2 ]]", 2),
+        ("a [[1]] ___", 2),
+        ("a ____ __", 0),
+        ("[[1]][[2]]", 0),
+        ("text", 0),
+    ],
+)
+def test_restored_blanks(markers: ModuleType, text: str, expected: int) -> None:
+    """Počet obnovených značek odpovídá ručnímu orákulu."""
+    assert markers.restored_blanks(text) == expected
