@@ -6,12 +6,13 @@
 # ///
 """Zapíše přeložené zprávy do korpusu a ohlásí, co chybí nebo nesedí s originálem.
 
-Části rozdělené zprávy se skládají podle ``note_id`` v pořadí požadavků. Hlásí se chybějící, přebývající a zdvojená čísla značek [[n]]
-a počet značek ___ se porovná po obnově v každé části. Vady značek se pouze hlásí. Výstup se
-k požadavku páruje klíčem a požadavek s originálem hashem, takže do
-korpusu se nedostane překlad jiné verze zprávy ani zpráva s uříznutou, prázdnou
-nebo anglickou částí. Text se normalizuje stejně jako
-hooky repa, aby hash korpusu po commitu seděl s tím, co prošlo auditem.
+Části rozdělené zprávy se skládají podle ``note_id`` v pořadí požadavků. Hlásí
+se chybějící, přebývající a zdvojená čísla značek [[n]] a počet značek ___ se
+porovná po obnově v každé části. Vady značek se pouze hlásí. Výstup se k
+požadavku páruje klíčem a požadavek s originálem hashem, takže do korpusu se
+nedostane překlad jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo
+anglickou částí. Text se normalizuje stejně jako hooky repa, aby hash korpusu po
+commitu seděl s tím, co prošlo auditem.
 """
 
 from __future__ import annotations
