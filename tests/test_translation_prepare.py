@@ -264,7 +264,7 @@ def test_requests_record_splitting_without_changing_header(
         ).hexdigest(),
         "split_ratio": 1.0,
     }
-    assert set(plan) - {"requests", "splitting"} == set(KEY_HEADER)
+    assert set(plan) - {"splitting"} == set(KEY_HEADER)
 
     assert plan["window"] == 25
     assert plan["max_model_len"] == (50 if beyond else 25)
