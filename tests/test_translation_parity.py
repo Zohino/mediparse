@@ -599,3 +599,12 @@ def test_pilot_reads_part_content_chars_in_plan_order(tmp_path: Path) -> None:
     )
     assert workdir.notes[0].part_content_ratios == (1.0, 0.5)
     assert workdir.notes[0].content_outlier_parts == 1
+
+
+def test_pilot_preserves_plan_masking(tmp_path: Path) -> None:
+    """Maskování zapsané v plánu se předá doménovému pracovnímu adresáři."""
+    root, source = _write_notes(tmp_path, {"n1": ("Name: ___", "Jméno: [[1]]")})
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
+    assert workdir.masking == "[[n]]"
