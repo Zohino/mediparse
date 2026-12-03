@@ -326,15 +326,9 @@ def _pilot_row(
         content_ratio_p95=nearest_rank(content_ratios, 95),
         parts_content_checked=len(part_content_ratios),
         part_content_ratio_min=min(part_content_ratios, default=None),
-        part_content_ratio_p1=nearest_rank(part_content_ratios, 1)
-        if part_content_ratios
-        else None,
-        part_content_ratio_p50=nearest_rank(part_content_ratios, 50)
-        if part_content_ratios
-        else None,
-        part_content_ratio_p99=nearest_rank(part_content_ratios, 99)
-        if part_content_ratios
-        else None,
+        part_content_ratio_p1=_rank_or_none(part_content_ratios, 1),
+        part_content_ratio_p50=_rank_or_none(part_content_ratios, 50),
+        part_content_ratio_p99=_rank_or_none(part_content_ratios, 99),
         part_content_ratio_max=max(part_content_ratios, default=None),
         content_shift_p1=nearest_rank(content_shifts, 1),
         content_shift_p5=nearest_rank(content_shifts, 5),
@@ -360,3 +354,7 @@ def _pilot_row(
         parts_per_note_p95=int(nearest_rank(parts_per_note, 95)),
         parts_per_note_max=max(parts_per_note),
     )
+
+
+def _rank_or_none(values: Sequence[float], percent: int) -> float | None:
+    return nearest_rank(values, percent) if values else None
