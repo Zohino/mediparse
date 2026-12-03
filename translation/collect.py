@@ -138,27 +138,26 @@ def assemble(
         Překlad s vrácenými značkami a počty vad.
     """
     joined = join([output["text"] for output in outputs])
-    defects = {defect: tuple(map(defect, outputs)) for defect in PART_DEFECTS.values()}
+    defects = {
+        defect: tuple(index for index, output in enumerate(outputs) if defect(output))
+        for defect in PART_DEFECTS.values()
+    }
+    defective_indices = set(itertools.chain.from_iterable(defects.values()))
     ratios = {
         index: content_chars(output["text"]) / part["content_chars"]
         for index, (output, part) in enumerate(zip(outputs, parts, strict=True))
-        if part["content_chars"] >= MIN_CONTENT_CHARS
-        and not any(defect[index] for defect in defects.values())
+        if part["content_chars"] >= MIN_CONTENT_CHARS and index not in defective_indices
     }
     return AssembledNote(
         text=_normalized(restore(joined)),
         source_chars=len(_normalized(source)),
-        truncated_parts=sum(defects[truncated]),
-        empty_parts=sum(defects[empty]),
-        untranslated_parts=sum(defects[untranslated]),
+        truncated_parts=len(defects[truncated]),
+        empty_parts=len(defects[empty]),
+        untranslated_parts=len(defects[untranslated]),
         defects={
-            label: indices
+            label: defects[defect]
             for label, defect in PART_DEFECTS.items()
-            if (
-                indices := tuple(
-                    index for index, found in enumerate(defects[defect]) if found
-                )
-            )
+            if defects[defect]
         },
         placeholders=placeholder_problems(joined, _markers(source)),
         mismatched_marker_parts=tuple(
