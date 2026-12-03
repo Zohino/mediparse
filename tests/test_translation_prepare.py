@@ -409,18 +409,20 @@ def test_prompts_record_marker_count_per_part(
     assert [prompt.markers for prompt in prompts] == [1, 2]
 
 
-def test_main_writes_marker_counts_bound_to_plan(
+def test_main_writes_part_facts_bound_to_plan(
     prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Vedlejší soubor váže počty na přesné bajty nezměněného plánu."""
     assert _run_main(prepare, tmp_path, monkeypatch, "a b c ___\n\nb ___ ___") == 0
     workdir = tmp_path / "work"
     plan_path = workdir / "requests.json"
-    counts = json.loads((workdir / "markers.json").read_text(encoding="utf-8"))
+    counts = json.loads((workdir / "parts.json").read_text(encoding="utf-8"))
     assert (
         counts["requests_sha256"] == hashlib.sha256(plan_path.read_bytes()).hexdigest()
     )
-    assert counts["markers"] == {"n1/1": 1, "n1/2": 2}
+    assert set(counts) == {"requests_sha256", "parts"}
+    assert counts["parts"] == {"n1/1": {"markers": 1}, "n1/2": {"markers": 2}}
+    assert not (workdir / ("markers" + ".json")).exists()
     for request in json.loads(plan_path.read_text(encoding="utf-8"))["requests"]:
         assert set(request) == {
             "id",

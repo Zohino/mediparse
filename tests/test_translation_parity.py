@@ -39,8 +39,8 @@ from tests.workdir_support import (
     request,
     run_base,
     run_line,
-    spoil_part_markers,
-    write_part_markers,
+    spoil_part_facts,
+    write_part_facts,
     write_single_part_workdir,
     write_workdir,
 )
@@ -526,7 +526,7 @@ def test_pilot_reads_legacy_run_as_fixed(tmp_path: Path) -> None:
 def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
     """Počet očekávaný vedlejším souborem odhalí chybějící značku části."""
     root, source = _write_notes(tmp_path, {"n1": ("A ___ ___", "a [[1]]")})
-    write_part_markers(root, {"n1": 2})
+    write_part_facts(root, {"n1": 2})
     (root / "batches.jsonl").write_text(
         json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
     )
@@ -537,13 +537,17 @@ def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("invalid", ["missing", "digest", "ids"])
-def test_pilot_refuses_invalid_marker_counts(
+def test_pilot_refuses_invalid_part_facts(
     tmp_path: Path, invalid: Literal["missing", "digest", "ids"]
 ) -> None:
     """Pilot odmítne chybějící počty i počty cizího plánu."""
     root, source = _write_notes(tmp_path, {"n1": ("A", "a")})
-    spoil_part_markers(root, invalid)
-    message = "markers.json" if invalid == "missing" else "Počty značek částí"
+    spoil_part_facts(root, invalid)
+    message = (
+        "parts.json"
+        if invalid == "missing"
+        else r"Fakta o částech \(parts.json\) chybí nebo nepatří k plánu"
+    )
     with pytest.raises(InvalidInputError, match=message):
         read_pilot_workdir(
             root, NoteTextDirectory(source), load_translation(TRANSLATION)

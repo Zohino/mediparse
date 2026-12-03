@@ -38,8 +38,8 @@ from markers import (
 from note_parts import join
 from records import (
     LOG_FORMAT,
-    MARKERS,
     OUTPUTS,
+    PARTS,
     REQUESTS,
     SOURCE_LANG,
     TARGET_LANG,
@@ -154,10 +154,10 @@ def main() -> int:
     if masking != PLACEHOLDER:
         logger.error("Neznámé maskování v %s: %r", REQUESTS, masking)
         return 1
-    counts = _part_counts(args.workdir, plan)
+    counts = _part_facts(args.workdir, plan)
     if counts is None:
         logger.error(
-            "Počty značek částí chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
+            "Fakta o částech (parts.json) chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
         )
         return 1
     notes = _notes(plan["requests"])
@@ -188,7 +188,7 @@ def main() -> int:
         note_id: assemble(
             [outputs[request["key"]] for request in notes[note_id]],
             source,
-            markers=[counts[request["id"]] for request in notes[note_id]],
+            markers=[counts[request["id"]]["markers"] for request in notes[note_id]],
         )
         for note_id, source in sources.items()
     }
@@ -214,10 +214,10 @@ def main() -> int:
     return 1 if any(problems.values()) else 0
 
 
-def _part_counts(workdir: Path, plan: Record) -> dict[str, int] | None:
+def _part_facts(workdir: Path, plan: Record) -> dict[str, Record] | None:
     try:
-        part_markers = json.loads((workdir / MARKERS).read_text(encoding="utf-8"))
-        counts = part_markers["markers"]
+        part_markers = json.loads((workdir / PARTS).read_text(encoding="utf-8"))
+        counts = part_markers["parts"]
         requests_sha256 = hashlib.sha256((workdir / REQUESTS).read_bytes()).hexdigest()
         request_ids = {request["id"] for request in plan["requests"]}
         if (

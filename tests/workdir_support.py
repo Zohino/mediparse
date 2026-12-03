@@ -189,7 +189,7 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         (root / "batches.jsonl").write_text(
             "".join(f"{json.dumps(record)}\n" for record in batches), encoding="utf-8"
         )
-    write_part_markers(
+    write_part_facts(
         root,
         markers if markers is not None else {str(item["id"]): 0 for item in requests},
     )
@@ -241,22 +241,22 @@ def key(n: int) -> str:
     return f"{n:064x}"
 
 
-def write_part_markers(root: Path, counts: Mapping[str, int]) -> None:
+def write_part_facts(root: Path, counts: Mapping[str, int]) -> None:
     """Zapíše počty značek částí svázané s bajty plánu."""
-    (root / "markers.json").write_text(
+    (root / "parts.json").write_text(
         json.dumps({
             "requests_sha256": hashlib.sha256(
                 (root / "requests.json").read_bytes()
             ).hexdigest(),
-            "markers": dict(counts),
+            "parts": {key: {"markers": count} for key, count in counts.items()},
         }),
         encoding="utf-8",
     )
 
 
-def spoil_part_markers(root: Path, how: Literal["missing", "digest", "ids"]) -> None:
+def spoil_part_facts(root: Path, how: Literal["missing", "digest", "ids"]) -> None:
     """Poškodí soubor počtů pro ověření odmítnutí chybějících či cizích počtů."""
-    path = root / "markers.json"
+    path = root / "parts.json"
     if how == "missing":
         path.unlink()
         return
@@ -264,5 +264,5 @@ def spoil_part_markers(root: Path, how: Literal["missing", "digest", "ids"]) -> 
     if how == "digest":
         counts["requests_sha256"] = "0" * 64
     else:
-        counts["markers"].pop(next(iter(counts["markers"])))
+        counts["parts"].pop(next(iter(counts["parts"])))
     path.write_text(json.dumps(counts), encoding="utf-8")

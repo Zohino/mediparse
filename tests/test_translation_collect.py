@@ -15,8 +15,8 @@ from tests.workdir_support import (
     Record,
     collect_argv,
     request,
-    spoil_part_markers,
-    write_part_markers,
+    spoil_part_facts,
+    write_part_facts,
 )
 
 if TYPE_CHECKING:
@@ -65,7 +65,7 @@ def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
     if case.masking is not None:
         plan["masking"] = case.masking
     (workdir / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
-    write_part_markers(
+    write_part_facts(
         workdir,
         {
             str(item["id"]): case.markers.get(str(item["id"]), 0)
@@ -498,7 +498,7 @@ def test_assemble_counts_untranslated_part(collect: ModuleType) -> None:
 
 
 @pytest.mark.parametrize("invalid", ["missing", "digest", "ids"])
-def test_plan_without_valid_marker_counts_is_refused(
+def test_plan_without_valid_part_facts_is_refused(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -508,12 +508,12 @@ def test_plan_without_valid_marker_counts_is_refused(
     """Chybějící či cizí počty odmítnou plán před zápisem."""
     sources, requests = _split_note()
     workdir, source, target = _write_case(tmp_path, Case(sources, requests, []))
-    spoil_part_markers(workdir, invalid)
+    spoil_part_facts(workdir, invalid)
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     code = collect.main()
     assert code == 1
     assert not target.exists()
-    assert "Počty značek částí chybí nebo nepatří k plánu" in caplog.text
+    assert "Fakta o částech (parts.json) chybí nebo nepatří k plánu" in caplog.text
 
 
 def test_part_marker_mismatch_is_reported_per_part(
@@ -541,7 +541,7 @@ def test_part_marker_mismatch_is_reported_per_part(
     )
 
 
-def test_masked_part_counts_literal_blank(
+def test_masked_part_facts_literal_blank(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

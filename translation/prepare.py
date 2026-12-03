@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING, Any, Final, cast
 
 from markers import PLACEHOLDER, mask, restored_blanks
 from note_parts import part_ids, split
-from records import LOG_FORMAT, MARKERS, REQUESTS, SOURCE_LANG, TARGET_LANG
+from records import LOG_FORMAT, PARTS, REQUESTS, SOURCE_LANG, TARGET_LANG
 from transformers import AutoTokenizer, GenerationConfig
 
 from mediparse.domain.inputs import InvalidInputError
@@ -115,10 +115,12 @@ def main() -> int:
     path.write_text(
         json.dumps(_requests(prompts, args.lexicon, max_model_len)), encoding="utf-8"
     )
-    (args.workdir / MARKERS).write_text(
+    (args.workdir / PARTS).write_text(
         json.dumps({
             "requests_sha256": file_sha256(path),
-            "markers": {prompt.request_id: prompt.markers for prompt in prompts},
+            "parts": {
+                prompt.request_id: {"markers": prompt.markers} for prompt in prompts
+            },
         }),
         encoding="utf-8",
     )

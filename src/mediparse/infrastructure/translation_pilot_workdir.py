@@ -22,8 +22,8 @@ from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
 from mediparse.infrastructure.translation_outputs import (
-    MARKERS_NAME,
     OUTPUTS_NAME,
+    PARTS_NAME,
     REQUESTS_NAME,
     RUNS_NAME,
     TranslationRequest,
@@ -58,11 +58,17 @@ class _PilotRequest(TranslationRequest):
     id: str
 
 
-class _PartMarkers(BaseModel):
+class _PartFact(BaseModel):
+    model_config = _LENIENT
+
+    markers: NonNegativeInt
+
+
+class _PartFacts(BaseModel):
     model_config = _LENIENT
 
     requests_sha256: Sha256
-    markers: dict[str, NonNegativeInt]
+    parts: dict[str, _PartFact]
 
 
 class _Plan(BaseModel):
@@ -100,13 +106,13 @@ def read_pilot_workdir(
     """
     plan = parse_file(root / REQUESTS_NAME, _Plan.model_validate_json)
     requests_sha256 = file_sha256(root / REQUESTS_NAME)
-    part_markers = parse_file(root / MARKERS_NAME, _PartMarkers.model_validate_json)
+    part_markers = parse_file(root / PARTS_NAME, _PartFacts.model_validate_json)
     request_ids = {request.id for request in plan.requests}
     if (
         part_markers.requests_sha256 != requests_sha256
-        or set(part_markers.markers) != request_ids
+        or set(part_markers.parts) != request_ids
     ):
-        msg = "Počty značek částí chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
+        msg = "Fakta o částech (parts.json) chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
         raise InvalidInputError(msg)
     runs = parse_file(root / RUNS_NAME, parse_lines(_RunLine))
     outputs = note_outputs(root, plan.requests)
@@ -121,7 +127,7 @@ def read_pilot_workdir(
                 note_id=note_id,
                 source_sha256=sources[note_id],
                 markers=[
-                    part_markers.markers[request.id]
+                    part_markers.parts[request.id].markers
                     for request in plan.requests
                     if request.note_id == note_id
                 ],
