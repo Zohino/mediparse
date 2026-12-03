@@ -11,7 +11,8 @@ se chybějící, přebývající a zdvojená čísla značek [[n]] a počet zna�
 porovná po obnově v každé části. Vady značek a poměr obsahu části mimo rozmezí
 se pouze hlásí. Fakta o částech čte z parts.json. Výstup se k požadavku páruje
 klíčem a požadavek s originálem hashem, takže do korpusu se nedostane překlad
-jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo anglickou částí. Text se
+jiné verze zprávy. Zpráva s uříznutou, prázdnou nebo anglickou částí jde bez
+opakování do workdir/quarantine/ s textem a seznamem vad v defects.json. Text se
 normalizuje stejně jako hooky repa, aby hash korpusu po commitu seděl s tím,
 co prošlo auditem.
 """
@@ -38,9 +39,11 @@ from markers import (
 )
 from note_parts import content_chars, join
 from records import (
+    DEFECTS,
     LOG_FORMAT,
     OUTPUTS,
     PARTS,
+    QUARANTINE,
     REQUESTS,
     SOURCE_LANG,
     TARGET_LANG,
@@ -115,6 +118,7 @@ class AssembledNote:
     truncated_parts: int
     empty_parts: int
     untranslated_parts: int
+    defects: Mapping[str, tuple[int, ...]]
     placeholders: PlaceholderProblems
     mismatched_marker_parts: tuple[int, ...]
     content_ratios: tuple[float, ...]
@@ -146,6 +150,15 @@ def assemble(
         truncated_parts=sum(defects[truncated]),
         empty_parts=sum(defects[empty]),
         untranslated_parts=sum(defects[untranslated]),
+        defects={
+            label: indices
+            for label, defect in PART_DEFECTS.items()
+            if (
+                indices := tuple(
+                    index for index, found in enumerate(defects[defect]) if found
+                )
+            )
+        },
         placeholders=placeholder_problems(joined, _markers(source)),
         mismatched_marker_parts=tuple(
             index
@@ -165,8 +178,9 @@ def main() -> int:
     """Zapíše úplné překlady aktuálních originálů a ohlásí problémy.
 
     Returns:
-        0, když se zapíše každá zpráva, jinak 1. Vady značek ani poměr obsahu
-        zápisu nebrání.
+        0 při úplném sběru včetně karantény, 1 při chybějícím překladu,
+        změněném originálu, neplatném plánu nebo zprávě z karantény v korpusu.
+        Vady značek ani poměr obsahu zápisu nebrání.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
@@ -184,7 +198,7 @@ def main() -> int:
         return 1
     notes = _notes(plan["requests"])
     outputs = _outputs(args.workdir)
-    problems = {
+    incomplete = {
         "Originál se od přípravy změnil": [
             note_id
             for note_id, requests in notes.items()
@@ -195,12 +209,8 @@ def main() -> int:
             for note_id, requests in notes.items()
             if any(request["key"] not in outputs for request in requests)
         ],
-        **{
-            label: _defective_notes(notes, outputs, defect)
-            for label, defect in PART_DEFECTS.items()
-        },
     }
-    flagged = set(itertools.chain.from_iterable(problems.values()))
+    flagged = set(itertools.chain.from_iterable(incomplete.values()))
     sources = {
         note_id: (args.source / f"{note_id}.txt").read_text(encoding="utf-8")
         for note_id in notes
@@ -214,31 +224,51 @@ def main() -> int:
         )
         for note_id, source in sources.items()
     }
-    warnings = _placeholder_problems(assembled)
+    quarantined = {note_id: note for note_id, note in assembled.items() if note.defects}
+    conflicts = [
+        note_id for note_id in quarantined if (args.target / f"{note_id}.txt").exists()
+    ]
+    if conflicts:
+        logger.error(
+            "Zpráva v karanténě už je v korpusu, odstraňte ji: %s", ", ".join(conflicts)
+        )
+        return 1
+    complete = {
+        note_id: note for note_id, note in assembled.items() if not note.defects
+    }
+    warnings = _placeholder_problems(complete)
     warnings["Jiný počet značek ___ v části než ve vstupu"] = [
         notes[note_id][index]["id"]
-        for note_id, note in assembled.items()
+        for note_id, note in complete.items()
         for index in note.mismatched_marker_parts
     ]
     warnings["Poměr obsahu části mimo rozmezí"] = [
         notes[note_id][index]["id"]
-        for note_id, note in assembled.items()
+        for note_id, note in complete.items()
         for index in note.content_outlier_indices
     ]
-    complete = {note_id: note.text for note_id, note in assembled.items()}
+    warnings.update({
+        label: [
+            notes[note_id][index]["id"]
+            for note_id, note in quarantined.items()
+            for index in note.defects.get(label, ())
+        ]
+        for label in PART_DEFECTS
+    })
+    _write_quarantine(args.workdir / QUARANTINE, quarantined, notes)
     args.target.mkdir(parents=True, exist_ok=True)
-    for note_id, text in complete.items():
-        (args.target / f"{note_id}.txt").write_text(text, encoding="utf-8")
+    for note_id, note in complete.items():
+        (args.target / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
     logger.info(
         "Zapsáno %d z %d překladů do %s.", len(complete), len(notes), args.target
     )
-    for label, note_ids in problems.items():
+    for label, note_ids in incomplete.items():
         if note_ids:
             logger.error("%s: %s", label, ", ".join(note_ids))
     for label, request_ids in warnings.items():
         if request_ids:
             logger.warning("%s: %s", label, ", ".join(request_ids))
-    return 1 if any(problems.values()) else 0
+    return 1 if any(incomplete.values()) else 0
 
 
 def _part_facts(workdir: Path, plan: Record) -> dict[str, Record] | None:
@@ -269,19 +299,28 @@ def _notes(requests: Sequence[Record]) -> dict[str, list[Record]]:
     return notes
 
 
-def _defective_notes(
+def _write_quarantine(
+    directory: Path,
+    quarantined: Mapping[str, AssembledNote],
     notes: Mapping[str, Sequence[Record]],
-    outputs: Mapping[str, Record],
-    defect: Callable[[Record], bool],
-) -> list[str]:
-    return [
-        note_id
-        for note_id, requests in notes.items()
-        if any(
-            (output := outputs.get(request["key"])) is not None and defect(output)
-            for request in requests
-        )
-    ]
+) -> None:
+    directory.mkdir(parents=True, exist_ok=True)
+    for path in directory.glob("*.txt"):
+        path.unlink()
+    for note_id, note in quarantined.items():
+        (directory / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
+    defects = {
+        note_id: {
+            label: [notes[note_id][index]["id"] for index in indices]
+            for label, indices in note.defects.items()
+        }
+        for note_id, note in quarantined.items()
+    }
+    (directory / DEFECTS).write_text(
+        json.dumps(defects, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
+    logger.info("V karanténě %d zpráv v %s.", len(quarantined), directory)
 
 
 def _outputs(workdir: Path) -> dict[str, Record]:

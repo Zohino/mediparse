@@ -17,6 +17,9 @@ LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 SOURCE_LANG: Final = "en"
 TARGET_LANG: Final = "cs"
 
+QUARANTINE: Final = "quarantine"
+DEFECTS: Final = "defects.json"
+
 PARTS: Final = "parts.json"
 REQUESTS: Final = "requests.json"
 OUTPUTS: Final = "outputs.jsonl"
