@@ -556,3 +556,24 @@ def test_pilot_refuses_invalid_marker_counts(tmp_path: Path, invalid: str) -> No
         read_pilot_workdir(
             root, NoteTextDirectory(source), load_translation(TRANSLATION)
         )
+
+
+def test_pilot_reads_part_marker_counts_in_plan_order(tmp_path: Path) -> None:
+    """Dvě a nula značek rozliší načtené počty i jejich pořadí podle plánu."""
+    source = tmp_path / "en"
+    source.mkdir()
+    text = "A ___ ___\n\nB"
+    (source / "n1.txt").write_text(text, encoding="utf-8")
+    root = tmp_path / "work"
+    write_workdir(
+        root,
+        [request("n1", part, text, request_id=part) for part in ("n1/1", "n1/2")],
+        [],
+        [output("n1/2", "b", LAST_START), output("n1/1", "a [[1]] [[2]]", LAST_START)],
+        markers={"n1/1": 2, "n1/2": 0},
+        batches=[batch_line(LAST_START, 2)],
+    )
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
+    assert workdir.notes[0].marker_mismatch_parts == 0
