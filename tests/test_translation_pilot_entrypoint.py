@@ -21,7 +21,6 @@ from tests.workdir_support import (
     output,
     request,
     run_line,
-    write_part_facts,
     write_workdir,
 )
 
@@ -51,16 +50,11 @@ def _run(
 
 def _save_plan(root: Path, plan: dict[str, object]) -> None:
     (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
-    write_part_facts(
-        root,
-        {
-            key: fact["markers"]
-            for key, fact in json.loads(
-                (root / "parts.json").read_text(encoding="utf-8")
-            )["parts"].items()
-        },
-    )
     digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
+    path = root / "parts.json"
+    facts = json.loads(path.read_text(encoding="utf-8"))
+    facts["requests_sha256"] = digest
+    path.write_text(json.dumps(facts), encoding="utf-8")
     run = json.loads((root / "runs.jsonl").read_text(encoding="utf-8"))
     run["requests_sha256"] = digest
     (root / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
@@ -375,3 +369,22 @@ def test_help_explains_workdir_baseline(
     assert translation_pilot.main() is ExitCode.OK
     arguments = capsys.readouterr().out.split("Arguments", 1)[1]
     assert "První adresář" in arguments
+
+
+def test_save_plan_preserves_part_facts(workdirs: list[Path]) -> None:
+    """Aktualizace otisku plánu zachová vlastní počty obsahu a značek."""
+    root = workdirs[0]
+    path = root / "parts.json"
+    facts = json.loads(path.read_text(encoding="utf-8"))
+    for index, fact in enumerate(facts["parts"].values(), start=1):
+        fact["content_chars"] = index * 140
+    path.write_text(json.dumps(facts), encoding="utf-8")
+    plan = json.loads((root / "requests.json").read_text(encoding="utf-8"))
+    plan["window"] = 4096
+    _save_plan(root, plan)
+    assert json.loads(path.read_text(encoding="utf-8")) == {
+        **facts,
+        "requests_sha256": hashlib.sha256(
+            (root / "requests.json").read_bytes()
+        ).hexdigest(),
+    }
