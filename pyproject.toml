@@ -28,6 +28,7 @@ dependencies = [
     "joblib>=1.6.0",
     "threadpoolctl>=3.8.0",
     "typer>=0.29.3",
+    "lingua-language-detector==2.2.0",
 ]
 
 [project.scripts]
