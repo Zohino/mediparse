@@ -543,14 +543,15 @@ def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
 def test_pilot_refuses_invalid_part_facts(
     tmp_path: Path, invalid: Literal["missing", "digest", "ids", "zero_content"]
 ) -> None:
-    """Pilot odmítne chybějící počty i počty cizího plánu."""
+    """Pilot rozliší chybějící fakta, nulový obsah a fakta cizího plánu."""
     root, source = _write_notes(tmp_path, {"n1": ("A", "a")})
     spoil_part_facts(root, invalid)
-    message = (
-        "parts.json"
-        if invalid in {"missing", "zero_content"}
-        else r"Fakta o částech \(parts.json\) chybí nebo nepatří k plánu"
-    )
+    message = {
+        "missing": r"Soubor .*parts\.json neexistuje\.",
+        "zero_content": r"Soubor .*parts\.json neodpovídá schématu:",
+        "digest": r"Fakta o částech \(parts.json\) chybí nebo nepatří k plánu",
+        "ids": r"Fakta o částech \(parts.json\) chybí nebo nepatří k plánu",
+    }[invalid]
     with pytest.raises(InvalidInputError, match=message):
         read_pilot_workdir(
             root, NoteTextDirectory(source), load_translation(TRANSLATION)
