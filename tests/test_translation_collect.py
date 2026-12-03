@@ -506,21 +506,41 @@ def test_assemble_counts_untranslated_part(collect: ModuleType) -> None:
     assert assembled.untranslated_parts == 1
 
 
-@pytest.mark.parametrize("invalid", ["missing", "digest", "ids"])
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        "missing",
+        "digest",
+        "ids",
+        {},
+        {"markers": 0},
+        {"content_chars": 1},
+        *[{"markers": value, "content_chars": 1} for value in (None, 1.5, "1", True)],
+        *[{"markers": 0, "content_chars": value} for value in (None, 1.5, "1", True)],
+    ],
+)
 def test_plan_without_valid_part_facts_is_refused(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
-    invalid: Literal["missing", "digest", "ids"],
+    invalid: Literal["missing", "digest", "ids"] | dict[str, object],
 ) -> None:
-    """Chybějící či cizí počty odmítnou plán před zápisem."""
+    """Chybějící, cizí či neúplná fakta odmítnou plán bez tracebacku."""
     sources, requests = _split_note()
-    workdir, source, target = _write_case(tmp_path, Case(sources, requests, []))
-    spoil_part_facts(workdir, invalid)
+    workdir, source, target = _write_case(
+        tmp_path,
+        Case(sources, requests, [_output("n1/1", "první"), _output("n1/2", "druhá")]),
+    )
+    if isinstance(invalid, str):
+        spoil_part_facts(workdir, invalid)
+    else:
+        path = workdir / "parts.json"
+        facts = json.loads(path.read_text(encoding="utf-8"))
+        facts["parts"]["n1/1"] = invalid
+        path.write_text(json.dumps(facts), encoding="utf-8")
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
-    code = collect.main()
-    assert code == 1
+    assert collect.main() == 1
     assert not target.exists()
     assert "Fakta o částech (parts.json) chybí nebo nepatří k plánu" in caplog.text
 

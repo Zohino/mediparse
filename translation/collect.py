@@ -248,6 +248,11 @@ def _part_facts(workdir: Path, plan: Record) -> dict[str, Record] | None:
         if (
             part_facts["requests_sha256"] == requests_sha256
             and set(facts) == request_ids
+            and all(
+                type(fact[name]) is int
+                for fact in facts.values()
+                for name in ("markers", "content_chars")
+            )
         ):
             return facts
     except (OSError, ValueError, KeyError, TypeError):
