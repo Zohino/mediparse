@@ -417,12 +417,12 @@ def test_main_writes_part_facts_bound_to_plan(
     assert _run_main(prepare, tmp_path, monkeypatch, "a b c ___\n\nb ___ ___") == 0
     workdir = tmp_path / "work"
     plan_path = workdir / "requests.json"
-    counts = json.loads((workdir / "parts.json").read_text(encoding="utf-8"))
+    facts = json.loads((workdir / "parts.json").read_text(encoding="utf-8"))
     assert (
-        counts["requests_sha256"] == hashlib.sha256(plan_path.read_bytes()).hexdigest()
+        facts["requests_sha256"] == hashlib.sha256(plan_path.read_bytes()).hexdigest()
     )
-    assert set(counts) == {"requests_sha256", "parts"}
-    assert counts["parts"] == {
+    assert set(facts) == {"requests_sha256", "parts"}
+    assert facts["parts"] == {
         "n1/1": {"markers": 1, "content_chars": 8},
         "n1/2": {"markers": 2, "content_chars": 11},
     }

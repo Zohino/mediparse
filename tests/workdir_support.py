@@ -277,11 +277,11 @@ def spoil_part_facts(
     if how == "missing":
         path.unlink()
         return
-    counts = json.loads(path.read_text(encoding="utf-8"))
+    facts = json.loads(path.read_text(encoding="utf-8"))
     if how == "digest":
-        counts["requests_sha256"] = "0" * 64
+        facts["requests_sha256"] = "0" * 64
     elif how == "zero_content":
-        next(iter(counts["parts"].values()))["content_chars"] = 0
+        next(iter(facts["parts"].values()))["content_chars"] = 0
     else:
-        counts["parts"].pop(next(iter(counts["parts"])))
-    path.write_text(json.dumps(counts), encoding="utf-8")
+        facts["parts"].pop(next(iter(facts["parts"])))
+    path.write_text(json.dumps(facts), encoding="utf-8")
