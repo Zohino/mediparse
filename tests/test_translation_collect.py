@@ -82,6 +82,16 @@ def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
     return workdir, source, target
 
 
+def _quarantine(tmp_path: Path) -> Path:
+    return tmp_path / "work/quarantine"
+
+
+def _defects(tmp_path: Path) -> dict[str, object]:
+    return json.loads(
+        (_quarantine(tmp_path) / "defects.json").read_text(encoding="utf-8")
+    )
+
+
 def _run(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
@@ -175,11 +185,9 @@ def test_part_defect_flags_note(
 
     assert code == 0
     assert not (target / f"{NOTE}.txt").exists()
-    quarantine = tmp_path / "work/quarantine"
+    quarantine = _quarantine(tmp_path)
     assert (quarantine / "n1.txt").read_text(encoding="utf-8") == expected
-    assert json.loads((quarantine / "defects.json").read_text(encoding="utf-8")) == {
-        "n1": {label: ["n1/2"]}
-    }
+    assert _defects(tmp_path) == {"n1": {label: ["n1/2"]}}
     assert any(
         record.levelno == logging.WARNING and record.getMessage() == f"{label}: n1/2"
         for record in caplog.records
@@ -204,13 +212,8 @@ def test_missing_part_is_reported_once_per_note(
     assert "Uříznutý překlad" not in caplog.text
     assert "Prázdný překlad" not in caplog.text
     assert "Anglický překlad" not in caplog.text
-    assert not (tmp_path / "work/quarantine/n1.txt").exists()
-    assert (
-        json.loads(
-            (tmp_path / "work/quarantine/defects.json").read_text(encoding="utf-8")
-        )
-        == {}
-    )
+    assert not (_quarantine(tmp_path) / "n1.txt").exists()
+    assert _defects(tmp_path) == {}
 
 
 def test_changed_source_is_reported_once_per_note(
@@ -455,9 +458,7 @@ def test_note_with_two_defective_parts_is_listed_once(
     )
     assert code == 0
     assert not (target / "n1.txt").exists()
-    assert json.loads(
-        (tmp_path / "work/quarantine/defects.json").read_text(encoding="utf-8")
-    ) == {"n1": {"Anglický překlad": ["n1/1", "n1/2"]}}
+    assert _defects(tmp_path) == {"n1": {"Anglický překlad": ["n1/1", "n1/2"]}}
 
 
 def test_empty_part_is_not_reported_as_english(
@@ -747,10 +748,8 @@ def test_quarantine_keeps_good_notes_and_records_none_for_them(
     assert code == 0
     assert (target / "n2.txt").exists()
     assert not (target / "n1.txt").exists()
-    quarantine = tmp_path / "work/quarantine"
-    assert set(
-        json.loads((quarantine / "defects.json").read_text(encoding="utf-8"))
-    ) == {"n1"}
+    quarantine = _quarantine(tmp_path)
+    assert set(_defects(tmp_path)) == {"n1"}
     assert not (quarantine / "n2.txt").exists()
     assert "V karanténě 1 zpráv" in caplog.text
 
@@ -767,12 +766,7 @@ def test_clean_run_writes_empty_defects(
         Case(sources, requests, [_output("n1/1", "první"), _output("n1/2", "druhá")]),
     )
     assert code == 0
-    assert (
-        json.loads(
-            (tmp_path / "work/quarantine/defects.json").read_text(encoding="utf-8")
-        )
-        == {}
-    )
+    assert _defects(tmp_path) == {}
 
 
 def test_quarantined_note_already_in_corpus_is_refused(
@@ -789,12 +783,12 @@ def test_quarantined_note_already_in_corpus_is_refused(
     assert collect.main() == 1
     assert (target / "n1.txt").read_text(encoding="utf-8") == "starý\n"
     assert not (target / "n2.txt").exists()
-    quarantine = workdir / "quarantine"
+    quarantine = _quarantine(tmp_path)
     assert not quarantine.exists() or not list(quarantine.iterdir())
     assert "Zpráva v karanténě už je v korpusu, odstraňte ji: n1" in caplog.text
 
 
-@pytest.mark.parametrize("incomplete", [False, True])
+@pytest.mark.parametrize("incomplete", [False, True], ids=["clean", "incomplete"])
 def test_stale_quarantine_text_is_removed(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
@@ -808,7 +802,7 @@ def test_stale_quarantine_text_is_removed(
     workdir, source, target = _write_case(
         tmp_path, Case(sources, requests, outputs[:1] if incomplete else outputs)
     )
-    quarantine = workdir / "quarantine"
+    quarantine = _quarantine(tmp_path)
     quarantine.mkdir()
     (quarantine / "n1.txt").write_text("starý\n", encoding="utf-8")
     (quarantine / "defects.json").write_text(
@@ -818,7 +812,7 @@ def test_stale_quarantine_text_is_removed(
     assert collect.main() == (1 if incomplete else 0)
     assert (target / "n1.txt").exists() is not incomplete
     assert not (quarantine / "n1.txt").exists()
-    assert json.loads((quarantine / "defects.json").read_text(encoding="utf-8")) == {}
+    assert _defects(tmp_path) == {}
 
 
 def test_quarantined_note_reports_no_marker_or_content_warnings(
