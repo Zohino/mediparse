@@ -66,7 +66,11 @@ def prepare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     Returns:
         Skript s oknem 25 tokenů a rezervou 1,0.
     """
-    directory = tmp_path / "translation"
+    return _small_prepare(tmp_path, monkeypatch)
+
+
+def _small_prepare(root: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
+    directory = root / "translation"
     shutil.copytree(
         REPOSITORY / "translation",
         directory,
@@ -434,18 +438,9 @@ def test_part_marker_counts_sum_to_source_markers(text: str) -> None:
         pytest.MonkeyPatch.context() as monkeypatch,
         tempfile.TemporaryDirectory() as directory,
     ):
-        root = Path(directory) / "translation"
-        shutil.copytree(
-            REPOSITORY / "translation",
-            root,
-            ignore=shutil.ignore_patterns("__pycache__"),
-        )
-        prepare = load_script(
-            copy_prepare(root, window=25, split_ratio=1.0), monkeypatch
-        )
-        markers = load_script(root / "markers.py", monkeypatch)
+        prepare = _small_prepare(Path(directory), monkeypatch)
         parts = prepare.parts(marker_tokenizer(), REPOSITORY_LEXICON, text)
         assume(len(parts) > 1)
-        assert sum(markers.restored_blanks(part) for part in parts) == deid_markers(
+        assert sum(prepare.restored_blanks(part) for part in parts) == deid_markers(
             text
         )
