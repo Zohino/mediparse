@@ -20,7 +20,6 @@ TARGET_LANG: Final = "cs"
 QUARANTINE: Final = "quarantine"
 DEFECTS: Final = "defects.json"
 
-PARTS: Final = "parts.json"
 REQUESTS: Final = "requests.jsonl"
 OUTPUTS: Final = "outputs.jsonl"
 RUNS: Final = "runs.jsonl"

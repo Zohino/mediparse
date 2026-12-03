@@ -1,6 +1,3 @@
-# /// script
-# requires-python = ">=3.13"
-# ///
 """Dělí zprávu na části, které se vejdou do okna překladu, skládá je zpátky a měří obsah.
 
 Dělí po sekcích, záložně po blocích, řádcích, slovech a znacích.

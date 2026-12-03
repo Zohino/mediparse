@@ -5,8 +5,10 @@ from __future__ import annotations
 import json
 import logging
 import sys
+import tracemalloc
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Final, Literal
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
@@ -15,8 +17,8 @@ from tests.workdir_support import (
     Record,
     collect_argv,
     request,
-    spoil_part_facts,
-    write_part_facts,
+    write_large_plan,
+    write_workdir,
 )
 
 if TYPE_CHECKING:
@@ -39,7 +41,7 @@ def collect(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     return load_script(SCRIPT, monkeypatch)
 
 
-def _output(request_id: str, text: str, finish: str = "stop") -> dict[str, str]:
+def _output(request_id: str, text: str, finish: str = "stop") -> Record:
     return {"key": f"key-{request_id}", "text": text, "finish_reason": finish}
 
 
@@ -49,7 +51,7 @@ class Case:
 
     sources: dict[str, str]
     requests: list[Record]
-    outputs: list[dict[str, str]]
+    outputs: list[Record]
     masking: str | None = MASKED
     markers: dict[str, int] = field(default_factory=dict)
     content_chars: dict[str, int] = field(default_factory=dict)
@@ -62,21 +64,14 @@ def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
         (source / f"{note_id}.txt").write_text(text, encoding="utf-8")
     workdir = tmp_path / "work"
     workdir.mkdir()
-    plan: dict[str, object] = {"requests": case.requests}
-    if case.masking is not None:
-        plan["masking"] = case.masking
-    (workdir / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
-    write_part_facts(
+    write_workdir(
         workdir,
-        {
-            str(item["id"]): case.markers.get(str(item["id"]), 0)
-            for item in case.requests
-        },
-        case.content_chars,
-    )
-    (workdir / "outputs.jsonl").write_text(
-        "".join(f"{json.dumps(output)}\n" for output in case.outputs),
-        encoding="utf-8",
+        case.requests,
+        [],
+        case.outputs,
+        masking=case.masking,
+        markers=case.markers,
+        content_chars=case.content_chars,
     )
     target = tmp_path / "cs"
     return workdir, source, target
@@ -530,9 +525,6 @@ def test_assemble_counts_untranslated_part(collect: ModuleType) -> None:
 @pytest.mark.parametrize(
     "invalid",
     [
-        "missing",
-        "digest",
-        "ids",
         {},
         {"markers": 0},
         {"content_chars": 1},
@@ -545,7 +537,7 @@ def test_plan_without_valid_part_facts_is_refused(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
-    invalid: Literal["missing", "digest", "ids"] | dict[str, object],
+    invalid: dict[str, object],
 ) -> None:
     """Chybějící, cizí či neúplná fakta odmítnou plán bez tracebacku."""
     sources, requests = _split_note()
@@ -553,17 +545,18 @@ def test_plan_without_valid_part_facts_is_refused(
         tmp_path,
         Case(sources, requests, [_output("n1/1", "první"), _output("n1/2", "druhá")]),
     )
-    if isinstance(invalid, str):
-        spoil_part_facts(workdir, invalid)
-    else:
-        path = workdir / "parts.json"
-        facts = json.loads(path.read_text(encoding="utf-8"))
-        facts["parts"]["n1/1"] = invalid
-        path.write_text(json.dumps(facts), encoding="utf-8")
+    path = workdir / "requests.jsonl"
+    header, *rows = [json.loads(line) for line in path.read_text().splitlines()]
+    rows[0].pop("markers")
+    rows[0].pop("content_chars")
+    rows[0].update(invalid)
+    path.write_text("".join(json.dumps(row) + "\n" for row in [header, *rows]))
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == 1
     assert not target.exists()
-    assert "Fakta o částech (parts.json) chybí nebo nepatří k plánu" in caplog.text
+    assert (
+        "Plán neobsahuje fakta o částech, připravte ho znovu prepare.py." in caplog.text
+    )
 
 
 def test_part_marker_mismatch_is_reported_per_part(
@@ -711,17 +704,6 @@ def test_defective_part_content_is_not_checked(
     assert note.content_outlier_indices == ()
 
 
-def test_part_facts_default_content_for_missing_id(tmp_path: Path) -> None:
-    """Neúplná mapa obsahu zachová vlastní hodnotu a doplní výchozí jedničku."""
-    (tmp_path / "requests.json").write_text("{}", encoding="utf-8")
-    write_part_facts(tmp_path, {"n1/1": 0, "n1/2": 2}, {"n1/1": 140})
-    facts = json.loads((tmp_path / "parts.json").read_text(encoding="utf-8"))
-    assert facts["parts"] == {
-        "n1/1": {"markers": 0, "content_chars": 140},
-        "n1/2": {"markers": 2, "content_chars": 1},
-    }
-
-
 def _mixed_quarantine_case() -> Case:
     sources, requests = _split_note()
     sources[OTHER] = "C\n"
@@ -775,16 +757,17 @@ def test_quarantined_note_already_in_corpus_is_refused(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Kolize karantény s korpusem odmítne celý sběr bez zápisu."""
+    """Kolize zachová starý text, ostatní zprávy a karanténu zapíše."""
     workdir, source, target = _write_case(tmp_path, _mixed_quarantine_case())
     target.mkdir()
     (target / "n1.txt").write_text("starý\n", encoding="utf-8")
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == 1
     assert (target / "n1.txt").read_text(encoding="utf-8") == "starý\n"
-    assert not (target / "n2.txt").exists()
+    assert (target / "n2.txt").read_text(encoding="utf-8") == "druhá\n"
     quarantine = _quarantine(tmp_path)
-    assert not quarantine.exists() or not list(quarantine.iterdir())
+    assert (quarantine / "n1.txt").exists()
+    assert "n1" in _defects(tmp_path)
     assert "Zpráva v karanténě už je v korpusu, odstraňte ji: n1" in caplog.text
 
 
@@ -839,3 +822,123 @@ def test_quarantined_note_reports_no_marker_or_content_warnings(
     assert "Jiný počet značek ___" not in caplog.text
     assert "Poměr obsahu části mimo rozmezí" not in caplog.text
     assert "Chybí značky [[n]]" not in caplog.text
+
+
+def test_interleaved_note_parts_are_refused(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Nesouvislé části zprávy se odmítnou před prvním zápisem."""
+    case = _mixed_quarantine_case()
+    case.requests.insert(1, case.requests.pop())
+    workdir, source, target = _write_case(tmp_path, case)
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    assert collect.main() == 1
+    assert (
+        "Plán není seřazený po zprávách: části zprávy n1 nejsou za sebou."
+        in caplog.messages
+    )
+    assert not target.exists()
+    assert not _quarantine(tmp_path).exists()
+
+
+def test_last_output_of_key_wins_across_shard_files(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Pozdější soubor shardu přepíše původní výstup téhož klíče."""
+    workdir, source, target = _write_case(
+        tmp_path,
+        Case({NOTE: "x"}, [request(NOTE, "key-n1", "x")], [_output(NOTE, "A")]),
+    )
+    (workdir / "outputs.0-of-2.jsonl").write_text(json.dumps(_output(NOTE, "B")) + "\n")
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    assert collect.main() == 0
+    assert (target / "n1.txt").read_text() == "B\n"
+
+
+def test_torn_tail_of_shard_output_is_ignored_by_collect(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Rozpracovaný řádek znamená chybějící překlad bez tracebacku."""
+    sources, requests = _split_note()
+    workdir, source, target = _write_case(
+        tmp_path, Case(sources, requests, [_output("n1/1", "první")])
+    )
+    (workdir / "outputs.0-of-2.jsonl").write_bytes(b'{"key": "key-n1/2", "text": "')
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    assert collect.main() == 1
+    assert "Chybí překlad: n1" in caplog.messages
+    assert "Traceback" not in caplog.text
+
+
+def test_stale_defects_are_removed_before_collecting(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Přerušený zápis neponechá seznam vad předchozího běhu."""
+    workdir, source, target = _write_case(tmp_path, _mixed_quarantine_case())
+    quarantine = _quarantine(tmp_path)
+    quarantine.mkdir()
+    (quarantine / "defects.json").write_text('{"old": {}}')
+    write_text = type(target).write_text
+
+    def fail(path: Path, text: str, **kwargs: str | None) -> int:
+        if path.parent == target:
+            message = "přerušení zápisu"
+            raise OSError(message)
+        return write_text(path, text, **kwargs)
+
+    monkeypatch.setattr(type(target), "write_text", fail)
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    with pytest.raises(OSError, match="přerušení zápisu"):
+        collect.main()
+    assert not (quarantine / "defects.json").exists()
+
+
+def test_plan_last_line_without_newline_is_read(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Atomický plán čte i poslední část bez ukončujícího LF."""
+    sources, requests = _split_note()
+    workdir, source, target = _write_case(
+        tmp_path,
+        Case(sources, requests, [_output("n1/1", "první"), _output("n1/2", "druhá")]),
+    )
+    path = workdir / "requests.jsonl"
+    path.write_bytes(path.read_bytes().rstrip(b"\n"))
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    assert collect.main() == 0
+    assert (target / "n1.txt").read_text() == "první\n\ndruhá\n"
+
+
+def test_collect_peak_memory_is_one_note(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Šedesát MB výstupů a dva miliony tokenů se skládají po zprávě."""
+    write_large_plan(tmp_path, output_text="x" * 3_000_000)
+    monkeypatch.setattr(
+        collect, "_DETECTOR", SimpleNamespace(detect_language_of=lambda _text: None)
+    )
+    monkeypatch.setattr(
+        sys, "argv", collect_argv(tmp_path, tmp_path / "en", tmp_path / "cs")
+    )
+    tracemalloc.start()
+    try:
+        assert collect.main() == 0
+        _, peak = tracemalloc.get_traced_memory()
+        assert peak < 40_000_000
+    finally:
+        tracemalloc.stop()
+    assert len(list((tmp_path / "cs").glob("*.txt"))) == 20
