@@ -14,8 +14,8 @@
 # Shard se zbytkem znovu odešlete příkazem výše (qsub -v SHARD=<i>,SHARDS=<N>); hotové klíče se nepřekládají.
 # Na dotaz metacentrum-fetch.sh na smazání odpovězte N; smazání potvrďte opakovaným fetch, až progress.py vrátí 0.
 # Po dřívějším smazání odešlete znovu s plánem i všemi *.jsonl (jinak fetch přepíše lokální záznamy kratšími)
-# a s revizí prvního odeslání; odejde všech N shardů, hotové skončí po stažení vah bez načtení modelu:
-# REV=<revize prvního odeslání> SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.json resources/mimic/translation/cohort/*.jsonl
+# REV=HEAD ponechá klon na revizi prvního odeslání; odejde všech N shardů, hotové skončí po stažení vah bez načtení modelu:
+# REV=HEAD SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.json resources/mimic/translation/cohort/*.jsonl
 # pixi run --frozen python translation/collect.py --workdir resources/mimic/translation/cohort --source <adresář EN zpráv kohorty> --target <adresář CS zpráv kohorty>
 # Výstup prepare.py do chatu ani PR nekopírujte.
 : "${SHARD:?}" "${SHARDS:?}"
