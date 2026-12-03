@@ -94,3 +94,11 @@ def test_record_lines_report_offsets_of_complete_lines(
     path = tmp_path / "outputs.jsonl"
     path.write_bytes(b'{"a":1}\n\n{"a":2}\n{"a":3')
     assert list(records.record_lines(path)) == [(0, b'{"a":1}\n'), (9, b'{"a":2}\n')]
+
+
+def test_plan_requests_skip_empty_lines(records: ModuleType, tmp_path: Path) -> None:
+    """Prázdné a mezerové řádky mezi požadavky nenesou záznam."""
+    (tmp_path / "requests.jsonl").write_text(
+        '{}\n{"id": "n1"}\n\n   \n{"id": "n2"}\n', encoding="utf-8"
+    )
+    assert list(records.plan_requests(tmp_path)) == [{"id": "n1"}, {"id": "n2"}]
