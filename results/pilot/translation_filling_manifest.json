@@ -7,6 +7,10 @@
     "dde5798a492ab7e9249314f332ef74b43b4a23cc575b21c2c97462384225c643",
     "4902066620d82f0f51f14a1d1ddc7ec45a0e875db8b314c02ec65cfa5d01d727"
   ],
+  "parts_sha256": [
+    "0b8a3ecfb5f15063dd889d46376b960b09c8d98d49e3a5e2d254decaa00aae41",
+    "0b8a3ecfb5f15063dd889d46376b960b09c8d98d49e3a5e2d254decaa00aae41"
+  ],
   "model": "google/translategemma-27b-it",
   "revision": "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2",
   "translation_runs": [
@@ -53,15 +57,16 @@
       "max_num_batched_tokens": 16384
     }
   ],
-  "results_sha256": "0368d69a09737b670a5e1e50217c1a71c77c3048d2c8c8da0b67c8a77220f043",
+  "results_sha256": "caac55b76eb0c7fdfb0905ab4d454b891f8286ff2c24834fe6c5b47fcf27e6ab",
   "environment": {
     "packages": {
       "python": "3.13.16",
       "pyarrow": "26.0.0",
-      "pydantic": "2.14.0"
+      "pydantic": "2.14.0",
+      "lingua-language-detector": "2.2.0"
     },
     "source": {
-      "commit": "8ac3d1cc96574982cc5d8d6e9882637baf6bc1f1",
+      "commit": "c4908859dbfbdc4fa1b3b975ab423338a29fec24",
       "dirty": false
     }
   }

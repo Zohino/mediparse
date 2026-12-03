@@ -273,8 +273,12 @@ výstupů aktuálních originálů a text normalizuje stejně jako hooky repa. P
 maskování vrátí každé `[[n]]`, i s mezerou uvnitř a s číslem navíc, na `___`
 a před obnovou ohlásí po zprávách chybějící, přebývající a zdvojená čísla
 („Chybí značky [[n]]“, „Značky [[n]] navíc“, „Zdvojené značky [[n]]“); pořadí
-čísel se nehlásí, protože český slovosled ho legitimně přehazuje. Zprávy se
-zapíšou i při takovém hlášení, jen skončí s kódem 1.
+čísel se nehlásí, protože český slovosled ho legitimně přehazuje. Vady značek
+se pouze hlásí a zpráva se zapíše. Zprávu s uříznutou, prázdnou nebo anglickou
+částí sběr bez opakování zapíše do `<workdir>/quarantine/` se seznamem vad
+v `defects.json`, nikdy do korpusu. Karanténa sama kód návratu nemění; kód 1
+znamená chybějící překlad, změněný originál, neplatný plán nebo zprávu
+z karantény už přítomnou v korpusu.
 
 Český korpus je validace překladu, ne kontrola obsahu: česká klíčová slova ani
 negační výrazy se nehlídají. `mediparse-corpus-check` ověřuje:
@@ -288,8 +292,11 @@ negační výrazy se nehlídají. `mediparse-corpus-check` ověřuje:
 
 Nesoulad počtu značek `___` se toleruje: je to realistická chyba překladu a labely
 nezávisí na textu. Příkaz ho vypíše jako upozornění a neblokuje, `note_id` zpráv
-s nesouladem se zapíší do provenance překladu (`marker_mismatches`), aby je mohla vyřadit
-budoucí karanténa. Syntetický český korpus tak zastupuje surový výstup překladu.
+s nesouladem se zapíší do provenance překladu (`marker_mismatches`) pro kontrolu;
+vady značek karanténa nevyřazuje. Syntetický český korpus tak zastupuje surový
+výstup překladu. Zpráva v karanténě v `cs/` chybí, takže korpus odmítnou kontrola
+úplnosti `mediparse-corpus-check` i provenance, přestože sběr skončil kódem 0.
+Syntetický korpus se pak musí přeložit znovu nebo se zpráva musí vyřadit ze zdroje.
 Na český korpus se uplatní tentýž audit proti MIMIC jako na anglický.
 
 Provenance překladu je část `translation` v `provenance.json`: model, celá revize,

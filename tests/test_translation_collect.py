@@ -82,6 +82,16 @@ def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
     return workdir, source, target
 
 
+def _quarantine(tmp_path: Path) -> Path:
+    return tmp_path / "work/quarantine"
+
+
+def _defects(tmp_path: Path) -> dict[str, object]:
+    return json.loads(
+        (_quarantine(tmp_path) / "defects.json").read_text(encoding="utf-8")
+    )
+
+
 def _run(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
@@ -137,12 +147,18 @@ def test_whole_note_is_written_as_before(
 @pytest.mark.parametrize(
     "defect",
     [
-        ("b", "length", "Uříznutý překlad"),
-        ("  \n", "stop", "Prázdný překlad"),
+        (
+            "b",
+            "length",
+            "Uříznutý překlad",
+            "Pacient byl přijat s bolestí na hrudi.\n\nb\n",
+        ),
+        ("  \n", "stop", "Prázdný překlad", "Pacient byl přijat s bolestí na hrudi.\n"),
         (
             "The patient was admitted with chest pain and shortness of breath.",
             "stop",
             "Anglický překlad",
+            "Pacient byl přijat s bolestí na hrudi.\n\nThe patient was admitted with chest pain and shortness of breath.\n",
         ),
     ],
     ids=["truncated", "empty", "english"],
@@ -152,10 +168,10 @@ def test_part_defect_flags_note(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
-    defect: tuple[str, str, str],
+    defect: tuple[str, str, str, str],
 ) -> None:
-    """Vadná část vyřadí zprávu a ohlásí ji pod svým štítkem."""
-    text, finish, label = defect
+    """Vadná část odloží celou zprávu do karantény a ohlásí ID části."""
+    text, finish, label, expected = defect
     sources, requests = _split_note()
     outputs = [
         _output(f"{NOTE}/1", "Pacient byl přijat s bolestí na hrudi."),
@@ -167,9 +183,16 @@ def test_part_defect_flags_note(
             collect, monkeypatch, tmp_path, Case(sources, requests, outputs)
         )
 
-    assert code == 1
+    assert code == 0
     assert not (target / f"{NOTE}.txt").exists()
-    assert f"{label}: {NOTE}\n" in f"{caplog.text}\n"
+    quarantine = _quarantine(tmp_path)
+    assert (quarantine / "n1.txt").read_text(encoding="utf-8") == expected
+    assert _defects(tmp_path) == {"n1": {label: ["n1/2"]}}
+    assert any(
+        record.levelno == logging.WARNING and record.getMessage() == f"{label}: n1/2"
+        for record in caplog.records
+    )
+    assert not any(record.levelno == logging.ERROR for record in caplog.records)
 
 
 def test_missing_part_is_reported_once_per_note(
@@ -189,6 +212,8 @@ def test_missing_part_is_reported_once_per_note(
     assert "Uříznutý překlad" not in caplog.text
     assert "Prázdný překlad" not in caplog.text
     assert "Anglický překlad" not in caplog.text
+    assert not (_quarantine(tmp_path) / "n1.txt").exists()
+    assert _defects(tmp_path) == {}
 
 
 def test_changed_source_is_reported_once_per_note(
@@ -421,7 +446,6 @@ def test_note_with_two_defective_parts_is_listed_once(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Dvě anglické části označí zprávu právě jednou."""
     sources, requests = _split_note()
@@ -432,9 +456,9 @@ def test_note_with_two_defective_parts_is_listed_once(
     code, target = _run(
         collect, monkeypatch, tmp_path, Case(sources, requests, outputs)
     )
-    assert code == 1
+    assert code == 0
     assert not (target / "n1.txt").exists()
-    assert f"Anglický překlad: {NOTE}\n" in f"{caplog.text}\n"
+    assert _defects(tmp_path) == {"n1": {"Anglický překlad": ["n1/1", "n1/2"]}}
 
 
 def test_empty_part_is_not_reported_as_english(
@@ -696,3 +720,122 @@ def test_part_facts_default_content_for_missing_id(tmp_path: Path) -> None:
         "n1/1": {"markers": 0, "content_chars": 140},
         "n1/2": {"markers": 2, "content_chars": 1},
     }
+
+
+def _mixed_quarantine_case() -> Case:
+    sources, requests = _split_note()
+    sources[OTHER] = "C\n"
+    requests.append(request(OTHER, "key-n2", "C\n"))
+    return Case(
+        sources,
+        requests,
+        [
+            _output("n1/1", "první"),
+            _output("n1/2", "b", "length"),
+            _output("n2", "druhá"),
+        ],
+    )
+
+
+def test_quarantine_keeps_good_notes_and_records_none_for_them(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Čistá zpráva se zapíše do korpusu a v karanténě není."""
+    code, target = _run(collect, monkeypatch, tmp_path, _mixed_quarantine_case())
+    assert code == 0
+    assert (target / "n2.txt").exists()
+    assert not (target / "n1.txt").exists()
+    quarantine = _quarantine(tmp_path)
+    assert set(_defects(tmp_path)) == {"n1"}
+    assert not (quarantine / "n2.txt").exists()
+    assert "V karanténě 1 zpráv" in caplog.text
+
+
+def test_clean_run_writes_empty_defects(
+    collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Čistý běh vytvoří i prázdný autoritativní seznam vad."""
+    sources, requests = _split_note()
+    code, _ = _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(sources, requests, [_output("n1/1", "první"), _output("n1/2", "druhá")]),
+    )
+    assert code == 0
+    assert _defects(tmp_path) == {}
+
+
+def test_quarantined_note_already_in_corpus_is_refused(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Kolize karantény s korpusem odmítne celý sběr bez zápisu."""
+    workdir, source, target = _write_case(tmp_path, _mixed_quarantine_case())
+    target.mkdir()
+    (target / "n1.txt").write_text("starý\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    assert collect.main() == 1
+    assert (target / "n1.txt").read_text(encoding="utf-8") == "starý\n"
+    assert not (target / "n2.txt").exists()
+    quarantine = _quarantine(tmp_path)
+    assert not quarantine.exists() or not list(quarantine.iterdir())
+    assert "Zpráva v karanténě už je v korpusu, odstraňte ji: n1" in caplog.text
+
+
+@pytest.mark.parametrize("incomplete", [False, True], ids=["clean", "incomplete"])
+def test_stale_quarantine_text_is_removed(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    *,
+    incomplete: bool,
+) -> None:
+    """Stará karanténa zmizí i tehdy, když je zpráva teď neúplná."""
+    sources, requests = _split_note()
+    outputs = [_output("n1/1", "první"), _output("n1/2", "druhá")]
+    workdir, source, target = _write_case(
+        tmp_path, Case(sources, requests, outputs[:1] if incomplete else outputs)
+    )
+    quarantine = _quarantine(tmp_path)
+    quarantine.mkdir()
+    (quarantine / "n1.txt").write_text("starý\n", encoding="utf-8")
+    (quarantine / "defects.json").write_text(
+        '{"n1": {"Uříznutý překlad": ["n1/2"]}}', encoding="utf-8"
+    )
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    assert collect.main() == (1 if incomplete else 0)
+    assert (target / "n1.txt").exists() is not incomplete
+    assert not (quarantine / "n1.txt").exists()
+    assert _defects(tmp_path) == {}
+
+
+def test_quarantined_note_reports_no_marker_or_content_warnings(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Karanténní zpráva nehlásí měření značek ani poměru obsahu."""
+    sources, requests = _split_note("patient " * 40 + "___")
+    code, _ = _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(
+            sources,
+            requests,
+            [_output("n1/1", "pacient " * 17), _output("n1/2", "b", "length")],
+            markers={"n1/2": 1},
+            content_chars={"n1/1": 140},
+        ),
+    )
+    assert code == 0
+    assert "Jiný počet značek ___" not in caplog.text
+    assert "Poměr obsahu části mimo rozmezí" not in caplog.text
+    assert "Chybí značky [[n]]" not in caplog.text
