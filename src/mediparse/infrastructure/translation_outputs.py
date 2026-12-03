@@ -51,7 +51,7 @@ def read_plan[R: BaseModel](
     """
 
     def parse(content: str) -> tuple[PlanHeader, tuple[R, ...]]:
-        header, _, remaining = content.lstrip(" \t\r\n").partition("\n")
+        header, _, remaining = content.partition("\n")
         return PlanHeader.model_validate_json(header), parse_lines(request)(remaining)
 
     return parse_file(path, parse)
