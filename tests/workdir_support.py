@@ -222,3 +222,12 @@ def collect_argv(workdir: Path, source: Path, target: Path) -> list[str]:
         "--target",
         str(target),
     ]
+
+
+def key(n: int) -> str:
+    """Zapíše číslo jako 64 hex znaků, pro něž platí ``int(key(n), 16) == n``.
+
+    Returns:
+        Klíč ručního orákula.
+    """
+    return f"{n:064x}"

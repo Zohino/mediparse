@@ -1,14 +1,18 @@
-"""Čte záznamy pracovního adresáře překladu."""
+"""Sdílí formát pracovního adresáře, shard, formát logu a validaci voleb překladu."""
 
 from __future__ import annotations
 
+import argparse
 import json
 from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 type Record = dict[str, Any]
+
+LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 
 REQUESTS: Final = "requests.json"
 OUTPUTS: Final = "outputs.jsonl"
@@ -57,3 +61,42 @@ def record_files(workdir: Path, name: str) -> list[Path]:
     return ([path] if path.exists() else []) + sorted(
         workdir.glob(f"{path.stem}.*-of-*{path.suffix}")
     )
+
+
+def done_keys(workdir: Path) -> set[str]:
+    """Najde hotové klíče ve všech úplných výstupních záznamech.
+
+    Returns:
+        Množina klíčů z původního souboru i všech shardů.
+    """
+    return {
+        record["key"]
+        for path in record_files(workdir, OUTPUTS)
+        for record in read_records(path)
+    }
+
+
+def shard_of(key: str, shards: int) -> int:
+    """Určí shard klíče podle jeho hexadecimální hodnoty.
+
+    Returns:
+        Index shardu od nuly.
+    """
+    return int(key, 16) % shards
+
+
+def at_least(minimum: int) -> Callable[[str], int]:
+    """Vytvoří validátor dolní meze celočíselné volby.
+
+    Returns:
+        Převod řetězce na celé číslo alespoň dané meze.
+    """
+
+    def parse(value: str) -> int:
+        number = int(value)
+        if number < minimum:
+            msg = f"Hodnota musí být alespoň {minimum}."
+            raise argparse.ArgumentTypeError(msg)
+        return number
+
+    return parse
