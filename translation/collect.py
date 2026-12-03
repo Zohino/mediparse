@@ -183,8 +183,8 @@ def main() -> int:
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
     args = _parser().parse_args()
-    plan = plan_header(args.workdir)
-    masking = plan.get("masking")
+    header = plan_header(args.workdir)
+    masking = header.get("masking")
     if masking != PLACEHOLDER:
         logger.error("Neznámé maskování v %s: %r", REQUESTS, masking)
         return 1

@@ -63,7 +63,7 @@ class TranslationWorkdir:
             InvalidInputError: Soubor chybí či neodpovídá schématu, požadavek nemá
                 výstup nebo výstup pochází z běhu, který runs.jsonl nezná.
         """
-        plan, requests = self._plan()
+        header, requests = self._read_plan()
         runs = self._runs()
         started = sorted({
             output.run
@@ -76,15 +76,15 @@ class TranslationWorkdir:
             msg = f"Výstupy pocházejí z běhů, které {RUNS_NAME} nezná: {', '.join(unknown)}."
             raise InvalidInputError(msg)
         return Translation(
-            model=plan.model,
-            revision=plan.revision,
-            dtype=plan.dtype,
-            window=plan.window,
-            decoding=plan.decoding,
+            model=header.model,
+            revision=header.revision,
+            dtype=header.dtype,
+            window=header.window,
+            decoding=header.decoding,
             requests_sha256=file_sha256(self.root / REQUESTS_NAME),
             runs=tuple(runs[moment] for moment in started),
             marker_mismatches=(),
-            masking=plan.masking,
+            masking=header.masking,
         )
 
     def notes(self) -> tuple[TranslatedNote, ...]:
@@ -93,7 +93,7 @@ class TranslationWorkdir:
         Returns:
             Zprávy v pořadí prvního požadavku; u klíče platí poslední výstup.
         """
-        _, requests = self._plan()
+        _, requests = self._read_plan()
         outputs = note_outputs(self.root, requests)
         sources = note_sources(requests)
         return tuple(
@@ -103,7 +103,7 @@ class TranslationWorkdir:
             for note_id, parts in outputs.items()
         )
 
-    def _plan(self) -> tuple[PlanHeader, tuple[TranslationRequest, ...]]:
+    def _read_plan(self) -> tuple[PlanHeader, tuple[TranslationRequest, ...]]:
         return read_plan(self.root / REQUESTS_NAME, TranslationRequest)
 
     def _runs(self) -> dict[datetime, TranslationRun]:
