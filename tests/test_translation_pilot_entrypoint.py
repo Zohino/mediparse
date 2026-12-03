@@ -132,7 +132,9 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         ("output_tokens", "int64"),
         ("truncated_parts", "int64"),
         ("empty_parts", "int64"),
+        ("untranslated_parts", "int64"),
         ("notes_truncated", "int64"),
+        ("notes_untranslated", "int64"),
         ("notes_marker_problems", "int64"),
         ("missing_markers", "int64"),
         ("extra_markers", "int64"),
@@ -184,7 +186,12 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         ]
     assert "window" not in saved
     assert len(saved["translation_runs"]) == 2
-    assert tuple(saved["environment"]["packages"]) == ("python", "pyarrow", "pydantic")
+    assert tuple(saved["environment"]["packages"]) == (
+        "python",
+        "pyarrow",
+        "pydantic",
+        "lingua-language-detector",
+    )
     assert saved["environment"]["source"] == {"commit": "c" * 40, "dirty": False}
 
 

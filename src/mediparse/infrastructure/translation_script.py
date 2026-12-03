@@ -65,6 +65,7 @@ class TranslationScript:
             target_digits=_digits(assembled.text),
             truncated_parts=assembled.truncated_parts,
             empty_parts=assembled.empty_parts,
+            untranslated_parts=assembled.untranslated_parts,
             missing_markers=len(problems.missing) if problems else 0,
             extra_markers=len(problems.extra) if problems else 0,
             duplicated_markers=len(problems.duplicated) if problems else 0,

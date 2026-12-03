@@ -386,12 +386,13 @@ def test_pilot_adapter_measures_masked_note_quality(
         root, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
     (row,) = pilot_rows((workdir,))
-    assert (row.parts, row.notes_truncated, row.empty_parts, row.notes_flagged) == (
-        2,
-        1,
-        1,
-        1,
-    )
+    assert (
+        row.parts,
+        row.notes_truncated,
+        row.empty_parts,
+        row.untranslated_parts,
+        row.notes_flagged,
+    ) == (2, 1, 1, 0, 1)
     assert (
         row.missing_markers,
         row.extra_markers,
@@ -447,6 +448,25 @@ def test_pilot_adapter_counts_content_and_digits(
     )
     assert (note.source_content_chars, note.target_content_chars) == content
     assert (note.source_digits, note.target_digits) == digits
+
+
+def test_pilot_adapter_counts_untranslated_parts() -> None:
+    """Adaptér předá doméně počet anglických částí ze skládání."""
+    note = load_translation(TRANSLATION).assemble(
+        [
+            TranslationOutput(
+                key="english",
+                run=datetime.fromisoformat(LAST_START),
+                text="Allergies:\nPenicillin",
+                finish_reason="stop",
+            )
+        ],
+        "Allergies:\nPenicillin",
+        note_id="synthetic",
+        source_sha256="1" * 64,
+        masked=False,
+    )
+    assert note.untranslated_parts == 1
 
 
 def test_collect_reads_all_shard_outputs(

@@ -123,15 +123,33 @@ def test_whole_note_is_written_as_before(
     assert (target / f"{NOTE}.txt").read_text(encoding="utf-8") == "x\n"
 
 
-def test_truncated_part_flags_note_once(
+@pytest.mark.parametrize(
+    "defect",
+    [
+        ("b", "length", "Uříznutý překlad"),
+        ("  \n", "stop", "Prázdný překlad"),
+        (
+            "The patient was admitted with chest pain and shortness of breath.",
+            "stop",
+            "Anglický překlad",
+        ),
+    ],
+    ids=["truncated", "empty", "english"],
+)
+def test_part_defect_flags_note(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
+    defect: tuple[str, str, str],
 ) -> None:
-    """Uříznutá část vyřadí zprávu a ta je v hlášení jednou."""
+    """Vadná část vyřadí zprávu a ohlásí ji pod svým štítkem."""
+    text, finish, label = defect
     sources, requests = _split_note()
-    outputs = [_output(f"{NOTE}/1", "a"), _output(f"{NOTE}/2", "b", "length")]
+    outputs = [
+        _output(f"{NOTE}/1", "Pacient byl přijat s bolestí na hrudi."),
+        _output(f"{NOTE}/2", text, finish),
+    ]
 
     with caplog.at_level(logging.INFO):
         code, target = _run(
@@ -140,7 +158,7 @@ def test_truncated_part_flags_note_once(
 
     assert code == 1
     assert not (target / f"{NOTE}.txt").exists()
-    assert f"Uříznutý překlad: {NOTE}\n" in f"{caplog.text}\n"
+    assert f"{label}: {NOTE}\n" in f"{caplog.text}\n"
 
 
 def test_missing_part_is_reported_once_per_note(
@@ -157,6 +175,9 @@ def test_missing_part_is_reported_once_per_note(
 
     assert code == 1
     assert f"Chybí překlad: {NOTE}\n" in f"{caplog.text}\n"
+    assert "Uříznutý překlad" not in caplog.text
+    assert "Prázdný překlad" not in caplog.text
+    assert "Anglický překlad" not in caplog.text
 
 
 def test_changed_source_is_reported_once_per_note(
@@ -352,6 +373,7 @@ def test_assemble_counts_truncated_empty_and_placeholders(
     assert assembled.source_chars == 15
     assert assembled.truncated_parts == 1
     assert assembled.empty_parts == 2
+    assert assembled.untranslated_parts == 0
     if masked:
         assert assembled.placeholders.missing == (2,)
         assert assembled.placeholders.extra == ()
@@ -370,3 +392,89 @@ def test_assemble_normalizes_source_length(collect: ModuleType) -> None:
         ).source_chars
         == 15
     )
+
+
+def test_note_with_two_defective_parts_is_listed_once(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Dvě anglické části označí zprávu právě jednou."""
+    sources, requests = _split_note()
+    outputs = [
+        _output(f"{NOTE}/1", "The patient was admitted with chest pain."),
+        _output(f"{NOTE}/2", "Discharged home in stable condition."),
+    ]
+    code, target = _run(
+        collect, monkeypatch, tmp_path, Case(sources, requests, outputs)
+    )
+    assert code == 1
+    assert not (target / "n1.txt").exists()
+    assert f"Anglický překlad: {NOTE}\n" in f"{caplog.text}\n"
+
+
+def test_empty_part_is_not_reported_as_english(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Prázdný výstup nemá anglický jazyk."""
+    _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(
+            {NOTE: "A"},
+            [_request(NOTE, NOTE, "A")],
+            [_output(NOTE, "  ")],
+        ),
+    )
+    assert "Prázdný překlad: n1" in caplog.text
+    assert "Anglický překlad" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Pacient byl přijat s bolestí na hrudi a dušností.", False),
+        ("PACIENT BYL PŘIJAT S BOLESTÍ NA HRUDI A DUŠNOSTÍ.", False),
+        ("PATIENT WAS ADMITTED WITH CHEST PAIN AND SHORTNESS OF BREATH.", True),
+        ("Allergies:\nPenicillin", True),
+        ("Alergie:\nPenicilin", False),
+        (
+            "Discharge Medications:\n1. Aspirin 81 mg PO DAILY\n2. Metoprolol tartrate 25 mg PO BID\n",
+            True,
+        ),
+        ("WBC 12.3 Hgb 10.1 Plt 250 Na 138 K 4.1", False),
+        ("[[1]] [[2]]\n[[3]]", False),
+        ("", False),
+    ],
+)
+def test_untranslated(collect: ModuleType, text: str, *, expected: bool) -> None:
+    """Známý jazyk a nejednoznačné texty rozhodnou podle protokolu."""
+    assert collect.untranslated({"text": text}) is expected
+
+
+@pytest.mark.parametrize(("language", "expected"), [("cs", False), ("en", True)])
+def test_synthetic_corpus_language_is_detected(
+    collect: ModuleType, language: str, *, expected: bool
+) -> None:
+    """Jazyk všech syntetických zpráv je známý z jejich konstrukce."""
+    paths = sorted((REPOSITORY / "resources/synthetic" / language).glob("*.txt"))
+    assert paths
+    for path in paths:
+        assert (
+            collect.untranslated({"text": path.read_text(encoding="utf-8")}) is expected
+        ), path.name
+
+
+def test_assemble_counts_untranslated_part(collect: ModuleType) -> None:
+    """Složení započte jednu anglickou část plánu."""
+    assembled = collect.assemble(
+        [{"text": "Allergies:\nPenicillin", "finish_reason": "stop"}],
+        "Allergies:\nPenicillin",
+        masked=False,
+    )
+    assert assembled.untranslated_parts == 1

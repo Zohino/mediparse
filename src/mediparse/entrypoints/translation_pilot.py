@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 
     from mediparse.domain.environment import SourceRevision
 
-PACKAGES: Final = ("python", "pyarrow", "pydantic")
+PACKAGES: Final = ("python", "pyarrow", "pydantic", "lingua-language-detector")
 
 
 def main() -> ExitCode:

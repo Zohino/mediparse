@@ -1,4 +1,4 @@
-"""Sdílí formát pracovního adresáře, shard, formát logu a validaci voleb překladu."""
+"""Sdílí jazykový pár, formát pracovního adresáře, shard, log a validaci voleb."""
 
 from __future__ import annotations
 
@@ -13,6 +13,9 @@ if TYPE_CHECKING:
 type Record = dict[str, Any]
 
 LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
+
+SOURCE_LANG: Final = "en"
+TARGET_LANG: Final = "cs"
 
 REQUESTS: Final = "requests.json"
 OUTPUTS: Final = "outputs.jsonl"
