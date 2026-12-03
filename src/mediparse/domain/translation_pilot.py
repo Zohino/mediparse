@@ -69,7 +69,7 @@ class TranslationBatch(BaseModel):
 
 
 class NoteTranslation(BaseModel):
-    """Počty a identita přeložené zprávy bez jejího textu."""
+    """Měření a identita přeložené zprávy bez jejího textu."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 

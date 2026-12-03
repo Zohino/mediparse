@@ -578,7 +578,7 @@ def test_pilot_reads_part_marker_counts_in_plan_order(tmp_path: Path) -> None:
 
 
 def test_pilot_reads_part_content_chars_in_plan_order(tmp_path: Path) -> None:
-    """Obrácené pořadí faktů rozliší poměry jedna a půl podle plánu."""
+    """Obrácené pořadí faktů rozliší poměry 1,0 a 0,5 podle plánu."""
     source = tmp_path / "en"
     source.mkdir()
     text = "patient " * 60

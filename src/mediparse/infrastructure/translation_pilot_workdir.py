@@ -107,11 +107,11 @@ def read_pilot_workdir(
     """
     plan = parse_file(root / REQUESTS_NAME, _Plan.model_validate_json)
     requests_sha256 = file_sha256(root / REQUESTS_NAME)
-    part_markers = parse_file(root / PARTS_NAME, _PartFacts.model_validate_json)
+    part_facts = parse_file(root / PARTS_NAME, _PartFacts.model_validate_json)
     request_ids = {request.id for request in plan.requests}
     if (
-        part_markers.requests_sha256 != requests_sha256
-        or set(part_markers.parts) != request_ids
+        part_facts.requests_sha256 != requests_sha256
+        or set(part_facts.parts) != request_ids
     ):
         msg = "Fakta o částech (parts.json) chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
         raise InvalidInputError(msg)
@@ -128,12 +128,12 @@ def read_pilot_workdir(
                 note_id=note_id,
                 source_sha256=sources[note_id],
                 source_content=[
-                    part_markers.parts[request.id].content_chars
+                    part_facts.parts[request.id].content_chars
                     for request in plan.requests
                     if request.note_id == note_id
                 ],
                 markers=[
-                    part_markers.parts[request.id].markers
+                    part_facts.parts[request.id].markers
                     for request in plan.requests
                     if request.note_id == note_id
                 ],

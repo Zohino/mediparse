@@ -549,7 +549,7 @@ def test_part_marker_mismatch_is_reported_per_part(
     )
 
 
-def test_masked_part_facts_literal_blank(
+def test_masked_part_includes_literal_blank(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,

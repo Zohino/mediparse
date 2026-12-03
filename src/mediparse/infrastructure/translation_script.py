@@ -41,7 +41,7 @@ class TranslationScript:
         markers: Sequence[int],
         source_content: Sequence[int],
     ) -> NoteTranslation:
-        """Složí zprávu skriptem a předá doméně pouze její počty.
+        """Složí zprávu skriptem a předá doméně pouze její měření.
 
         Returns:
             Kvalita a identita zprávy bez textu.

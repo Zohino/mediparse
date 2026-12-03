@@ -8,11 +8,10 @@
 
 Části rozdělené zprávy se skládají podle ``note_id`` v pořadí požadavků. Hlásí
 se chybějící, přebývající a zdvojená čísla značek [[n]] a počet značek ___ se
-porovná po obnově v každé části. Vady značek a poměr obsahu části mimo rozmezí se pouze hlásí.
-Fakta o částech čte z parts.json. Výstup se k
-požadavku páruje klíčem a požadavek s originálem hashem, takže do korpusu se
-nedostane překlad jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo
-anglickou částí. Text se normalizuje stejně jako hooky repa, aby hash korpusu po
+porovná po obnově v každé části. Vady značek a poměr obsahu části mimo rozmezí
+se pouze hlásí. Fakta o částech čte z parts.json. Výstup se k požadavku páruje
+klíčem a požadavek s originálem hashem, takže do korpusu se nedostane překlad
+jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo anglickou částí. Text se normalizuje stejně jako hooky repa, aby hash korpusu po
 commitu seděl s tím, co prošlo auditem.
 """
 
@@ -167,7 +166,8 @@ def main() -> int:
     """Zapíše úplné překlady aktuálních originálů a ohlásí problémy.
 
     Returns:
-        0, když se zapíše každá zpráva, jinak 1. Vady značek zápisu nebrání.
+        0, když se zapíše každá zpráva, jinak 1. Vady značek ani poměr obsahu
+        zápisu nebrání.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
@@ -177,8 +177,8 @@ def main() -> int:
     if masking != PLACEHOLDER:
         logger.error("Neznámé maskování v %s: %r", REQUESTS, masking)
         return 1
-    counts = _part_facts(args.workdir, plan)
-    if counts is None:
+    facts = _part_facts(args.workdir, plan)
+    if facts is None:
         logger.error(
             "Fakta o částech (parts.json) chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
         )
@@ -211,9 +211,9 @@ def main() -> int:
         note_id: assemble(
             [outputs[request["key"]] for request in notes[note_id]],
             source,
-            markers=[counts[request["id"]]["markers"] for request in notes[note_id]],
+            markers=[facts[request["id"]]["markers"] for request in notes[note_id]],
             source_content=[
-                counts[request["id"]]["content_chars"] for request in notes[note_id]
+                facts[request["id"]]["content_chars"] for request in notes[note_id]
             ],
         )
         for note_id, source in sources.items()
@@ -247,15 +247,15 @@ def main() -> int:
 
 def _part_facts(workdir: Path, plan: Record) -> dict[str, Record] | None:
     try:
-        part_markers = json.loads((workdir / PARTS).read_text(encoding="utf-8"))
-        counts = part_markers["parts"]
+        part_facts = json.loads((workdir / PARTS).read_text(encoding="utf-8"))
+        facts = part_facts["parts"]
         requests_sha256 = hashlib.sha256((workdir / REQUESTS).read_bytes()).hexdigest()
         request_ids = {request["id"] for request in plan["requests"]}
         if (
-            part_markers["requests_sha256"] == requests_sha256
-            and set(counts) == request_ids
+            part_facts["requests_sha256"] == requests_sha256
+            and set(facts) == request_ids
         ):
-            return counts
+            return facts
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return None

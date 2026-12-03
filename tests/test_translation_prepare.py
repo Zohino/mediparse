@@ -426,7 +426,7 @@ def test_main_writes_part_facts_bound_to_plan(
         "n1/1": {"markers": 1, "content_chars": 8},
         "n1/2": {"markers": 2, "content_chars": 11},
     }
-    assert not (workdir / ("markers" + ".json")).exists()
+    assert {path.name for path in workdir.iterdir()} == {"requests.json", "parts.json"}
     for request in json.loads(plan_path.read_text(encoding="utf-8"))["requests"]:
         assert set(request) == {
             "id",
