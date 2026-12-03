@@ -291,3 +291,39 @@ def spoil_part_facts(
     else:
         facts["parts"].pop(next(iter(facts["parts"])))
     path.write_text(json.dumps(facts), encoding="utf-8")
+
+
+def write_large_plan(root: Path, *, output_text: str = "Český překlad.") -> None:
+    """Zapíše dvacet zpráv po sto tisících nesdílených tokenech.
+
+    Args:
+        root: Pracovní adresář se zdroji v podadresáři en.
+        output_text: Text každého výstupu, který může přesáhnout paměťový práh.
+    """
+    write_workdir(root, [], [], [])
+    source = root / "en"
+    source.mkdir()
+    tokens = [1000 + (i * 7919) % 200_000 for i in range(100_000)]
+    with (
+        (root / "requests.jsonl").open("a", encoding="utf-8") as plan,
+        (root / "outputs.jsonl").open("w", encoding="utf-8") as outputs,
+    ):
+        for number in range(20):
+            note_id = f"n{number}"
+            (source / f"{note_id}.txt").write_text("syntetika", encoding="utf-8")
+            plan.write(
+                json.dumps({
+                    **request(note_id, key(number), "syntetika"),
+                    "prompt_token_ids": tokens,
+                    "markers": 0,
+                    "content_chars": 1,
+                    "mid_section": False,
+                })
+                + "\n"
+            )
+            outputs.write(
+                json.dumps(
+                    output(key(number), output_text, LAST_START), ensure_ascii=False
+                )
+                + "\n"
+            )

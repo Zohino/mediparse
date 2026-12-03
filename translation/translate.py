@@ -36,6 +36,8 @@ from records import (
     Record,
     at_least,
     done_keys,
+    plan_header,
+    plan_requests,
     shard_file,
     shard_of,
 )
@@ -67,8 +69,7 @@ def main() -> int:
     args = parser.parse_args()
     if args.shard >= args.shards:
         parser.error("Index shardu musí být menší než počet shardů.")
-    raw = (args.workdir / REQUESTS).read_bytes()
-    plan = json.loads(raw)
+    header = plan_header(args.workdir)
     paths = {
         name: shard_file(args.workdir, name, args.shard, args.shards)
         for name in (OUTPUTS, RUNS, BATCHES)
@@ -85,17 +86,21 @@ def main() -> int:
                 args.shards,
             )
             return 1
-        return _translate_pending(args, plan, raw, paths)
+        return _translate_pending(args, header, paths)
 
 
 def _translate_pending(
-    args: argparse.Namespace, plan: Record, raw: bytes, paths: Mapping[str, Path]
+    args: argparse.Namespace, plan: Record, paths: Mapping[str, Path]
 ) -> int:
     for path in paths.values():
         drop_torn_tail(path)
     done = done_keys(args.workdir)
     selected: dict[str, Record] = {}
-    for request in plan["requests"]:
+    requests = 0
+    keys: set[str] = set()
+    for request in plan_requests(args.workdir):
+        requests += 1
+        keys.add(request["key"])
         if (
             request["key"] not in done
             and (not args.ids or request["id"] in args.ids)
@@ -107,13 +112,15 @@ def _translate_pending(
         "Shard %d z %d: požadavků %d, různých klíčů v plánu %d, k překladu %d.",
         args.shard,
         args.shards,
-        len(plan["requests"]),
-        len({request["key"] for request in plan["requests"]}),
+        requests,
+        len(keys),
         len(pending),
     )
     if not pending:
         return 0
-    run = _run(hashlib.sha256(raw).hexdigest(), _checked_gpu())
+    with (args.workdir / REQUESTS).open("rb") as stream:
+        requests_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
+    run = _run(requests_sha256, _checked_gpu())
     start = time.perf_counter()
     llm = LLM(
         model=plan["model"],

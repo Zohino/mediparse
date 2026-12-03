@@ -5,12 +5,13 @@ from __future__ import annotations
 import fcntl
 import json
 import sys
+import tracemalloc
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.workdir_support import key, request, write_workdir
+from tests.workdir_support import key, request, write_large_plan, write_workdir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -361,7 +362,7 @@ def translated_shards(
     assert translate.main() == 0
     other = tmp_path / "sharded"
     other.mkdir()
-    (other / "requests.json").write_bytes((tmp_path / "requests.json").read_bytes())
+    (other / "requests.jsonl").write_bytes((tmp_path / "requests.jsonl").read_bytes())
     for shard in range(3):
         monkeypatch.setattr(
             sys,
@@ -597,3 +598,24 @@ def test_interrupted_run_resumes_only_unwritten_keys(
         row["requests"]
         for row in list(records.read_records(tmp_path / "batches.jsonl"))
     ] == [2, 2, 1]
+
+
+def test_translate_peak_memory_is_own_shard(
+    translate: ModuleType,
+    model: SimpleNamespace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Dva miliony velkých tokenů se do paměti nenačtou najednou."""
+    write_large_plan(tmp_path)
+    (tmp_path / "outputs.jsonl").unlink()
+    monkeypatch.setattr(sys, "argv", [*sys.argv, "--shards", "20", "--shard", "3"])
+    tracemalloc.start()
+    try:
+        assert translate.main() == 0
+        _, peak = tracemalloc.get_traced_memory()
+        assert peak < 40_000_000
+    finally:
+        tracemalloc.stop()
+    assert model.constructions == 1
+    assert len(model.calls[0]) == 1

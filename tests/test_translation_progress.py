@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import sys
+import tracemalloc
 from typing import TYPE_CHECKING
 
 import pytest
 
 from tests.support import TRANSLATION, load_script
-from tests.workdir_support import key, request, write_workdir
+from tests.workdir_support import key, request, write_large_plan, write_workdir
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -91,3 +92,17 @@ def test_progress_rejects_zero_shards(
     with pytest.raises(SystemExit) as error:
         progress.main()
     assert error.value.code == 2
+
+
+def test_progress_peak_memory_is_one_request(
+    progress: ModuleType, tmp_path: Path
+) -> None:
+    """Dva miliony velkých tokenů se do paměti nenačtou najednou."""
+    write_large_plan(tmp_path)
+    tracemalloc.start()
+    try:
+        assert progress.main() == 0
+        _, peak = tracemalloc.get_traced_memory()
+        assert peak < 40_000_000
+    finally:
+        tracemalloc.stop()

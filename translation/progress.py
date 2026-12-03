@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import json
 import logging
 from collections import Counter
 from pathlib import Path
 
-from records import LOG_FORMAT, REQUESTS, at_least, done_keys, shard_of
+from records import LOG_FORMAT, at_least, done_keys, plan_requests, shard_of
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +24,7 @@ def main() -> int:
     parser.add_argument("--workdir", type=Path, default=Path("build/translation"))
     parser.add_argument("--shards", type=at_least(1), default=1)
     args = parser.parse_args()
-    plan = json.loads((args.workdir / REQUESTS).read_bytes())
-    keys = {request["key"] for request in plan["requests"]}
+    keys = {request["key"] for request in plan_requests(args.workdir)}
     total = Counter(shard_of(key, args.shards) for key in keys)
     finished = Counter(
         shard_of(key, args.shards) for key in keys & done_keys(args.workdir)
