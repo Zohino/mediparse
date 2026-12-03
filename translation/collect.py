@@ -11,8 +11,9 @@ se chybějící, přebývající a zdvojená čísla značek [[n]] a počet zna�
 porovná po obnově v každé části. Vady značek a poměr obsahu části mimo rozmezí
 se pouze hlásí. Fakta o částech čte z parts.json. Výstup se k požadavku páruje
 klíčem a požadavek s originálem hashem, takže do korpusu se nedostane překlad
-jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo anglickou částí. Text se normalizuje stejně jako hooky repa, aby hash korpusu po
-commitu seděl s tím, co prošlo auditem.
+jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo anglickou částí. Text se
+normalizuje stejně jako hooky repa, aby hash korpusu po commitu seděl s tím,
+co prošlo auditem.
 """
 
 from __future__ import annotations
@@ -140,12 +141,6 @@ def assemble(
         and not any(defect[index] for defect in defects.values())
     }
     return AssembledNote(
-        content_ratios=tuple(ratios.values()),
-        content_outlier_indices=tuple(
-            index
-            for index, ratio in ratios.items()
-            if not CONTENT_RATIO[0] <= ratio <= CONTENT_RATIO[1]
-        ),
         text=_normalized(restore(joined)),
         source_chars=len(_normalized(source)),
         truncated_parts=sum(defects[truncated]),
@@ -156,6 +151,12 @@ def assemble(
             index
             for index, (output, part) in enumerate(zip(outputs, parts, strict=True))
             if restored_blanks(output["text"]) != part["markers"]
+        ),
+        content_ratios=tuple(ratios.values()),
+        content_outlier_indices=tuple(
+            index
+            for index, ratio in ratios.items()
+            if not CONTENT_RATIO[0] <= ratio <= CONTENT_RATIO[1]
         ),
     )
 
