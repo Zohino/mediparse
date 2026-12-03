@@ -1,9 +1,3 @@
-# /// script
-# requires-python = ">=3.13"
-#
-# [tool.ty.environment]
-# extra-paths = ["."]
-# ///
 """Vypíše stav překladu po shardech, jen počty klíčů, takže výstup smí do chatu."""
 
 from __future__ import annotations
