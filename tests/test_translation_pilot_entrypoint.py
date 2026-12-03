@@ -151,6 +151,8 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         ("duplicated_markers", "int64"),
         ("marker_mismatch_parts", "int64"),
         ("notes_marker_mismatch", "int64"),
+        ("content_outlier_parts", "int64"),
+        ("notes_content_outlier", "int64"),
         ("notes_flagged", "int64"),
         ("length_ratio_p5", "double"),
         ("length_ratio_p50", "double"),
@@ -158,6 +160,12 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         ("content_ratio_p5", "double"),
         ("content_ratio_p50", "double"),
         ("content_ratio_p95", "double"),
+        ("parts_content_checked", "int64"),
+        ("part_content_ratio_min", "double"),
+        ("part_content_ratio_p1", "double"),
+        ("part_content_ratio_p50", "double"),
+        ("part_content_ratio_p99", "double"),
+        ("part_content_ratio_max", "double"),
         ("content_shift_p1", "double"),
         ("content_shift_p5", "double"),
         ("content_shift_p50", "double"),
@@ -182,6 +190,11 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     assert pq.read_table(out)["batch"].to_pylist() == [25, 256]
     assert pq.read_table(out)["filling"].to_pylist() == ["fixed", "continuous"]
     assert [field.name for field in pq.read_schema(out) if field.nullable] == [
+        "part_content_ratio_min",
+        "part_content_ratio_p1",
+        "part_content_ratio_p50",
+        "part_content_ratio_p99",
+        "part_content_ratio_max",
         "kv_cache_tokens",
         "kv_cache_max_concurrency",
     ]
@@ -191,6 +204,7 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     for field, filename in (
         ("requests_sha256", "requests.json"),
         ("outputs_sha256", "outputs.jsonl"),
+        ("parts_sha256", "parts.json"),
     ):
         assert saved[field] == [
             hashlib.sha256((root / filename).read_bytes()).hexdigest()

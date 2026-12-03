@@ -5,7 +5,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING, Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, NonNegativeInt, PositiveInt
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    NonNegativeFloat,
+    NonNegativeInt,
+    PositiveInt,
+)
 
 from mediparse.domain.costs import nearest_rank
 from mediparse.domain.digest import CommitSha, Sha256
@@ -82,6 +89,8 @@ class NoteTranslation(BaseModel):
     extra_markers: NonNegativeInt
     duplicated_markers: NonNegativeInt
     marker_mismatch_parts: NonNegativeInt
+    part_content_ratios: tuple[NonNegativeFloat, ...]
+    content_outlier_parts: NonNegativeInt
 
     @property
     def content_ratio(self) -> float:
@@ -97,13 +106,14 @@ class NoteTranslation(BaseModel):
 
     @property
     def flagged(self) -> bool:
-        """Zda má zpráva vadu části nebo značek hlášenou sběrem."""
+        """Zda sběr hlásí vadu části, značek nebo vybočující poměr obsahu."""
         return bool(
             self.truncated_parts
             or self.empty_parts
             or self.untranslated_parts
             or self.marker_problems
             or self.marker_mismatch_parts
+            or self.content_outlier_parts
         )
 
 
@@ -116,6 +126,7 @@ class PilotWorkdir(BaseModel):
 
     requests_sha256: Sha256
     outputs_sha256: Sha256
+    parts_sha256: Sha256
     model: str
     revision: CommitSha
     dtype: str
@@ -145,7 +156,8 @@ class TranslationPilotRow(BaseModel):
 
     prompt_tokens a output_tokens počítají tokeny promptů poslaných modelu
     po deduplikaci identických klíčů; parts a počty vadných částí
-    (truncated_parts, empty_parts, untranslated_parts, marker_mismatch_parts)
+    (truncated_parts, empty_parts, untranslated_parts, marker_mismatch_parts,
+    content_outlier_parts)
     počítají části plánu.
     """
 
@@ -174,6 +186,8 @@ class TranslationPilotRow(BaseModel):
     duplicated_markers: int
     marker_mismatch_parts: int
     notes_marker_mismatch: int
+    content_outlier_parts: int
+    notes_content_outlier: int
     notes_flagged: int
     length_ratio_p5: float
     length_ratio_p50: float
@@ -181,6 +195,12 @@ class TranslationPilotRow(BaseModel):
     content_ratio_p5: float
     content_ratio_p50: float
     content_ratio_p95: float
+    parts_content_checked: int
+    part_content_ratio_min: float | None
+    part_content_ratio_p1: float | None
+    part_content_ratio_p50: float | None
+    part_content_ratio_p99: float | None
+    part_content_ratio_max: float | None
     content_shift_p1: float
     content_shift_p5: float
     content_shift_p50: float
@@ -260,6 +280,9 @@ def _pilot_row(
     parts_per_note = [note.parts for note in workdir.notes]
     ratios = [note.target_chars / note.source_chars for note in workdir.notes]
     content_ratios = [note.content_ratio for note in workdir.notes]
+    part_content_ratios = [
+        ratio for note in workdir.notes for ratio in note.part_content_ratios
+    ]
     content_shifts = [
         note.content_ratio - baseline_notes[note.note_id].content_ratio
         for note in workdir.notes
@@ -290,6 +313,10 @@ def _pilot_row(
         notes_marker_mismatch=sum(
             bool(note.marker_mismatch_parts) for note in workdir.notes
         ),
+        content_outlier_parts=sum(note.content_outlier_parts for note in workdir.notes),
+        notes_content_outlier=sum(
+            bool(note.content_outlier_parts) for note in workdir.notes
+        ),
         notes_flagged=sum(note.flagged for note in workdir.notes),
         length_ratio_p5=nearest_rank(ratios, 5),
         length_ratio_p50=nearest_rank(ratios, 50),
@@ -297,6 +324,18 @@ def _pilot_row(
         content_ratio_p5=nearest_rank(content_ratios, 5),
         content_ratio_p50=nearest_rank(content_ratios, 50),
         content_ratio_p95=nearest_rank(content_ratios, 95),
+        parts_content_checked=len(part_content_ratios),
+        part_content_ratio_min=min(part_content_ratios, default=None),
+        part_content_ratio_p1=nearest_rank(part_content_ratios, 1)
+        if part_content_ratios
+        else None,
+        part_content_ratio_p50=nearest_rank(part_content_ratios, 50)
+        if part_content_ratios
+        else None,
+        part_content_ratio_p99=nearest_rank(part_content_ratios, 99)
+        if part_content_ratios
+        else None,
+        part_content_ratio_max=max(part_content_ratios, default=None),
         content_shift_p1=nearest_rank(content_shifts, 1),
         content_shift_p5=nearest_rank(content_shifts, 5),
         content_shift_p50=nearest_rank(content_shifts, 50),

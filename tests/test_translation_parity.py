@@ -538,16 +538,16 @@ def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
     assert workdir.notes[0].marker_mismatch_parts == 1
 
 
-@pytest.mark.parametrize("invalid", ["missing", "digest", "ids"])
+@pytest.mark.parametrize("invalid", ["missing", "digest", "ids", "zero_content"])
 def test_pilot_refuses_invalid_part_facts(
-    tmp_path: Path, invalid: Literal["missing", "digest", "ids"]
+    tmp_path: Path, invalid: Literal["missing", "digest", "ids", "zero_content"]
 ) -> None:
     """Pilot odmítne chybějící počty i počty cizího plánu."""
     root, source = _write_notes(tmp_path, {"n1": ("A", "a")})
     spoil_part_facts(root, invalid)
     message = (
         "parts.json"
-        if invalid == "missing"
+        if invalid in {"missing", "zero_content"}
         else r"Fakta o částech \(parts.json\) chybí nebo nepatří k plánu"
     )
     with pytest.raises(InvalidInputError, match=message):
@@ -575,3 +575,25 @@ def test_pilot_reads_part_marker_counts_in_plan_order(tmp_path: Path) -> None:
         root, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
     assert workdir.notes[0].marker_mismatch_parts == 0
+
+
+def test_pilot_reads_part_content_chars_in_plan_order(tmp_path: Path) -> None:
+    """Obrácené pořadí faktů rozliší poměry jedna a půl podle plánu."""
+    source = tmp_path / "en"
+    source.mkdir()
+    text = "patient " * 60
+    (source / "n1.txt").write_text(text, encoding="utf-8")
+    root = tmp_path / "work"
+    write_workdir(
+        root,
+        [request("n1", part, text, request_id=part) for part in ("n1/1", "n1/2")],
+        [],
+        [output(part, "pacient " * 20, LAST_START) for part in ("n1/2", "n1/1")],
+        content_chars={"n1/2": 280, "n1/1": 140},
+        batches=[batch_line(LAST_START, 2)],
+    )
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
+    assert workdir.notes[0].part_content_ratios == (1.0, 0.5)
+    assert workdir.notes[0].content_outlier_parts == 1

@@ -142,6 +142,7 @@ def read_pilot_workdir(
     return PilotWorkdir(
         requests_sha256=requests_sha256,
         outputs_sha256=file_sha256(root / OUTPUTS_NAME),
+        parts_sha256=file_sha256(root / PARTS_NAME),
         model=plan.model,
         revision=plan.revision,
         dtype=plan.dtype,

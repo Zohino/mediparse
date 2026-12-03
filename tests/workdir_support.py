@@ -147,6 +147,7 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
     *,
     batches: Sequence[Record] | None = None,
     markers: Mapping[str, int] | None = None,
+    content_chars: Mapping[str, int] | None = None,
 ) -> str:
     """Zapíše requests.json, runs.jsonl a outputs.jsonl.
 
@@ -158,6 +159,7 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         masking: Hodnota ``masking`` v hlavičce; ``None`` pole vynechá jako starý plán.
         batches: Volitelné agregáty dávek pro pilot.
         markers: Počty značek částí; výchozí počet je nula.
+        content_chars: Obsah částí; výchozí počet je jedna.
 
     Returns:
         SHA-256 zapsaného requests.json.
@@ -192,6 +194,7 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
     write_part_facts(
         root,
         markers if markers is not None else {str(item["id"]): 0 for item in requests},
+        content_chars,
     )
     return sha256_text(content)
 
@@ -246,7 +249,7 @@ def write_part_facts(
     counts: Mapping[str, int],
     content_chars: Mapping[str, int] | None = None,
 ) -> None:
-    """Zapíše počty značek částí svázané s bajty plánu."""
+    """Zapíše fakta o značkách a obsahu částí svázaná s bajty plánu."""
     (root / "parts.json").write_text(
         json.dumps({
             "requests_sha256": hashlib.sha256(
@@ -266,8 +269,10 @@ def write_part_facts(
     )
 
 
-def spoil_part_facts(root: Path, how: Literal["missing", "digest", "ids"]) -> None:
-    """Poškodí soubor počtů pro ověření odmítnutí chybějících či cizích počtů."""
+def spoil_part_facts(
+    root: Path, how: Literal["missing", "digest", "ids", "zero_content"]
+) -> None:
+    """Poškodí fakta částí pro ověření chybějících, cizích či nulových údajů."""
     path = root / "parts.json"
     if how == "missing":
         path.unlink()
@@ -275,6 +280,8 @@ def spoil_part_facts(root: Path, how: Literal["missing", "digest", "ids"]) -> No
     counts = json.loads(path.read_text(encoding="utf-8"))
     if how == "digest":
         counts["requests_sha256"] = "0" * 64
+    elif how == "zero_content":
+        next(iter(counts["parts"].values()))["content_chars"] = 0
     else:
         counts["parts"].pop(next(iter(counts["parts"])))
     path.write_text(json.dumps(counts), encoding="utf-8")

@@ -43,6 +43,8 @@ def _note(note_id: str, parts: int = 1, **changes: object) -> NoteTranslation:
             "extra_markers": 0,
             "duplicated_markers": 0,
             "marker_mismatch_parts": 0,
+            "part_content_ratios": (),
+            "content_outlier_parts": 0,
         }
         | changes
     )
@@ -81,6 +83,7 @@ def workdir() -> PilotWorkdir:
         revision=REVISION,
         window=2048,
         outputs_sha256="e" * 64,
+        parts_sha256="f" * 64,
         dtype="bfloat16",
         decoding=Decoding(temperature=0.0, stop_token_ids=(1, 106)),
         masking=None,
@@ -148,6 +151,8 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
             duplicated_markers=0,
             marker_mismatch_parts=0,
             notes_marker_mismatch=0,
+            content_outlier_parts=0,
+            notes_content_outlier=0,
             notes_flagged=0,
             length_ratio_p5=1.0,
             length_ratio_p50=1.0,
@@ -155,6 +160,12 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
             content_ratio_p5=1.0,
             content_ratio_p50=1.0,
             content_ratio_p95=1.0,
+            parts_content_checked=0,
+            part_content_ratio_min=None,
+            part_content_ratio_p1=None,
+            part_content_ratio_p50=None,
+            part_content_ratio_p99=None,
+            part_content_ratio_max=None,
             content_shift_p1=0.0,
             content_shift_p5=0.0,
             content_shift_p50=0.0,
@@ -566,3 +577,57 @@ def test_row_counts_marker_mismatched_parts_and_notes(workdir: PilotWorkdir) -> 
     assert row.marker_mismatch_parts == 3
     assert row.notes_marker_mismatch == 2
     assert row.notes_flagged == 2
+
+
+def test_row_counts_content_outlier_parts_and_notes(workdir: PilotWorkdir) -> None:
+    """Tři poměry mají medián 1,1 a jedna ze tří zpráv vybočuje."""
+    notes = (
+        _note("A", 2, part_content_ratios=(0.7, 1.1), content_outlier_parts=1),
+        _note("B", part_content_ratios=(1.2,)),
+        _note("C"),
+    )
+    (row,) = pilot_rows([_complete(workdir, notes)])
+    assert row.parts_content_checked == 3
+    assert row.content_outlier_parts == 1
+    assert row.notes_content_outlier == 1
+    assert row.part_content_ratio_p50 == pytest.approx(1.1)
+    assert row.notes_flagged == 1
+    assert [note.flagged for note in notes] == [True, False, False]
+
+
+def test_row_content_ratio_quantiles_are_distinct_ranks(workdir: PilotWorkdir) -> None:
+    """Dvě stě neseřazených hodnot rozliší ranky 1, 2, 100, 198 a 200."""
+    (row,) = pilot_rows([
+        _complete(
+            workdir,
+            (
+                _note(
+                    "A",
+                    200,
+                    part_content_ratios=tuple(k / 100 for k in range(200, 0, -1)),
+                ),
+            ),
+        )
+    ])
+    assert (
+        row.part_content_ratio_min,
+        row.part_content_ratio_p1,
+        row.part_content_ratio_p50,
+        row.part_content_ratio_p99,
+        row.part_content_ratio_max,
+    ) == (0.01, 0.02, 1.0, 1.98, 2.0)
+
+
+def test_row_content_ratio_quantiles_are_none_without_checked_parts(
+    workdir: PilotWorkdir,
+) -> None:
+    """Žádná posuzovaná část nemá nulové poměry, ale chybějící kvantily."""
+    (row,) = pilot_rows([workdir])
+    assert row.parts_content_checked == 0
+    assert (
+        row.part_content_ratio_min,
+        row.part_content_ratio_p1,
+        row.part_content_ratio_p50,
+        row.part_content_ratio_p99,
+        row.part_content_ratio_max,
+    ) == (None,) * 5
