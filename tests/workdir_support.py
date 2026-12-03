@@ -246,7 +246,7 @@ def key(n: int) -> str:
 
 def write_part_facts(
     root: Path,
-    counts: Mapping[str, int],
+    markers: Mapping[str, int],
     content_chars: Mapping[str, int] | None = None,
 ) -> None:
     """Zapíše fakta o značkách a obsahu částí svázaná s bajty plánu."""
@@ -258,11 +258,11 @@ def write_part_facts(
             "parts": {
                 key: {
                     "markers": count,
-                    "content_chars": content_chars[key]
+                    "content_chars": content_chars.get(key, 1)
                     if content_chars is not None
                     else 1,
                 }
-                for key, count in counts.items()
+                for key, count in markers.items()
             },
         }),
         encoding="utf-8",

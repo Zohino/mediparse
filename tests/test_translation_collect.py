@@ -72,10 +72,7 @@ def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
             str(item["id"]): case.markers.get(str(item["id"]), 0)
             for item in case.requests
         },
-        {
-            str(item["id"]): case.content_chars.get(str(item["id"]), 1)
-            for item in case.requests
-        },
+        case.content_chars,
     )
     (workdir / "outputs.jsonl").write_text(
         "".join(f"{json.dumps(output)}\n" for output in case.outputs),
@@ -688,3 +685,14 @@ def test_defective_part_content_is_not_checked(
     )
     assert note.content_ratios == ()
     assert note.content_outlier_indices == ()
+
+
+def test_part_facts_default_content_for_missing_id(tmp_path: Path) -> None:
+    """Neúplná mapa obsahu zachová vlastní hodnotu a doplní výchozí jedničku."""
+    (tmp_path / "requests.json").write_text("{}", encoding="utf-8")
+    write_part_facts(tmp_path, {"n1/1": 0, "n1/2": 2}, {"n1/1": 140})
+    facts = json.loads((tmp_path / "parts.json").read_text(encoding="utf-8"))
+    assert facts["parts"] == {
+        "n1/1": {"markers": 0, "content_chars": 140},
+        "n1/2": {"markers": 2, "content_chars": 1},
+    }
