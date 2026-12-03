@@ -92,8 +92,7 @@ def _run(
     return collect.main(), target
 
 
-def _split_note() -> tuple[dict[str, str], list[Record]]:
-    source = "A\n\nB\n"
+def _split_note(source: str = "A\n\nB\n") -> tuple[dict[str, str], list[Record]]:
     requests = [
         request(NOTE, f"key-{NOTE}/1", source, request_id=f"{NOTE}/1"),
         request(NOTE, f"key-{NOTE}/2", source, request_id=f"{NOTE}/2"),
@@ -217,11 +216,7 @@ def test_matching_part_markers_are_not_reported(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Shodné počty značek částí se nehlásí."""
-    source = "A ___\n\nB ___\n"
-    requests = [
-        request(NOTE, f"key-{NOTE}/1", source, request_id=f"{NOTE}/1"),
-        request(NOTE, f"key-{NOTE}/2", source, request_id=f"{NOTE}/2"),
-    ]
+    sources, requests = _split_note("A ___\n\nB ___\n")
     outputs = [_output(f"{NOTE}/1", "a [[1]]"), _output(f"{NOTE}/2", "b [[2]]")]
 
     with caplog.at_level(logging.INFO):
@@ -229,7 +224,7 @@ def test_matching_part_markers_are_not_reported(
             collect,
             monkeypatch,
             tmp_path,
-            Case({NOTE: source}, requests, outputs, markers={"n1/1": 1, "n1/2": 1}),
+            Case(sources, requests, outputs, markers={"n1/1": 1, "n1/2": 1}),
         )
 
     assert code == 0
@@ -528,16 +523,13 @@ def test_part_marker_mismatch_is_reported_per_part(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Kompenzované vady částí se ohlásí, zpráva se přesto zapíše."""
-    source = "A ___\n\nB ___\n"
-    requests = [
-        request(NOTE, f"key-n1/{i}", source, request_id=f"n1/{i}") for i in (1, 2)
-    ]
+    sources, requests = _split_note("A ___\n\nB ___\n")
     outputs = [_output("n1/1", "a [[1]] [[1]]"), _output("n1/2", "b")]
     code, target = _run(
         collect,
         monkeypatch,
         tmp_path,
-        Case({NOTE: source}, requests, outputs, markers={"n1/1": 1, "n1/2": 1}),
+        Case(sources, requests, outputs, markers={"n1/1": 1, "n1/2": 1}),
     )
     assert code == 0
     assert (target / "n1.txt").read_text(encoding="utf-8") == "a ___ ___\n\nb\n"
