@@ -132,12 +132,14 @@ def assemble(
         Překlad s vrácenými značkami a počty vad.
     """
     joined = join([output["text"] for output in outputs])
+    defects = {defect: tuple(map(defect, outputs)) for defect in PART_DEFECTS.values()}
     ratios = {
         index: content_chars(output["text"]) / expected
         for index, (output, expected) in enumerate(
             zip(outputs, source_content, strict=True)
         )
         if expected >= MIN_CONTENT_CHARS
+        and not any(defect[index] for defect in defects.values())
     }
     return AssembledNote(
         content_ratios=tuple(ratios.values()),
@@ -148,9 +150,9 @@ def assemble(
         ),
         text=_normalized(restore(joined)),
         source_chars=len(_normalized(source)),
-        truncated_parts=sum(truncated(output) for output in outputs),
-        empty_parts=sum(empty(output) for output in outputs),
-        untranslated_parts=sum(untranslated(output) for output in outputs),
+        truncated_parts=sum(defects[truncated]),
+        empty_parts=sum(defects[empty]),
+        untranslated_parts=sum(defects[untranslated]),
         placeholders=placeholder_problems(joined, _markers(source)),
         mismatched_marker_parts=tuple(
             index

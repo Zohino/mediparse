@@ -586,12 +586,12 @@ def test_assemble_counts_marker_mismatched_parts(collect: ModuleType) -> None:
 
 @pytest.mark.parametrize(
     ("repetitions", "ratio", "outliers"),
-    [(17, 0.85, (0,)), (18, 0.9, ()), (32, 1.6, ()), (33, 1.65, (0,)), (0, 0.0, (0,))],
+    [(17, 0.85, (0,)), (18, 0.9, ()), (32, 1.6, ()), (33, 1.65, (0,))],
 )
 def test_assemble_flags_content_ratio_outside_range(
     collect: ModuleType, repetitions: int, ratio: float, outliers: tuple[int, ...]
 ) -> None:
-    """Ruční poměry včetně mezí rozliší varování i prázdný překlad."""
+    """Ruční poměry včetně mezí rozliší varování na obou mezích."""
     note = collect.assemble(
         [_output(NOTE, "pacient " * repetitions)],
         "patient " * 20,
@@ -651,3 +651,23 @@ def test_content_outlier_is_reported_per_part(
         for record in caplog.records
         if "Poměr obsahu" in record.getMessage()
     ] == ["Poměr obsahu části mimo rozmezí: n1/1"]
+
+
+@pytest.mark.parametrize(
+    ("text", "finish"),
+    [("", "stop"), ("pacient " * 5, "length"), ("patient " * 20, "stop")],
+)
+def test_defective_part_content_is_not_checked(
+    collect: ModuleType,
+    text: str,
+    finish: str,
+) -> None:
+    """Prázdná, uříznutá ani anglická část neurčuje meze platných překladů."""
+    note = collect.assemble(
+        [_output(NOTE, text, finish)],
+        "patient " * 20,
+        markers=[0],
+        source_content=[140],
+    )
+    assert note.content_ratios == ()
+    assert note.content_outlier_parts == ()
