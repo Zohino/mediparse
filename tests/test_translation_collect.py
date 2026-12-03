@@ -175,6 +175,9 @@ def test_missing_part_is_reported_once_per_note(
 
     assert code == 1
     assert f"Chybí překlad: {NOTE}\n" in f"{caplog.text}\n"
+    assert "Uříznutý překlad" not in caplog.text
+    assert "Prázdný překlad" not in caplog.text
+    assert "Anglický překlad" not in caplog.text
 
 
 def test_changed_source_is_reported_once_per_note(
