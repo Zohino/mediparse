@@ -153,19 +153,8 @@ def main() -> int:
     if masking != PLACEHOLDER:
         logger.error("Neznámé maskování v %s: %r", REQUESTS, masking)
         return 1
-    try:
-        part_markers = json.loads((args.workdir / MARKERS).read_text(encoding="utf-8"))
-        counts = part_markers["markers"]
-        valid_counts = (
-            part_markers["requests_sha256"]
-            == hashlib.sha256((args.workdir / REQUESTS).read_bytes()).hexdigest()
-            and isinstance(counts, dict)
-            and set(counts) == {request["id"] for request in plan["requests"]}
-            and all(type(value) is int and value >= 0 for value in counts.values())
-        )
-    except (OSError, ValueError, KeyError, TypeError):
-        valid_counts = False
-    if not valid_counts:
+    counts = _part_counts(args.workdir, plan)
+    if counts is None:
         logger.error(
             "Počty značek částí chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
         )
@@ -222,6 +211,21 @@ def main() -> int:
         if request_ids:
             logger.warning("%s: %s", label, ", ".join(request_ids))
     return 1 if any(problems.values()) else 0
+
+
+def _part_counts(workdir: Path, plan: Record) -> dict[str, int] | None:
+    try:
+        part_markers = json.loads((workdir / MARKERS).read_text(encoding="utf-8"))
+        counts = part_markers["markers"]
+        if part_markers["requests_sha256"] == hashlib.sha256(
+            (workdir / REQUESTS).read_bytes()
+        ).hexdigest() and set(counts) == {
+            request["id"] for request in plan["requests"]
+        }:
+            return counts
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return None
 
 
 def _notes(requests: Sequence[Record]) -> dict[str, list[Record]]:
