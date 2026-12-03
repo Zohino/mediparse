@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.translation_outputs import TranslationRequest, read_plan
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
 from tests.workdir_support import (
     FIRST_START,
@@ -178,5 +179,5 @@ def test_header_without_masking_is_invalid_input(tmp_path: Path) -> None:
 def test_empty_plan_is_invalid_input(tmp_path: Path, content: str) -> None:
     """Prázdný plán nemá platnou hlavičku."""
     (tmp_path / "requests.jsonl").write_text(content, encoding="utf-8")
-    with pytest.raises(InvalidInputError):
-        TranslationWorkdir(tmp_path).translation()
+    with pytest.raises(InvalidInputError, match=r"requests\.jsonl neodpovídá schématu"):
+        read_plan(tmp_path / "requests.jsonl", TranslationRequest)
