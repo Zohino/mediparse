@@ -27,6 +27,7 @@
 !translation/collect.py
 !translation/translate.py
 !translation/records.py
+!translation/progress.py
 !scripts/eda-canary.sh
 !scripts/check-pr-record.sh
 !scripts/verify-mimic.sh
