@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import hashlib
+import shutil
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
-    from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -52,10 +54,28 @@ class NoteTextDirectory:
 
         Returns:
             Počet zapsaných zpráv.
+
+        Raises:
+            InvalidInputError: Výstupní adresář není prázdný.
         """
-        self.directory.mkdir(parents=True, exist_ok=True)
-        count = 0
-        for note_id, text in notes:
-            (self.directory / f"{note_id}.txt").write_text(text, encoding="utf-8")
-            count += 1
-        return count
+        self.directory.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(
+            tempfile.mkdtemp(
+                prefix=f".{self.directory.name}-", dir=self.directory.parent
+            )
+        )
+        try:
+            count = 0
+            for note_id, text in notes:
+                (staging / f"{note_id}.txt").write_text(text, encoding="utf-8")
+                count += 1
+            try:
+                # Rename nahradí jen prázdný adresář, částečný export neleží v cíli.
+                staging.replace(self.directory)
+            except OSError:
+                msg = "Výstupní adresář není prázdný."
+                raise InvalidInputError(msg) from None
+            return count
+        finally:
+            if staging.exists():
+                shutil.rmtree(staging)
