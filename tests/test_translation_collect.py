@@ -2,17 +2,22 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import sys
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Final, Literal
 
 import pytest
 
 from tests.support import REPOSITORY, load_script
-from tests.workdir_support import collect_argv
+from tests.workdir_support import (
+    Record,
+    collect_argv,
+    request,
+    spoil_part_markers,
+    write_part_markers,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -21,6 +26,7 @@ if TYPE_CHECKING:
 SCRIPT: Final = REPOSITORY / "translation" / "collect.py"
 NOTE: Final = "n1"
 OTHER: Final = "n2"
+MASKED: Final = "[[n]]"
 
 
 @pytest.fixture
@@ -33,15 +39,6 @@ def collect(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     return load_script(SCRIPT, monkeypatch)
 
 
-def _request(request_id: str, note_id: str, source: str) -> dict[str, str]:
-    return {
-        "id": request_id,
-        "note_id": note_id,
-        "key": f"key-{request_id}",
-        "source_sha256": hashlib.sha256(source.encode()).hexdigest(),
-    }
-
-
 def _output(request_id: str, text: str, finish: str = "stop") -> dict[str, str]:
     return {"key": f"key-{request_id}", "text": text, "finish_reason": finish}
 
@@ -51,17 +48,13 @@ class Case:
     """Originály, požadavky a výstupy jednoho běhu sběru."""
 
     sources: dict[str, str]
-    requests: list[dict[str, str]]
+    requests: list[Record]
     outputs: list[dict[str, str]]
-    masking: str | None = None
+    masking: str | None = MASKED
+    markers: dict[str, int] = field(default_factory=dict)
 
 
-def _run(
-    collect: ModuleType,
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    case: Case,
-) -> tuple[int, Path]:
+def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
     source = tmp_path / "en"
     source.mkdir()
     for note_id, text in case.sources.items():
@@ -72,21 +65,37 @@ def _run(
     if case.masking is not None:
         plan["masking"] = case.masking
     (workdir / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
+    write_part_markers(
+        workdir,
+        {
+            str(item["id"]): case.markers.get(str(item["id"]), 0)
+            for item in case.requests
+        },
+    )
     (workdir / "outputs.jsonl").write_text(
         "".join(f"{json.dumps(output)}\n" for output in case.outputs),
         encoding="utf-8",
     )
     target = tmp_path / "cs"
+    return workdir, source, target
+
+
+def _run(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    case: Case,
+) -> tuple[int, Path]:
+    workdir, source, target = _write_case(tmp_path, case)
     argv = collect_argv(workdir, source, target)
     monkeypatch.setattr(sys, "argv", argv)
     return collect.main(), target
 
 
-def _split_note() -> tuple[dict[str, str], list[dict[str, str]]]:
-    source = "A\n\nB\n"
+def _split_note(source: str = "A\n\nB\n") -> tuple[dict[str, str], list[Record]]:
     requests = [
-        _request(f"{NOTE}/1", NOTE, source),
-        _request(f"{NOTE}/2", NOTE, source),
+        request(NOTE, f"key-{NOTE}/1", source, request_id=f"{NOTE}/1"),
+        request(NOTE, f"key-{NOTE}/2", source, request_id=f"{NOTE}/2"),
     ]
     return {NOTE: source}, requests
 
@@ -110,7 +119,7 @@ def test_whole_note_is_written_as_before(
     collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Celá zpráva s jedním požadavkem se zapíše jako dosud."""
-    requests = [_request(NOTE, NOTE, "A\n")]
+    requests = [request(NOTE, f"key-{NOTE}", "A\n")]
 
     code, target = _run(
         collect,
@@ -200,23 +209,22 @@ def test_changed_source_is_reported_once_per_note(
     assert f"Originál se od přípravy změnil: {NOTE}\n" in f"{caplog.text}\n"
 
 
-def test_marker_mismatch_is_counted_over_joined_note(
+def test_matching_part_markers_are_not_reported(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Počet značek se porovnává nad celou zprávou, ne nad částmi."""
-    source = "A ___\n\nB ___\n"
-    requests = [
-        _request(f"{NOTE}/1", NOTE, source),
-        _request(f"{NOTE}/2", NOTE, source),
-    ]
-    outputs = [_output(f"{NOTE}/1", "a ___"), _output(f"{NOTE}/2", "b ___")]
+    """Shodné počty značek částí se nehlásí."""
+    sources, requests = _split_note("A ___\n\nB ___\n")
+    outputs = [_output(f"{NOTE}/1", "a [[1]]"), _output(f"{NOTE}/2", "b [[2]]")]
 
     with caplog.at_level(logging.INFO):
         code, _ = _run(
-            collect, monkeypatch, tmp_path, Case({NOTE: source}, requests, outputs)
+            collect,
+            monkeypatch,
+            tmp_path,
+            Case(sources, requests, outputs, markers={"n1/1": 1, "n1/2": 1}),
         )
 
     assert code == 0
@@ -232,7 +240,7 @@ def test_written_count_counts_notes(
     """Zapsáno X z Y počítá zprávy, ne požadavky."""
     sources, requests = _split_note()
     sources[OTHER] = "C\n"
-    requests.append(_request(OTHER, OTHER, "C\n"))
+    requests.append(request(OTHER, f"key-{OTHER}", "C\n"))
     outputs = [_output(f"{NOTE}/1", "a"), _output(f"{NOTE}/2", "b")]
 
     with caplog.at_level(logging.INFO):
@@ -241,21 +249,23 @@ def test_written_count_counts_notes(
     assert "Zapsáno 1 z 2 překladů" in caplog.text
 
 
-MASKED: Final = "[[n]]"
-
-
 def test_masked_plan_writes_restored_markers(
     collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Maskovaný plán zapíše značky ___ i s mezerami uvnitř [[ n ]]."""
     source = "A ___ ___\n"
-    requests = [_request(NOTE, NOTE, source)]
+    requests = [request(NOTE, f"key-{NOTE}", source)]
 
     code, target = _run(
         collect,
         monkeypatch,
         tmp_path,
-        Case({NOTE: source}, requests, [_output(NOTE, "a [[2]] [[ 1 ]]")], MASKED),
+        Case(
+            {NOTE: source},
+            requests,
+            [_output(NOTE, "a [[2]] [[ 1 ]]")],
+            markers={NOTE: 2},
+        ),
     )
 
     assert code == 0
@@ -271,7 +281,10 @@ def test_masked_plan_reports_missing_extra_and_duplicated(
     """Chybějící, přebývající a zdvojená čísla se hlásí po zprávách s note_id."""
     source = "A ___ ___ ___\n"
     other = "B ___ ___\n"
-    requests = [_request(NOTE, NOTE, source), _request(OTHER, OTHER, other)]
+    requests = [
+        request(NOTE, f"key-{NOTE}", source),
+        request(OTHER, f"key-{OTHER}", other),
+    ]
     outputs = [
         _output(NOTE, "a [[1]] [[1]] [[4]]"),
         _output(OTHER, "b [[1]] [[2]]"),
@@ -282,10 +295,15 @@ def test_masked_plan_reports_missing_extra_and_duplicated(
             collect,
             monkeypatch,
             tmp_path,
-            Case({NOTE: source, OTHER: other}, requests, outputs, MASKED),
+            Case(
+                {NOTE: source, OTHER: other},
+                requests,
+                outputs,
+                markers={NOTE: 3, OTHER: 2},
+            ),
         )
 
-    assert code == 1
+    assert code == 0
     assert (target / f"{NOTE}.txt").exists()
     assert f"Chybí značky [[n]]: {NOTE} (2, 3)" in caplog.text
     assert f"Značky [[n]] navíc: {NOTE} (4)" in caplog.text
@@ -293,21 +311,21 @@ def test_masked_plan_reports_missing_extra_and_duplicated(
     assert OTHER not in caplog.text
 
 
-def test_unmasked_plan_keeps_numbered_text(
+def test_unmasked_plan_is_refused(
     collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """Nemaskovaný plán nechá [[1]] v textu beze změny."""
-    requests = [_request(NOTE, NOTE, "A\n")]
+    """Nemaskovaný plán se odmítne před zápisem."""
+    requests = [request(NOTE, f"key-{NOTE}", "A\n")]
 
     code, target = _run(
         collect,
         monkeypatch,
         tmp_path,
-        Case({NOTE: "A\n"}, requests, [_output(NOTE, "x [[1]]")]),
+        Case({NOTE: "A\n"}, requests, [_output(NOTE, "x [[1]]")], None),
     )
 
-    assert code == 0
-    assert (target / f"{NOTE}.txt").read_text(encoding="utf-8") == "x [[1]]\n"
+    assert code == 1
+    assert not target.exists()
 
 
 def test_masked_marker_count_is_compared_after_restore(
@@ -318,17 +336,22 @@ def test_masked_marker_count_is_compared_after_restore(
 ) -> None:
     """Počet ___ se porovnává až po obnově, takže [[1]] [[1]] sedí na dvě značky."""
     source = "A ___ ___\n"
-    requests = [_request(NOTE, NOTE, source)]
+    requests = [request(NOTE, f"key-{NOTE}", source)]
 
     with caplog.at_level(logging.INFO):
         code, _ = _run(
             collect,
             monkeypatch,
             tmp_path,
-            Case({NOTE: source}, requests, [_output(NOTE, "a [[1]] [[1]]")], MASKED),
+            Case(
+                {NOTE: source},
+                requests,
+                [_output(NOTE, "a [[1]] [[1]]")],
+                markers={NOTE: 2},
+            ),
         )
 
-    assert code == 1
+    assert code == 0
     assert f"Zdvojené značky [[n]]: {NOTE} (1)" in caplog.text
     assert "Jiný počet značek ___" not in caplog.text
 
@@ -340,7 +363,7 @@ def test_unknown_masking_is_refused_before_writing(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Neznámá hodnota masking vrátí 1 a nic nezapíše."""
-    requests = [_request(NOTE, NOTE, "A\n")]
+    requests = [request(NOTE, f"key-{NOTE}", "A\n")]
 
     with caplog.at_level(logging.INFO):
         code, target = _run(
@@ -355,10 +378,7 @@ def test_unknown_masking_is_refused_before_writing(
     assert "Neznámé maskování" in caplog.text
 
 
-@pytest.mark.parametrize("masked", [True, False])
-def test_assemble_counts_truncated_empty_and_placeholders(
-    collect: ModuleType, *, masked: bool
-) -> None:
+def test_assemble_counts_truncated_empty_and_placeholders(collect: ModuleType) -> None:
     """Složení počítá vady i u překladu, který by brána collect odmítla."""
     assembled = collect.assemble(
         [
@@ -367,19 +387,16 @@ def test_assemble_counts_truncated_empty_and_placeholders(
             {"text": "", "finish_reason": "stop"},
         ],
         "Hi ___ and ___\n",
-        masked=masked,
+        markers=[1, 1, 0],
     )
-    assert assembled.text == ("Ahoj ___\n" if masked else "Ahoj [[1]]\n")
+    assert assembled.text == "Ahoj ___\n"
     assert assembled.source_chars == 15
     assert assembled.truncated_parts == 1
     assert assembled.empty_parts == 2
     assert assembled.untranslated_parts == 0
-    if masked:
-        assert assembled.placeholders.missing == (2,)
-        assert assembled.placeholders.extra == ()
-        assert assembled.placeholders.duplicated == ()
-    else:
-        assert assembled.placeholders is None
+    assert assembled.placeholders.missing == (2,)
+    assert assembled.placeholders.extra == ()
+    assert assembled.placeholders.duplicated == ()
 
 
 def test_assemble_normalizes_source_length(collect: ModuleType) -> None:
@@ -388,7 +405,7 @@ def test_assemble_normalizes_source_length(collect: ModuleType) -> None:
         collect.assemble(
             [{"text": "x", "finish_reason": "stop"}],
             "Hi ___ and ___  \n\n",
-            masked=False,
+            markers=[0],
         ).source_chars
         == 15
     )
@@ -427,7 +444,7 @@ def test_empty_part_is_not_reported_as_english(
         tmp_path,
         Case(
             {NOTE: "A"},
-            [_request(NOTE, NOTE, "A")],
+            [request(NOTE, f"key-{NOTE}", "A")],
             [_output(NOTE, "  ")],
         ),
     )
@@ -475,6 +492,84 @@ def test_assemble_counts_untranslated_part(collect: ModuleType) -> None:
     assembled = collect.assemble(
         [{"text": "Allergies:\nPenicillin", "finish_reason": "stop"}],
         "Allergies:\nPenicillin",
-        masked=False,
+        markers=[0],
     )
     assert assembled.untranslated_parts == 1
+
+
+@pytest.mark.parametrize("invalid", ["missing", "digest", "ids"])
+def test_plan_without_valid_marker_counts_is_refused(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    invalid: Literal["missing", "digest", "ids"],
+) -> None:
+    """Chybějící či cizí počty odmítnou plán před zápisem."""
+    sources, requests = _split_note()
+    workdir, source, target = _write_case(tmp_path, Case(sources, requests, []))
+    spoil_part_markers(workdir, invalid)
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    code = collect.main()
+    assert code == 1
+    assert not target.exists()
+    assert "Počty značek částí chybí nebo nepatří k plánu" in caplog.text
+
+
+def test_part_marker_mismatch_is_reported_per_part(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Kompenzované vady částí se ohlásí, zpráva se přesto zapíše."""
+    sources, requests = _split_note("A ___\n\nB ___\n")
+    outputs = [_output("n1/1", "a [[1]] [[1]]"), _output("n1/2", "b")]
+    code, target = _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(sources, requests, outputs, markers={"n1/1": 1, "n1/2": 1}),
+    )
+    assert code == 0
+    assert (target / "n1.txt").read_text(encoding="utf-8") == "a ___ ___\n\nb\n"
+    assert "Jiný počet značek ___ v části než ve vstupu: n1/1, n1/2" in caplog.text
+    assert all(
+        record.levelno == logging.WARNING
+        for record in caplog.records
+        if "značk" in record.message
+    )
+
+
+def test_masked_part_counts_literal_blank(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Doslovná značka se počítá stejně jako obnovená."""
+    source = "A ___ ___\n"
+    code, _ = _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(
+            {NOTE: source},
+            [request(NOTE, "key-n1", source)],
+            [_output(NOTE, "a [[1]] ___")],
+            markers={NOTE: 2},
+        ),
+    )
+    assert code == 0
+    assert "Jiný počet" not in caplog.text
+    assert "Chybí značky [[n]]: n1 (2)" in caplog.text
+
+
+def test_assemble_counts_marker_mismatched_parts(collect: ModuleType) -> None:
+    """Chybějící značka označí index druhé části."""
+    assembled = collect.assemble(
+        [{"text": text, "finish_reason": "stop"} for text in ("[[1]]", "x")],
+        "___ ___",
+        markers=[1, 1],
+    )
+    assert assembled.mismatched_marker_parts == (1,)

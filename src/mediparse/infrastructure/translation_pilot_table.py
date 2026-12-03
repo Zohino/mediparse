@@ -39,6 +39,8 @@ PILOT_SCHEMA: Final = pa.schema([
         ("missing_markers", pa.int64()),
         ("extra_markers", pa.int64()),
         ("duplicated_markers", pa.int64()),
+        ("marker_mismatch_parts", pa.int64()),
+        ("notes_marker_mismatch", pa.int64()),
         ("notes_flagged", pa.int64()),
         ("length_ratio_p5", pa.float64()),
         ("length_ratio_p50", pa.float64()),

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -27,14 +27,16 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def request(note_id: str, key: str, source: str) -> Record:
+def request(
+    note_id: str, key: str, source: str, request_id: str | None = None
+) -> Record:
     """Požadavek překladu jedné části zprávy s pevnými syntetickými tokeny zadání.
 
     Returns:
         Záznam požadavku.
     """
     return {
-        "id": key,
+        "id": request_id or note_id,
         "note_id": note_id,
         "key": key,
         "source_sha256": sha256_text(source),
@@ -141,9 +143,10 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
     requests: Sequence[Record],
     runs: Sequence[Record],
     outputs: Sequence[Record],
-    masking: str | None = None,
+    masking: str | None = "[[n]]",
     *,
     batches: Sequence[Record] | None = None,
+    markers: Mapping[str, int] | None = None,
 ) -> str:
     """Zapíše requests.json, runs.jsonl a outputs.jsonl.
 
@@ -154,6 +157,7 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         outputs: Výstupy.
         masking: Hodnota ``masking`` v hlavičce; ``None`` pole vynechá jako starý plán.
         batches: Volitelné agregáty dávek pro pilot.
+        markers: Počty značek částí; výchozí počet je nula.
 
     Returns:
         SHA-256 zapsaného requests.json.
@@ -185,6 +189,10 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         (root / "batches.jsonl").write_text(
             "".join(f"{json.dumps(record)}\n" for record in batches), encoding="utf-8"
         )
+    write_part_markers(
+        root,
+        markers if markers is not None else {str(item["id"]): 0 for item in requests},
+    )
     return sha256_text(content)
 
 
@@ -231,3 +239,30 @@ def key(n: int) -> str:
         Klíč ručního orákula.
     """
     return f"{n:064x}"
+
+
+def write_part_markers(root: Path, counts: Mapping[str, int]) -> None:
+    """Zapíše počty značek částí svázané s bajty plánu."""
+    (root / "markers.json").write_text(
+        json.dumps({
+            "requests_sha256": hashlib.sha256(
+                (root / "requests.json").read_bytes()
+            ).hexdigest(),
+            "markers": dict(counts),
+        }),
+        encoding="utf-8",
+    )
+
+
+def spoil_part_markers(root: Path, how: Literal["missing", "digest", "ids"]) -> None:
+    """Poškodí soubor počtů pro ověření odmítnutí chybějících či cizích počtů."""
+    path = root / "markers.json"
+    if how == "missing":
+        path.unlink()
+        return
+    counts = json.loads(path.read_text(encoding="utf-8"))
+    if how == "digest":
+        counts["requests_sha256"] = "0" * 64
+    else:
+        counts["markers"].pop(next(iter(counts["markers"])))
+    path.write_text(json.dumps(counts), encoding="utf-8")

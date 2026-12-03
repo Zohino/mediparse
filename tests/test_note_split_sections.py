@@ -1,7 +1,6 @@
 """Začátky skutečných částí a přeseknutí sekcí nad zkonstruovaným textem."""
 
 from itertools import accumulate, pairwise
-from typing import Final
 
 import pytest
 from hypothesis import assume, given
@@ -9,6 +8,7 @@ from hypothesis import strategies as st
 
 from mediparse.domain.note_tokens import mid_section_parts, part_starts
 from mediparse.domain.section_headers import section_texts
+from tests.note_tokens_support import notes
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, load_script
 
@@ -70,42 +70,6 @@ def test_part_not_in_text_is_refused() -> None:
         part_starts("a", ["b"])
 
 
-_HEADERS: Final = tuple(
-    f"{name}:"
-    for section in REPOSITORY_LEXICON.sections.values()
-    for name in section.synonyms
-)
-
-
-@st.composite
-def _notes(draw: st.DrawFn) -> str:
-    """Sestaví řádky a hlavičky s různým počtem prázdných řádků.
-
-    Returns:
-        Neprázdný text vhodný pro skutečné dělení.
-    """
-    lines = draw(
-        st.lists(
-            st.one_of(
-                st.from_regex(r"[a-z ]{1,20}", fullmatch=True),
-                st.sampled_from(_HEADERS),
-                st.sampled_from(REPOSITORY_LEXICON.preamble).map(
-                    lambda name: f"{name}: ___"
-                ),
-            ),
-            min_size=1,
-            max_size=20,
-        )
-    )
-    indents = draw(
-        st.lists(st.sampled_from(("", "  ")), min_size=len(lines), max_size=len(lines))
-    )
-    separator = draw(st.sampled_from(("\n", "\n\n", "\n\n\n")))
-    return separator.join(
-        indent + line for indent, line in zip(indents, lines, strict=True)
-    )
-
-
 def _split(text: str, limit: int) -> list[str]:
     with pytest.MonkeyPatch.context() as monkeypatch:
         script = load_script(REPOSITORY / "translation/note_parts.py", monkeypatch)
@@ -115,7 +79,7 @@ def _split(text: str, limit: int) -> list[str]:
         )
 
 
-@given(_notes(), st.integers(1, 200))
+@given(notes(), st.integers(1, 200))
 def test_starts_locate_real_split(text: str, limit: int) -> None:
     """Skutečné dělení zachová pořadí začátků a první část nezačíná uprostřed."""
     assume(text.strip())

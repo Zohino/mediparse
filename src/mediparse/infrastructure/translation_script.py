@@ -37,7 +37,7 @@ class TranslationScript:
         *,
         note_id: str,
         source_sha256: str,
-        masked: bool,
+        markers: Sequence[int],
     ) -> NoteTranslation:
         """Složí zprávu skriptem a předá doméně pouze její počty.
 
@@ -50,7 +50,7 @@ class TranslationScript:
                 for output in outputs
             ],
             source,
-            masked=masked,
+            markers=markers,
         )
         problems = assembled.placeholders
         return NoteTranslation(
@@ -66,9 +66,10 @@ class TranslationScript:
             truncated_parts=assembled.truncated_parts,
             empty_parts=assembled.empty_parts,
             untranslated_parts=assembled.untranslated_parts,
-            missing_markers=len(problems.missing) if problems else 0,
-            extra_markers=len(problems.extra) if problems else 0,
-            duplicated_markers=len(problems.duplicated) if problems else 0,
+            missing_markers=len(problems.missing),
+            extra_markers=len(problems.extra),
+            duplicated_markers=len(problems.duplicated),
+            marker_mismatch_parts=len(assembled.mismatched_marker_parts),
         )
 
     @property

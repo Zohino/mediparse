@@ -23,9 +23,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, cast
 
-from markers import PLACEHOLDER, mask
+from markers import PLACEHOLDER, mask, restored_blanks
 from note_parts import part_ids, split
-from records import LOG_FORMAT, REQUESTS, SOURCE_LANG, TARGET_LANG
+from records import LOG_FORMAT, MARKERS, REQUESTS, SOURCE_LANG, TARGET_LANG
 from transformers import AutoTokenizer, GenerationConfig
 
 from mediparse.domain.inputs import InvalidInputError
@@ -60,6 +60,7 @@ class Prompt:
     source_sha256: str
     token_ids: list[int]
     mid_section: bool
+    markers: int
 
 
 def main() -> int:
@@ -114,6 +115,13 @@ def main() -> int:
     path.write_text(
         json.dumps(_requests(prompts, args.lexicon, max_model_len)), encoding="utf-8"
     )
+    (args.workdir / MARKERS).write_text(
+        json.dumps({
+            "requests_sha256": file_sha256(path),
+            "markers": {prompt.request_id: prompt.markers for prompt in prompts},
+        }),
+        encoding="utf-8",
+    )
     logger.info("Požadavky zapsány do %s.", path)
     return 0
 
@@ -139,7 +147,14 @@ def note_prompts(
         texts = parts(tokenizer, lexicon, text, max_model_len)
         mids = mid_section_parts(mask(text), texts, lexicon)
         return [
-            Prompt(request_id, path.stem, digest, prompt_ids(tokenizer, text), mid)
+            Prompt(
+                request_id,
+                path.stem,
+                digest,
+                prompt_ids(tokenizer, text),
+                mid,
+                restored_blanks(text),
+            )
             for request_id, text, mid in zip(
                 part_ids(path.stem, len(texts)), texts, mids, strict=True
             )

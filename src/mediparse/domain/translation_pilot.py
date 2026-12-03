@@ -81,6 +81,7 @@ class NoteTranslation(BaseModel):
     missing_markers: NonNegativeInt
     extra_markers: NonNegativeInt
     duplicated_markers: NonNegativeInt
+    marker_mismatch_parts: NonNegativeInt
 
     @property
     def content_ratio(self) -> float:
@@ -96,12 +97,13 @@ class NoteTranslation(BaseModel):
 
     @property
     def flagged(self) -> bool:
-        """Uříznuté, prázdné a anglické části i vady značek ohrožující korpus."""
+        """Zda má zpráva vadu části nebo značek hlášenou sběrem."""
         return bool(
             self.truncated_parts
             or self.empty_parts
             or self.untranslated_parts
             or self.marker_problems
+            or self.marker_mismatch_parts
         )
 
 
@@ -143,7 +145,8 @@ class TranslationPilotRow(BaseModel):
 
     prompt_tokens a output_tokens počítají tokeny promptů poslaných modelu
     po deduplikaci identických klíčů; parts a počty vadných částí
-    (truncated_parts, empty_parts, untranslated_parts) počítají části plánu.
+    (truncated_parts, empty_parts, untranslated_parts, marker_mismatch_parts)
+    počítají části plánu.
     """
 
     model_config = ConfigDict(
@@ -169,6 +172,8 @@ class TranslationPilotRow(BaseModel):
     missing_markers: int
     extra_markers: int
     duplicated_markers: int
+    marker_mismatch_parts: int
+    notes_marker_mismatch: int
     notes_flagged: int
     length_ratio_p5: float
     length_ratio_p50: float
@@ -281,6 +286,10 @@ def _pilot_row(
         missing_markers=sum(note.missing_markers for note in workdir.notes),
         extra_markers=sum(note.extra_markers for note in workdir.notes),
         duplicated_markers=sum(note.duplicated_markers for note in workdir.notes),
+        marker_mismatch_parts=sum(note.marker_mismatch_parts for note in workdir.notes),
+        notes_marker_mismatch=sum(
+            bool(note.marker_mismatch_parts) for note in workdir.notes
+        ),
         notes_flagged=sum(note.flagged for note in workdir.notes),
         length_ratio_p5=nearest_rank(ratios, 5),
         length_ratio_p50=nearest_rank(ratios, 50),

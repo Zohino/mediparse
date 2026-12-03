@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveInt
 
-from mediparse.domain.digest import CommitSha
+from mediparse.domain.digest import CommitSha, Sha256
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_pilot import (
     Filling,
@@ -22,6 +22,7 @@ from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
 from mediparse.infrastructure.translation_outputs import (
+    MARKERS_NAME,
     OUTPUTS_NAME,
     REQUESTS_NAME,
     RUNS_NAME,
@@ -53,6 +54,17 @@ class _Splitting(BaseModel):
     mid_section_parts: NonNegativeInt
 
 
+class _PilotRequest(TranslationRequest):
+    id: str
+
+
+class _PartMarkers(BaseModel):
+    model_config = _LENIENT
+
+    requests_sha256: Sha256
+    markers: dict[str, NonNegativeInt]
+
+
 class _Plan(BaseModel):
     model_config = _LENIENT
 
@@ -64,7 +76,7 @@ class _Plan(BaseModel):
     window: PositiveInt
     max_model_len: PositiveInt
     splitting: _Splitting
-    requests: tuple[TranslationRequest, ...]
+    requests: tuple[_PilotRequest, ...]
 
 
 class _RunLine(TranslationRunLine):
@@ -87,6 +99,15 @@ def read_pilot_workdir(
         InvalidInputError: Soubor chybí, nelze ho číst nebo neodpovídá schématu.
     """
     plan = parse_file(root / REQUESTS_NAME, _Plan.model_validate_json)
+    requests_sha256 = file_sha256(root / REQUESTS_NAME)
+    part_markers = parse_file(root / MARKERS_NAME, _PartMarkers.model_validate_json)
+    request_ids = {request.id for request in plan.requests}
+    if (
+        part_markers.requests_sha256 != requests_sha256
+        or set(part_markers.markers) != request_ids
+    ):
+        msg = "Počty značek částí chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
+        raise InvalidInputError(msg)
     runs = parse_file(root / RUNS_NAME, parse_lines(_RunLine))
     outputs = note_outputs(root, plan.requests)
     notes: list[NoteTranslation] = []
@@ -99,11 +120,15 @@ def read_pilot_workdir(
                 text,
                 note_id=note_id,
                 source_sha256=sources[note_id],
-                masked=plan.masking is not None,
+                markers=[
+                    part_markers.markers[request.id]
+                    for request in plan.requests
+                    if request.note_id == note_id
+                ],
             )
         )
     return PilotWorkdir(
-        requests_sha256=file_sha256(root / REQUESTS_NAME),
+        requests_sha256=requests_sha256,
         outputs_sha256=file_sha256(root / OUTPUTS_NAME),
         model=plan.model,
         revision=plan.revision,

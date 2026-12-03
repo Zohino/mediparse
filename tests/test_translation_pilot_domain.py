@@ -42,6 +42,7 @@ def _note(note_id: str, parts: int = 1, **changes: object) -> NoteTranslation:
             "missing_markers": 0,
             "extra_markers": 0,
             "duplicated_markers": 0,
+            "marker_mismatch_parts": 0,
         }
         | changes
     )
@@ -145,6 +146,8 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
             missing_markers=0,
             extra_markers=0,
             duplicated_markers=0,
+            marker_mismatch_parts=0,
+            notes_marker_mismatch=0,
             notes_flagged=0,
             length_ratio_p5=1.0,
             length_ratio_p50=1.0,
@@ -550,4 +553,16 @@ def test_row_counts_untranslated_parts_and_notes(workdir: PilotWorkdir) -> None:
     (row,) = pilot_rows((changed,))
     assert row.untranslated_parts == 3
     assert row.notes_untranslated == 2
+    assert row.notes_flagged == 2
+
+
+def test_row_counts_marker_mismatched_parts_and_notes(workdir: PilotWorkdir) -> None:
+    """Dvě, nula a jedna vadná část dávají tři části a dvě označené zprávy."""
+    notes = tuple(
+        _note(name, parts=2, marker_mismatch_parts=count)
+        for name, count in zip(("a", "b", "c"), (2, 0, 1), strict=True)
+    )
+    (row,) = pilot_rows((_complete(workdir, notes),))
+    assert row.marker_mismatch_parts == 3
+    assert row.notes_marker_mismatch == 2
     assert row.notes_flagged == 2

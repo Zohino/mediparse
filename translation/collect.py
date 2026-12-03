@@ -6,13 +6,13 @@
 # ///
 """Zapíše přeložené zprávy do korpusu a ohlásí, co chybí nebo nesedí s originálem.
 
-Části rozdělené zprávy se skládají podle ``note_id`` v pořadí požadavků. Když plán
-nese maskování, hlásí se chybějící, přebývající a zdvojená čísla značek [[n]]
-a značky se vrátí na ___ dřív, než se porovná jejich počet. Výstup se
-k požadavku páruje klíčem a požadavek s originálem hashem, takže do
-korpusu se nedostane překlad jiné verze zprávy ani zpráva s uříznutou, prázdnou
-nebo anglickou částí. Text se normalizuje stejně jako
-hooky repa, aby hash korpusu po commitu seděl s tím, co prošlo auditem.
+Části rozdělené zprávy se skládají podle ``note_id`` v pořadí požadavků. Hlásí
+se chybějící, přebývající a zdvojená čísla značek [[n]] a počet značek ___ se
+porovná po obnově v každé části. Vady značek se pouze hlásí. Výstup se k
+požadavku páruje klíčem a požadavek s originálem hashem, takže do korpusu se
+nedostane překlad jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo
+anglickou částí. Text se normalizuje stejně jako hooky repa, aby hash korpusu po
+commitu seděl s tím, co prošlo auditem.
 """
 
 from __future__ import annotations
@@ -33,10 +33,12 @@ from markers import (
     PlaceholderProblems,
     placeholder_problems,
     restore,
+    restored_blanks,
 )
 from note_parts import join
 from records import (
     LOG_FORMAT,
+    MARKERS,
     OUTPUTS,
     REQUESTS,
     SOURCE_LANG,
@@ -108,10 +110,13 @@ class AssembledNote:
     truncated_parts: int
     empty_parts: int
     untranslated_parts: int
-    placeholders: PlaceholderProblems | None
+    placeholders: PlaceholderProblems
+    mismatched_marker_parts: tuple[int, ...]
 
 
-def assemble(outputs: Sequence[Record], source: str, *, masked: bool) -> AssembledNote:
+def assemble(
+    outputs: Sequence[Record], source: str, *, markers: Sequence[int]
+) -> AssembledNote:
     """Složí zprávu, normalizuje obě strany a změří vady překladu.
 
     Returns:
@@ -119,12 +124,19 @@ def assemble(outputs: Sequence[Record], source: str, *, masked: bool) -> Assembl
     """
     joined = join([output["text"] for output in outputs])
     return AssembledNote(
-        text=_normalized(restore(joined) if masked else joined),
+        text=_normalized(restore(joined)),
         source_chars=len(_normalized(source)),
         truncated_parts=sum(truncated(output) for output in outputs),
         empty_parts=sum(empty(output) for output in outputs),
         untranslated_parts=sum(untranslated(output) for output in outputs),
-        placeholders=placeholder_problems(joined, _markers(source)) if masked else None,
+        placeholders=placeholder_problems(joined, _markers(source)),
+        mismatched_marker_parts=tuple(
+            index
+            for index, (output, expected) in enumerate(
+                zip(outputs, markers, strict=True)
+            )
+            if restored_blanks(output["text"]) != expected
+        ),
     )
 
 
@@ -132,16 +144,21 @@ def main() -> int:
     """Zapíše úplné překlady aktuálních originálů a ohlásí problémy.
 
     Returns:
-        0, když má každá zpráva úplný překlad aktuálního originálu se stejným
-        počtem značek ___ a bez uříznutých, prázdných či anglických částí, jinak 1.
+        0, když se zapíše každá zpráva, jinak 1. Vady značek zápisu nebrání.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
     args = _parser().parse_args()
     plan = json.loads((args.workdir / REQUESTS).read_text(encoding="utf-8"))
     masking = plan.get("masking")
-    if masking not in {None, PLACEHOLDER}:
+    if masking != PLACEHOLDER:
         logger.error("Neznámé maskování v %s: %r", REQUESTS, masking)
+        return 1
+    counts = _part_counts(args.workdir, plan)
+    if counts is None:
+        logger.error(
+            "Počty značek částí chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
+        )
         return 1
     notes = _notes(plan["requests"])
     outputs = _outputs(args.workdir)
@@ -171,15 +188,17 @@ def main() -> int:
         note_id: assemble(
             [outputs[request["key"]] for request in notes[note_id]],
             source,
-            masked=masking == PLACEHOLDER,
+            markers=[counts[request["id"]] for request in notes[note_id]],
         )
         for note_id, source in sources.items()
     }
-    expected = {note_id: _markers(source) for note_id, source in sources.items()}
-    if masking == PLACEHOLDER:
-        problems.update(_placeholder_problems(assembled))
+    warnings = _placeholder_problems(assembled)
+    warnings["Jiný počet značek ___ v části než ve vstupu"] = [
+        notes[note_id][index]["id"]
+        for note_id, note in assembled.items()
+        for index in note.mismatched_marker_parts
+    ]
     complete = {note_id: note.text for note_id, note in assembled.items()}
-    problems["Jiný počet značek ___ než originál"] = _mismatched(complete, expected)
     args.target.mkdir(parents=True, exist_ok=True)
     for note_id, text in complete.items():
         (args.target / f"{note_id}.txt").write_text(text, encoding="utf-8")
@@ -189,7 +208,26 @@ def main() -> int:
     for label, note_ids in problems.items():
         if note_ids:
             logger.error("%s: %s", label, ", ".join(note_ids))
+    for label, request_ids in warnings.items():
+        if request_ids:
+            logger.warning("%s: %s", label, ", ".join(request_ids))
     return 1 if any(problems.values()) else 0
+
+
+def _part_counts(workdir: Path, plan: Record) -> dict[str, int] | None:
+    try:
+        part_markers = json.loads((workdir / MARKERS).read_text(encoding="utf-8"))
+        counts = part_markers["markers"]
+        requests_sha256 = hashlib.sha256((workdir / REQUESTS).read_bytes()).hexdigest()
+        request_ids = {request["id"] for request in plan["requests"]}
+        if (
+            part_markers["requests_sha256"] == requests_sha256
+            and set(counts) == request_ids
+        ):
+            return counts
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return None
 
 
 def _notes(requests: Sequence[Record]) -> dict[str, list[Record]]:
@@ -232,14 +270,6 @@ def _changed(request: Record, source: Path) -> bool:
 
 def _normalized(text: str) -> str:
     return "".join(f"{line.rstrip()}\n" for line in text.strip().splitlines())
-
-
-def _mismatched(complete: Mapping[str, str], expected: Mapping[str, int]) -> list[str]:
-    return [
-        note_id
-        for note_id, text in complete.items()
-        if _markers(text) != expected[note_id]
-    ]
 
 
 def _placeholder_problems(
