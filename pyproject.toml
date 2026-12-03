@@ -34,6 +34,7 @@ dependencies = [
 [project.scripts]
 mediparse-translation-pilot = "mediparse.entrypoints.translation_pilot:main"
 mediparse-translation-sample = "mediparse.entrypoints.translation_sample:main"
+mediparse-translation-cohort = "mediparse.entrypoints.translation_cohort:main"
 mediparse-transformer-pilot = "mediparse.entrypoints.transformer_pilot:main"
 mediparse-stage-refinement = "mediparse.entrypoints.stage_refinement:main"
 mediparse-stage-tuning = "mediparse.entrypoints.stage_tuning:main"

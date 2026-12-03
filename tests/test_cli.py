@@ -17,6 +17,7 @@ from mediparse.entrypoints import (
     eda_note_tokens,
     stage_refinement,
     stage_tuning,
+    translation_cohort,
     translation_sample,
 )
 from mediparse.entrypoints.cli import argument, configure_logging, invoke
@@ -212,16 +213,27 @@ def test_corpus_help_keeps_runtime_annotations(module: ModuleType) -> None:
 
 
 @pytest.mark.parametrize(
-    "module", [translation_sample, eda_note_features, eda_note_tokens]
+    ("module", "input_option"),
+    [
+        (translation_sample, "--parquet"),
+        (eda_note_features, "--parquet"),
+        (eda_note_tokens, "--parquet"),
+        (translation_cohort, "--cohort"),
+    ],
 )
 def test_private_output_is_refused_before_run(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, module: ModuleType
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    module: ModuleType,
+    input_option: str,
 ) -> None:
     """CLI nesmí zapsat texty ani řádky zpráv pod veřejné výsledky."""
     monkeypatch.chdir(tmp_path)
     run = Mock(return_value=ExitCode.OK)
     monkeypatch.setattr(module, "run", run)
-    monkeypatch.setattr("sys.argv", ["command", "--parquet", "P", "--out", "results/x"])
+    monkeypatch.setattr(
+        "sys.argv", ["command", input_option, "P", "--out", "results/x"]
+    )
     assert module.main() is ExitCode.REFUSED
     run.assert_not_called()
     assert not list(tmp_path.iterdir())
