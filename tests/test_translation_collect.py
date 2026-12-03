@@ -618,7 +618,7 @@ def test_assemble_flags_content_ratio_outside_range(
         parts=[{"markers": 0, "content_chars": 140}],
     )
     assert note.content_ratios == (ratio,)
-    assert note.content_outlier_parts == outliers
+    assert note.content_outlier_indices == outliers
 
 
 @pytest.mark.parametrize(
@@ -638,7 +638,7 @@ def test_short_part_content_is_not_checked(
         parts=[{"markers": 0, "content_chars": source_content}],
     )
     assert note.content_ratios == ratios
-    assert note.content_outlier_parts == outliers
+    assert note.content_outlier_indices == outliers
 
 
 def test_content_outlier_is_reported_per_part(
@@ -687,4 +687,4 @@ def test_defective_part_content_is_not_checked(
         parts=[{"markers": 0, "content_chars": 140}],
     )
     assert note.content_ratios == ()
-    assert note.content_outlier_parts == ()
+    assert note.content_outlier_indices == ()

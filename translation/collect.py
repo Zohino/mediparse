@@ -117,7 +117,7 @@ class AssembledNote:
     placeholders: PlaceholderProblems
     mismatched_marker_parts: tuple[int, ...]
     content_ratios: tuple[float, ...]
-    content_outlier_parts: tuple[int, ...]
+    content_outlier_indices: tuple[int, ...]
 
 
 def assemble(
@@ -141,7 +141,7 @@ def assemble(
     }
     return AssembledNote(
         content_ratios=tuple(ratios.values()),
-        content_outlier_parts=tuple(
+        content_outlier_indices=tuple(
             index
             for index, ratio in ratios.items()
             if not CONTENT_RATIO[0] <= ratio <= CONTENT_RATIO[1]
@@ -222,7 +222,7 @@ def main() -> int:
     warnings["Poměr obsahu části mimo rozmezí"] = [
         notes[note_id][index]["id"]
         for note_id, note in assembled.items()
-        for index in note.content_outlier_parts
+        for index in note.content_outlier_indices
     ]
     complete = {note_id: note.text for note_id, note in assembled.items()}
     args.target.mkdir(parents=True, exist_ok=True)

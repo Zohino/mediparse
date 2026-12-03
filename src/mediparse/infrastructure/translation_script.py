@@ -71,7 +71,7 @@ class TranslationScript:
             duplicated_markers=len(problems.duplicated),
             marker_mismatch_parts=len(assembled.mismatched_marker_parts),
             part_content_ratios=assembled.content_ratios,
-            content_outlier_parts=len(assembled.content_outlier_parts),
+            content_outlier_parts=len(assembled.content_outlier_indices),
         )
 
     @property
