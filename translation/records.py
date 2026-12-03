@@ -7,7 +7,7 @@ import json
 from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
 type Record = dict[str, Any]
@@ -27,21 +27,31 @@ RUNS: Final = "runs.jsonl"
 BATCHES: Final = "batches.jsonl"
 
 
-def read_records(path: Path) -> list[Record]:
-    """Načte záznamy JSON Lines a přeskočí prázdné řádky.
+def record_lines(path: Path) -> Iterator[tuple[int, bytes]]:
+    """Vrátí posuny a bajty neprázdných úplných řádků existujícího souboru.
 
-    Returns:
-        Záznamy v pořadí řádků, nebo prázdný seznam, když soubor neexistuje.
+    Yields:
+        Posun začátku a řádek ukončený LF.
     """
     if not path.exists():
-        return []
-    # splitlines() láme i na U+0085 a U+2028, které _append s ensure_ascii=False
-    # nechá v řetězci nezakódované; JSON Lines se dělí jen na LF.
-    # Cizí shard se může právě zapisovat; čteme jen řádky ukončené LF.
-    # Řežeme před dekódováním: useknutý vícebajtový znak není platné UTF-8.
-    data = path.read_bytes()
-    lines = data[: data.rfind(b"\n") + 1].decode("utf-8").split("\n")
-    return [json.loads(line) for line in lines if line.strip()]
+        return
+    with path.open("rb") as stream:
+        offset = 0
+        for line in stream:
+            # Cizí shard se může zapisovat i uprostřed vícebajtového znaku.
+            if line.endswith(b"\n") and line.strip():
+                yield offset, line
+            offset += len(line)
+
+
+def read_records(path: Path) -> Iterator[Record]:
+    """Čte úplné záznamy JSON Lines, chybějící soubor přeskočí.
+
+    Yields:
+        Záznamy v pořadí řádků.
+    """
+    for _, line in record_lines(path):
+        yield json.loads(line)
 
 
 def shard_file(workdir: Path, name: str, shard: int, shards: int) -> Path:

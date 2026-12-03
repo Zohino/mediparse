@@ -76,7 +76,7 @@ def model(
                 self.added = []
                 state.counts.append(
                     tuple(
-                        len(records.read_records(tmp_path / name))
+                        len(list(records.read_records(tmp_path / name)))
                         for name in ("outputs.jsonl", "batches.jsonl")
                     )
                 )
@@ -163,10 +163,10 @@ def test_identical_parts_are_translated_once(  # ruff: ignore[too-many-arguments
         "Shard 0 z 1: požadavků 3, různých klíčů v plánu 2, k překladu 2."
         in caplog.messages
     )
-    outputs = records.read_records(tmp_path / "outputs.jsonl")
+    outputs = list(records.read_records(tmp_path / "outputs.jsonl"))
     assert [row["key"] for row in outputs] == ["A", "B"]
     assert [row["id"] for row in outputs] == ["n1", "n2"]
-    batches = records.read_records(tmp_path / "batches.jsonl")
+    batches = list(records.read_records(tmp_path / "batches.jsonl"))
     assert len(batches) == 1
     assert batches[0]["requests"] == 2
 
@@ -183,8 +183,8 @@ def test_previous_records_are_kept_byte_for_byte(
     assert model.calls == [[[1, 2]]]
     for name, text in zip(FILES, previous, strict=True):
         assert (tmp_path / name).read_bytes().startswith(text.encode())
-        assert len(records.read_records(tmp_path / name)) == 2
-    assert records.read_records(tmp_path / "outputs.jsonl")[1]["key"] == "A"
+        assert len(list(records.read_records(tmp_path / name))) == 2
+    assert list(records.read_records(tmp_path / "outputs.jsonl"))[1]["key"] == "A"
 
 
 @pytest.mark.usefixtures("plan")
@@ -201,7 +201,7 @@ def test_torn_tail_is_dropped_and_retranslated(
     assert translate.main() == 0
     assert model.calls == [[[1, 2]]]
     assert path.read_bytes().startswith(PREVIOUS.encode())
-    assert [row["key"] for row in records.read_records(path)] == ["B", "A"]
+    assert [row["key"] for row in list(records.read_records(path))] == ["B", "A"]
     assert any(
         record.levelname == "WARNING"
         and record.message
@@ -225,11 +225,13 @@ def test_each_batch_is_appended(
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--batch", "1"])
     assert translate.main() == 0
     assert model.counts == [(0, 0), (1, 1)]
-    assert [row["key"] for row in records.read_records(tmp_path / "outputs.jsonl")] == [
+    assert [
+        row["key"] for row in list(records.read_records(tmp_path / "outputs.jsonl"))
+    ] == [
         "A",
         "B",
     ]
-    assert len(records.read_records(tmp_path / "batches.jsonl")) == 2
+    assert len(list(records.read_records(tmp_path / "batches.jsonl"))) == 2
 
 
 def test_ids_select_part_sharing_key_with_earlier_request(  # ruff: ignore[too-many-arguments]
@@ -248,7 +250,7 @@ def test_ids_select_part_sharing_key_with_earlier_request(  # ruff: ignore[too-m
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--ids", "n3_1"])
     assert translate.main() == 0
     assert model.calls == [[[1, 2]]]
-    outputs = records.read_records(tmp_path / "outputs.jsonl")
+    outputs = list(records.read_records(tmp_path / "outputs.jsonl"))
     assert len(outputs) == 1
     assert (outputs[0]["key"], outputs[0]["id"]) == ("A", "n3_1")
 
@@ -285,7 +287,7 @@ def test_torn_run_and_batch_tails_are_dropped(
     assert translate.main() == 0
     for name, prefix in previous.items():
         assert (tmp_path / name).read_bytes().startswith(prefix.encode())
-        assert len(records.read_records(tmp_path / name)) == 2
+        assert len(list(records.read_records(tmp_path / name))) == 2
 
 
 @pytest.fixture
@@ -329,13 +331,13 @@ def test_shard_translates_only_its_keys(  # ruff: ignore[too-many-arguments]
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--shard", "1", "--shards", "3"])
     assert translate.main() == 0
     assert model.calls == [[[11], [13]]]
-    rows = records.read_records(tmp_path / "outputs.1-of-3.jsonl")
+    rows = list(records.read_records(tmp_path / "outputs.1-of-3.jsonl"))
     assert [row["key"] for row in rows] == [key(4), key(7)]
     assert [row["text"] for row in rows] == ["cs-11", "cs-13"]
     for name in ("runs", "batches"):
-        assert len(records.read_records(tmp_path / f"{name}.1-of-3.jsonl")) == 1
+        assert len(list(records.read_records(tmp_path / f"{name}.1-of-3.jsonl"))) == 1
     for name in FILES:
-        assert records.read_records(tmp_path / name) == []
+        assert list(records.read_records(tmp_path / name)) == []
     assert (
         "Shard 1 z 3: požadavků 5, různých klíčů v plánu 4, k překladu 2."
         in caplog.messages
@@ -387,7 +389,9 @@ def test_shards_together_equal_whole_run(
     """Ruční orákulum ověřuje texty, pořadí i právě jeden výstup na klíč."""
     rows = []
     for shard, keys in enumerate([[0], [4, 7], [5]]):
-        part = records.read_records(translated_shards / f"outputs.{shard}-of-3.jsonl")
+        part = list(
+            records.read_records(translated_shards / f"outputs.{shard}-of-3.jsonl")
+        )
         assert [row["key"] for row in part] == [key(number) for number in keys]
         rows.extend(part)
     assert len(rows) == len({row["key"] for row in rows}) == 4
@@ -395,7 +399,7 @@ def test_shards_together_equal_whole_run(
         {row["key"]: row["text"] for row in rows}
         == {
             row["key"]: row["text"]
-            for row in records.read_records(tmp_path / "outputs.jsonl")
+            for row in list(records.read_records(tmp_path / "outputs.jsonl"))
         }
         == {
             key(0): "cs-10",
@@ -423,7 +427,7 @@ def test_done_keys_come_from_all_shards(
         assert translate.main() == 0
         assert model.constructions == constructions
     for name in ("outputs.jsonl", "outputs.0-of-2.jsonl"):
-        assert records.read_records(translated_shards / name) == []
+        assert list(records.read_records(translated_shards / name)) == []
 
 
 @pytest.mark.usefixtures("shard_plan")
@@ -437,9 +441,9 @@ def test_other_shard_torn_tail_is_kept_and_its_records_count(
     assert translate.main() == 0
     assert model.calls == [[[10], [12], [13]]]
     assert path.read_bytes() == content.encode()
-    assert [row["key"] for row in records.read_records(tmp_path / "outputs.jsonl")] == [
-        key(number) for number in (0, 5, 7)
-    ]
+    assert [
+        row["key"] for row in list(records.read_records(tmp_path / "outputs.jsonl"))
+    ] == [key(number) for number in (0, 5, 7)]
 
 
 @pytest.mark.usefixtures("shard_plan")
@@ -527,13 +531,13 @@ def test_fill_policy_orders_groups_and_times_writes(  # ruff: ignore[too-many-ar
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--batch", "2", "--fill", filling])
     assert translate.main() == 0
     assert [
-        row["key"] for row in records.read_records(tmp_path / "outputs.jsonl")
+        row["key"] for row in list(records.read_records(tmp_path / "outputs.jsonl"))
     ] == keys
-    batches = records.read_records(tmp_path / "batches.jsonl")
+    batches = list(records.read_records(tmp_path / "batches.jsonl"))
     assert [row["requests"] for row in batches] == [2, 2, 1]
     assert [row["seconds"] for row in batches] == seconds
     assert model.step_count == steps
-    assert records.read_records(tmp_path / "runs.jsonl")[0]["filling"] == filling
+    assert next(records.read_records(tmp_path / "runs.jsonl"))["filling"] == filling
 
 
 def test_interrupted_run_resumes_only_unwritten_keys(
@@ -573,7 +577,9 @@ def test_interrupted_run_resumes_only_unwritten_keys(
     monkeypatch.setattr(model.engine, "step", interrupted_step)
     with pytest.raises(RuntimeError, match=r"^zabito$"):
         translate.main()
-    assert [row["key"] for row in records.read_records(tmp_path / "outputs.jsonl")] == [
+    assert [
+        row["key"] for row in list(records.read_records(tmp_path / "outputs.jsonl"))
+    ] == [
         key(1),
         key(3),
     ]
@@ -583,10 +589,11 @@ def test_interrupted_run_resumes_only_unwritten_keys(
     assert translate.main() == 0
     assert model.constructions == 2
     assert model.calls[3:] == [[[2], [4]], [[5]]]
-    rows = records.read_records(tmp_path / "outputs.jsonl")
+    rows = list(records.read_records(tmp_path / "outputs.jsonl"))
     assert [row["key"] for row in rows] == [key(1), key(3), key(4), key(5), key(2)]
     assert [row["text"] for row in rows] == ["cs-1", "cs-3", "cs-4", "cs-5", "cs-2"]
-    assert len(records.read_records(tmp_path / "runs.jsonl")) == 2
+    assert len(list(records.read_records(tmp_path / "runs.jsonl"))) == 2
     assert [
-        row["requests"] for row in records.read_records(tmp_path / "batches.jsonl")
+        row["requests"]
+        for row in list(records.read_records(tmp_path / "batches.jsonl"))
     ] == [2, 2, 1]

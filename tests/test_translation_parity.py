@@ -111,7 +111,7 @@ def test_json_lines_with_unicode_line_breaks_are_read_alike(
     notes = {note_id: ("A\n", text) for note_id, text in texts.items()}
     workdir, english = _write_notes(tmp_path, notes)
 
-    read = records.read_records(workdir / "outputs.jsonl")
+    read = list(records.read_records(workdir / "outputs.jsonl"))
     code, target = _collect(collect, monkeypatch, workdir, english)
     domain = TranslationWorkdir(workdir).notes()
 

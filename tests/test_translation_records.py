@@ -18,7 +18,7 @@ def test_read_records_ignores_incomplete_last_line(
     """Neukončený záznam se zatím nečte ani s useknutým vícebajtovým znakem."""
     path = tmp_path / "outputs.jsonl"
     path.write_bytes(b'{"key": "a"}\n' + tail)
-    assert records.read_records(path) == [{"key": "a"}]
+    assert list(records.read_records(path)) == [{"key": "a"}]
 
 
 def test_record_files_finds_whole_and_shard_files(
@@ -76,7 +76,7 @@ def test_record_files_sorts_shards_lexicographically(
 
 def test_reads_missing_outputs_as_empty(records: ModuleType, tmp_path: Path) -> None:
     """Bez výstupů z dřívějšího běhu nezbývá nic přeskočit."""
-    assert records.read_records(tmp_path / "outputs.jsonl") == []
+    assert list(records.read_records(tmp_path / "outputs.jsonl")) == []
 
 
 def test_read_keeps_record_order(records: ModuleType, tmp_path: Path) -> None:
@@ -84,4 +84,13 @@ def test_read_keeps_record_order(records: ModuleType, tmp_path: Path) -> None:
     path = tmp_path / "outputs.jsonl"
     path.write_text('{"key": "b"}\n\n   \n{"key": "a"}\n', encoding="utf-8")
 
-    assert [record["key"] for record in records.read_records(path)] == ["b", "a"]
+    assert [record["key"] for record in list(records.read_records(path))] == ["b", "a"]
+
+
+def test_record_lines_report_offsets_of_complete_lines(
+    records: ModuleType, tmp_path: Path
+) -> None:
+    """Posuny zahrnují i přeskočený prázdný řádek."""
+    path = tmp_path / "outputs.jsonl"
+    path.write_bytes(b'{"a":1}\n\n{"a":2}\n{"a":3')
+    assert list(records.record_lines(path)) == [(0, b'{"a":1}\n'), (9, b'{"a":2}\n')]
