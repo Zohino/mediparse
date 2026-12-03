@@ -17,6 +17,7 @@
 # REV=HEAD ponechá klon na revizi prvního odeslání; odejde všech N shardů, hotové skončí po stažení vah bez načtení modelu:
 # REV=HEAD SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.json resources/mimic/translation/cohort/*.jsonl
 # pixi run --frozen python translation/collect.py --workdir resources/mimic/translation/cohort --source <adresář EN zpráv kohorty> --target <adresář CS zpráv kohorty>
+# Vadné zprávy skončí v resources/mimic/translation/cohort/quarantine/.
 # Výstup prepare.py do chatu ani PR nekopírujte.
 : "${SHARD:?}" "${SHARDS:?}"
 set -euo pipefail

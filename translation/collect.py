@@ -59,7 +59,8 @@ logger = logging.getLogger(__name__)
 
 # Krátké nejednoznačné hlavičky a laboratorní hodnoty zůstanou nerozhodnuté.
 MIN_DISTANCE: Final = 0.5
-# Dolní mez pokrývá konec D47 ≈ 0,90, horní zacyklení; do S59 jsou předběžné.
+# Dolní mez pokrývá konec D47 ≈ 0,90, horní zacyklení; pilot MIMIC (S58a)
+# je potvrdil (min 0,914, p99 1,45).
 CONTENT_RATIO: Final = (0.9, 1.6)
 # Krátká hlavička vybočuje i při správném překladu kvůli jedinému slovu.
 MIN_CONTENT_CHARS: Final = 100
