@@ -604,6 +604,9 @@ def test_pilot_reads_part_content_chars_in_plan_order(tmp_path: Path) -> None:
 def test_pilot_preserves_plan_masking(tmp_path: Path) -> None:
     """Maskování zapsané v plánu se předá doménovému pracovnímu adresáři."""
     root, source = _write_notes(tmp_path, {"n1": ("Name: ___", "Jméno: [[1]]")})
+    (root / "batches.jsonl").write_text(
+        json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
+    )
     workdir = read_pilot_workdir(
         root, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
