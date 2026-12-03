@@ -77,6 +77,7 @@ class NoteTranslation(BaseModel):
     target_digits: NonNegativeInt
     truncated_parts: NonNegativeInt
     empty_parts: NonNegativeInt
+    untranslated_parts: NonNegativeInt
     missing_markers: NonNegativeInt
     extra_markers: NonNegativeInt
     duplicated_markers: NonNegativeInt
@@ -95,8 +96,13 @@ class NoteTranslation(BaseModel):
 
     @property
     def flagged(self) -> bool:
-        """Vady ohrožující korpus; prázdnou část brána collect zatím neodmítá (S58 až S60)."""
-        return bool(self.truncated_parts or self.empty_parts or self.marker_problems)
+        """Uříznuté, prázdné a anglické části i vady značek ohrožující korpus."""
+        return bool(
+            self.truncated_parts
+            or self.empty_parts
+            or self.untranslated_parts
+            or self.marker_problems
+        )
 
 
 class PilotWorkdir(BaseModel):
@@ -136,7 +142,8 @@ class TranslationPilotRow(BaseModel):
     """Veřejné agregáty jednoho adresáře pilotu v pořadí sloupců tabulky.
 
     prompt_tokens a output_tokens počítají tokeny promptů poslaných modelu
-    po deduplikaci identických klíčů; parts a truncated_parts počítají části plánu.
+    po deduplikaci identických klíčů; parts, truncated_parts a untranslated_parts
+    počítají části plánu.
     """
 
     model_config = ConfigDict(
@@ -155,7 +162,9 @@ class TranslationPilotRow(BaseModel):
     output_tokens: int
     truncated_parts: int
     empty_parts: int
+    untranslated_parts: int
     notes_truncated: int
+    notes_untranslated: int
     notes_marker_problems: int
     missing_markers: int
     extra_markers: int
@@ -265,7 +274,9 @@ def _pilot_row(
         output_tokens=sum(batch.output_tokens for batch in workdir.batches),
         truncated_parts=sum(note.truncated_parts for note in workdir.notes),
         empty_parts=sum(note.empty_parts for note in workdir.notes),
+        untranslated_parts=sum(note.untranslated_parts for note in workdir.notes),
         notes_truncated=sum(bool(note.truncated_parts) for note in workdir.notes),
+        notes_untranslated=sum(bool(note.untranslated_parts) for note in workdir.notes),
         notes_marker_problems=sum(note.marker_problems for note in workdir.notes),
         missing_markers=sum(note.missing_markers for note in workdir.notes),
         extra_markers=sum(note.extra_markers for note in workdir.notes),

@@ -386,12 +386,13 @@ def test_pilot_adapter_measures_masked_note_quality(
         root, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
     (row,) = pilot_rows((workdir,))
-    assert (row.parts, row.notes_truncated, row.empty_parts, row.notes_flagged) == (
-        2,
-        1,
-        1,
-        1,
-    )
+    assert (
+        row.parts,
+        row.notes_truncated,
+        row.empty_parts,
+        row.untranslated_parts,
+        row.notes_flagged,
+    ) == (2, 1, 1, 0, 1)
     assert (
         row.missing_markers,
         row.extra_markers,

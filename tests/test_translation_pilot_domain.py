@@ -38,6 +38,7 @@ def _note(note_id: str, parts: int = 1, **changes: object) -> NoteTranslation:
             "target_digits": 0,
             "truncated_parts": 0,
             "empty_parts": 0,
+            "untranslated_parts": 0,
             "missing_markers": 0,
             "extra_markers": 0,
             "duplicated_markers": 0,
@@ -137,6 +138,8 @@ def test_pilot_rows_match_hand_computation(workdir: PilotWorkdir) -> None:
             max_model_len=2048,
             mid_section_parts=1,
             empty_parts=0,
+            untranslated_parts=0,
+            notes_untranslated=0,
             notes_truncated=0,
             notes_marker_problems=0,
             missing_markers=0,
@@ -532,3 +535,19 @@ def test_empty_plan_is_refused_by_domain(workdir: PilotWorkdir) -> None:
     })
     with pytest.raises(InvalidInputError, match="požadavky i běhy"):
         pilot_rows((empty,))
+
+
+def test_row_counts_untranslated_parts_and_notes(workdir: PilotWorkdir) -> None:
+    """Tři anglické části ve dvou zprávách označí právě dvě zprávy."""
+    changed = _complete(
+        workdir,
+        (
+            _note("A", untranslated_parts=2),
+            _note("B", untranslated_parts=1),
+            _note("C"),
+        ),
+    )
+    (row,) = pilot_rows((changed,))
+    assert row.untranslated_parts == 3
+    assert row.notes_untranslated == 2
+    assert row.notes_flagged == 2
