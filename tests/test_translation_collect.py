@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 SCRIPT: Final = REPOSITORY / "translation" / "collect.py"
 NOTE: Final = "n1"
 OTHER: Final = "n2"
+MASKED: Final = "[[n]]"
 
 
 @pytest.fixture
@@ -49,7 +50,7 @@ class Case:
     sources: dict[str, str]
     requests: list[Record]
     outputs: list[dict[str, str]]
-    masking: str | None = "[[n]]"
+    masking: str | None = MASKED
     markers: dict[str, int] = field(default_factory=dict)
 
 
@@ -253,9 +254,6 @@ def test_written_count_counts_notes(
     assert "Zapsáno 1 z 2 překladů" in caplog.text
 
 
-MASKED: Final = "[[n]]"
-
-
 def test_masked_plan_writes_restored_markers(
     collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -271,8 +269,7 @@ def test_masked_plan_writes_restored_markers(
             {NOTE: source},
             requests,
             [_output(NOTE, "a [[2]] [[ 1 ]]")],
-            MASKED,
-            {NOTE: 2},
+            markers={NOTE: 2},
         ),
     )
 
@@ -307,8 +304,7 @@ def test_masked_plan_reports_missing_extra_and_duplicated(
                 {NOTE: source, OTHER: other},
                 requests,
                 outputs,
-                MASKED,
-                {NOTE: 3, OTHER: 2},
+                markers={NOTE: 3, OTHER: 2},
             ),
         )
 
@@ -356,8 +352,7 @@ def test_masked_marker_count_is_compared_after_restore(
                 {NOTE: source},
                 requests,
                 [_output(NOTE, "a [[1]] [[1]]")],
-                MASKED,
-                {NOTE: 2},
+                markers={NOTE: 2},
             ),
         )
 

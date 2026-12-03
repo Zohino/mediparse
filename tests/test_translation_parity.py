@@ -299,18 +299,18 @@ def test_masking_placeholder_is_the_only_domain_masking(markers: ModuleType) -> 
 SPLIT_SOURCE: Final = "A ___\n\nB ___\n"
 
 
-@pytest.mark.parametrize("masked", [True, False], ids=["masked", "plain"])
+@pytest.mark.parametrize("literal_blanks", [False, True], ids=["numbered", "literal"])
 def test_collected_split_note_is_accepted_by_provenance(
     collect: ModuleType,
     markers: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     *,
-    masked: bool,
+    literal_blanks: bool,
 ) -> None:
     """Rozdělená zpráva s výstupy mimo pořadí a mezerami se složí, jak ji čeká doména."""
     first, second = ("první [[1]]  \nvnitřní řádek  \n", "  druhá [[2]]\n\n")
-    if not masked:
+    if literal_blanks:
         first, second = markers.restore(first), markers.restore(second)
     english = tmp_path / "en"
     english.mkdir()
@@ -324,7 +324,6 @@ def test_collected_split_note_is_accepted_by_provenance(
         ],
         [run_line(LAST_START, "0" * 64)],
         [output("n1/2", second, LAST_START), output("n1/1", first, LAST_START)],
-        markers.PLACEHOLDER,
         markers={"n1/1": 1, "n1/2": 1},
     )
 
@@ -357,15 +356,14 @@ def test_sampling_budgets_output_and_returns_final_only(
 
 
 @pytest.mark.parametrize(
-    ("masking", "text", "markers", "ratio"),
+    ("text", "markers", "ratio"),
     [
-        ("[[n]]", "Ahoj [[1]]", (1, 0, 0, 1), 0.6),
-        ("[[n]]", "Ahoj [[1]] [[1]] [[3]]", (1, 1, 1, 1), 17 / 15),
+        ("Ahoj [[1]]", (1, 0, 0, 1), 0.6),
+        ("Ahoj [[1]] [[1]] [[3]]", (1, 1, 1, 1), 17 / 15),
     ],
 )
 def test_pilot_adapter_measures_masked_note_quality(
     tmp_path: Path,
-    masking: str | None,
     text: str,
     markers: tuple[int, int, int, int],
     ratio: float,
@@ -382,7 +380,6 @@ def test_pilot_adapter_measures_masked_note_quality(
         [request("n", key, "Hi ___ and ___\n", request_id=key) for key in ("k1", "k2")],
         [],
         [first, output("k2", "  ", LAST_START)],
-        masking,
         batches=[batch_line(LAST_START, 2)],
         markers={"k1": 2, "k2": 0},
     )
