@@ -74,12 +74,12 @@ def _run(
     if case.invalid_counts == "missing":
         (workdir / "markers.json").unlink()
     elif case.invalid_counts is not None:
-        counts = json.loads((workdir / "markers.json").read_text())
+        counts = json.loads((workdir / "markers.json").read_text(encoding="utf-8"))
         if case.invalid_counts == "digest":
             counts["requests_sha256"] = "0" * 64
         else:
             counts["markers"].pop(str(case.requests[0]["id"]))
-        (workdir / "markers.json").write_text(json.dumps(counts))
+        (workdir / "markers.json").write_text(json.dumps(counts), encoding="utf-8")
     (workdir / "outputs.jsonl").write_text(
         "".join(f"{json.dumps(output)}\n" for output in case.outputs),
         encoding="utf-8",
@@ -546,7 +546,7 @@ def test_part_marker_mismatch_is_reported_per_part(
         Case({NOTE: source}, requests, outputs, markers={"n1/1": 1, "n1/2": 1}),
     )
     assert code == 0
-    assert (target / "n1.txt").read_text() == "a ___ ___\n\nb\n"
+    assert (target / "n1.txt").read_text(encoding="utf-8") == "a ___ ___\n\nb\n"
     assert "Jiný počet značek ___ v části než ve vstupu: n1/1, n1/2" in caplog.text
     assert all(
         record.levelno == logging.WARNING

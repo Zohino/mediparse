@@ -546,12 +546,12 @@ def test_pilot_refuses_invalid_marker_counts(tmp_path: Path, invalid: str) -> No
     if invalid == "missing":
         path.unlink()
     else:
-        counts = json.loads(path.read_text())
+        counts = json.loads(path.read_text(encoding="utf-8"))
         if invalid == "digest":
             counts["requests_sha256"] = "0" * 64
         else:
             counts["markers"] = {}
-        path.write_text(json.dumps(counts))
+        path.write_text(json.dumps(counts), encoding="utf-8")
     with pytest.raises(InvalidInputError):
         read_pilot_workdir(
             root, NoteTextDirectory(source), load_translation(TRANSLATION)

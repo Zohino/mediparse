@@ -51,7 +51,9 @@ def _run(
 
 def _save_plan(root: Path, plan: dict[str, object]) -> None:
     (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
-    write_part_markers(root, json.loads((root / "markers.json").read_text())["markers"])
+    write_part_markers(
+        root, json.loads((root / "markers.json").read_text(encoding="utf-8"))["markers"]
+    )
     digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
     run = json.loads((root / "runs.jsonl").read_text(encoding="utf-8"))
     run["requests_sha256"] = digest
