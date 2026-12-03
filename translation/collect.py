@@ -108,6 +108,18 @@ PART_DEFECTS: Final[Mapping[str, Callable[[Record], bool]]] = {
 }
 
 
+_PLACEHOLDER_LABELS: Final = {
+    "missing": "Chybí značky [[n]]",
+    "extra": "Značky [[n]] navíc",
+    "duplicated": "Zdvojené značky [[n]]",
+}
+_PART_WARNINGS: Final = {
+    "Jiný počet značek ___ v části než ve vstupu": "mismatched_marker_parts",
+    "Poměr obsahu části mimo rozmezí": "content_outlier_indices",
+}
+_WARNING_LABELS: Final = (*_PLACEHOLDER_LABELS.values(), *_PART_WARNINGS, *PART_DEFECTS)
+
+
 @dataclass(frozen=True)
 class AssembledNote:
     """Složený překlad, vady značek, poměry obsahu a indexy vybočujících částí."""
@@ -232,7 +244,7 @@ class _Collection:
     )
     defects: dict[str, dict[str, list[str]]] = field(default_factory=dict)
     warnings: dict[str, list[str]] = field(
-        default_factory=lambda: _warnings({}, {}, {})
+        default_factory=lambda: {label: [] for label in _WARNING_LABELS}
     )
     conflicts: list[str] = field(default_factory=list)
     written: int = 0
@@ -243,7 +255,6 @@ def _collect_notes(
     args: argparse.Namespace, index: Mapping[str, tuple[Path, int]]
 ) -> _Collection:
     result = _Collection()
-    quarantine = args.workdir / QUARANTINE
     with ExitStack() as stack:
         streams = {
             path: stack.enter_context(path.open("rb"))
@@ -260,25 +271,34 @@ def _collect_notes(
             if changed or missing:
                 continue
             note = _assemble_indexed(requests, index, streams, args.source)
-            if note.defects:
-                (quarantine / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
-                result.defects[note_id] = {
-                    label: [requests[i]["id"] for i in indices]
-                    for label, indices in note.defects.items()
-                }
-            else:
-                (args.target / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
-                result.written += 1
-            if note.defects and (args.target / f"{note_id}.txt").exists():
-                result.conflicts.append(note_id)
-            current = _warnings(
-                {} if note.defects else {note_id: note},
-                {note_id: requests},
-                {note_id: result.defects[note_id]} if note.defects else {},
-            )
-            for label, ids in current.items():
-                result.warnings[label].extend(ids)
+            _store_note(args, result, note_id, requests, note)
     return result
+
+
+def _store_note(
+    args: argparse.Namespace,
+    result: _Collection,
+    note_id: str,
+    requests: Sequence[Record],
+    note: AssembledNote,
+) -> None:
+    if note.defects:
+        (args.workdir / QUARANTINE / f"{note_id}.txt").write_text(
+            note.text, encoding="utf-8"
+        )
+        defects: dict[str, list[str]] = {}
+        for label, indices in note.defects.items():
+            ids = [requests[index]["id"] for index in indices]
+            defects[label] = ids
+            result.warnings[label].extend(ids)
+        result.defects[note_id] = defects
+        if (args.target / f"{note_id}.txt").exists():
+            result.conflicts.append(note_id)
+        return
+    (args.target / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
+    result.written += 1
+    for label, ids in _warnings(note_id, note, requests).items():
+        result.warnings[label].extend(ids)
 
 
 def _assemble_indexed(
@@ -349,47 +369,19 @@ def _normalized(text: str) -> str:
 
 
 def _warnings(
-    complete: Mapping[str, AssembledNote],
-    notes: Mapping[str, Sequence[Record]],
-    defects: Mapping[str, Mapping[str, Sequence[str]]],
+    note_id: str,
+    note: AssembledNote,
+    requests: Sequence[Record],
 ) -> dict[str, list[str]]:
-    warnings = _placeholder_problems(complete)
-    for label, attribute in (
-        ("Jiný počet značek ___ v části než ve vstupu", "mismatched_marker_parts"),
-        ("Poměr obsahu části mimo rozmezí", "content_outlier_indices"),
-    ):
-        warnings[label] = [
-            notes[note_id][index]["id"]
-            for note_id, note in complete.items()
-            for index in getattr(note, attribute)
-        ]
-    warnings.update({
-        label: list(
-            itertools.chain.from_iterable(
-                note.get(label, ()) for note in defects.values()
-            )
+    warnings: dict[str, list[str]] = {}
+    for attribute, label in _PLACEHOLDER_LABELS.items():
+        numbers = getattr(note.placeholders, attribute)
+        warnings[label] = (
+            [f"{note_id} ({', '.join(map(str, numbers))})"] if numbers else []
         )
-        for label in PART_DEFECTS
-    })
+    for label, attribute in _PART_WARNINGS.items():
+        warnings[label] = [requests[index]["id"] for index in getattr(note, attribute)]
     return warnings
-
-
-def _placeholder_problems(
-    assembled: Mapping[str, AssembledNote],
-) -> dict[str, list[str]]:
-    labels = {
-        "missing": "Chybí značky [[n]]",
-        "extra": "Značky [[n]] navíc",
-        "duplicated": "Zdvojené značky [[n]]",
-    }
-    found: dict[str, list[str]] = {label: [] for label in labels.values()}
-    for note_id, note in assembled.items():
-        problems = note.placeholders
-        for attribute, label in labels.items():
-            numbers = getattr(problems, attribute)
-            if numbers:
-                found[label].append(f"{note_id} ({', '.join(map(str, numbers))})")
-    return found
 
 
 def _markers(text: str) -> int:
