@@ -6,9 +6,8 @@ import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from pydantic import BaseModel, ConfigDict, NonNegativeInt, PositiveInt
+from pydantic import ConfigDict, NonNegativeInt, PositiveInt
 
-from mediparse.domain.digest import CommitSha, Sha256
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_pilot import (
     Filling,
@@ -17,18 +16,17 @@ from mediparse.domain.translation_pilot import (
     TranslationBatch,
     TranslationRunLine,
 )
-from mediparse.domain.translation_plan import Decoding, Masking
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
 from mediparse.infrastructure.translation_outputs import (
     OUTPUTS_NAME,
-    PARTS_NAME,
     REQUESTS_NAME,
     RUNS_NAME,
     TranslationRequest,
     note_outputs,
     note_sources,
+    read_plan,
 )
 
 if TYPE_CHECKING:
@@ -48,42 +46,11 @@ _LENIENT: Final = ConfigDict(
 )
 
 
-class _Splitting(BaseModel):
-    model_config = _LENIENT
-
-    mid_section_parts: NonNegativeInt
-
-
 class _PilotRequest(TranslationRequest):
     id: str
-
-
-class _PartFact(BaseModel):
-    model_config = _LENIENT
-
     markers: NonNegativeInt
     content_chars: PositiveInt
-
-
-class _PartFacts(BaseModel):
-    model_config = _LENIENT
-
-    requests_sha256: Sha256
-    parts: dict[str, _PartFact]
-
-
-class _Plan(BaseModel):
-    model_config = _LENIENT
-
-    model: str
-    revision: CommitSha
-    dtype: str
-    decoding: Decoding
-    masking: Masking | None = None
-    window: PositiveInt
-    max_model_len: PositiveInt
-    splitting: _Splitting
-    requests: tuple[_PilotRequest, ...]
+    mid_section: bool
 
 
 class _RunLine(TranslationRunLine):
@@ -105,20 +72,12 @@ def read_pilot_workdir(
     Raises:
         InvalidInputError: Soubor chybí, nelze ho číst nebo neodpovídá schématu.
     """
-    plan = parse_file(root / REQUESTS_NAME, _Plan.model_validate_json)
+    plan, requests = read_plan(root / REQUESTS_NAME, _PilotRequest)
     requests_sha256 = file_sha256(root / REQUESTS_NAME)
-    part_facts = parse_file(root / PARTS_NAME, _PartFacts.model_validate_json)
-    request_ids = {request.id for request in plan.requests}
-    if (
-        part_facts.requests_sha256 != requests_sha256
-        or set(part_facts.parts) != request_ids
-    ):
-        msg = "Fakta o částech (parts.json) chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
-        raise InvalidInputError(msg)
     runs = parse_file(root / RUNS_NAME, parse_lines(_RunLine))
-    outputs = note_outputs(root, plan.requests)
+    outputs = note_outputs(root, requests)
     notes: list[NoteTranslation] = []
-    sources = note_sources(plan.requests)
+    sources = note_sources(requests)
     for note_id, parts in outputs.items():
         text = source.read(note_id, sources[note_id])
         notes.append(
@@ -128,8 +87,8 @@ def read_pilot_workdir(
                 note_id=note_id,
                 source_sha256=sources[note_id],
                 parts=[
-                    part_facts.parts[request.id].model_dump()
-                    for request in plan.requests
+                    {"markers": request.markers, "content_chars": request.content_chars}
+                    for request in requests
                     if request.note_id == note_id
                 ],
             )
@@ -137,7 +96,6 @@ def read_pilot_workdir(
     return PilotWorkdir(
         requests_sha256=requests_sha256,
         outputs_sha256=file_sha256(root / OUTPUTS_NAME),
-        parts_sha256=file_sha256(root / PARTS_NAME),
         model=plan.model,
         revision=plan.revision,
         dtype=plan.dtype,
@@ -145,8 +103,8 @@ def read_pilot_workdir(
         masking=plan.masking,
         window=plan.window,
         max_model_len=plan.max_model_len,
-        mid_section_parts=plan.splitting.mid_section_parts,
-        unique_requests=len({request.key for request in plan.requests}),
+        mid_section_parts=sum(request.mid_section for request in requests),
+        unique_requests=len({request.key for request in requests}),
         notes=tuple(notes),
         runs=tuple(TranslationRunLine(**run.model_dump()) for run in runs),
         batches=parse_file(root / BATCHES_NAME, parse_lines(TranslationBatch)),

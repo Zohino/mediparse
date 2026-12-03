@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -248,49 +248,6 @@ def key(n: int) -> str:
         Klíč ručního orákula.
     """
     return f"{n:064x}"
-
-
-def write_part_facts(
-    root: Path,
-    markers: Mapping[str, int],
-    content_chars: Mapping[str, int] | None = None,
-) -> None:
-    """Zapíše fakta o značkách a obsahu částí svázaná s bajty plánu."""
-    (root / "parts.json").write_text(
-        json.dumps({
-            "requests_sha256": hashlib.sha256(
-                (root / "requests.json").read_bytes()
-            ).hexdigest(),
-            "parts": {
-                key: {
-                    "markers": count,
-                    "content_chars": content_chars.get(key, 1)
-                    if content_chars is not None
-                    else 1,
-                }
-                for key, count in markers.items()
-            },
-        }),
-        encoding="utf-8",
-    )
-
-
-def spoil_part_facts(
-    root: Path, how: Literal["missing", "digest", "ids", "zero_content"]
-) -> None:
-    """Poškodí fakta částí pro ověření chybějících, cizích či nulových údajů."""
-    path = root / "parts.json"
-    if how == "missing":
-        path.unlink()
-        return
-    facts = json.loads(path.read_text(encoding="utf-8"))
-    if how == "digest":
-        facts["requests_sha256"] = "0" * 64
-    elif how == "zero_content":
-        next(iter(facts["parts"].values()))["content_chars"] = 0
-    else:
-        facts["parts"].pop(next(iter(facts["parts"])))
-    path.write_text(json.dumps(facts), encoding="utf-8")
 
 
 def write_large_plan(root: Path, *, output_text: str = "Český překlad.") -> None:

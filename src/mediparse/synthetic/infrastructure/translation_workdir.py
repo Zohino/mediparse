@@ -8,20 +8,21 @@ from itertools import chain
 from pathlib import Path
 from typing import Final
 
-from pydantic import BaseModel, ConfigDict, PositiveInt
+from pydantic import BaseModel, ConfigDict
 
-from mediparse.domain.digest import CommitSha, Sha256
+from mediparse.domain.digest import Sha256
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.translation_plan import Decoding, Masking
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
 from mediparse.infrastructure.translation_outputs import (
     REQUESTS_NAME,
     RUNS_NAME,
+    PlanHeader,
     TranslationRequest,
     note_outputs,
     note_sources,
+    read_plan,
 )
 from mediparse.synthetic.domain.corpus_provenance import (
     Translation,
@@ -33,18 +34,6 @@ WORKDIR_PATH: Final = Path("build/translation")
 _LENIENT: Final = ConfigDict(
     frozen=True, extra="ignore", strict=True, hide_input_in_errors=True
 )
-
-
-class _Plan(BaseModel):
-    model_config = _LENIENT
-
-    model: str
-    revision: CommitSha
-    dtype: str
-    window: PositiveInt
-    decoding: Decoding
-    requests: tuple[TranslationRequest, ...]
-    masking: Masking | None = None
 
 
 class _RunLine(BaseModel):
@@ -74,12 +63,12 @@ class TranslationWorkdir:
             InvalidInputError: Soubor chybí či neodpovídá schématu, požadavek nemá
                 výstup nebo výstup pochází z běhu, který runs.jsonl nezná.
         """
-        plan = self._plan()
+        plan, requests = self._plan()
         runs = self._runs()
         started = sorted({
             output.run
             for output in chain.from_iterable(
-                note_outputs(self.root, plan.requests).values()
+                note_outputs(self.root, requests).values()
             )
         })
         unknown = [moment.isoformat() for moment in started if moment not in runs]
@@ -104,9 +93,9 @@ class TranslationWorkdir:
         Returns:
             Zprávy v pořadí prvního požadavku; u klíče platí poslední výstup.
         """
-        plan = self._plan()
-        outputs = note_outputs(self.root, plan.requests)
-        sources = note_sources(plan.requests)
+        _, requests = self._plan()
+        outputs = note_outputs(self.root, requests)
+        sources = note_sources(requests)
         return tuple(
             TranslatedNote(
                 note_id, sources[note_id], tuple(output.text for output in parts)
@@ -114,8 +103,8 @@ class TranslationWorkdir:
             for note_id, parts in outputs.items()
         )
 
-    def _plan(self) -> _Plan:
-        return parse_file(self.root / REQUESTS_NAME, _Plan.model_validate_json)
+    def _plan(self) -> tuple[PlanHeader, tuple[TranslationRequest, ...]]:
+        return read_plan(self.root / REQUESTS_NAME, TranslationRequest)
 
     def _runs(self) -> dict[datetime, TranslationRun]:
         lines = parse_file(self.root / RUNS_NAME, parse_lines(_RunLine))

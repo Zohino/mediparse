@@ -61,7 +61,7 @@ def test_translation_provenance_is_written_and_gate_passes(
 def test_missing_workdir_is_refused(audit_files: AuditFiles) -> None:
     """Chybějící pracovní adresář je chybný vstup, nic se nezapíše."""
     root, workdir = _released(audit_files)
-    (workdir / "requests.json").unlink()
+    (workdir / "requests.jsonl").unlink()
 
     code = translation_provenance.run(_argv(audit_files, root, workdir))
 

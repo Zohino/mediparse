@@ -1,6 +1,6 @@
 """Parita skriptů translation/ s doménou: tytéž vstupy projdou skriptem i doménou stejně.
 
-Skripty jsou samostatné soubory PEP 723 a balíček neimportují, takže znalost, kterou
+Skripty běží samostatně a balíček neimportují, takže znalost, kterou
 sdílejí s doménou, drží pohromadě jen tyto testy.
 """
 
@@ -11,7 +11,7 @@ import sys
 import typing
 from datetime import datetime
 from types import ModuleType, SimpleNamespace
-from typing import TYPE_CHECKING, Final, Literal
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
@@ -39,8 +39,6 @@ from tests.workdir_support import (
     request,
     run_base,
     run_line,
-    spoil_part_facts,
-    write_part_facts,
     write_single_part_workdir,
     write_workdir,
 )
@@ -527,9 +525,12 @@ def test_pilot_reads_legacy_run_as_fixed(tmp_path: Path) -> None:
 
 
 def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
-    """Počet očekávaný vedlejším souborem odhalí chybějící značku části."""
+    """Počet očekávaný řádkem plánu odhalí chybějící značku části."""
     root, source = _write_notes(tmp_path, {"n1": ("A ___ ___", "a [[1]]")})
-    write_part_facts(root, {"n1": 2})
+    path = root / "requests.jsonl"
+    header, row = [json.loads(line) for line in path.read_text().splitlines()]
+    row["markers"] = 2
+    path.write_text(json.dumps(header) + "\n" + json.dumps(row) + "\n")
     (root / "batches.jsonl").write_text(
         json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
     )
@@ -539,20 +540,31 @@ def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
     assert workdir.notes[0].marker_mismatch_parts == 1
 
 
-@pytest.mark.parametrize("invalid", ["missing", "digest", "ids", "zero_content"])
+@pytest.mark.parametrize(
+    "facts",
+    [
+        {},
+        {"markers": 0},
+        {"content_chars": 1},
+        *[{"markers": value, "content_chars": 1} for value in (None, 1.5, "1", True)],
+        *[
+            {"markers": 0, "content_chars": value}
+            for value in (None, 1.5, "1", True, 0)
+        ],
+    ],
+)
 def test_pilot_refuses_invalid_part_facts(
-    tmp_path: Path, invalid: Literal["missing", "digest", "ids", "zero_content"]
+    tmp_path: Path, facts: dict[str, object]
 ) -> None:
-    """Pilot rozliší chybějící fakta, nulový obsah a fakta cizího plánu."""
+    """Pilot vyžaduje celočíselná fakta a kladný obsah každé části."""
     root, source = _write_notes(tmp_path, {"n1": ("A", "a")})
-    spoil_part_facts(root, invalid)
-    message = {
-        "missing": r"Soubor .*parts\.json neexistuje\.",
-        "zero_content": r"Soubor .*parts\.json neodpovídá schématu:",
-        "digest": r"Fakta o částech \(parts.json\) chybí nebo nepatří k plánu",
-        "ids": r"Fakta o částech \(parts.json\) chybí nebo nepatří k plánu",
-    }[invalid]
-    with pytest.raises(InvalidInputError, match=message):
+    path = root / "requests.jsonl"
+    header, row = [json.loads(line) for line in path.read_text().splitlines()]
+    row.pop("markers")
+    row.pop("content_chars")
+    row.update(facts)
+    path.write_text(json.dumps(header) + "\n" + json.dumps(row) + "\n")
+    with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
         read_pilot_workdir(
             root, NoteTextDirectory(source), load_translation(TRANSLATION)
         )

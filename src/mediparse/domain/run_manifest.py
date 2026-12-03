@@ -365,7 +365,6 @@ class TranslationPilotManifest(BaseModel):
 
     requests_sha256: tuple[Sha256, ...]
     outputs_sha256: tuple[Sha256, ...]
-    parts_sha256: tuple[Sha256, ...]
     model: str
     revision: CommitSha
     translation_runs: tuple[TranslationRunLine, ...]
