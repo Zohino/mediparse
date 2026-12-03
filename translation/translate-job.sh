@@ -17,4 +17,5 @@ set -euo pipefail
 # shellcheck source=translation/job-env.sh
 source "$PBS_O_WORKDIR/repo/translation/job-env.sh"
 download_weights "$repo/resources/mimic/translation/cohort/requests.json"
-time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python "$repo/translation/translate.py" --workdir "$repo/resources/mimic/translation/cohort" --shard "$SHARD" --shards "$SHARDS" --batch 256
+# Průběžné plnění: na RTX PRO 6000 o 8,5 % rychlejší než pevné dávky, kvalita v agregátech srovnatelná (results/pilot/translation_filling.parquet, D48).
+time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python "$repo/translation/translate.py" --workdir "$repo/resources/mimic/translation/cohort" --shard "$SHARD" --shards "$SHARDS" --batch 256 --fill continuous
