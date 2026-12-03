@@ -30,7 +30,8 @@ class TranslationScript:
     _prepare: ModuleType
     _collect: ModuleType
 
-    def assemble(
+    # Identita zprávy a fakta částí jsou nezávislé vstupy kontraktu skriptu.
+    def assemble(  # ruff: ignore[too-many-arguments]
         self,
         outputs: Sequence[TranslationOutput],
         source: str,
@@ -38,6 +39,7 @@ class TranslationScript:
         note_id: str,
         source_sha256: str,
         markers: Sequence[int],
+        source_content: Sequence[int],
     ) -> NoteTranslation:
         """Složí zprávu skriptem a předá doméně pouze její počty.
 
@@ -51,6 +53,7 @@ class TranslationScript:
             ],
             source,
             markers=markers,
+            source_content=source_content,
         )
         problems = assembled.placeholders
         return NoteTranslation(

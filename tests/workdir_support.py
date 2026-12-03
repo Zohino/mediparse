@@ -241,14 +241,26 @@ def key(n: int) -> str:
     return f"{n:064x}"
 
 
-def write_part_facts(root: Path, counts: Mapping[str, int]) -> None:
+def write_part_facts(
+    root: Path,
+    counts: Mapping[str, int],
+    content_chars: Mapping[str, int] | None = None,
+) -> None:
     """Zapíše počty značek částí svázané s bajty plánu."""
     (root / "parts.json").write_text(
         json.dumps({
             "requests_sha256": hashlib.sha256(
                 (root / "requests.json").read_bytes()
             ).hexdigest(),
-            "parts": {key: {"markers": count} for key, count in counts.items()},
+            "parts": {
+                key: {
+                    "markers": count,
+                    "content_chars": content_chars[key]
+                    if content_chars is not None
+                    else 1,
+                }
+                for key, count in counts.items()
+            },
         }),
         encoding="utf-8",
     )

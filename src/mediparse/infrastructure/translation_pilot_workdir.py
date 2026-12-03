@@ -62,6 +62,7 @@ class _PartFact(BaseModel):
     model_config = _LENIENT
 
     markers: NonNegativeInt
+    content_chars: PositiveInt
 
 
 class _PartFacts(BaseModel):
@@ -126,6 +127,11 @@ def read_pilot_workdir(
                 text,
                 note_id=note_id,
                 source_sha256=sources[note_id],
+                source_content=[
+                    part_markers.parts[request.id].content_chars
+                    for request in plan.requests
+                    if request.note_id == note_id
+                ],
                 markers=[
                     part_markers.parts[request.id].markers
                     for request in plan.requests

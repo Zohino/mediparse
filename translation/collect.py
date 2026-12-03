@@ -8,7 +8,8 @@
 
 Části rozdělené zprávy se skládají podle ``note_id`` v pořadí požadavků. Hlásí
 se chybějící, přebývající a zdvojená čísla značek [[n]] a počet značek ___ se
-porovná po obnově v každé části. Vady značek se pouze hlásí. Výstup se k
+porovná po obnově v každé části. Vady značek a poměr obsahu části mimo rozmezí se pouze hlásí.
+Fakta o částech čte z parts.json. Výstup se k
 požadavku páruje klíčem a požadavek s originálem hashem, takže do korpusu se
 nedostane překlad jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo
 anglickou částí. Text se normalizuje stejně jako hooky repa, aby hash korpusu po
@@ -35,7 +36,7 @@ from markers import (
     restore,
     restored_blanks,
 )
-from note_parts import join
+from note_parts import content_chars, join
 from records import (
     LOG_FORMAT,
     OUTPUTS,
@@ -55,6 +56,9 @@ logger = logging.getLogger(__name__)
 
 # Krátké nejednoznačné hlavičky a laboratorní hodnoty zůstanou nerozhodnuté.
 MIN_DISTANCE: Final = 0.5
+CONTENT_RATIO: Final = (0.9, 1.6)
+# Krátká hlavička vybočuje i při správném překladu kvůli jedinému slovu.
+MIN_CONTENT_CHARS: Final = 100
 _SOURCE = Language.from_iso_code_639_1(IsoCode639_1.from_str(SOURCE_LANG))
 _DETECTOR = (
     LanguageDetectorBuilder
@@ -103,7 +107,7 @@ PART_DEFECTS: Final[Mapping[str, Callable[[Record], bool]]] = {
 
 @dataclass(frozen=True)
 class AssembledNote:
-    """Složený překlad a vady jeho částí i značek."""
+    """Složený překlad, vady značek, poměry obsahu a indexy vybočujících částí."""
 
     text: str
     source_chars: int
@@ -112,10 +116,16 @@ class AssembledNote:
     untranslated_parts: int
     placeholders: PlaceholderProblems
     mismatched_marker_parts: tuple[int, ...]
+    content_ratios: tuple[float, ...]
+    content_outlier_parts: tuple[int, ...]
 
 
 def assemble(
-    outputs: Sequence[Record], source: str, *, markers: Sequence[int]
+    outputs: Sequence[Record],
+    source: str,
+    *,
+    markers: Sequence[int],
+    source_content: Sequence[int],
 ) -> AssembledNote:
     """Složí zprávu, normalizuje obě strany a změří vady překladu.
 
@@ -123,7 +133,20 @@ def assemble(
         Překlad s vrácenými značkami a počty vad.
     """
     joined = join([output["text"] for output in outputs])
+    ratios = {
+        index: content_chars(output["text"]) / expected
+        for index, (output, expected) in enumerate(
+            zip(outputs, source_content, strict=True)
+        )
+        if expected >= MIN_CONTENT_CHARS
+    }
     return AssembledNote(
+        content_ratios=tuple(ratios.values()),
+        content_outlier_parts=tuple(
+            index
+            for index, ratio in ratios.items()
+            if not CONTENT_RATIO[0] <= ratio <= CONTENT_RATIO[1]
+        ),
         text=_normalized(restore(joined)),
         source_chars=len(_normalized(source)),
         truncated_parts=sum(truncated(output) for output in outputs),
@@ -189,6 +212,9 @@ def main() -> int:
             [outputs[request["key"]] for request in notes[note_id]],
             source,
             markers=[counts[request["id"]]["markers"] for request in notes[note_id]],
+            source_content=[
+                counts[request["id"]]["content_chars"] for request in notes[note_id]
+            ],
         )
         for note_id, source in sources.items()
     }
@@ -197,6 +223,11 @@ def main() -> int:
         notes[note_id][index]["id"]
         for note_id, note in assembled.items()
         for index in note.mismatched_marker_parts
+    ]
+    warnings["Poměr obsahu části mimo rozmezí"] = [
+        notes[note_id][index]["id"]
+        for note_id, note in assembled.items()
+        for index in note.content_outlier_parts
     ]
     complete = {note_id: note.text for note_id, note in assembled.items()}
     args.target.mkdir(parents=True, exist_ok=True)

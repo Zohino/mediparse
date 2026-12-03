@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, cast
 
 from markers import PLACEHOLDER, mask, restored_blanks
-from note_parts import part_ids, split
+from note_parts import content_chars, part_ids, split
 from records import LOG_FORMAT, PARTS, REQUESTS, SOURCE_LANG, TARGET_LANG
 from transformers import AutoTokenizer, GenerationConfig
 
@@ -61,6 +61,7 @@ class Prompt:
     token_ids: list[int]
     mid_section: bool
     markers: int
+    content_chars: int
 
 
 def main() -> int:
@@ -119,7 +120,11 @@ def main() -> int:
         json.dumps({
             "requests_sha256": file_sha256(path),
             "parts": {
-                prompt.request_id: {"markers": prompt.markers} for prompt in prompts
+                prompt.request_id: {
+                    "markers": prompt.markers,
+                    "content_chars": prompt.content_chars,
+                }
+                for prompt in prompts
             },
         }),
         encoding="utf-8",
@@ -156,6 +161,7 @@ def note_prompts(
                 prompt_ids(tokenizer, text),
                 mid,
                 restored_blanks(text),
+                content_chars(text),
             )
             for request_id, text, mid in zip(
                 part_ids(path.stem, len(texts)), texts, mids, strict=True

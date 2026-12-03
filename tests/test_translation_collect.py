@@ -52,6 +52,7 @@ class Case:
     outputs: list[dict[str, str]]
     masking: str | None = MASKED
     markers: dict[str, int] = field(default_factory=dict)
+    content_chars: dict[str, int] = field(default_factory=dict)
 
 
 def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
@@ -69,6 +70,10 @@ def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
         workdir,
         {
             str(item["id"]): case.markers.get(str(item["id"]), 0)
+            for item in case.requests
+        },
+        {
+            str(item["id"]): case.content_chars.get(str(item["id"]), 1)
             for item in case.requests
         },
     )
@@ -388,6 +393,7 @@ def test_assemble_counts_truncated_empty_and_placeholders(collect: ModuleType) -
         ],
         "Hi ___ and ___\n",
         markers=[1, 1, 0],
+        source_content=[1, 1, 1],
     )
     assert assembled.text == "Ahoj ___\n"
     assert assembled.source_chars == 15
@@ -406,6 +412,7 @@ def test_assemble_normalizes_source_length(collect: ModuleType) -> None:
             [{"text": "x", "finish_reason": "stop"}],
             "Hi ___ and ___  \n\n",
             markers=[0],
+            source_content=[1],
         ).source_chars
         == 15
     )
@@ -493,6 +500,7 @@ def test_assemble_counts_untranslated_part(collect: ModuleType) -> None:
         [{"text": "Allergies:\nPenicillin", "finish_reason": "stop"}],
         "Allergies:\nPenicillin",
         markers=[0],
+        source_content=[1],
     )
     assert assembled.untranslated_parts == 1
 
@@ -571,5 +579,75 @@ def test_assemble_counts_marker_mismatched_parts(collect: ModuleType) -> None:
         [{"text": text, "finish_reason": "stop"} for text in ("[[1]]", "x")],
         "___ ___",
         markers=[1, 1],
+        source_content=[1, 1],
     )
     assert assembled.mismatched_marker_parts == (1,)
+
+
+@pytest.mark.parametrize(
+    ("repetitions", "ratio", "outliers"),
+    [(17, 0.85, (0,)), (18, 0.9, ()), (32, 1.6, ()), (33, 1.65, (0,)), (0, 0.0, (0,))],
+)
+def test_assemble_flags_content_ratio_outside_range(
+    collect: ModuleType, repetitions: int, ratio: float, outliers: tuple[int, ...]
+) -> None:
+    """Ruční poměry včetně mezí rozliší varování i prázdný překlad."""
+    note = collect.assemble(
+        [_output(NOTE, "pacient " * repetitions)],
+        "patient " * 20,
+        markers=[0],
+        source_content=[140],
+    )
+    assert note.content_ratios == (ratio,)
+    assert note.content_outlier_parts == outliers
+
+
+@pytest.mark.parametrize(
+    ("source_content", "ratios", "outliers"),
+    [(99, (), ()), (100, (0.35,), (0,))],
+)
+def test_short_part_content_is_not_checked(
+    collect: ModuleType,
+    source_content: int,
+    ratios: tuple[float, ...],
+    outliers: tuple[int, ...],
+) -> None:
+    """Práh sto znaků včetně chrání krátké části před falešným varováním."""
+    note = collect.assemble(
+        [_output(NOTE, "pacient " * 5)],
+        "x" * source_content,
+        markers=[0],
+        source_content=[source_content],
+    )
+    assert note.content_ratios == ratios
+    assert note.content_outlier_parts == outliers
+
+
+def test_content_outlier_is_reported_per_part(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Vybočující první část se ohlásí, obě části se zapíšou s exit nula."""
+    sources, requests = _split_note("patient " * 40)
+    code, target = _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(
+            sources,
+            requests,
+            [_output("n1/1", "pacient " * 17), _output("n1/2", "pacient " * 20)],
+            content_chars={"n1/1": 140, "n1/2": 140},
+        ),
+    )
+    assert code == 0
+    assert (target / "n1.txt").read_text(encoding="utf-8") == (
+        ("pacient " * 17).strip() + "\n\n" + "pacient " * 20
+    ).strip() + "\n"
+    assert [
+        record.getMessage()
+        for record in caplog.records
+        if "Poměr obsahu" in record.getMessage()
+    ] == ["Poměr obsahu části mimo rozmezí: n1/1"]
