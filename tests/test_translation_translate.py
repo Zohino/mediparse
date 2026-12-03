@@ -534,3 +534,59 @@ def test_fill_policy_orders_groups_and_times_writes(  # ruff: ignore[too-many-ar
     assert [row["seconds"] for row in batches] == seconds
     assert model.step_count == steps
     assert records.read_records(tmp_path / "runs.jsonl")[0]["filling"] == filling
+
+
+def test_interrupted_run_resumes_only_unwritten_keys(
+    *,
+    translate: ModuleType,
+    records: ModuleType,
+    model: SimpleNamespace,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Restart přeskočí zapsané klíče, hotové jen v paměti přeloží znovu."""
+    write_workdir(
+        tmp_path,
+        [
+            {
+                **request(f"n{number}", key(number), "syntetika"),
+                "id": f"n{number}",
+                "prompt_token_ids": [number],
+            }
+            for number in range(1, 6)
+        ],
+        [],
+        [],
+    )
+    model.steps = {2: 4}
+    monkeypatch.setattr(
+        sys, "argv", [*sys.argv, "--batch", "2", "--fill", "continuous"]
+    )
+    step = model.engine.step
+
+    def interrupted_step() -> list:
+        if model.step_count == 3:
+            msg = "zabito"
+            raise RuntimeError(msg)
+        return step()
+
+    monkeypatch.setattr(model.engine, "step", interrupted_step)
+    with pytest.raises(RuntimeError, match=r"^zabito$"):
+        translate.main()
+    assert [row["key"] for row in records.read_records(tmp_path / "outputs.jsonl")] == [
+        key(1),
+        key(3),
+    ]
+    assert model.calls == [[[1], [2]], [[3]], [[4]]]
+
+    model.engine = type(model.engine)()
+    assert translate.main() == 0
+    assert model.constructions == 2
+    assert model.calls[3:] == [[[2], [4]], [[5]]]
+    rows = records.read_records(tmp_path / "outputs.jsonl")
+    assert [row["key"] for row in rows] == [key(1), key(3), key(4), key(5), key(2)]
+    assert [row["text"] for row in rows] == ["cs-1", "cs-3", "cs-4", "cs-5", "cs-2"]
+    assert len(records.read_records(tmp_path / "runs.jsonl")) == 2
+    assert [
+        row["requests"] for row in records.read_records(tmp_path / "batches.jsonl")
+    ] == [2, 2, 1]
