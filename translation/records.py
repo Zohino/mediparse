@@ -1,4 +1,4 @@
-"""Sdílí formát pracovního adresáře, shard, formát logu a validaci voleb překladu."""
+"""Sdílí jazykový pár, formát pracovního adresáře, shard, log a validaci voleb."""
 
 from __future__ import annotations
 
