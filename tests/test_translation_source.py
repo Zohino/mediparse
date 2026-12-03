@@ -1,4 +1,4 @@
-"""Pravidla exportu všech dávek vzorku překladu."""
+"""Pravidla exportu zdroje překladu."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from mediparse.application.translation_sample import TranslationSampleExport
+from mediparse.application.translation_source import TranslationSourceExport
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
@@ -22,7 +22,7 @@ def test_existing_texts_refuse_export() -> None:
     with pytest.raises(
         InvalidInputError, match=r"^Výstupní adresář už obsahuje textové soubory\.$"
     ):
-        TranslationSampleExport(Mock(), export).run()
+        TranslationSourceExport(Mock(), export).run()
     export.write.assert_not_called()
 
 
@@ -41,6 +41,6 @@ def test_export_chains_batches_in_order_and_returns_written_count(
         return 7
 
     export.write.side_effect = write
-    assert TranslationSampleExport(notes, export).run() == 7
+    assert TranslationSourceExport(notes, export).run() == 7
     assert received == [("a", "first"), ("b", "second")]
     assert caplog.messages == ["Zapsáno 7 zpráv."]

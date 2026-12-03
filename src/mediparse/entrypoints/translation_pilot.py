@@ -37,9 +37,9 @@ from mediparse.infrastructure.translation_pilot_table import (
 )
 from mediparse.infrastructure.translation_pilot_workdir import (
     FilePilotWorkdirs,
-    NoteTextDirectory,
 )
 from mediparse.infrastructure.translation_script import load_translation
+from mediparse.infrastructure.translation_source import NoteTextDirectory
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

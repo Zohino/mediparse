@@ -1,4 +1,4 @@
-"""Export vzorku překladu bez přepsání existujících textů."""
+"""Export zdroje překladu bez přepsání existujících textů."""
 
 from __future__ import annotations
 
@@ -28,14 +28,14 @@ class NoteTextExport(Protocol):
 
 
 @dataclass(frozen=True)
-class TranslationSampleExport:
-    """Vyexportuje vzorek pouze do adresáře bez textů."""
+class TranslationSourceExport:
+    """Vyexportuje zdroj překladu pouze do adresáře bez textů."""
 
     notes: NoteTexts
     export: NoteTextExport
 
     def run(self) -> int:
-        """Odmítne přepsání a zapíše všechny dávky vzorku.
+        """Odmítne přepsání a zapíše všechny dávky zdroje.
 
         Returns:
             Počet zapsaných zpráv.
