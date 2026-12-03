@@ -123,8 +123,7 @@ def assemble(
     outputs: Sequence[Record],
     source: str,
     *,
-    markers: Sequence[int],
-    source_content: Sequence[int],
+    parts: Sequence[Record],
 ) -> AssembledNote:
     """Složí zprávu, normalizuje obě strany a změří vady překladu.
 
@@ -134,11 +133,9 @@ def assemble(
     joined = join([output["text"] for output in outputs])
     defects = {defect: tuple(map(defect, outputs)) for defect in PART_DEFECTS.values()}
     ratios = {
-        index: content_chars(output["text"]) / expected
-        for index, (output, expected) in enumerate(
-            zip(outputs, source_content, strict=True)
-        )
-        if expected >= MIN_CONTENT_CHARS
+        index: content_chars(output["text"]) / part["content_chars"]
+        for index, (output, part) in enumerate(zip(outputs, parts, strict=True))
+        if part["content_chars"] >= MIN_CONTENT_CHARS
         and not any(defect[index] for defect in defects.values())
     }
     return AssembledNote(
@@ -156,10 +153,8 @@ def assemble(
         placeholders=placeholder_problems(joined, _markers(source)),
         mismatched_marker_parts=tuple(
             index
-            for index, (output, expected) in enumerate(
-                zip(outputs, markers, strict=True)
-            )
-            if restored_blanks(output["text"]) != expected
+            for index, (output, part) in enumerate(zip(outputs, parts, strict=True))
+            if restored_blanks(output["text"]) != part["markers"]
         ),
     )
 
@@ -213,10 +208,7 @@ def main() -> int:
         note_id: assemble(
             [outputs[request["key"]] for request in notes[note_id]],
             source,
-            markers=[facts[request["id"]]["markers"] for request in notes[note_id]],
-            source_content=[
-                facts[request["id"]]["content_chars"] for request in notes[note_id]
-            ],
+            parts=[facts[request["id"]] for request in notes[note_id]],
         )
         for note_id, source in sources.items()
     }

@@ -392,8 +392,11 @@ def test_assemble_counts_truncated_empty_and_placeholders(collect: ModuleType) -
             {"text": "", "finish_reason": "stop"},
         ],
         "Hi ___ and ___\n",
-        markers=[1, 1, 0],
-        source_content=[1, 1, 1],
+        parts=[
+            {"markers": 1, "content_chars": 1},
+            {"markers": 1, "content_chars": 1},
+            {"markers": 0, "content_chars": 1},
+        ],
     )
     assert assembled.text == "Ahoj ___\n"
     assert assembled.source_chars == 15
@@ -411,8 +414,7 @@ def test_assemble_normalizes_source_length(collect: ModuleType) -> None:
         collect.assemble(
             [{"text": "x", "finish_reason": "stop"}],
             "Hi ___ and ___  \n\n",
-            markers=[0],
-            source_content=[1],
+            parts=[{"markers": 0, "content_chars": 1}],
         ).source_chars
         == 15
     )
@@ -499,8 +501,7 @@ def test_assemble_counts_untranslated_part(collect: ModuleType) -> None:
     assembled = collect.assemble(
         [{"text": "Allergies:\nPenicillin", "finish_reason": "stop"}],
         "Allergies:\nPenicillin",
-        markers=[0],
-        source_content=[1],
+        parts=[{"markers": 0, "content_chars": 1}],
     )
     assert assembled.untranslated_parts == 1
 
@@ -578,8 +579,7 @@ def test_assemble_counts_marker_mismatched_parts(collect: ModuleType) -> None:
     assembled = collect.assemble(
         [{"text": text, "finish_reason": "stop"} for text in ("[[1]]", "x")],
         "___ ___",
-        markers=[1, 1],
-        source_content=[1, 1],
+        parts=[{"markers": 1, "content_chars": 1}, {"markers": 1, "content_chars": 1}],
     )
     assert assembled.mismatched_marker_parts == (1,)
 
@@ -595,8 +595,7 @@ def test_assemble_flags_content_ratio_outside_range(
     note = collect.assemble(
         [_output(NOTE, "pacient " * repetitions)],
         "patient " * 20,
-        markers=[0],
-        source_content=[140],
+        parts=[{"markers": 0, "content_chars": 140}],
     )
     assert note.content_ratios == (ratio,)
     assert note.content_outlier_parts == outliers
@@ -616,8 +615,7 @@ def test_short_part_content_is_not_checked(
     note = collect.assemble(
         [_output(NOTE, "pacient " * 5)],
         "x" * source_content,
-        markers=[0],
-        source_content=[source_content],
+        parts=[{"markers": 0, "content_chars": source_content}],
     )
     assert note.content_ratios == ratios
     assert note.content_outlier_parts == outliers
@@ -666,8 +664,7 @@ def test_defective_part_content_is_not_checked(
     note = collect.assemble(
         [_output(NOTE, text, finish)],
         "patient " * 20,
-        markers=[0],
-        source_content=[140],
+        parts=[{"markers": 0, "content_chars": 140}],
     )
     assert note.content_ratios == ()
     assert note.content_outlier_parts == ()

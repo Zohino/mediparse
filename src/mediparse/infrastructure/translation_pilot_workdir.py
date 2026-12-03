@@ -127,13 +127,8 @@ def read_pilot_workdir(
                 text,
                 note_id=note_id,
                 source_sha256=sources[note_id],
-                source_content=[
-                    part_facts.parts[request.id].content_chars
-                    for request in plan.requests
-                    if request.note_id == note_id
-                ],
-                markers=[
-                    part_facts.parts[request.id].markers
+                parts=[
+                    part_facts.parts[request.id].model_dump()
                     for request in plan.requests
                     if request.note_id == note_id
                 ],

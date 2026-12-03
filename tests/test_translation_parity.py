@@ -446,8 +446,10 @@ def test_pilot_adapter_counts_content_and_digits(
         source,
         note_id="synthetic",
         source_sha256="1" * 64,
-        markers=[deid_markers(source)] + [0] * (len(texts) - 1),
-        source_content=[1] * len(texts),
+        parts=[
+            {"markers": deid_markers(source) if index == 0 else 0, "content_chars": 1}
+            for index in range(len(texts))
+        ],
     )
     assert (note.source_content_chars, note.target_content_chars) == content
     assert (note.source_digits, note.target_digits) == digits
@@ -467,8 +469,7 @@ def test_pilot_adapter_counts_untranslated_parts() -> None:
         "Allergies:\nPenicillin",
         note_id="synthetic",
         source_sha256="1" * 64,
-        markers=[0],
-        source_content=[1],
+        parts=[{"markers": 0, "content_chars": 1}],
     )
     assert note.untranslated_parts == 1
 
