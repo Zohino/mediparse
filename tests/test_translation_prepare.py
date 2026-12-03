@@ -32,6 +32,7 @@ from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
     from types import ModuleType
 
 
@@ -102,21 +103,18 @@ def test_parts_reserve_room_after_masking(prepare: ModuleType) -> None:
     assert all(prepare.fits(tokenizer, part) for part in parts)
 
 
-# Vstupy přípravy a volby CLI se mění nezávisle.
-def _run_main(  # ruff: ignore[too-many-arguments]
+def _run_main(
     prepare: ModuleType,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    text: str,
+    texts: Sequence[str],
     *,
     arguments: tuple[str, ...] = (),
-    second_note: bool = False,
 ) -> int:
     source = tmp_path / "en"
     source.mkdir()
-    (source / "n1.txt").write_text(text, encoding="utf-8")
-    if second_note:
-        (source / "n2.txt").write_text("a", encoding="utf-8")
+    for number, text in enumerate(texts, 1):
+        (source / f"n{number}.txt").write_text(text, encoding="utf-8")
     monkeypatch.setattr(
         prepare.AutoTokenizer, "from_pretrained", lambda *_a, **_k: marker_tokenizer()
     )
@@ -162,7 +160,11 @@ def test_prepare_logs_counts_without_note_ids(
         lexicon.write_text(lexicon_content, encoding="utf-8")
     assert (
         _run_main(
-            prepare, tmp_path, monkeypatch, text, arguments=("--lexicon", str(lexicon))
+            prepare,
+            tmp_path,
+            monkeypatch,
+            [text],
+            arguments=("--lexicon", str(lexicon)),
         )
         == code
     )
@@ -246,7 +248,7 @@ def test_requests_record_splitting_without_changing_header(
             prepare,
             tmp_path,
             monkeypatch,
-            SECTION_NOTE,
+            [SECTION_NOTE],
             arguments=("--output-beyond-window",) if beyond else (),
         )
         == 0
@@ -420,7 +422,7 @@ def test_main_writes_part_facts_in_request_lines(
     prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Počty značek a obsahu kryje přímo plán."""
-    assert _run_main(prepare, tmp_path, monkeypatch, "a b c ___\n\nb ___ ___") == 0
+    assert _run_main(prepare, tmp_path, monkeypatch, ["a b c ___\n\nb ___ ___"]) == 0
     workdir = tmp_path / "work"
     requests = [
         json.loads(line)
@@ -445,10 +447,7 @@ def test_plan_is_header_line_then_one_request_per_note_part(
 ) -> None:
     """Dvě zprávy dají hlavičku a tři části v pořadí zdroje."""
     assert (
-        _run_main(
-            prepare, tmp_path, monkeypatch, "a ___ ___\n\nb ___ ___", second_note=True
-        )
-        == 0
+        _run_main(prepare, tmp_path, monkeypatch, ["a ___ ___\n\nb ___ ___", "a"]) == 0
     )
     lines = (tmp_path / "work/requests.jsonl").read_text(encoding="utf-8").splitlines()
     assert len(lines) == 4
@@ -470,7 +469,7 @@ def test_keys_unchanged_by_line_format(
     prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Klíč vychází z kanonické hlavičky bez provenance dělení."""
-    assert _run_main(prepare, tmp_path, monkeypatch, "a ___ ___\n\nb ___ ___") == 0
+    assert _run_main(prepare, tmp_path, monkeypatch, ["a ___ ___\n\nb ___ ___"]) == 0
     header, *requests = [
         json.loads(line)
         for line in (tmp_path / "work/requests.jsonl")
@@ -501,7 +500,7 @@ def test_interrupted_prepare_leaves_no_plan(
 
     monkeypatch.setattr(prepare, "note_prompts", fail)
     with pytest.raises(RuntimeError, match="přerušení"):
-        _run_main(prepare, tmp_path, monkeypatch, "a", second_note=True)
+        _run_main(prepare, tmp_path, monkeypatch, ["a", "a"])
     assert not (tmp_path / "work/requests.jsonl").exists()
     assert not (tmp_path / "work/requests.jsonl.tmp").exists()
 
