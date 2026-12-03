@@ -237,26 +237,19 @@ def main() -> int:
     complete = {
         note_id: note for note_id, note in assembled.items() if not note.defects
     }
-    warnings = _placeholder_problems(complete)
-    warnings["Jiný počet značek ___ v části než ve vstupu"] = [
-        notes[note_id][index]["id"]
-        for note_id, note in complete.items()
-        for index in note.mismatched_marker_parts
-    ]
-    warnings["Poměr obsahu části mimo rozmezí"] = [
-        notes[note_id][index]["id"]
-        for note_id, note in complete.items()
-        for index in note.content_outlier_indices
-    ]
-    warnings.update({
-        label: [
-            notes[note_id][index]["id"]
-            for note_id, note in quarantined.items()
-            for index in note.defects.get(label, ())
-        ]
-        for label in PART_DEFECTS
-    })
-    _write_quarantine(args.workdir / QUARANTINE, quarantined, notes)
+    defects = {
+        note_id: {
+            label: [notes[note_id][index]["id"] for index in indices]
+            for label, indices in note.defects.items()
+        }
+        for note_id, note in quarantined.items()
+    }
+    warnings = _warnings(complete, notes, defects)
+    _write_quarantine(
+        args.workdir / QUARANTINE,
+        {note_id: note.text for note_id, note in quarantined.items()},
+        defects,
+    )
     args.target.mkdir(parents=True, exist_ok=True)
     for note_id, note in complete.items():
         (args.target / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
@@ -302,26 +295,19 @@ def _notes(requests: Sequence[Record]) -> dict[str, list[Record]]:
 
 def _write_quarantine(
     directory: Path,
-    quarantined: Mapping[str, AssembledNote],
-    notes: Mapping[str, Sequence[Record]],
+    texts: Mapping[str, str],
+    defects: Mapping[str, Mapping[str, Sequence[str]]],
 ) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     for path in directory.glob("*.txt"):
         path.unlink()
-    for note_id, note in quarantined.items():
-        (directory / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
-    defects = {
-        note_id: {
-            label: [notes[note_id][index]["id"] for index in indices]
-            for label, indices in note.defects.items()
-        }
-        for note_id, note in quarantined.items()
-    }
+    for note_id, text in texts.items():
+        (directory / f"{note_id}.txt").write_text(text, encoding="utf-8")
     (directory / DEFECTS).write_text(
         json.dumps(defects, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
     )
-    logger.info("V karanténě %d zpráv v %s.", len(quarantined), directory)
+    logger.info("V karanténě %d zpráv v %s.", len(texts), directory)
 
 
 def _outputs(workdir: Path) -> dict[str, Record]:
@@ -342,6 +328,32 @@ def _changed(request: Record, source: Path) -> bool:
 
 def _normalized(text: str) -> str:
     return "".join(f"{line.rstrip()}\n" for line in text.strip().splitlines())
+
+
+def _warnings(
+    complete: Mapping[str, AssembledNote],
+    notes: Mapping[str, Sequence[Record]],
+    defects: Mapping[str, Mapping[str, Sequence[str]]],
+) -> dict[str, list[str]]:
+    warnings = _placeholder_problems(complete)
+    for label, field in (
+        ("Jiný počet značek ___ v části než ve vstupu", "mismatched_marker_parts"),
+        ("Poměr obsahu části mimo rozmezí", "content_outlier_indices"),
+    ):
+        warnings[label] = [
+            notes[note_id][index]["id"]
+            for note_id, note in complete.items()
+            for index in getattr(note, field)
+        ]
+    warnings.update({
+        label: list(
+            itertools.chain.from_iterable(
+                note.get(label, ()) for note in defects.values()
+            )
+        )
+        for label in PART_DEFECTS
+    })
+    return warnings
 
 
 def _placeholder_problems(
