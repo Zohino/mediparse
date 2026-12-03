@@ -16,8 +16,10 @@ from tests.support import REPOSITORY, load_script
 from tests.workdir_support import (
     Record,
     collect_argv,
+    read_plan_lines,
     request,
     write_large_plan,
+    write_plan_lines,
     write_workdir,
 )
 
@@ -546,16 +548,11 @@ def test_plan_without_valid_part_facts_is_refused(
         tmp_path,
         Case(sources, requests, [_output("n1/1", "první"), _output("n1/2", "druhá")]),
     )
-    path = workdir / "requests.jsonl"
-    header, *rows = [
-        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
-    ]
-    rows[0].pop("markers")
-    rows[0].pop("content_chars")
-    rows[0].update(invalid)
-    path.write_text(
-        "".join(json.dumps(row) + "\n" for row in [header, *rows]), encoding="utf-8"
-    )
+    rows = read_plan_lines(workdir)
+    rows[1].pop("markers")
+    rows[1].pop("content_chars")
+    rows[1].update(invalid)
+    write_plan_lines(workdir, rows)
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == 1
     assert not target.exists()

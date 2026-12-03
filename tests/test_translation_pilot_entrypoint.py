@@ -24,8 +24,10 @@ from tests.workdir_support import (
     LAST_START,
     batch_line,
     output,
+    read_plan_lines,
     request,
     run_line,
+    write_plan_lines,
     write_workdir,
 )
 
@@ -53,18 +55,8 @@ def _run(
     return code, out, manifest
 
 
-def _load_plan(root: Path) -> list[dict[str, object]]:
-    return [
-        json.loads(line)
-        for line in (root / "requests.jsonl").read_text(encoding="utf-8").split("\n")
-        if line.strip()
-    ]
-
-
 def _save_plan(root: Path, plan: list[dict[str, object]]) -> None:
-    path = root / "requests.jsonl"
-    path.write_text("".join(json.dumps(row) + "\n" for row in plan), encoding="utf-8")
-    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    digest = write_plan_lines(root, plan)
     run = json.loads((root / "runs.jsonl").read_text(encoding="utf-8"))
     run["requests_sha256"] = digest
     (root / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
@@ -119,7 +111,7 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
 ) -> None:
     """Schéma je veřejné, hashe pocházejí z bajtů a manifest nese oba běhy."""
     root = workdirs[1]
-    plan = _load_plan(root)
+    plan = read_plan_lines(root)
     plan[0].update(different_plans)
     _save_plan(root, plan)
     code, out, manifest = _run(workdirs, tmp_path)
@@ -304,7 +296,7 @@ def _missing_source(tmp_path: Path) -> None:
 def _replace_source(tmp_path: Path, raw: bytes) -> None:
     (tmp_path / "en/n1.txt").write_bytes(raw)
     root = tmp_path / "b25"
-    plan = _load_plan(root)
+    plan = read_plan_lines(root)
     plan[1]["source_sha256"] = hashlib.sha256(raw).hexdigest()
     _save_plan(root, plan)
 
@@ -319,7 +311,7 @@ def _empty_source(tmp_path: Path) -> None:
 
 def _unknown_masking(tmp_path: Path) -> None:
     root = tmp_path / "b25"
-    plan = _load_plan(root)
+    plan = read_plan_lines(root)
     plan[0]["masking"] = "private-text"
     _save_plan(root, plan)
 

@@ -36,9 +36,11 @@ from tests.workdir_support import (
     batch_line,
     collect_argv,
     output,
+    read_plan_lines,
     request,
     run_base,
     run_line,
+    write_plan_lines,
     write_single_part_workdir,
     write_workdir,
 )
@@ -527,14 +529,9 @@ def test_pilot_reads_legacy_run_as_fixed(tmp_path: Path) -> None:
 def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
     """Počet očekávaný řádkem plánu odhalí chybějící značku části."""
     root, source = _write_notes(tmp_path, {"n1": ("A ___ ___", "a [[1]]")})
-    path = root / "requests.jsonl"
-    header, row = [
-        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
-    ]
+    header, row = read_plan_lines(root)
     row["markers"] = 2
-    path.write_text(
-        json.dumps(header) + "\n" + json.dumps(row) + "\n", encoding="utf-8"
-    )
+    write_plan_lines(root, [header, row])
     (root / "batches.jsonl").write_text(
         json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
     )
@@ -562,16 +559,11 @@ def test_pilot_refuses_invalid_part_facts(
 ) -> None:
     """Pilot vyžaduje celočíselná fakta a kladný obsah každé části."""
     root, source = _write_notes(tmp_path, {"n1": ("A", "a")})
-    path = root / "requests.jsonl"
-    header, row = [
-        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
-    ]
+    header, row = read_plan_lines(root)
     row.pop("markers")
     row.pop("content_chars")
     row.update(facts)
-    path.write_text(
-        json.dumps(header) + "\n" + json.dumps(row) + "\n", encoding="utf-8"
-    )
+    write_plan_lines(root, [header, row])
     with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
         read_pilot_workdir(
             root, NoteTextDirectory(source), load_translation(TRANSLATION)

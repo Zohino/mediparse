@@ -137,6 +137,30 @@ def output(key: str, text: str, started: str) -> Record:
     }
 
 
+def read_plan_lines(root: Path) -> list[Record]:
+    """Načte řádky testovacího plánu včetně hlavičky.
+
+    Returns:
+        Neprázdné záznamy v pořadí plánu.
+    """
+    return [
+        json.loads(line)
+        for line in (root / "requests.jsonl").read_text(encoding="utf-8").split("\n")
+        if line.strip()
+    ]
+
+
+def write_plan_lines(root: Path, rows: Sequence[Record]) -> str:
+    """Zapíše hlavičku a požadavky testovacího plánu.
+
+    Returns:
+        SHA-256 zapsaných bajtů plánu.
+    """
+    content = "".join(json.dumps(row) + "\n" for row in rows)
+    (root / "requests.jsonl").write_text(content, encoding="utf-8")
+    return sha256_text(content)
+
+
 # Každý soubor pracovního adresáře má vlastní vstup fixture.
 def write_workdir(  # ruff: ignore[too-many-arguments]
     root: Path,
@@ -181,19 +205,16 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
     }
     if masking is not None:
         plan["masking"] = masking
-    content = json.dumps(plan) + "\n"
+    rows = [plan]
     for item in requests:
         request_id = str(item["id"])
-        content += (
-            json.dumps({
-                **item,
-                "markers": (markers or {}).get(request_id, 0),
-                "content_chars": (content_chars or {}).get(request_id, 1),
-                "mid_section": (mid_section or {}).get(request_id, False),
-            })
-            + "\n"
-        )
-    (root / "requests.jsonl").write_text(content, encoding="utf-8")
+        rows.append({
+            **item,
+            "markers": (markers or {}).get(request_id, 0),
+            "content_chars": (content_chars or {}).get(request_id, 1),
+            "mid_section": (mid_section or {}).get(request_id, False),
+        })
+    digest = write_plan_lines(root, rows)
     for name, records in (("runs.jsonl", runs), ("outputs.jsonl", outputs)):
         (root / name).write_text(
             "".join(f"{json.dumps(record)}\n" for record in records), encoding="utf-8"
@@ -202,7 +223,7 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         (root / "batches.jsonl").write_text(
             "".join(f"{json.dumps(record)}\n" for record in batches), encoding="utf-8"
         )
-    return sha256_text(content)
+    return digest
 
 
 def write_single_part_workdir(root: Path, notes: Mapping[str, tuple[str, str]]) -> str:
