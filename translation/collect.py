@@ -10,7 +10,8 @@
 nese maskování, hlásí se chybějící, přebývající a zdvojená čísla značek [[n]]
 a značky se vrátí na ___ dřív, než se porovná jejich počet. Výstup se
 k požadavku páruje klíčem a požadavek s originálem hashem, takže do
-korpusu se nedostane překlad jiné verze zprávy. Text se normalizuje stejně jako
+korpusu se nedostane překlad jiné verze zprávy ani zpráva s uříznutou, prázdnou
+nebo anglickou částí. Text se normalizuje stejně jako
 hooky repa, aby hash korpusu po commitu seděl s tím, co prošlo auditem.
 """
 
@@ -23,8 +24,9 @@ import json
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
+from lingua import IsoCode639_1, LanguageDetectorBuilder
 from markers import (
     MARKER,
     PLACEHOLDER,
@@ -33,12 +35,67 @@ from markers import (
     restore,
 )
 from note_parts import join
-from records import LOG_FORMAT, OUTPUTS, REQUESTS, Record, read_records, record_files
+from records import (
+    LOG_FORMAT,
+    OUTPUTS,
+    REQUESTS,
+    SOURCE_LANG,
+    TARGET_LANG,
+    Record,
+    read_records,
+    record_files,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
 logger = logging.getLogger(__name__)
+
+# Krátké nejednoznačné hlavičky a laboratorní hodnoty zůstanou nerozhodnuté.
+MIN_DISTANCE: Final = 0.5
+_SOURCE = IsoCode639_1.from_str(SOURCE_LANG)
+_DETECTOR = (
+    LanguageDetectorBuilder
+    .from_iso_codes_639_1(_SOURCE, IsoCode639_1.from_str(TARGET_LANG))
+    .with_minimum_relative_distance(MIN_DISTANCE)
+    .build()
+)
+
+
+def truncated(output: Record) -> bool:
+    """Zda generování části skončilo předčasně.
+
+    Returns:
+        Zda důvod ukončení není stop.
+    """
+    return output["finish_reason"] != "stop"
+
+
+def empty(output: Record) -> bool:
+    """Zda část neobsahuje nic než bílé znaky.
+
+    Returns:
+        Zda chybí neprázdný text.
+    """
+    return not output["text"].strip()
+
+
+def untranslated(output: Record) -> bool:
+    """Zda část zůstala jistě ve zdrojovém jazyce.
+
+    Returns:
+        Zda detektor určil zdrojový jazyk.
+    """
+    detected = _DETECTOR.detect_language_of(output["text"])
+    # Hodnoty z rozšíření PyO3 nejsou singletony, porovnáváme rovnost.
+    return detected is not None and detected.iso_code_639_1 == _SOURCE
+
+
+PART_DEFECTS: Final[Mapping[str, Callable[[Record], bool]]] = {
+    "Uříznutý překlad": truncated,
+    "Prázdný překlad": empty,
+    "Anglický překlad": untranslated,
+}
 
 
 @dataclass(frozen=True)
@@ -49,6 +106,7 @@ class AssembledNote:
     source_chars: int
     truncated_parts: int
     empty_parts: int
+    untranslated_parts: int
     placeholders: PlaceholderProblems | None
 
 
@@ -62,8 +120,9 @@ def assemble(outputs: Sequence[Record], source: str, *, masked: bool) -> Assembl
     return AssembledNote(
         text=_normalized(restore(joined) if masked else joined),
         source_chars=len(_normalized(source)),
-        truncated_parts=sum(output["finish_reason"] != "stop" for output in outputs),
-        empty_parts=sum(not output["text"].strip() for output in outputs),
+        truncated_parts=sum(truncated(output) for output in outputs),
+        empty_parts=sum(empty(output) for output in outputs),
+        untranslated_parts=sum(untranslated(output) for output in outputs),
         placeholders=placeholder_problems(joined, _markers(source)) if masked else None,
     )
 
@@ -73,7 +132,7 @@ def main() -> int:
 
     Returns:
         0, když má každá zpráva úplný překlad aktuálního originálu se stejným
-        počtem značek ___, jinak 1.
+        počtem značek ___ a bez uříznutých, prázdných či anglických částí, jinak 1.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
@@ -96,11 +155,14 @@ def main() -> int:
             for note_id, requests in notes.items()
             if any(request["key"] not in outputs for request in requests)
         ],
-        "Uříznutý překlad": [
-            note_id
-            for note_id, requests in notes.items()
-            if any(_truncated(request, outputs) for request in requests)
-        ],
+        **{
+            label: [
+                note_id
+                for note_id, requests in notes.items()
+                if any(_defective(request, outputs, defect) for request in requests)
+            ]
+            for label, defect in PART_DEFECTS.items()
+        },
     }
     flagged = set(itertools.chain.from_iterable(problems.values()))
     sources = {
@@ -140,9 +202,11 @@ def _notes(requests: Sequence[Record]) -> dict[str, list[Record]]:
     return notes
 
 
-def _truncated(request: Record, outputs: Mapping[str, Record]) -> bool:
+def _defective(
+    request: Record, outputs: Mapping[str, Record], defect: Callable[[Record], bool]
+) -> bool:
     output = outputs.get(request["key"])
-    return output is not None and output["finish_reason"] != "stop"
+    return output is not None and defect(output)
 
 
 def _outputs(workdir: Path) -> dict[str, Record]:

@@ -14,6 +14,9 @@ type Record = dict[str, Any]
 
 LOG_FORMAT: Final = "%(asctime)s %(levelname)s %(message)s"
 
+SOURCE_LANG: Final = "en"
+TARGET_LANG: Final = "cs"
+
 REQUESTS: Final = "requests.json"
 OUTPUTS: Final = "outputs.jsonl"
 RUNS: Final = "runs.jsonl"
