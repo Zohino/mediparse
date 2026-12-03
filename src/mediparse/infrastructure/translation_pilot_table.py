@@ -15,21 +15,18 @@ if TYPE_CHECKING:
 
     from mediparse.domain.translation_pilot import TranslationPilotRow
 
+_NULLABLE_COLUMNS: Final = {
+    "kv_cache_tokens",
+    "kv_cache_max_concurrency",
+    "part_content_ratio_min",
+    "part_content_ratio_p1",
+    "part_content_ratio_p50",
+    "part_content_ratio_p99",
+    "part_content_ratio_max",
+}
+
 PILOT_SCHEMA: Final = pa.schema([
-    pa.field(
-        name,
-        kind,
-        nullable=name
-        in {
-            "kv_cache_tokens",
-            "kv_cache_max_concurrency",
-            "part_content_ratio_min",
-            "part_content_ratio_p1",
-            "part_content_ratio_p50",
-            "part_content_ratio_p99",
-            "part_content_ratio_max",
-        },
-    )
+    pa.field(name, kind, nullable=name in _NULLABLE_COLUMNS)
     for name, kind in (
         ("batch", pa.int64()),
         ("filling", pa.string()),
