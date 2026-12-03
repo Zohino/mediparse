@@ -218,11 +218,12 @@ def _part_counts(workdir: Path, plan: Record) -> dict[str, int] | None:
     try:
         part_markers = json.loads((workdir / MARKERS).read_text(encoding="utf-8"))
         counts = part_markers["markers"]
-        if part_markers["requests_sha256"] == hashlib.sha256(
-            (workdir / REQUESTS).read_bytes()
-        ).hexdigest() and set(counts) == {
-            request["id"] for request in plan["requests"]
-        }:
+        requests_sha256 = hashlib.sha256((workdir / REQUESTS).read_bytes()).hexdigest()
+        request_ids = {request["id"] for request in plan["requests"]}
+        if (
+            part_markers["requests_sha256"] == requests_sha256
+            and set(counts) == request_ids
+        ):
             return counts
     except (OSError, ValueError, KeyError, TypeError):
         return None
