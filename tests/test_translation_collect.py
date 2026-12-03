@@ -143,7 +143,7 @@ def test_part_defect_flags_note(
     caplog: pytest.LogCaptureFixture,
     defect: tuple[str, str, str],
 ) -> None:
-    """Vadná část vyřadí zprávu a ta je v hlášení jednou."""
+    """Vadná část vyřadí zprávu a ohlásí ji pod svým štítkem."""
     text, finish, label = defect
     sources, requests = _split_note()
     outputs = [
