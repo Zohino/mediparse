@@ -933,6 +933,7 @@ def test_collect_peak_memory_is_one_note(
 ) -> None:
     """Šedesát MB výstupů a dva miliony tokenů se skládají po zprávě."""
     write_large_plan(tmp_path, output_text="x" * 3_000_000)
+    # Detekce jazyka nad 3 MB textu trvá minuty; test měří paměť skládání.
     monkeypatch.setattr(
         collect, "_DETECTOR", SimpleNamespace(detect_language_of=lambda _text: None)
     )
