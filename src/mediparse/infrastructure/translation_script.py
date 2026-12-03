@@ -37,9 +37,9 @@ class TranslationScript:
         *,
         note_id: str,
         source_sha256: str,
-        markers: Sequence[int],
+        parts: Sequence[dict[str, int]],
     ) -> NoteTranslation:
-        """Složí zprávu skriptem a předá doméně pouze její počty.
+        """Složí zprávu skriptem a předá doméně pouze její měření.
 
         Returns:
             Kvalita a identita zprávy bez textu.
@@ -50,7 +50,7 @@ class TranslationScript:
                 for output in outputs
             ],
             source,
-            markers=markers,
+            parts=parts,
         )
         problems = assembled.placeholders
         return NoteTranslation(
@@ -59,8 +59,8 @@ class TranslationScript:
             parts=len(outputs),
             source_chars=assembled.source_chars,
             target_chars=len(assembled.text),
-            source_content_chars=_content_chars(source),
-            target_content_chars=_content_chars(assembled.text),
+            source_content_chars=self._collect.content_chars(source),
+            target_content_chars=self._collect.content_chars(assembled.text),
             source_digits=_digits(source),
             target_digits=_digits(assembled.text),
             truncated_parts=assembled.truncated_parts,
@@ -70,6 +70,8 @@ class TranslationScript:
             extra_markers=len(problems.extra),
             duplicated_markers=len(problems.duplicated),
             marker_mismatch_parts=len(assembled.mismatched_marker_parts),
+            part_content_ratios=assembled.content_ratios,
+            content_outlier_parts=len(assembled.content_outlier_indices),
         )
 
     @property
@@ -203,10 +205,6 @@ def _load_prepare(directory: Path) -> ModuleType:
     sys.modules["prepare"] = prepare
     spec.loader.exec_module(prepare)
     return prepare
-
-
-def _content_chars(text: str) -> int:
-    return sum(not char.isspace() for char in text)
 
 
 def _digits(text: str) -> int:

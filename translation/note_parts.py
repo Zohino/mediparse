@@ -1,7 +1,7 @@
 # /// script
 # requires-python = ">=3.13"
 # ///
-"""Dělí zprávu na části, které se vejdou do okna překladu, a skládá je zpátky.
+"""Dělí zprávu na části, které se vejdou do okna překladu, skládá je zpátky a měří obsah.
 
 Dělí po sekcích, záložně po blocích, řádcích, slovech a znacích.
 Modul nezná tokenizér, vejde-li se text, určuje predikát od volajícího.
@@ -129,3 +129,12 @@ def _split_characters(word: str, fits: Callable[[str], bool]) -> list[str]:
 def _refuse(_character: str, _fits: Callable[[str], bool]) -> list[str]:
     msg = "Znak se nevejde do okna."
     raise ValueError(msg)
+
+
+def content_chars(text: str) -> int:
+    """Spočítá znaky obsahu bez bílých znaků.
+
+    Returns:
+        Počet znaků, které nejsou bílé.
+    """
+    return sum(not char.isspace() for char in text)

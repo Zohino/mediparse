@@ -15,8 +15,8 @@ from tests.workdir_support import (
     Record,
     collect_argv,
     request,
-    spoil_part_markers,
-    write_part_markers,
+    spoil_part_facts,
+    write_part_facts,
 )
 
 if TYPE_CHECKING:
@@ -52,6 +52,7 @@ class Case:
     outputs: list[dict[str, str]]
     masking: str | None = MASKED
     markers: dict[str, int] = field(default_factory=dict)
+    content_chars: dict[str, int] = field(default_factory=dict)
 
 
 def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
@@ -65,12 +66,13 @@ def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
     if case.masking is not None:
         plan["masking"] = case.masking
     (workdir / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
-    write_part_markers(
+    write_part_facts(
         workdir,
         {
             str(item["id"]): case.markers.get(str(item["id"]), 0)
             for item in case.requests
         },
+        case.content_chars,
     )
     (workdir / "outputs.jsonl").write_text(
         "".join(f"{json.dumps(output)}\n" for output in case.outputs),
@@ -387,7 +389,11 @@ def test_assemble_counts_truncated_empty_and_placeholders(collect: ModuleType) -
             {"text": "", "finish_reason": "stop"},
         ],
         "Hi ___ and ___\n",
-        markers=[1, 1, 0],
+        parts=[
+            {"markers": 1, "content_chars": 1},
+            {"markers": 1, "content_chars": 1},
+            {"markers": 0, "content_chars": 1},
+        ],
     )
     assert assembled.text == "Ahoj ___\n"
     assert assembled.source_chars == 15
@@ -405,7 +411,7 @@ def test_assemble_normalizes_source_length(collect: ModuleType) -> None:
         collect.assemble(
             [{"text": "x", "finish_reason": "stop"}],
             "Hi ___ and ___  \n\n",
-            markers=[0],
+            parts=[{"markers": 0, "content_chars": 1}],
         ).source_chars
         == 15
     )
@@ -492,28 +498,48 @@ def test_assemble_counts_untranslated_part(collect: ModuleType) -> None:
     assembled = collect.assemble(
         [{"text": "Allergies:\nPenicillin", "finish_reason": "stop"}],
         "Allergies:\nPenicillin",
-        markers=[0],
+        parts=[{"markers": 0, "content_chars": 1}],
     )
     assert assembled.untranslated_parts == 1
 
 
-@pytest.mark.parametrize("invalid", ["missing", "digest", "ids"])
-def test_plan_without_valid_marker_counts_is_refused(
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        "missing",
+        "digest",
+        "ids",
+        {},
+        {"markers": 0},
+        {"content_chars": 1},
+        *[{"markers": value, "content_chars": 1} for value in (None, 1.5, "1", True)],
+        *[{"markers": 0, "content_chars": value} for value in (None, 1.5, "1", True)],
+    ],
+)
+def test_plan_without_valid_part_facts_is_refused(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
-    invalid: Literal["missing", "digest", "ids"],
+    invalid: Literal["missing", "digest", "ids"] | dict[str, object],
 ) -> None:
-    """Chybějící či cizí počty odmítnou plán před zápisem."""
+    """Chybějící, cizí či neúplná fakta odmítnou plán bez tracebacku."""
     sources, requests = _split_note()
-    workdir, source, target = _write_case(tmp_path, Case(sources, requests, []))
-    spoil_part_markers(workdir, invalid)
+    workdir, source, target = _write_case(
+        tmp_path,
+        Case(sources, requests, [_output("n1/1", "první"), _output("n1/2", "druhá")]),
+    )
+    if isinstance(invalid, str):
+        spoil_part_facts(workdir, invalid)
+    else:
+        path = workdir / "parts.json"
+        facts = json.loads(path.read_text(encoding="utf-8"))
+        facts["parts"]["n1/1"] = invalid
+        path.write_text(json.dumps(facts), encoding="utf-8")
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
-    code = collect.main()
-    assert code == 1
+    assert collect.main() == 1
     assert not target.exists()
-    assert "Počty značek částí chybí nebo nepatří k plánu" in caplog.text
+    assert "Fakta o částech (parts.json) chybí nebo nepatří k plánu" in caplog.text
 
 
 def test_part_marker_mismatch_is_reported_per_part(
@@ -541,7 +567,7 @@ def test_part_marker_mismatch_is_reported_per_part(
     )
 
 
-def test_masked_part_counts_literal_blank(
+def test_masked_part_includes_literal_blank(
     collect: ModuleType,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
@@ -570,6 +596,103 @@ def test_assemble_counts_marker_mismatched_parts(collect: ModuleType) -> None:
     assembled = collect.assemble(
         [{"text": text, "finish_reason": "stop"} for text in ("[[1]]", "x")],
         "___ ___",
-        markers=[1, 1],
+        parts=[{"markers": 1, "content_chars": 1}, {"markers": 1, "content_chars": 1}],
     )
     assert assembled.mismatched_marker_parts == (1,)
+
+
+@pytest.mark.parametrize(
+    ("repetitions", "ratio", "outliers"),
+    [(17, 0.85, (0,)), (18, 0.9, ()), (32, 1.6, ()), (33, 1.65, (0,))],
+)
+def test_assemble_flags_content_ratio_outside_range(
+    collect: ModuleType, repetitions: int, ratio: float, outliers: tuple[int, ...]
+) -> None:
+    """Ruční poměry včetně mezí rozliší varování na obou mezích."""
+    note = collect.assemble(
+        [_output(NOTE, "pacient " * repetitions)],
+        "patient " * 20,
+        parts=[{"markers": 0, "content_chars": 140}],
+    )
+    assert note.content_ratios == (ratio,)
+    assert note.content_outlier_indices == outliers
+
+
+@pytest.mark.parametrize(
+    ("source_content", "ratios", "outliers"),
+    [(99, (), ()), (100, (0.35,), (0,))],
+)
+def test_short_part_content_is_not_checked(
+    collect: ModuleType,
+    source_content: int,
+    ratios: tuple[float, ...],
+    outliers: tuple[int, ...],
+) -> None:
+    """Práh sto znaků včetně chrání krátké části před falešným varováním."""
+    note = collect.assemble(
+        [_output(NOTE, "pacient " * 5)],
+        "x" * source_content,
+        parts=[{"markers": 0, "content_chars": source_content}],
+    )
+    assert note.content_ratios == ratios
+    assert note.content_outlier_indices == outliers
+
+
+def test_content_outlier_is_reported_per_part(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Vybočující první část se ohlásí, obě části se zapíšou s exit nula."""
+    sources, requests = _split_note("patient " * 40)
+    code, target = _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(
+            sources,
+            requests,
+            [_output("n1/1", "pacient " * 17), _output("n1/2", "pacient " * 20)],
+            content_chars={"n1/1": 140, "n1/2": 140},
+        ),
+    )
+    assert code == 0
+    assert (target / "n1.txt").read_text(encoding="utf-8") == (
+        ("pacient " * 17).strip() + "\n\n" + "pacient " * 20
+    ).strip() + "\n"
+    assert [
+        record.getMessage()
+        for record in caplog.records
+        if "Poměr obsahu" in record.getMessage()
+    ] == ["Poměr obsahu části mimo rozmezí: n1/1"]
+
+
+@pytest.mark.parametrize(
+    ("text", "finish"),
+    [("", "stop"), ("pacient " * 5, "length"), ("patient " * 20, "stop")],
+)
+def test_defective_part_content_is_not_checked(
+    collect: ModuleType,
+    text: str,
+    finish: str,
+) -> None:
+    """Prázdná, uříznutá ani anglická část neurčuje meze platných překladů."""
+    note = collect.assemble(
+        [_output(NOTE, text, finish)],
+        "patient " * 20,
+        parts=[{"markers": 0, "content_chars": 140}],
+    )
+    assert note.content_ratios == ()
+    assert note.content_outlier_indices == ()
+
+
+def test_part_facts_default_content_for_missing_id(tmp_path: Path) -> None:
+    """Neúplná mapa obsahu zachová vlastní hodnotu a doplní výchozí jedničku."""
+    (tmp_path / "requests.json").write_text("{}", encoding="utf-8")
+    write_part_facts(tmp_path, {"n1/1": 0, "n1/2": 2}, {"n1/1": 140})
+    facts = json.loads((tmp_path / "parts.json").read_text(encoding="utf-8"))
+    assert facts["parts"] == {
+        "n1/1": {"markers": 0, "content_chars": 140},
+        "n1/2": {"markers": 2, "content_chars": 1},
+    }

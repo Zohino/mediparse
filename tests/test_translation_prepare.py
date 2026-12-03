@@ -7,6 +7,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -409,18 +410,23 @@ def test_prompts_record_marker_count_per_part(
     assert [prompt.markers for prompt in prompts] == [1, 2]
 
 
-def test_main_writes_marker_counts_bound_to_plan(
+def test_main_writes_part_facts_bound_to_plan(
     prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Vedlejší soubor váže počty na přesné bajty nezměněného plánu."""
     assert _run_main(prepare, tmp_path, monkeypatch, "a b c ___\n\nb ___ ___") == 0
     workdir = tmp_path / "work"
     plan_path = workdir / "requests.json"
-    counts = json.loads((workdir / "markers.json").read_text(encoding="utf-8"))
+    facts = json.loads((workdir / "parts.json").read_text(encoding="utf-8"))
     assert (
-        counts["requests_sha256"] == hashlib.sha256(plan_path.read_bytes()).hexdigest()
+        facts["requests_sha256"] == hashlib.sha256(plan_path.read_bytes()).hexdigest()
     )
-    assert counts["markers"] == {"n1/1": 1, "n1/2": 2}
+    assert set(facts) == {"requests_sha256", "parts"}
+    assert facts["parts"] == {
+        "n1/1": {"markers": 1, "content_chars": 8},
+        "n1/2": {"markers": 2, "content_chars": 11},
+    }
+    assert {path.name for path in workdir.iterdir()} == {"requests.json", "parts.json"}
     for request in json.loads(plan_path.read_text(encoding="utf-8"))["requests"]:
         assert set(request) == {
             "id",
@@ -443,4 +449,32 @@ def test_part_marker_counts_sum_to_source_markers(text: str) -> None:
         assume(len(parts) > 1)
         assert sum(prepare.restored_blanks(part) for part in parts) == deid_markers(
             text
+        )
+
+
+def test_prompts_record_content_chars_per_part(
+    prepare: ModuleType, tmp_path: Path
+) -> None:
+    """Maskovaná značka přispěje pěti znaky do ručního součtu patnáct."""
+    path = tmp_path / "n1.txt"
+    path.write_text("Name: ___\nAge: 5", encoding="utf-8")
+    prompts = prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path)
+    assert [prompt.content_chars for prompt in prompts] == [15]
+
+
+@given(notes())
+def test_part_content_chars_sum_to_masked_content(text: str) -> None:
+    """Součet obsahu skutečných promptů odpovídá nezávislému regexu."""
+    with (
+        pytest.MonkeyPatch.context() as monkeypatch,
+        tempfile.TemporaryDirectory() as directory,
+    ):
+        root = Path(directory)
+        prepare = _small_prepare(root, monkeypatch)
+        path = root / "n1.txt"
+        path.write_text(text, encoding="utf-8")
+        prompts = prepare.note_prompts(marker_tokenizer(), REPOSITORY_LEXICON, path)
+        assume(len(prompts) > 1)
+        assert sum(prompt.content_chars for prompt in prompts) == len(
+            re.sub(r"\s", "", prepare.mask(text))
         )

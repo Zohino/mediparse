@@ -39,8 +39,8 @@ from tests.workdir_support import (
     request,
     run_base,
     run_line,
-    spoil_part_markers,
-    write_part_markers,
+    spoil_part_facts,
+    write_part_facts,
     write_single_part_workdir,
     write_workdir,
 )
@@ -446,7 +446,10 @@ def test_pilot_adapter_counts_content_and_digits(
         source,
         note_id="synthetic",
         source_sha256="1" * 64,
-        markers=[deid_markers(source)] + [0] * (len(texts) - 1),
+        parts=[
+            {"markers": deid_markers(source) if index == 0 else 0, "content_chars": 1}
+            for index in range(len(texts))
+        ],
     )
     assert (note.source_content_chars, note.target_content_chars) == content
     assert (note.source_digits, note.target_digits) == digits
@@ -466,7 +469,7 @@ def test_pilot_adapter_counts_untranslated_parts() -> None:
         "Allergies:\nPenicillin",
         note_id="synthetic",
         source_sha256="1" * 64,
-        markers=[0],
+        parts=[{"markers": 0, "content_chars": 1}],
     )
     assert note.untranslated_parts == 1
 
@@ -526,7 +529,7 @@ def test_pilot_reads_legacy_run_as_fixed(tmp_path: Path) -> None:
 def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
     """Počet očekávaný vedlejším souborem odhalí chybějící značku části."""
     root, source = _write_notes(tmp_path, {"n1": ("A ___ ___", "a [[1]]")})
-    write_part_markers(root, {"n1": 2})
+    write_part_facts(root, {"n1": 2})
     (root / "batches.jsonl").write_text(
         json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
     )
@@ -536,14 +539,19 @@ def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
     assert workdir.notes[0].marker_mismatch_parts == 1
 
 
-@pytest.mark.parametrize("invalid", ["missing", "digest", "ids"])
-def test_pilot_refuses_invalid_marker_counts(
-    tmp_path: Path, invalid: Literal["missing", "digest", "ids"]
+@pytest.mark.parametrize("invalid", ["missing", "digest", "ids", "zero_content"])
+def test_pilot_refuses_invalid_part_facts(
+    tmp_path: Path, invalid: Literal["missing", "digest", "ids", "zero_content"]
 ) -> None:
-    """Pilot odmítne chybějící počty i počty cizího plánu."""
+    """Pilot rozliší chybějící fakta, nulový obsah a fakta cizího plánu."""
     root, source = _write_notes(tmp_path, {"n1": ("A", "a")})
-    spoil_part_markers(root, invalid)
-    message = "markers.json" if invalid == "missing" else "Počty značek částí"
+    spoil_part_facts(root, invalid)
+    message = {
+        "missing": r"Soubor .*parts\.json neexistuje\.",
+        "zero_content": r"Soubor .*parts\.json neodpovídá schématu:",
+        "digest": r"Fakta o částech \(parts.json\) chybí nebo nepatří k plánu",
+        "ids": r"Fakta o částech \(parts.json\) chybí nebo nepatří k plánu",
+    }[invalid]
     with pytest.raises(InvalidInputError, match=message):
         read_pilot_workdir(
             root, NoteTextDirectory(source), load_translation(TRANSLATION)
@@ -569,3 +577,37 @@ def test_pilot_reads_part_marker_counts_in_plan_order(tmp_path: Path) -> None:
         root, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
     assert workdir.notes[0].marker_mismatch_parts == 0
+
+
+def test_pilot_reads_part_content_chars_in_plan_order(tmp_path: Path) -> None:
+    """Obrácené pořadí faktů rozliší poměry 1,0 a 0,5 podle plánu."""
+    source = tmp_path / "en"
+    source.mkdir()
+    text = "patient " * 60
+    (source / "n1.txt").write_text(text, encoding="utf-8")
+    root = tmp_path / "work"
+    write_workdir(
+        root,
+        [request("n1", part, text, request_id=part) for part in ("n1/1", "n1/2")],
+        [],
+        [output(part, "pacient " * 20, LAST_START) for part in ("n1/2", "n1/1")],
+        content_chars={"n1/2": 280, "n1/1": 140},
+        batches=[batch_line(LAST_START, 2)],
+    )
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
+    assert workdir.notes[0].part_content_ratios == (1.0, 0.5)
+    assert workdir.notes[0].content_outlier_parts == 1
+
+
+def test_pilot_preserves_plan_masking(tmp_path: Path) -> None:
+    """Maskování zapsané v plánu se předá doménovému pracovnímu adresáři."""
+    root, source = _write_notes(tmp_path, {"n1": ("Name: ___", "Jméno: [[1]]")})
+    (root / "batches.jsonl").write_text(
+        json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
+    )
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
+    assert workdir.masking == "[[n]]"

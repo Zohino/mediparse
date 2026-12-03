@@ -15,10 +15,18 @@ if TYPE_CHECKING:
 
     from mediparse.domain.translation_pilot import TranslationPilotRow
 
+_NULLABLE_COLUMNS: Final = {
+    "kv_cache_tokens",
+    "kv_cache_max_concurrency",
+    "part_content_ratio_min",
+    "part_content_ratio_p1",
+    "part_content_ratio_p50",
+    "part_content_ratio_p99",
+    "part_content_ratio_max",
+}
+
 PILOT_SCHEMA: Final = pa.schema([
-    pa.field(
-        name, kind, nullable=name in {"kv_cache_tokens", "kv_cache_max_concurrency"}
-    )
+    pa.field(name, kind, nullable=name in _NULLABLE_COLUMNS)
     for name, kind in (
         ("batch", pa.int64()),
         ("filling", pa.string()),
@@ -41,6 +49,8 @@ PILOT_SCHEMA: Final = pa.schema([
         ("duplicated_markers", pa.int64()),
         ("marker_mismatch_parts", pa.int64()),
         ("notes_marker_mismatch", pa.int64()),
+        ("content_outlier_parts", pa.int64()),
+        ("notes_content_outlier", pa.int64()),
         ("notes_flagged", pa.int64()),
         ("length_ratio_p5", pa.float64()),
         ("length_ratio_p50", pa.float64()),
@@ -48,6 +58,12 @@ PILOT_SCHEMA: Final = pa.schema([
         ("content_ratio_p5", pa.float64()),
         ("content_ratio_p50", pa.float64()),
         ("content_ratio_p95", pa.float64()),
+        ("parts_content_checked", pa.int64()),
+        ("part_content_ratio_min", pa.float64()),
+        ("part_content_ratio_p1", pa.float64()),
+        ("part_content_ratio_p50", pa.float64()),
+        ("part_content_ratio_p99", pa.float64()),
+        ("part_content_ratio_max", pa.float64()),
         ("content_shift_p1", pa.float64()),
         ("content_shift_p5", pa.float64()),
         ("content_shift_p50", pa.float64()),

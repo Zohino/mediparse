@@ -224,3 +224,8 @@ def test_whitespace_section_is_not_a_part(parts: ModuleType) -> None:
 def test_section_budget_uses_trimmed_text(parts: ModuleType) -> None:
     """Okrajové bílé znaky sekce nespotřebují rozpočet společné části."""
     assert parts.split(("x" * 6, "   aaaa\n", "b"), _within(7)) == ["xxxxxx", "aaaa\nb"]
+
+
+def test_content_chars_counts_non_whitespace(parts: ModuleType) -> None:
+    """Ruční součet obsahu zahrnuje maskovanou značku a vynechá mezery."""
+    assert parts.content_chars("Name: [[1]]\nAge: 5") == 15

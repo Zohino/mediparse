@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 REQUESTS_NAME: Final = "requests.json"
-MARKERS_NAME: Final = "markers.json"
+PARTS_NAME: Final = "parts.json"
 RUNS_NAME: Final = "runs.jsonl"
 OUTPUTS_NAME: Final = "outputs.jsonl"
 

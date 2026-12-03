@@ -8,11 +8,12 @@
 
 Části rozdělené zprávy se skládají podle ``note_id`` v pořadí požadavků. Hlásí
 se chybějící, přebývající a zdvojená čísla značek [[n]] a počet značek ___ se
-porovná po obnově v každé části. Vady značek se pouze hlásí. Výstup se k
-požadavku páruje klíčem a požadavek s originálem hashem, takže do korpusu se
-nedostane překlad jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo
-anglickou částí. Text se normalizuje stejně jako hooky repa, aby hash korpusu po
-commitu seděl s tím, co prošlo auditem.
+porovná po obnově v každé části. Vady značek a poměr obsahu části mimo rozmezí
+se pouze hlásí. Fakta o částech čte z parts.json. Výstup se k požadavku páruje
+klíčem a požadavek s originálem hashem, takže do korpusu se nedostane překlad
+jiné verze zprávy ani zpráva s uříznutou, prázdnou nebo anglickou částí. Text se
+normalizuje stejně jako hooky repa, aby hash korpusu po commitu seděl s tím,
+co prošlo auditem.
 """
 
 from __future__ import annotations
@@ -35,11 +36,11 @@ from markers import (
     restore,
     restored_blanks,
 )
-from note_parts import join
+from note_parts import content_chars, join
 from records import (
     LOG_FORMAT,
-    MARKERS,
     OUTPUTS,
+    PARTS,
     REQUESTS,
     SOURCE_LANG,
     TARGET_LANG,
@@ -55,6 +56,10 @@ logger = logging.getLogger(__name__)
 
 # Krátké nejednoznačné hlavičky a laboratorní hodnoty zůstanou nerozhodnuté.
 MIN_DISTANCE: Final = 0.5
+# Dolní mez pokrývá konec D47 ≈ 0,90, horní zacyklení; do S59 jsou předběžné.
+CONTENT_RATIO: Final = (0.9, 1.6)
+# Krátká hlavička vybočuje i při správném překladu kvůli jedinému slovu.
+MIN_CONTENT_CHARS: Final = 100
 _SOURCE = Language.from_iso_code_639_1(IsoCode639_1.from_str(SOURCE_LANG))
 _DETECTOR = (
     LanguageDetectorBuilder
@@ -103,7 +108,7 @@ PART_DEFECTS: Final[Mapping[str, Callable[[Record], bool]]] = {
 
 @dataclass(frozen=True)
 class AssembledNote:
-    """Složený překlad a vady jeho částí i značek."""
+    """Složený překlad, vady značek, poměry obsahu a indexy vybočujících částí."""
 
     text: str
     source_chars: int
@@ -112,10 +117,15 @@ class AssembledNote:
     untranslated_parts: int
     placeholders: PlaceholderProblems
     mismatched_marker_parts: tuple[int, ...]
+    content_ratios: tuple[float, ...]
+    content_outlier_indices: tuple[int, ...]
 
 
 def assemble(
-    outputs: Sequence[Record], source: str, *, markers: Sequence[int]
+    outputs: Sequence[Record],
+    source: str,
+    *,
+    parts: Sequence[Record],
 ) -> AssembledNote:
     """Složí zprávu, normalizuje obě strany a změří vady překladu.
 
@@ -123,19 +133,30 @@ def assemble(
         Překlad s vrácenými značkami a počty vad.
     """
     joined = join([output["text"] for output in outputs])
+    defects = {defect: tuple(map(defect, outputs)) for defect in PART_DEFECTS.values()}
+    ratios = {
+        index: content_chars(output["text"]) / part["content_chars"]
+        for index, (output, part) in enumerate(zip(outputs, parts, strict=True))
+        if part["content_chars"] >= MIN_CONTENT_CHARS
+        and not any(defect[index] for defect in defects.values())
+    }
     return AssembledNote(
         text=_normalized(restore(joined)),
         source_chars=len(_normalized(source)),
-        truncated_parts=sum(truncated(output) for output in outputs),
-        empty_parts=sum(empty(output) for output in outputs),
-        untranslated_parts=sum(untranslated(output) for output in outputs),
+        truncated_parts=sum(defects[truncated]),
+        empty_parts=sum(defects[empty]),
+        untranslated_parts=sum(defects[untranslated]),
         placeholders=placeholder_problems(joined, _markers(source)),
         mismatched_marker_parts=tuple(
             index
-            for index, (output, expected) in enumerate(
-                zip(outputs, markers, strict=True)
-            )
-            if restored_blanks(output["text"]) != expected
+            for index, (output, part) in enumerate(zip(outputs, parts, strict=True))
+            if restored_blanks(output["text"]) != part["markers"]
+        ),
+        content_ratios=tuple(ratios.values()),
+        content_outlier_indices=tuple(
+            index
+            for index, ratio in ratios.items()
+            if not CONTENT_RATIO[0] <= ratio <= CONTENT_RATIO[1]
         ),
     )
 
@@ -144,7 +165,8 @@ def main() -> int:
     """Zapíše úplné překlady aktuálních originálů a ohlásí problémy.
 
     Returns:
-        0, když se zapíše každá zpráva, jinak 1. Vady značek zápisu nebrání.
+        0, když se zapíše každá zpráva, jinak 1. Vady značek ani poměr obsahu
+        zápisu nebrání.
     """
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
@@ -154,10 +176,10 @@ def main() -> int:
     if masking != PLACEHOLDER:
         logger.error("Neznámé maskování v %s: %r", REQUESTS, masking)
         return 1
-    counts = _part_counts(args.workdir, plan)
-    if counts is None:
+    facts = _part_facts(args.workdir, plan)
+    if facts is None:
         logger.error(
-            "Počty značek částí chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
+            "Fakta o částech (parts.json) chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
         )
         return 1
     notes = _notes(plan["requests"])
@@ -188,7 +210,7 @@ def main() -> int:
         note_id: assemble(
             [outputs[request["key"]] for request in notes[note_id]],
             source,
-            markers=[counts[request["id"]] for request in notes[note_id]],
+            parts=[facts[request["id"]] for request in notes[note_id]],
         )
         for note_id, source in sources.items()
     }
@@ -197,6 +219,11 @@ def main() -> int:
         notes[note_id][index]["id"]
         for note_id, note in assembled.items()
         for index in note.mismatched_marker_parts
+    ]
+    warnings["Poměr obsahu části mimo rozmezí"] = [
+        notes[note_id][index]["id"]
+        for note_id, note in assembled.items()
+        for index in note.content_outlier_indices
     ]
     complete = {note_id: note.text for note_id, note in assembled.items()}
     args.target.mkdir(parents=True, exist_ok=True)
@@ -214,17 +241,22 @@ def main() -> int:
     return 1 if any(problems.values()) else 0
 
 
-def _part_counts(workdir: Path, plan: Record) -> dict[str, int] | None:
+def _part_facts(workdir: Path, plan: Record) -> dict[str, Record] | None:
     try:
-        part_markers = json.loads((workdir / MARKERS).read_text(encoding="utf-8"))
-        counts = part_markers["markers"]
+        part_facts = json.loads((workdir / PARTS).read_text(encoding="utf-8"))
+        facts = part_facts["parts"]
         requests_sha256 = hashlib.sha256((workdir / REQUESTS).read_bytes()).hexdigest()
         request_ids = {request["id"] for request in plan["requests"]}
         if (
-            part_markers["requests_sha256"] == requests_sha256
-            and set(counts) == request_ids
+            part_facts["requests_sha256"] == requests_sha256
+            and set(facts) == request_ids
+            and all(
+                type(fact[name]) is int
+                for fact in facts.values()
+                for name in ("markers", "content_chars")
+            )
         ):
-            return counts
+            return facts
     except (OSError, ValueError, KeyError, TypeError):
         return None
     return None
