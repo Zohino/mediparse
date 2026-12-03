@@ -1,4 +1,4 @@
-"""Sdílené čtení výstupů překladu v pořadí požadavků plánu."""
+"""Sdílený formát pracovního adresáře překladu: plán JSON Lines a výstupy."""
 
 from __future__ import annotations
 

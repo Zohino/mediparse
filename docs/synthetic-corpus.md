@@ -271,7 +271,8 @@ dělí maskovaný text, aby rezerva na překlad platila pro skutečný prompt.
 nese `"masking": "[[n]]"`. Plán je JSON Lines: první řádek obsahuje konfiguraci
 modelu, dekódování a dělení, každý další jeden požadavek s tokeny,
 `markers`, `content_chars` a příznakem `mid_section`. Požadavky jedné zprávy
-jsou za sebou. Fakta o částech kryje otisk plánu; samostatný `parts.json` nevzniká. Sběr překladů (`translation/collect.py`) zapisuje `cs/<note_id>.txt` jen z úplných
+jsou za sebou. Fakta o částech kryje otisk plánu.
+Sběr překladů (`translation/collect.py`) zapisuje `cs/<note_id>.txt` jen z úplných
 výstupů aktuálních originálů a text normalizuje stejně jako hooky repa. Při
 maskování vrátí každé `[[n]]`, i s mezerou uvnitř a s číslem navíc, na `___`
 a před obnovou ohlásí po zprávách chybějící, přebývající a zdvojená čísla
