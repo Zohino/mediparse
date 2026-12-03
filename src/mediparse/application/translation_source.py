@@ -1,4 +1,4 @@
-"""Export zdroje překladu bez přepsání existujících textů."""
+"""Export zdroje překladu pouze do prázdného cíle."""
 
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ logger = logging.getLogger(__name__)
 class NoteTextExport(Protocol):
     """Výstup samostatných textů zpráv."""
 
-    def has_texts(self) -> bool:
-        """Zjistí přítomnost existujících textů."""
+    def has_entries(self) -> bool:
+        """Zjistí, zda výstupní adresář existuje a obsahuje jakoukoli položku."""
 
     def write(self, notes: Iterable[tuple[str, str]]) -> int:
         """Zapíše texty a vrátí jejich počet."""
@@ -29,7 +29,7 @@ class NoteTextExport(Protocol):
 
 @dataclass(frozen=True)
 class TranslationSourceExport:
-    """Vyexportuje zdroj překladu pouze do adresáře bez textů."""
+    """Vyexportuje zdroj překladu pouze do prázdného adresáře."""
 
     notes: NoteTexts
     export: NoteTextExport
@@ -41,10 +41,10 @@ class TranslationSourceExport:
             Počet zapsaných zpráv.
 
         Raises:
-            InvalidInputError: Výstup už obsahuje textové soubory.
+            InvalidInputError: Výstupní adresář není prázdný.
         """
-        if self.export.has_texts():
-            msg = "Výstupní adresář už obsahuje textové soubory."
+        if self.export.has_entries():
+            msg = "Výstupní adresář není prázdný."
             raise InvalidInputError(msg)
         count = self.export.write(itertools.chain.from_iterable(self.notes.batches()))
         logger.info("Zapsáno %d zpráv.", count)

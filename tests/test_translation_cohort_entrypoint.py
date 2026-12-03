@@ -53,16 +53,18 @@ def test_cohort_writes_every_note_byte_exact(
     assert caplog.messages == ["Zapsáno 3 zpráv."]
 
 
-def test_cohort_refuses_nonempty_out(cohort: Path, tmp_path: Path) -> None:
-    """Existující texty se nepřepíšou ani nedoplní."""
-    out = tmp_path / "en"
-    out.mkdir()
-    (out / "x.txt").write_text("původní", encoding="utf-8")
+@pytest.mark.parametrize("entry", ["x.txt", "marker.json"])
+def test_cohort_refuses_nonempty_out(cohort: Path, tmp_path: Path, entry: str) -> None:
+    """Jakákoli položka v cíli zabrání exportu a zůstane beze změny."""
+    out = tmp_path / "translation" / "cohort" / "en"
+    out.mkdir(parents=True)
+    (out / entry).write_text("původní", encoding="utf-8")
     assert (
         translation_cohort.run(cohort=cohort, out=out, environ={}) == ExitCode.REFUSED
     )
-    assert [p.name for p in out.iterdir()] == ["x.txt"]
-    assert (out / "x.txt").read_text(encoding="utf-8") == "původní"
+    assert [p.name for p in out.iterdir()] == [entry]
+    assert (out / entry).read_text(encoding="utf-8") == "původní"
+    assert not any(p.name.startswith(".en-") for p in out.parent.iterdir())
 
 
 def test_cohort_refuses_real_data(cohort: Path, tmp_path: Path) -> None:

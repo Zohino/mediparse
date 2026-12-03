@@ -41,13 +41,13 @@ class NoteTextDirectory:
             raise InvalidInputError(msg)
         return text
 
-    def has_texts(self) -> bool:
-        """Zjistí, zda adresář obsahuje texty.
+    def has_entries(self) -> bool:
+        """Zjistí, zda výstupní adresář existuje a obsahuje jakoukoli položku.
 
         Returns:
-            Přítomnost alespoň jednoho souboru s příponou txt.
+            Přítomnost alespoň jedné položky ve výstupním adresáři.
         """
-        return any(self.directory.glob("*.txt"))
+        return self.directory.exists() and any(self.directory.iterdir())
 
     def write(self, notes: Iterable[tuple[str, str]]) -> int:
         """Zapíše zprávy v UTF-8 do samostatných textových souborů.
@@ -71,6 +71,7 @@ class NoteTextDirectory:
                 count += 1
             try:
                 # Rename nahradí jen prázdný adresář, částečný export neleží v cíli.
+                # Je to pojistka pro souběh, pravidlo hlídá use case.
                 staging.replace(self.directory)
             except OSError:
                 msg = "Výstupní adresář není prázdný."

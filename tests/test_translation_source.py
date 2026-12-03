@@ -15,15 +15,14 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
 
-def test_existing_texts_refuse_export() -> None:
+def test_existing_entries_refuse_export() -> None:
     """Neprázdný export se odmítne před zápisem."""
-    export = Mock()
-    export.has_texts.return_value = True
-    with pytest.raises(
-        InvalidInputError, match=r"^Výstupní adresář už obsahuje textové soubory\.$"
-    ):
-        TranslationSourceExport(Mock(), export).run()
+    notes, export = Mock(), Mock()
+    export.has_entries.return_value = True
+    with pytest.raises(InvalidInputError, match=r"^Výstupní adresář není prázdný\.$"):
+        TranslationSourceExport(notes, export).run()
     export.write.assert_not_called()
+    notes.batches.assert_not_called()
 
 
 def test_export_chains_batches_in_order_and_returns_written_count(
@@ -33,7 +32,7 @@ def test_export_chains_batches_in_order_and_returns_written_count(
     caplog.set_level(logging.INFO)
     notes, export = Mock(), Mock()
     notes.batches.return_value = [[("a", "first")], [], [("b", "second")]]
-    export.has_texts.return_value = False
+    export.has_entries.return_value = False
     received = []
 
     def write(rows: Iterable[tuple[str, str]]) -> int:

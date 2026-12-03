@@ -36,3 +36,20 @@ def test_write_refuses_directory_with_other_files(tmp_path: Path) -> None:
     assert sorted(p.name for p in tmp_path.iterdir()) == ["en"]
     assert [p.name for p in out.iterdir()] == ["marker.json"]
     assert (out / "marker.json").read_bytes() == b"{}"
+
+
+@pytest.mark.parametrize(
+    ("entry", "expected"),
+    [(None, False), ("", False), ("marker.json", True), ("a.txt", True)],
+    ids=["missing", "empty", "marker", "text"],
+)
+def test_has_entries_sees_any_file(
+    tmp_path: Path, entry: str | None, *, expected: bool
+) -> None:
+    """Jakákoli položka znamená neprázdný cíl, neexistující cíl je volný."""
+    out = tmp_path / "en"
+    if entry is not None:
+        out.mkdir()
+        if entry:
+            (out / entry).touch()
+    assert NoteTextDirectory(out).has_entries() is expected
