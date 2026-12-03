@@ -250,7 +250,6 @@ def test_pilot_rows_take_memory_from_last_resumed_run(workdir: PilotWorkdir) -> 
         ("note_set", "porovnatelné"),
         ("model", "porovnatelné"),
         ("dtype", "porovnatelné"),
-        ("masking", "porovnatelné"),
         ("revision", "porovnatelné"),
         ("decoding", "porovnatelné"),
         ("no_requests", "požadavky i běhy"),
@@ -284,7 +283,6 @@ def test_pilot_rows_refuse_inconsistent_input(
         "note_set": {"notes": (_note("different"), _note("b", 3), _note("c", 2))},
         "model": {"model": "other"},
         "dtype": {"dtype": "float16"},
-        "masking": {"masking": None},
         "revision": {"revision": "f" * 40},
         "decoding": {"decoding": Decoding(temperature=0.5, stop_token_ids=(1, 106))},
         "no_requests": {"notes": (), "batches": ()},
@@ -324,7 +322,6 @@ def test_pilot_rows_refuse_inconsistent_input(
         "gpus",
         "model",
         "dtype",
-        "masking",
     }:
         workdirs.insert(
             0,
