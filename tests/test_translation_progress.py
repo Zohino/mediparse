@@ -39,12 +39,10 @@ def test_progress_counts_done_and_pending_keys_per_shard(
         [],
         [{"key": key(3)}, {"key": key(9)}],
     )
-    (tmp_path / "outputs.0-of-3.jsonl").write_text(
-        '{"key": "' + key(0) + '"}\n', encoding="utf-8"
-    )
-    (tmp_path / "outputs.1-of-3.jsonl").write_text(
-        '{"key": "' + key(4) + '"}\n', encoding="utf-8"
-    )
+    for shard, number in ((0, 0), (1, 4)):
+        (tmp_path / f"outputs.{shard}-of-3.jsonl").write_text(
+            '{"key": "' + key(number) + '"}\n', encoding="utf-8"
+        )
     monkeypatch.setattr(sys, "argv", [*sys.argv, "--shards", "3"])
     assert progress.main() == 1
     assert caplog.messages == [
