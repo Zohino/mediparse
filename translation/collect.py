@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from lingua import IsoCode639_1, LanguageDetectorBuilder
+from lingua import IsoCode639_1, Language, LanguageDetectorBuilder
 from markers import (
     MARKER,
     PLACEHOLDER,
@@ -53,10 +53,12 @@ logger = logging.getLogger(__name__)
 
 # Krátké nejednoznačné hlavičky a laboratorní hodnoty zůstanou nerozhodnuté.
 MIN_DISTANCE: Final = 0.5
-_SOURCE = IsoCode639_1.from_str(SOURCE_LANG)
+_SOURCE = Language.from_iso_code_639_1(IsoCode639_1.from_str(SOURCE_LANG))
 _DETECTOR = (
     LanguageDetectorBuilder
-    .from_iso_codes_639_1(_SOURCE, IsoCode639_1.from_str(TARGET_LANG))
+    .from_languages(
+        _SOURCE, Language.from_iso_code_639_1(IsoCode639_1.from_str(TARGET_LANG))
+    )
     .with_minimum_relative_distance(MIN_DISTANCE)
     .build()
 )
@@ -86,9 +88,8 @@ def untranslated(output: Record) -> bool:
     Returns:
         Zda detektor určil zdrojový jazyk.
     """
-    detected = _DETECTOR.detect_language_of(output["text"])
     # Hodnoty z rozšíření PyO3 nejsou singletony, porovnáváme rovnost.
-    return detected is not None and detected.iso_code_639_1 == _SOURCE
+    return _DETECTOR.detect_language_of(output["text"]) == _SOURCE
 
 
 PART_DEFECTS: Final[Mapping[str, Callable[[Record], bool]]] = {
