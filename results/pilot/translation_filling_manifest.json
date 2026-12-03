@@ -1,0 +1,68 @@
+{
+  "requests_sha256": [
+    "e8f23915d568c6e1bd73293ca0345d7eee48660eccd6c262a8d1219d02707f33",
+    "e8f23915d568c6e1bd73293ca0345d7eee48660eccd6c262a8d1219d02707f33"
+  ],
+  "outputs_sha256": [
+    "dde5798a492ab7e9249314f332ef74b43b4a23cc575b21c2c97462384225c643",
+    "4902066620d82f0f51f14a1d1ddc7ec45a0e875db8b314c02ec65cfa5d01d727"
+  ],
+  "model": "google/translategemma-27b-it",
+  "revision": "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2",
+  "translation_runs": [
+    {
+      "started": "2026-12-02T23:59:28.609028Z",
+      "requests_sha256": "e8f23915d568c6e1bd73293ca0345d7eee48660eccd6c262a8d1219d02707f33",
+      "script_sha256": "4e6d15cfe0305a28429f9697d4a11872fedc01831619e9886ad587de192b6739",
+      "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "capability": "12.0",
+      "cuda": "13.0",
+      "packages": {
+        "vllm": "0.30.0",
+        "torch": "2.13.0",
+        "transformers": "5.18.0"
+      },
+      "batch": 256,
+      "filling": "fixed",
+      "loaded_seconds": 276.922,
+      "memory_used_gb": 91.9,
+      "kv_cache_tokens": 58922,
+      "kv_cache_max_concurrency": 8.990264255910988,
+      "max_num_seqs": 1024,
+      "max_num_batched_tokens": 16384
+    },
+    {
+      "started": "2026-12-03T01:59:43.031015Z",
+      "requests_sha256": "e8f23915d568c6e1bd73293ca0345d7eee48660eccd6c262a8d1219d02707f33",
+      "script_sha256": "4e6d15cfe0305a28429f9697d4a11872fedc01831619e9886ad587de192b6739",
+      "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "capability": "12.0",
+      "cuda": "13.0",
+      "packages": {
+        "vllm": "0.30.0",
+        "torch": "2.13.0",
+        "transformers": "5.18.0"
+      },
+      "batch": 256,
+      "filling": "continuous",
+      "loaded_seconds": 49.367,
+      "memory_used_gb": 92.4,
+      "kv_cache_tokens": 60104,
+      "kv_cache_max_concurrency": 9.170723226703755,
+      "max_num_seqs": 1024,
+      "max_num_batched_tokens": 16384
+    }
+  ],
+  "results_sha256": "0368d69a09737b670a5e1e50217c1a71c77c3048d2c8c8da0b67c8a77220f043",
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0"
+    },
+    "source": {
+      "commit": "8ac3d1cc96574982cc5d8d6e9882637baf6bc1f1",
+      "dirty": false
+    }
+  }
+}
