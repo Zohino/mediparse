@@ -6,7 +6,7 @@
 #   pixi run --frozen bash scripts/metacentrum-submit.sh <běh> <skript-úlohy> [cesta...]
 #   REV=origin/s39t1-transformery-stupne-4 pixi run --frozen bash scripts/metacentrum-submit.sh \
 #       stage4 job.sh resources/mimic/cohort.parquet resources/mimic/splits.parquet
-#   SHARDS=13 pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.json
+#   SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.json
 # SHARDS musí být kladné celé číslo; odešle tolik samostatných úloh a všechna ID uloží po řádcích.
 # Hostitel charon je alias z ~/.ssh/config s ControlMaster, takže se přihlašuje jen jednou.
 # Jméno běhu je ověřené regulárním výrazem, jeho rozvinutí na klientu v příkazech ssh je záměr.
