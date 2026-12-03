@@ -93,8 +93,8 @@ def _run(
 def _split_note() -> tuple[dict[str, str], list[Record]]:
     source = "A\n\nB\n"
     requests = [
-        request(NOTE, f"key-{f'{NOTE}/1'}", source, request_id=f"{NOTE}/1"),
-        request(NOTE, f"key-{f'{NOTE}/2'}", source, request_id=f"{NOTE}/2"),
+        request(NOTE, f"key-{NOTE}/1", source, request_id=f"{NOTE}/1"),
+        request(NOTE, f"key-{NOTE}/2", source, request_id=f"{NOTE}/2"),
     ]
     return {NOTE: source}, requests
 
@@ -118,7 +118,7 @@ def test_whole_note_is_written_as_before(
     collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Celá zpráva s jedním požadavkem se zapíše jako dosud."""
-    requests = [request(NOTE, f"key-{NOTE}", "A\n", request_id=NOTE)]
+    requests = [request(NOTE, f"key-{NOTE}", "A\n")]
 
     code, target = _run(
         collect,
@@ -217,8 +217,8 @@ def test_matching_part_markers_are_not_reported(
     """Shodné počty značek částí se nehlásí."""
     source = "A ___\n\nB ___\n"
     requests = [
-        request(NOTE, f"key-{f'{NOTE}/1'}", source, request_id=f"{NOTE}/1"),
-        request(NOTE, f"key-{f'{NOTE}/2'}", source, request_id=f"{NOTE}/2"),
+        request(NOTE, f"key-{NOTE}/1", source, request_id=f"{NOTE}/1"),
+        request(NOTE, f"key-{NOTE}/2", source, request_id=f"{NOTE}/2"),
     ]
     outputs = [_output(f"{NOTE}/1", "a [[1]]"), _output(f"{NOTE}/2", "b [[2]]")]
 
@@ -243,7 +243,7 @@ def test_written_count_counts_notes(
     """Zapsáno X z Y počítá zprávy, ne požadavky."""
     sources, requests = _split_note()
     sources[OTHER] = "C\n"
-    requests.append(request(OTHER, f"key-{OTHER}", "C\n", request_id=OTHER))
+    requests.append(request(OTHER, f"key-{OTHER}", "C\n"))
     outputs = [_output(f"{NOTE}/1", "a"), _output(f"{NOTE}/2", "b")]
 
     with caplog.at_level(logging.INFO):
@@ -260,7 +260,7 @@ def test_masked_plan_writes_restored_markers(
 ) -> None:
     """Maskovaný plán zapíše značky ___ i s mezerami uvnitř [[ n ]]."""
     source = "A ___ ___\n"
-    requests = [request(NOTE, f"key-{NOTE}", source, request_id=NOTE)]
+    requests = [request(NOTE, f"key-{NOTE}", source)]
 
     code, target = _run(
         collect,
@@ -289,8 +289,8 @@ def test_masked_plan_reports_missing_extra_and_duplicated(
     source = "A ___ ___ ___\n"
     other = "B ___ ___\n"
     requests = [
-        request(NOTE, f"key-{NOTE}", source, request_id=NOTE),
-        request(OTHER, f"key-{OTHER}", other, request_id=OTHER),
+        request(NOTE, f"key-{NOTE}", source),
+        request(OTHER, f"key-{OTHER}", other),
     ]
     outputs = [
         _output(NOTE, "a [[1]] [[1]] [[4]]"),
@@ -323,7 +323,7 @@ def test_unmasked_plan_is_refused(
     collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """Nemaskovaný plán se odmítne před zápisem."""
-    requests = [request(NOTE, f"key-{NOTE}", "A\n", request_id=NOTE)]
+    requests = [request(NOTE, f"key-{NOTE}", "A\n")]
 
     code, target = _run(
         collect,
@@ -344,7 +344,7 @@ def test_masked_marker_count_is_compared_after_restore(
 ) -> None:
     """Počet ___ se porovnává až po obnově, takže [[1]] [[1]] sedí na dvě značky."""
     source = "A ___ ___\n"
-    requests = [request(NOTE, f"key-{NOTE}", source, request_id=NOTE)]
+    requests = [request(NOTE, f"key-{NOTE}", source)]
 
     with caplog.at_level(logging.INFO):
         code, _ = _run(
@@ -372,7 +372,7 @@ def test_unknown_masking_is_refused_before_writing(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Neznámá hodnota masking vrátí 1 a nic nezapíše."""
-    requests = [request(NOTE, f"key-{NOTE}", "A\n", request_id=NOTE)]
+    requests = [request(NOTE, f"key-{NOTE}", "A\n")]
 
     with caplog.at_level(logging.INFO):
         code, target = _run(
@@ -453,7 +453,7 @@ def test_empty_part_is_not_reported_as_english(
         tmp_path,
         Case(
             {NOTE: "A"},
-            [request(NOTE, f"key-{NOTE}", "A", request_id=NOTE)],
+            [request(NOTE, f"key-{NOTE}", "A")],
             [_output(NOTE, "  ")],
         ),
     )

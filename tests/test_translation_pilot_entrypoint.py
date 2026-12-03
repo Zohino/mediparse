@@ -21,6 +21,7 @@ from tests.workdir_support import (
     output,
     request,
     run_line,
+    write_part_markers,
     write_workdir,
 )
 
@@ -50,6 +51,7 @@ def _run(
 
 def _save_plan(root: Path, plan: dict[str, object]) -> None:
     (root / "requests.json").write_text(json.dumps(plan), encoding="utf-8")
+    write_part_markers(root, json.loads((root / "markers.json").read_text())["markers"])
     digest = hashlib.sha256((root / "requests.json").read_bytes()).hexdigest()
     run = json.loads((root / "runs.jsonl").read_text(encoding="utf-8"))
     run["requests_sha256"] = digest
@@ -94,7 +96,7 @@ def workdirs(tmp_path: Path) -> list[Path]:
             {"decoding": {"temperature": 0.5, "stop_token_ids": [1, 106]}},
             ExitCode.REFUSED,
         ),
-        ({"masking": "[[n]]"}, ExitCode.REFUSED),
+        ({"masking": None}, ExitCode.REFUSED),
     ],
 )
 def test_pilot_writes_one_row_per_workdir_and_manifest(
@@ -139,6 +141,8 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
         ("missing_markers", "int64"),
         ("extra_markers", "int64"),
         ("duplicated_markers", "int64"),
+        ("marker_mismatch_parts", "int64"),
+        ("notes_marker_mismatch", "int64"),
         ("notes_flagged", "int64"),
         ("length_ratio_p5", "double"),
         ("length_ratio_p50", "double"),

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_text import deid_markers
 from mediparse.domain.translation_pilot import Filling, pilot_rows
 from mediparse.domain.translation_plan import Masking
@@ -38,6 +39,7 @@ from tests.workdir_support import (
     request,
     run_base,
     run_line,
+    write_part_markers,
     write_single_part_workdir,
     write_workdir,
 )
@@ -315,10 +317,14 @@ def test_collected_split_note_is_accepted_by_provenance(
     workdir = tmp_path / "work"
     write_workdir(
         workdir,
-        [request("n1", "n1/1", SPLIT_SOURCE), request("n1", "n1/2", SPLIT_SOURCE)],
+        [
+            request("n1", "n1/1", SPLIT_SOURCE, request_id="n1/1"),
+            request("n1", "n1/2", SPLIT_SOURCE, request_id="n1/2"),
+        ],
         [run_line(LAST_START, "0" * 64)],
         [output("n1/2", second, LAST_START), output("n1/1", first, LAST_START)],
-        markers.PLACEHOLDER if masked else None,
+        markers.PLACEHOLDER,
+        markers={"n1/1": 1, "n1/2": 1},
     )
 
     code, target = _collect(collect, monkeypatch, workdir, english)
@@ -353,7 +359,6 @@ def test_sampling_budgets_output_and_returns_final_only(
     ("masking", "text", "markers", "ratio"),
     [
         ("[[n]]", "Ahoj [[1]]", (1, 0, 0, 1), 0.6),
-        (None, "Ahoj [[1]]", (0, 0, 0, 0), 11 / 15),
         ("[[n]]", "Ahoj [[1]] [[1]] [[3]]", (1, 1, 1, 1), 17 / 15),
     ],
 )
@@ -364,7 +369,7 @@ def test_pilot_adapter_measures_masked_note_quality(
     markers: tuple[int, int, int, int],
     ratio: float,
 ) -> None:
-    """Zdroj má 15 znaků; značky se měří jen v maskovaném plánu."""
+    """Zdroj má 15 znaků; značky se měří po obnově."""
     source = tmp_path / "en"
     source.mkdir()
     (source / "n.txt").write_text("Hi ___ and ___\n", encoding="utf-8")
@@ -373,11 +378,12 @@ def test_pilot_adapter_measures_masked_note_quality(
     first["finish_reason"] = "length"
     digest = write_workdir(
         root,
-        [request("n", key, "Hi ___ and ___\n") for key in ("k1", "k2")],
+        [request("n", key, "Hi ___ and ___\n", request_id=key) for key in ("k1", "k2")],
         [],
         [first, output("k2", "  ", LAST_START)],
         masking,
         batches=[batch_line(LAST_START, 2)],
+        markers={"k1": 2, "k2": 0},
     )
     (root / "runs.jsonl").write_text(
         json.dumps(run_line(LAST_START, digest)), encoding="utf-8"
@@ -407,26 +413,24 @@ def test_pilot_adapter_measures_masked_note_quality(
 
 
 @pytest.mark.parametrize(
-    ("source", "texts", "masked", "content", "digits"),
+    ("source", "texts", "content", "digits"),
     [
         (
             "Hello  world\n\n\tend !",
             ("Ahoj  světe", "\n konec "),
-            False,
             (14, 14),
             (0, 0),
         ),
-        ("Pt ___ ok", ("Pac [[1]] ok",), True, (7, 8), (0, 0)),
-        ("BP 120/80, HR 72", ("TK 120/80, TF 72",), False, (13, 13), (7, 7)),
-        ("BP 120/80, HR 72", ("TK 120/80",), False, (13, 8), (7, 5)),
-        ("Pt ___ 5", ("Pac [[1]] 5",), True, (6, 7), (1, 1)),
+        ("Pt ___ ok", ("Pac [[1]] ok",), (7, 8), (0, 0)),
+        ("BP 120/80, HR 72", ("TK 120/80, TF 72",), (13, 13), (7, 7)),
+        ("BP 120/80, HR 72", ("TK 120/80",), (13, 8), (7, 5)),
+        ("Pt ___ 5", ("Pac [[1]] 5",), (6, 7), (1, 1)),
     ],
 )
 def test_pilot_adapter_counts_content_and_digits(
     source: str,
     texts: tuple[str, ...],
     *,
-    masked: bool,
     content: tuple[int, int],
     digits: tuple[int, int],
 ) -> None:
@@ -444,7 +448,7 @@ def test_pilot_adapter_counts_content_and_digits(
         source,
         note_id="synthetic",
         source_sha256="1" * 64,
-        masked=masked,
+        markers=[deid_markers(source)] + [0] * (len(texts) - 1),
     )
     assert (note.source_content_chars, note.target_content_chars) == content
     assert (note.source_digits, note.target_digits) == digits
@@ -464,7 +468,7 @@ def test_pilot_adapter_counts_untranslated_parts() -> None:
         "Allergies:\nPenicillin",
         note_id="synthetic",
         source_sha256="1" * 64,
-        masked=False,
+        markers=[0],
     )
     assert note.untranslated_parts == 1
 
@@ -519,3 +523,36 @@ def test_pilot_reads_legacy_run_as_fixed(tmp_path: Path) -> None:
         root, NoteTextDirectory(source), load_translation(TRANSLATION)
     )
     assert workdir.runs[0].filling == "fixed"
+
+
+def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
+    """Počet očekávaný vedlejším souborem odhalí chybějící značku části."""
+    root, source = _write_notes(tmp_path, {"n1": ("A ___ ___", "a [[1]]")})
+    write_part_markers(root, {"n1": 2})
+    (root / "batches.jsonl").write_text(
+        json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
+    )
+    workdir = read_pilot_workdir(
+        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+    )
+    assert workdir.notes[0].marker_mismatch_parts == 1
+
+
+@pytest.mark.parametrize("invalid", ["missing", "digest", "ids"])
+def test_pilot_refuses_invalid_marker_counts(tmp_path: Path, invalid: str) -> None:
+    """Pilot odmítne chybějící počty i počty cizího plánu."""
+    root, source = _write_notes(tmp_path, {"n1": ("A", "a")})
+    path = root / "markers.json"
+    if invalid == "missing":
+        path.unlink()
+    else:
+        counts = json.loads(path.read_text())
+        if invalid == "digest":
+            counts["requests_sha256"] = "0" * 64
+        else:
+            counts["markers"] = {}
+        path.write_text(json.dumps(counts))
+    with pytest.raises(InvalidInputError):
+        read_pilot_workdir(
+            root, NoteTextDirectory(source), load_translation(TRANSLATION)
+        )

@@ -45,7 +45,7 @@ def _workdir(tmp_path: Path) -> Path:
         output("k2a", "dva a", LAST_START),
         output("k2b", "dva b", LAST_START),
     ]
-    write_workdir(tmp_path, requests, runs, outputs)
+    write_workdir(tmp_path, requests, runs, outputs, masking=None)
     return tmp_path
 
 
