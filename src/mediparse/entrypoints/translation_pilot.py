@@ -35,9 +35,7 @@ from mediparse.infrastructure.translation_outputs import REQUESTS_NAME
 from mediparse.infrastructure.translation_pilot_table import (
     ParquetTranslationPilotTable,
 )
-from mediparse.infrastructure.translation_pilot_workdir import (
-    FilePilotWorkdirs,
-)
+from mediparse.infrastructure.translation_pilot_workdir import FilePilotWorkdirs
 from mediparse.infrastructure.translation_script import load_translation
 from mediparse.infrastructure.translation_source import NoteTextDirectory
 

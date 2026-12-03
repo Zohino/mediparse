@@ -14,9 +14,7 @@ import pytest
 from mediparse.entrypoints import translation_pilot
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_pilot import run
-from mediparse.infrastructure.translation_pilot_workdir import (
-    read_pilot_workdir,
-)
+from mediparse.infrastructure.translation_pilot_workdir import read_pilot_workdir
 from mediparse.infrastructure.translation_script import load_translation
 from mediparse.infrastructure.translation_source import NoteTextDirectory
 from tests.support import REPOSITORY, fixed_revision, mark_synthetic, missing_revision
