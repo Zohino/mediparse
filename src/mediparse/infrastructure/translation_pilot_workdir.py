@@ -22,6 +22,7 @@ from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
 from mediparse.infrastructure.translation_outputs import (
+    MARKERS_NAME,
     OUTPUTS_NAME,
     REQUESTS_NAME,
     RUNS_NAME,
@@ -98,10 +99,13 @@ def read_pilot_workdir(
         InvalidInputError: Soubor chybí, nelze ho číst nebo neodpovídá schématu.
     """
     plan = parse_file(root / REQUESTS_NAME, _Plan.model_validate_json)
-    part_markers = parse_file(root / "markers.json", _PartMarkers.model_validate_json)
-    if part_markers.requests_sha256 != file_sha256(root / REQUESTS_NAME) or set(
-        part_markers.markers
-    ) != {request.id for request in plan.requests}:
+    requests_sha256 = file_sha256(root / REQUESTS_NAME)
+    part_markers = parse_file(root / MARKERS_NAME, _PartMarkers.model_validate_json)
+    request_ids = {request.id for request in plan.requests}
+    if (
+        part_markers.requests_sha256 != requests_sha256
+        or set(part_markers.markers) != request_ids
+    ):
         msg = "Počty značek částí chybí nebo nepatří k plánu, připravte plán znovu prepare.py."
         raise InvalidInputError(msg)
     runs = parse_file(root / RUNS_NAME, parse_lines(_RunLine))
@@ -124,7 +128,7 @@ def read_pilot_workdir(
             )
         )
     return PilotWorkdir(
-        requests_sha256=file_sha256(root / REQUESTS_NAME),
+        requests_sha256=requests_sha256,
         outputs_sha256=file_sha256(root / OUTPUTS_NAME),
         model=plan.model,
         revision=plan.revision,
