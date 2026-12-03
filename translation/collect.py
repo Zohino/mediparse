@@ -156,11 +156,7 @@ def main() -> int:
             if any(request["key"] not in outputs for request in requests)
         ],
         **{
-            label: [
-                note_id
-                for note_id, requests in notes.items()
-                if any(_defective(request, outputs, defect) for request in requests)
-            ]
+            label: _defective_notes(notes, outputs, defect)
             for label, defect in PART_DEFECTS.items()
         },
     }
@@ -202,11 +198,19 @@ def _notes(requests: Sequence[Record]) -> dict[str, list[Record]]:
     return notes
 
 
-def _defective(
-    request: Record, outputs: Mapping[str, Record], defect: Callable[[Record], bool]
-) -> bool:
-    output = outputs.get(request["key"])
-    return output is not None and defect(output)
+def _defective_notes(
+    notes: Mapping[str, Sequence[Record]],
+    outputs: Mapping[str, Record],
+    defect: Callable[[Record], bool],
+) -> list[str]:
+    return [
+        note_id
+        for note_id, requests in notes.items()
+        if any(
+            (output := outputs.get(request["key"])) is not None and defect(output)
+            for request in requests
+        )
+    ]
 
 
 def _outputs(workdir: Path) -> dict[str, Record]:
