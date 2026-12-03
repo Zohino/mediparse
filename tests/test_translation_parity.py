@@ -11,7 +11,7 @@ import sys
 import typing
 from datetime import datetime
 from types import ModuleType, SimpleNamespace
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 import pytest
 
@@ -39,6 +39,7 @@ from tests.workdir_support import (
     request,
     run_base,
     run_line,
+    spoil_part_markers,
     write_part_markers,
     write_single_part_workdir,
     write_workdir,
@@ -539,20 +540,14 @@ def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize("invalid", ["missing", "digest", "ids"])
-def test_pilot_refuses_invalid_marker_counts(tmp_path: Path, invalid: str) -> None:
+def test_pilot_refuses_invalid_marker_counts(
+    tmp_path: Path, invalid: Literal["missing", "digest", "ids"]
+) -> None:
     """Pilot odmítne chybějící počty i počty cizího plánu."""
     root, source = _write_notes(tmp_path, {"n1": ("A", "a")})
-    path = root / "markers.json"
-    if invalid == "missing":
-        path.unlink()
-    else:
-        counts = json.loads(path.read_text(encoding="utf-8"))
-        if invalid == "digest":
-            counts["requests_sha256"] = "0" * 64
-        else:
-            counts["markers"] = {}
-        path.write_text(json.dumps(counts), encoding="utf-8")
-    with pytest.raises(InvalidInputError):
+    spoil_part_markers(root, invalid)
+    message = "markers.json" if invalid == "missing" else "Počty značek částí"
+    with pytest.raises(InvalidInputError, match=message):
         read_pilot_workdir(
             root, NoteTextDirectory(source), load_translation(TRANSLATION)
         )

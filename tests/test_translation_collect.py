@@ -6,12 +6,18 @@ import json
 import logging
 import sys
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 import pytest
 
 from tests.support import REPOSITORY, load_script
-from tests.workdir_support import Record, collect_argv, request, write_part_markers
+from tests.workdir_support import (
+    Record,
+    collect_argv,
+    request,
+    spoil_part_markers,
+    write_part_markers,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,15 +51,9 @@ class Case:
     outputs: list[dict[str, str]]
     masking: str | None = "[[n]]"
     markers: dict[str, int] = field(default_factory=dict)
-    invalid_counts: str | None = None
 
 
-def _run(
-    collect: ModuleType,
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    case: Case,
-) -> tuple[int, Path]:
+def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
     source = tmp_path / "en"
     source.mkdir()
     for note_id, text in case.sources.items():
@@ -71,20 +71,21 @@ def _run(
             for item in case.requests
         },
     )
-    if case.invalid_counts == "missing":
-        (workdir / "markers.json").unlink()
-    elif case.invalid_counts is not None:
-        counts = json.loads((workdir / "markers.json").read_text(encoding="utf-8"))
-        if case.invalid_counts == "digest":
-            counts["requests_sha256"] = "0" * 64
-        else:
-            counts["markers"].pop(str(case.requests[0]["id"]))
-        (workdir / "markers.json").write_text(json.dumps(counts), encoding="utf-8")
     (workdir / "outputs.jsonl").write_text(
         "".join(f"{json.dumps(output)}\n" for output in case.outputs),
         encoding="utf-8",
     )
     target = tmp_path / "cs"
+    return workdir, source, target
+
+
+def _run(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    case: Case,
+) -> tuple[int, Path]:
+    workdir, source, target = _write_case(tmp_path, case)
     argv = collect_argv(workdir, source, target)
     monkeypatch.setattr(sys, "argv", argv)
     return collect.main(), target
@@ -512,16 +513,14 @@ def test_plan_without_valid_marker_counts_is_refused(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
-    invalid: str,
+    invalid: Literal["missing", "digest", "ids"],
 ) -> None:
     """Chybějící či cizí počty odmítnou plán před zápisem."""
     sources, requests = _split_note()
-    code, target = _run(
-        collect,
-        monkeypatch,
-        tmp_path,
-        Case(sources, requests, [], invalid_counts=invalid),
-    )
+    workdir, source, target = _write_case(tmp_path, Case(sources, requests, []))
+    spoil_part_markers(workdir, invalid)
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    code = collect.main()
     assert code == 1
     assert not target.exists()
     assert "Počty značek částí chybí nebo nepatří k plánu" in caplog.text

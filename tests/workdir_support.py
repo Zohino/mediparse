@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -252,3 +252,17 @@ def write_part_markers(root: Path, counts: Mapping[str, int]) -> None:
         }),
         encoding="utf-8",
     )
+
+
+def spoil_part_markers(root: Path, how: Literal["missing", "digest", "ids"]) -> None:
+    """Poškodí soubor počtů pro ověření odmítnutí chybějících či cizích počtů."""
+    path = root / "markers.json"
+    if how == "missing":
+        path.unlink()
+        return
+    counts = json.loads(path.read_text(encoding="utf-8"))
+    if how == "digest":
+        counts["requests_sha256"] = "0" * 64
+    else:
+        counts["markers"].pop(next(iter(counts["markers"])))
+    path.write_text(json.dumps(counts), encoding="utf-8")
