@@ -19,13 +19,14 @@ import json
 import logging
 import math
 import statistics
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, cast
 
 from markers import PLACEHOLDER, mask, restored_blanks
 from note_parts import content_chars, part_ids, split
-from records import LOG_FORMAT, PARTS, REQUESTS, SOURCE_LANG, TARGET_LANG
+from records import LOG_FORMAT, REQUESTS, SOURCE_LANG, TARGET_LANG
 from transformers import AutoTokenizer, GenerationConfig
 
 from mediparse.domain.inputs import InvalidInputError
@@ -38,7 +39,8 @@ from mediparse.infrastructure.section_lexicon_config import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Generator, Mapping, Sequence
+    from typing import TextIO
 
     from transformers import PreTrainedTokenizerBase
 
@@ -89,48 +91,67 @@ def main() -> int:
         logger.error("V %s nejsou žádné zprávy.", args.source)
         return 1
     max_model_len = OUTPUT_BEYOND_WINDOW_LEN if args.output_beyond_window else WINDOW
-    prompts: list[Prompt] = []
-    for path in paths:
-        prompts.extend(note_prompts(tokenizer, lexicon, path, max_model_len))
-    lengths = [len(prompt.token_ids) for prompt in prompts]
+    header = _key_header(max_model_len)
+    path = args.workdir / REQUESTS
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lengths: list[int] = []
+    divided_notes = divided_parts = mid_parts = 0
+    with _atomic_plan(path) as stream:
+        stream.write(
+            json.dumps(
+                {
+                    **header,
+                    "splitting": {
+                        "lexicon_sha256": file_sha256(args.lexicon),
+                        "split_ratio": SPLIT_RATIO,
+                    },
+                },
+                ensure_ascii=False,
+            )
+            + "\n"
+        )
+        for count, source in enumerate(paths, 1):
+            prompts = note_prompts(tokenizer, lexicon, source, max_model_len)
+            divided = len(prompts) > 1
+            divided_notes += divided
+            divided_parts += len(prompts) if divided else 0
+            for prompt in prompts:
+                lengths.append(len(prompt.token_ids))
+                mid_parts += prompt.mid_section
+                stream.write(
+                    json.dumps(_request_line(header, prompt), ensure_ascii=False) + "\n"
+                )
+            if count % 10_000 == 0:
+                logger.info("Připraveno %d z %d zpráv.", count, len(paths))
     logger.info(
         "Požadavků %d, prompt má medián %s a nejvýš %d tokenů z okna %d.",
-        len(prompts),
+        len(lengths),
         statistics.median(lengths),
         max(lengths),
         WINDOW,
     )
-    divided = [prompt for prompt in prompts if prompt.request_id != prompt.note_id]
-    notes = {prompt.note_id for prompt in divided}
     logger.info(
         "Rozděleno %d zpráv na %d částí z %d zpráv.",
-        len(notes),
-        len(divided),
+        divided_notes,
+        divided_parts,
         len(paths),
     )
-    logger.info(
-        "Přeseknutých částí sekcí %d.", sum(prompt.mid_section for prompt in prompts)
-    )
-    path = args.workdir / REQUESTS
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        json.dumps(_requests(prompts, args.lexicon, max_model_len)), encoding="utf-8"
-    )
-    (args.workdir / PARTS).write_text(
-        json.dumps({
-            "requests_sha256": file_sha256(path),
-            "parts": {
-                prompt.request_id: {
-                    "markers": prompt.markers,
-                    "content_chars": prompt.content_chars,
-                }
-                for prompt in prompts
-            },
-        }),
-        encoding="utf-8",
-    )
+    logger.info("Přeseknutých částí sekcí %d.", mid_parts)
     logger.info("Požadavky zapsány do %s.", path)
     return 0
+
+
+@contextmanager
+def _atomic_plan(path: Path) -> Generator[TextIO]:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    # Přerušená příprava nesmí vystavit zkrácený plán jako hotový.
+    try:
+        with temporary.open("w", encoding="utf-8") as stream:
+            yield stream
+        temporary.replace(path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def note_prompts(
@@ -258,11 +279,9 @@ def prompt_ids(tokenizer: PreTrainedTokenizerBase, text: str) -> list[int]:
     return token_ids
 
 
-def _requests(
-    prompts: Sequence[Prompt], lexicon_path: Path, max_model_len: int
-) -> dict[str, object]:
+def _key_header(max_model_len: int) -> dict[str, object]:
     stop = GenerationConfig.from_pretrained(MODEL, revision=REVISION).eos_token_id
-    header = {
+    return {
         "model": MODEL,
         "revision": REVISION,
         "dtype": DTYPE,
@@ -271,24 +290,18 @@ def _requests(
         "masking": PLACEHOLDER,
         "decoding": {"temperature": 0.0, "stop_token_ids": stop},
     }
-    requests = [
-        {
-            "id": prompt.request_id,
-            "note_id": prompt.note_id,
-            "key": _key(header, prompt.token_ids),
-            "source_sha256": prompt.source_sha256,
-            "prompt_token_ids": prompt.token_ids,
-        }
-        for prompt in prompts
-    ]
+
+
+def _request_line(header: Mapping[str, object], prompt: Prompt) -> dict[str, object]:
     return {
-        **header,
-        "splitting": {
-            "lexicon_sha256": file_sha256(lexicon_path),
-            "split_ratio": SPLIT_RATIO,
-            "mid_section_parts": sum(prompt.mid_section for prompt in prompts),
-        },
-        "requests": requests,
+        "id": prompt.request_id,
+        "note_id": prompt.note_id,
+        "key": _key(header, prompt.token_ids),
+        "source_sha256": prompt.source_sha256,
+        "markers": prompt.markers,
+        "content_chars": prompt.content_chars,
+        "mid_section": prompt.mid_section,
+        "prompt_token_ids": prompt.token_ids,
     }
 
 

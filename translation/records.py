@@ -21,7 +21,7 @@ QUARANTINE: Final = "quarantine"
 DEFECTS: Final = "defects.json"
 
 PARTS: Final = "parts.json"
-REQUESTS: Final = "requests.json"
+REQUESTS: Final = "requests.jsonl"
 OUTPUTS: Final = "outputs.jsonl"
 RUNS: Final = "runs.jsonl"
 BATCHES: Final = "batches.jsonl"
@@ -52,6 +52,29 @@ def read_records(path: Path) -> Iterator[Record]:
     """
     for _, line in record_lines(path):
         yield json.loads(line)
+
+
+def plan_header(workdir: Path) -> Record:
+    """Načte první řádek atomicky zapsaného plánu.
+
+    Returns:
+        Hlavička plánu.
+    """
+    with (workdir / REQUESTS).open(encoding="utf-8") as stream:
+        return json.loads(stream.readline())
+
+
+def plan_requests(workdir: Path) -> Iterator[Record]:
+    """Čte požadavky včetně posledního řádku bez LF.
+
+    Yields:
+        Požadavky v pořadí plánu.
+    """
+    with (workdir / REQUESTS).open(encoding="utf-8") as stream:
+        next(stream)
+        for line in stream:
+            if line.strip():
+                yield json.loads(line)
 
 
 def shard_file(workdir: Path, name: str, shard: int, shards: int) -> Path:
