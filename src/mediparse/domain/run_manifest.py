@@ -22,6 +22,8 @@ from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.representation import EncoderSpec, RepresentationName
 from mediparse.domain.seed import Seed
 from mediparse.domain.stage_tuning import BRANCH_KEY
+from mediparse.domain.translation_corpus import TranslationCorpusSummary
+from mediparse.domain.translation_plan import PlanHeader
 from mediparse.domain.translation_run import TranslationRunLine
 from mediparse.domain.tuning import ParamValue
 
@@ -369,4 +371,21 @@ class TranslationPilotManifest(BaseModel):
     revision: CommitSha
     translation_runs: tuple[TranslationRunLine, ...]
     results_sha256: Sha256
+    environment: Environment
+
+
+class TranslationCorpusManifest(BaseModel):
+    """Veřejný původ ověřeného českého korpusu a agregáty překladu."""
+
+    model_config = ConfigDict(
+        frozen=True, strict=True, extra="forbid", allow_inf_nan=False
+    )
+
+    setup: PlanHeader
+    requests_sha256: Sha256
+    outputs_sha256: Sha256
+    source_sha256: Sha256
+    corpus_sha256: Sha256
+    translation_runs: tuple[TranslationRunLine, ...]
+    summary: TranslationCorpusSummary
     environment: Environment
