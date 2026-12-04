@@ -175,10 +175,17 @@ def test_string_table_round_trip(tmp_path: Path) -> None:
     write_string_table(path, ("b", "a"), [{"b": "1", "a": "2"}])
     assert read_string_table(path, ("b", "a")) == [{"b": "1", "a": "2"}]
 
+    write_string_table(path, ("b", "a"), [{"b": "1"}])
+    assert pq.read_schema(path) == pa.schema([("b", pa.string()), ("a", pa.string())])
+    with pytest.raises(
+        InvalidInputError, match=rf"{re.escape(str(path))}.*prázdnou hodnotu"
+    ):
+        read_string_table(path, ("b", "a"))
+
 
 def test_string_table_with_other_columns_is_refused(tmp_path: Path) -> None:
     """Jiné pořadí sloupců porušuje schéma řetězcové tabulky."""
     path = tmp_path / "table.parquet"
     write_string_table(path, ("b", "a"), [{"b": "1", "a": "2"}])
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
         read_string_table(path, ("a", "b"))
