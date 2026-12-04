@@ -150,18 +150,16 @@ def test_translation_provenance_matches_corpus(
     assert provenance_violations(record, AUDIT, translated=translated) == ()
 
 
-@pytest.mark.parametrize("translated", [True, False])
-def test_translation_without_max_model_len_is_reported(*, translated: bool) -> None:
+def test_translation_without_max_model_len_is_reported() -> None:
     """Délka modelu je nutná pouze pro přeložený korpus."""
     record = _record(translation=True).model_copy(
         update={"translation": translation_record(max_model_len=None)}
     )
 
-    assert provenance_violations(record, AUDIT, translated=translated) == (
-        ("Provenance překladu nemá max_model_len, zapiš ji znovu.",)
-        if translated
-        else ()
+    assert provenance_violations(record, AUDIT, translated=True) == (
+        "Provenance překladu nemá max_model_len, zapiš ji znovu.",
     )
+    assert provenance_violations(record, AUDIT, translated=False) == ()
 
 
 @pytest.mark.parametrize(

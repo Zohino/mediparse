@@ -20,7 +20,8 @@ def read_parallel(english: Path, czech: Path) -> list[tuple[str, str, str]]:
         Identifikátor páru a oba texty v pořadí note_id.
 
     Raises:
-        InvalidInputError: Chybí zprávy, protějšek nebo platný UTF-8 obsah.
+        InvalidInputError: Chybí zprávy, protějšek, česká tabulka nebo platný UTF-8
+            obsah; tabulka má jiné schéma, jazyk nebo duplicitní note_id.
     """
     en = {path.stem: _read_text(path) for path in english.glob("*.txt")}
     cs = ParquetNoteTable(czech).texts(Language.CS)

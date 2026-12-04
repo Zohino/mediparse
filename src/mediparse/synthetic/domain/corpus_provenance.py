@@ -148,7 +148,7 @@ def provenance_violations(
 
     Returns:
         Popis záznamu, který ukazuje na jiný audit, nebo českého
-        korpusu bez provenance překladu.
+        korpusu bez provenance překladu nebo bez jejího max_model_len.
     """
     if record.audit_sha256 != audit_sha256:
         return (
