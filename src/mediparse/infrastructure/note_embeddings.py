@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import logging
 from collections.abc import Callable
 from contextlib import contextmanager
@@ -13,7 +12,7 @@ from typing import TYPE_CHECKING, Final
 import numpy as np
 import pyarrow as pa
 
-from mediparse.domain.digest import fingerprint
+from mediparse.domain.digest import fingerprint, text_sha256
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure import hf_encoder, hf_tokenizers
 from mediparse.infrastructure.code_fingerprint import module_sha256
@@ -77,7 +76,7 @@ class NoteEmbeddings:
         with self._errors():
             directory = self.directory / cache_key(spec, self.versions)
             parts, vectors = _read(directory)
-            identities = [hashlib.sha256(text.encode()).hexdigest() for text in texts]
+            identities = [text_sha256(text) for text in texts]
             unique = dict(zip(identities, texts, strict=True))
             missing = [
                 (key, text) for key, text in unique.items() if key not in vectors
