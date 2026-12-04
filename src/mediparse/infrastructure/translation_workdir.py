@@ -49,6 +49,10 @@ def read_records[M: BaseModel](root: Path, name: str, model: type[M]) -> tuple[M
 
     Returns:
         Záznamy v pořadí souborů a jejich řádků.
+
+    Raises:
+        InvalidInputError: Soubor ani shard neexistuje, nelze ho přečíst
+            nebo neodpovídá schématu.
     """
     return tuple(
         chain.from_iterable(
@@ -62,6 +66,9 @@ def outputs_sha256(root: Path) -> str:
 
     Returns:
         SHA-256 seznamu jmen a otisků souborů.
+
+    Raises:
+        InvalidInputError: Soubor ani shard neexistuje nebo ho nelze přečíst.
     """
     return listing_sha256(
         (path.name, file_sha256(path)) for path in record_files(root, OUTPUTS_NAME)
