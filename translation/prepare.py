@@ -20,7 +20,6 @@ import logging
 import math
 import statistics
 from dataclasses import dataclass
-from itertools import chain
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, cast
 
@@ -40,7 +39,7 @@ from mediparse.infrastructure.section_lexicon_config import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Mapping, Sequence
     from typing import TextIO
 
     from transformers import PreTrainedTokenizerBase
@@ -76,28 +75,6 @@ def main() -> int:
     logging.basicConfig(format=LOG_FORMAT)
     logger.setLevel(logging.INFO)
     args = _parser().parse_args()
-    try:
-        lexicon = load_section_lexicon(args.lexicon)
-    except InvalidInputError as error:
-        # Odmítnutí vstupu je očekávaný stav; jako refusing_invalid_input
-        # hlásí příčinu bez tracebacku.
-        logger.error("Neplatný lexikon sekcí: %s", error)  # ruff: ignore[error-instead-of-exception]
-        return 1
-    tokenizer = cast(
-        "PreTrainedTokenizerBase",
-        AutoTokenizer.from_pretrained(MODEL, revision=REVISION),
-    )
-    notes = source_texts(args.source)
-    try:
-        first = next(notes, None)
-    except InvalidInputError as error:
-        logger.error("%s", error)  # ruff: ignore[error-instead-of-exception]
-        return 1
-    if first is None:
-        logger.error("V %s nejsou žádné zprávy.", args.source)
-        return 1
-    max_model_len = OUTPUT_BEYOND_WINDOW_LEN if args.output_beyond_window else WINDOW
-    header = _key_header(max_model_len)
     path = args.workdir / REQUESTS
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -105,25 +82,59 @@ def main() -> int:
             atomic_path(path) as temporary,
             temporary.open("w", encoding="utf-8") as stream,
         ):
-            stream.write(
-                json.dumps(
-                    {
-                        **header,
-                        "splitting": {
-                            "lexicon_sha256": file_sha256(args.lexicon),
-                            "split_ratio": SPLIT_RATIO,
-                        },
-                    },
-                    ensure_ascii=False,
-                )
-                + "\n"
-            )
-            lengths, divided_notes, divided_parts, mid_parts, count = _write_plan(
-                stream, chain([first], notes), tokenizer, lexicon, header, max_model_len
-            )
+            _write_plan(stream, args)
     except InvalidInputError as error:
+        # Odmítnutí vstupu je očekávaný stav; jako refusing_invalid_input
+        # hlásí příčinu bez tracebacku.
         logger.error("%s", error)  # ruff: ignore[error-instead-of-exception]
         return 1
+    logger.info("Požadavky zapsány do %s.", path)
+    return 0
+
+
+def _write_plan(stream: TextIO, args: argparse.Namespace) -> None:
+    try:
+        lexicon = load_section_lexicon(args.lexicon)
+    except InvalidInputError as error:
+        msg = f"Neplatný lexikon sekcí: {error}"
+        raise InvalidInputError(msg) from None
+    tokenizer = cast(
+        "PreTrainedTokenizerBase",
+        AutoTokenizer.from_pretrained(MODEL, revision=REVISION),
+    )
+    max_model_len = OUTPUT_BEYOND_WINDOW_LEN if args.output_beyond_window else WINDOW
+    header = _key_header(max_model_len)
+    stream.write(
+        json.dumps(
+            {
+                **header,
+                "splitting": {
+                    "lexicon_sha256": file_sha256(args.lexicon),
+                    "split_ratio": SPLIT_RATIO,
+                },
+            },
+            ensure_ascii=False,
+        )
+        + "\n"
+    )
+    lengths: list[int] = []
+    divided_notes = divided_parts = mid_parts = count = 0
+    for count, note in enumerate(source_texts(args.source), 1):
+        prompts = note_prompts(tokenizer, lexicon, note, max_model_len)
+        divided = len(prompts) > 1
+        divided_notes += divided
+        divided_parts += len(prompts) if divided else 0
+        for prompt in prompts:
+            lengths.append(len(prompt.token_ids))
+            mid_parts += prompt.mid_section
+            stream.write(
+                json.dumps(_request_line(header, prompt), ensure_ascii=False) + "\n"
+            )
+        if count % 10_000 == 0:
+            logger.info("Připraveno %d zpráv.", count)
+    if count == 0:
+        msg = f"V {args.source} nejsou žádné zprávy."
+        raise InvalidInputError(msg)
     logger.info(
         "Požadavků %d, prompt má medián %s a nejvýš %d tokenů z okna %d.",
         len(lengths),
@@ -138,34 +149,6 @@ def main() -> int:
         count,
     )
     logger.info("Přeseknutých částí sekcí %d.", mid_parts)
-    logger.info("Požadavky zapsány do %s.", path)
-    return 0
-
-
-def _write_plan(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
-    stream: TextIO,
-    notes: Iterable[SourceNote],
-    tokenizer: PreTrainedTokenizerBase,
-    lexicon: SectionLexicon,
-    header: Mapping[str, object],
-    max_model_len: int,
-) -> tuple[list[int], int, int, int, int]:
-    lengths: list[int] = []
-    divided_notes = divided_parts = mid_parts = count = 0
-    for count, note in enumerate(notes, 1):
-        prompts = note_prompts(tokenizer, lexicon, note, max_model_len)
-        divided = len(prompts) > 1
-        divided_notes += divided
-        divided_parts += len(prompts) if divided else 0
-        for prompt in prompts:
-            lengths.append(len(prompt.token_ids))
-            mid_parts += prompt.mid_section
-            stream.write(
-                json.dumps(_request_line(header, prompt), ensure_ascii=False) + "\n"
-            )
-        if count % 10_000 == 0:
-            logger.info("Připraveno %d zpráv.", count)
-    return lengths, divided_notes, divided_parts, mid_parts, count
 
 
 def note_prompts(

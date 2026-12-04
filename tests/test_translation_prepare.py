@@ -609,3 +609,16 @@ def test_unsorted_source_leaves_no_plan(
     assert _run_main(prepare, tmp_path, monkeypatch, []) == 1
     assert not (tmp_path / "work/requests.jsonl").exists()
     assert not (tmp_path / "work/requests.jsonl.tmp").exists()
+
+
+def test_empty_source_leaves_no_plan(
+    prepare: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Prázdný zdroj odmítne přípravu bez plánu i dočasného souboru."""
+    assert _run_main(prepare, tmp_path, monkeypatch, []) == 1
+    assert f"V {tmp_path / 'en.parquet'} nejsou žádné zprávy." in caplog.messages
+    assert not (tmp_path / "work/requests.jsonl").exists()
+    assert not (tmp_path / "work/requests.jsonl.tmp").exists()
