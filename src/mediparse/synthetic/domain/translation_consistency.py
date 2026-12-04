@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from mediparse.domain.digest import text_sha256
 from mediparse.domain.note_text import DEID, deid_markers
 
 if TYPE_CHECKING:
@@ -136,14 +136,9 @@ def binding_violations(
     )
     for note_id in sorted(by_id.keys() & czech.keys()):
         note = by_id[note_id]
-        if _sha256(english.get(note_id)) != note.source_sha256:
+        text = english.get(note_id)
+        if (None if text is None else text_sha256(text)) != note.source_sha256:
             reasons.append(f"en/{note_id}: originál se od požadavku změnil.")
         if czech[note_id] != joined_translation(note.parts, masking):
             reasons.append(f"cs/{note_id}: text není složením výstupů překladu.")
     return tuple(reasons)
-
-
-def _sha256(text: str | None) -> str | None:
-    if text is None:
-        return None
-    return hashlib.sha256(text.encode()).hexdigest()

@@ -179,7 +179,7 @@ def load_translation(directory: Path) -> TranslationScript:
     """
     # Bez mediparse běží jen translate.py; skripty nejsou balíček, proto dočasná
     # cesta zachová sourozenecké importy a úklid brání použití jiné kopie skriptů.
-    names = ("prepare", "note_parts", "markers", "collect", "records")
+    names = ("prepare", "note_parts", "markers", "collect", "records", "corpus")
     previous = {name: sys.modules.pop(name) for name in names if name in sys.modules}
     original_path = sys.path[:]
     try:

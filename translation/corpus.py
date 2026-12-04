@@ -1,0 +1,79 @@
+"""Proudové čtení zdroje a zápis korpusu překladu v parquetu."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final
+
+from records import SOURCE_LANG
+
+from mediparse.domain.digest import text_sha256
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.note_table import SCHEMA
+from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
+from mediparse.infrastructure.parquet_file import iter_batches
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Mapping
+    from pathlib import Path
+
+BATCH_ROWS: Final = 1024
+
+
+@dataclass(frozen=True)
+class SourceNote:
+    """Text a přenášené sloupce jedné zdrojové zprávy."""
+
+    note_id: str
+    text: str
+    row: Mapping[str, object]
+
+    @property
+    def sha256(self) -> str:
+        """Otisk zdrojového textu v UTF-8."""
+        return text_sha256(self.text)
+
+
+def source_texts(path: Path) -> Iterator[SourceNote]:
+    """Čte identifikátor a text v pořadí zdroje.
+
+    Yields:
+        Zprávy bez přenášených sloupců.
+    """
+    yield from _ordered(
+        SourceNote(note_id, text, {})
+        for batch in ParquetNoteTexts(path).batches()
+        for note_id, text in batch
+    )
+
+
+def cohort_notes(path: Path) -> Iterator[SourceNote]:
+    """Čte celé schéma anglické kohorty.
+
+    Yields:
+        Zprávy s pacientem a labely.
+
+    Raises:
+        InvalidInputError: Zdroj obsahuje jiný jazyk.
+    """
+    for note in _ordered(
+        SourceNote(row.pop("note_id"), row.pop("text"), row)
+        for batch in iter_batches(path, SCHEMA, batch_size=BATCH_ROWS)
+        for row in batch.to_pylist()
+    ):
+        row = dict(note.row)
+        if row.pop("language") != SOURCE_LANG:
+            msg = "Zdroj obsahuje řádek, který není v angličtině."
+            raise InvalidInputError(msg)
+        yield SourceNote(note.note_id, note.text, row)
+
+
+def _ordered(notes: Iterator[SourceNote]) -> Iterator[SourceNote]:
+    previous: str | None = None
+    for note in notes:
+        # Neseřazený zdroj by slučování proudů tiše vynechalo.
+        if previous is not None and note.note_id <= previous:
+            msg = "Zdroj není seřazený podle note_id bez opakování."
+            raise InvalidInputError(msg)
+        previous = note.note_id
+        yield note

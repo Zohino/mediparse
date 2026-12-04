@@ -6,6 +6,10 @@ import hashlib
 import json
 from typing import TYPE_CHECKING, Final
 
+from mediparse.domain.diagnosis import Diagnosis
+from mediparse.infrastructure.note_table import SCHEMA
+from mediparse.infrastructure.parquet_file import write_table
+
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
@@ -305,3 +309,29 @@ def write_large_plan(root: Path, *, output_text: str = "Český překlad.") -> N
                 )
                 + "\n"
             )
+
+
+def write_cohort(
+    path: Path,
+    texts: Mapping[str, str],
+    *,
+    labels: Mapping[str, frozenset[Diagnosis]] = {},
+    language: str = "en",
+) -> None:
+    """Zapíše syntetické texty a labely ve schématu kohorty."""
+    write_table(
+        path,
+        {
+            "note_id": list(texts),
+            "subject_id": [90000001] * len(texts),
+            "language": [language] * len(texts),
+            "text": list(texts.values()),
+            **{
+                diagnosis.value: [
+                    diagnosis in labels.get(note_id, frozenset()) for note_id in texts
+                ]
+                for diagnosis in Diagnosis
+            },
+        },
+        SCHEMA,
+    )

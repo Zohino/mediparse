@@ -6,7 +6,7 @@ všeho, co určuje překlad, a slouží zároveň jako cache. Zpráva, které v 
 na překlad méně než SPLIT_RATIO násobek tokenů maskovaného zdroje, se rozdělí na
 části po sekcích, záložně po blocích, řádcích, slovech a znacích, a každá část jde
 jako samostatný požadavek. Značky ___ se nahradí číslovanými [[n]] v celé zprávě
-před dělením.
+před dělením. Zdroj čte z parquetu.
 Volba --output-beyond-window omezuje oknem jen vstup a rezervu výstupu přidá za něj.
 """
 
@@ -20,9 +20,11 @@ import logging
 import math
 import statistics
 from dataclasses import dataclass
+from itertools import chain
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, cast
 
+from corpus import SourceNote, source_texts
 from markers import PLACEHOLDER, mask, restored_blanks
 from note_parts import content_chars, part_ids, split
 from records import LOG_FORMAT, REQUESTS, SOURCE_LANG, TARGET_LANG, atomic_path
@@ -38,7 +40,8 @@ from mediparse.infrastructure.section_lexicon_config import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
+    from typing import TextIO
 
     from transformers import PreTrainedTokenizerBase
 
@@ -84,46 +87,43 @@ def main() -> int:
         "PreTrainedTokenizerBase",
         AutoTokenizer.from_pretrained(MODEL, revision=REVISION),
     )
-    paths = sorted(args.source.glob("*.txt"))
-    if not paths:
+    notes = source_texts(args.source)
+    try:
+        first = next(notes, None)
+    except InvalidInputError as error:
+        logger.error("%s", error)  # ruff: ignore[error-instead-of-exception]
+        return 1
+    if first is None:
         logger.error("V %s nejsou žádné zprávy.", args.source)
         return 1
     max_model_len = OUTPUT_BEYOND_WINDOW_LEN if args.output_beyond_window else WINDOW
     header = _key_header(max_model_len)
     path = args.workdir / REQUESTS
     path.parent.mkdir(parents=True, exist_ok=True)
-    lengths: list[int] = []
-    divided_notes = divided_parts = mid_parts = 0
-    with (
-        atomic_path(path) as temporary,
-        temporary.open("w", encoding="utf-8") as stream,
-    ):
-        stream.write(
-            json.dumps(
-                {
-                    **header,
-                    "splitting": {
-                        "lexicon_sha256": file_sha256(args.lexicon),
-                        "split_ratio": SPLIT_RATIO,
+    try:
+        with (
+            atomic_path(path) as temporary,
+            temporary.open("w", encoding="utf-8") as stream,
+        ):
+            stream.write(
+                json.dumps(
+                    {
+                        **header,
+                        "splitting": {
+                            "lexicon_sha256": file_sha256(args.lexicon),
+                            "split_ratio": SPLIT_RATIO,
+                        },
                     },
-                },
-                ensure_ascii=False,
-            )
-            + "\n"
-        )
-        for count, source in enumerate(paths, 1):
-            prompts = note_prompts(tokenizer, lexicon, source, max_model_len)
-            divided = len(prompts) > 1
-            divided_notes += divided
-            divided_parts += len(prompts) if divided else 0
-            for prompt in prompts:
-                lengths.append(len(prompt.token_ids))
-                mid_parts += prompt.mid_section
-                stream.write(
-                    json.dumps(_request_line(header, prompt), ensure_ascii=False) + "\n"
+                    ensure_ascii=False,
                 )
-            if count % 10_000 == 0:
-                logger.info("Připraveno %d z %d zpráv.", count, len(paths))
+                + "\n"
+            )
+            lengths, divided_notes, divided_parts, mid_parts, count = _write_plan(
+                stream, chain([first], notes), tokenizer, lexicon, header, max_model_len
+            )
+    except InvalidInputError as error:
+        logger.error("%s", error)  # ruff: ignore[error-instead-of-exception]
+        return 1
     logger.info(
         "Požadavků %d, prompt má medián %s a nejvýš %d tokenů z okna %d.",
         len(lengths),
@@ -135,17 +135,43 @@ def main() -> int:
         "Rozděleno %d zpráv na %d částí z %d zpráv.",
         divided_notes,
         divided_parts,
-        len(paths),
+        count,
     )
     logger.info("Přeseknutých částí sekcí %d.", mid_parts)
     logger.info("Požadavky zapsány do %s.", path)
     return 0
 
 
+def _write_plan(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
+    stream: TextIO,
+    notes: Iterable[SourceNote],
+    tokenizer: PreTrainedTokenizerBase,
+    lexicon: SectionLexicon,
+    header: Mapping[str, object],
+    max_model_len: int,
+) -> tuple[list[int], int, int, int, int]:
+    lengths: list[int] = []
+    divided_notes = divided_parts = mid_parts = count = 0
+    for count, note in enumerate(notes, 1):
+        prompts = note_prompts(tokenizer, lexicon, note, max_model_len)
+        divided = len(prompts) > 1
+        divided_notes += divided
+        divided_parts += len(prompts) if divided else 0
+        for prompt in prompts:
+            lengths.append(len(prompt.token_ids))
+            mid_parts += prompt.mid_section
+            stream.write(
+                json.dumps(_request_line(header, prompt), ensure_ascii=False) + "\n"
+            )
+        if count % 10_000 == 0:
+            logger.info("Připraveno %d zpráv.", count)
+    return lengths, divided_notes, divided_parts, mid_parts, count
+
+
 def note_prompts(
     tokenizer: PreTrainedTokenizerBase,
     lexicon: SectionLexicon,
-    path: Path,
+    note: SourceNote,
     max_model_len: int = WINDOW,
 ) -> list[Prompt]:
     """Sestaví prompty všech částí zprávy a přiřadí jim ID a hash zdroje.
@@ -156,28 +182,26 @@ def note_prompts(
     Raises:
         RuntimeError: Prompt zprávy nezačíná právě jedním BOS.
     """
-    raw = path.read_bytes()
-    digest = hashlib.sha256(raw).hexdigest()
     try:
-        text = raw.decode("utf-8")
+        text = note.text
         texts = parts(tokenizer, lexicon, text, max_model_len)
         mids = mid_section_parts(mask(text), texts, lexicon)
         return [
             Prompt(
                 request_id,
-                path.stem,
-                digest,
+                note.note_id,
+                note.sha256,
                 prompt_ids(tokenizer, text),
                 mid,
                 restored_blanks(text),
                 content_chars(text),
             )
             for request_id, text, mid in zip(
-                part_ids(path.stem, len(texts)), texts, mids, strict=True
+                part_ids(note.note_id, len(texts)), texts, mids, strict=True
             )
         ]
     except RuntimeError as error:
-        msg = f"Prompt zprávy {path.stem} nezačíná právě jedním BOS."
+        msg = f"Prompt zprávy {note.note_id} nezačíná právě jedním BOS."
         raise RuntimeError(msg) from error
 
 
@@ -307,8 +331,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--source",
         type=Path,
-        default=Path("resources/synthetic/en"),
-        help="adresář anglických zpráv",
+        required=True,
+        help="parquet se sloupci note_id a text, seřazený podle note_id",
     )
     parser.add_argument(
         "--workdir",
