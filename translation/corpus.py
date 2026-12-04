@@ -116,9 +116,7 @@ def cohort_writer(path: Path) -> Generator[Callable[[SourceNote, str], None]]:
 
         try:
             yield write
-        except BaseException:
-            rows.clear()
-            raise
-        else:
+        finally:
+            # Zbytek se zapíše i po výjimce; neúplný dočasný soubor pak smaže atomic_path.
             if rows:
                 writer.write_table(pa.Table.from_pylist(rows, schema=SCHEMA))
