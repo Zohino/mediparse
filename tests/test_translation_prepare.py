@@ -591,7 +591,9 @@ def test_main_reads_cohort_table(
     assert _run_main(prepare, tmp_path, monkeypatch, texts) == 0
     rows = [
         json.loads(line)
-        for line in (tmp_path / "work/requests.jsonl").read_text().splitlines()
+        for line in (tmp_path / "work/requests.jsonl")
+        .read_text(encoding="utf-8")
+        .splitlines()
     ][1:]
     assert [row["note_id"] for row in rows] == ["n1", "n2"]
     assert [row["source_sha256"] for row in rows] == [
