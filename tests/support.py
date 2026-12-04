@@ -13,12 +13,15 @@ from typing import TYPE_CHECKING, Any, Final
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.digest import Loaded
 from mediparse.domain.environment import SourceRevision
+from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.domain.translation_plan import Decoding
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
+from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.synthetic_marker import write_marker
 from mediparse.synthetic.domain.corpus_audit import (
     NGRAM_SIZE,
@@ -39,6 +42,7 @@ from mediparse.synthetic.infrastructure.verbalization_template import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from types import ModuleType
 
     import pytest
@@ -324,3 +328,13 @@ def logged(caplog: pytest.LogCaptureFixture, logger: str) -> list[str]:
         Zprávy v pořadí vydání.
     """
     return [record.getMessage() for record in caplog.records if record.name == logger]
+
+
+def write_czech(root: Path, texts: Mapping[str, str]) -> None:
+    """Zapíše české texty do schématu kohorty s prázdnými labely."""
+    ParquetNoteTable(root / "cs.parquet").write([
+        InputNote(
+            note_id, int(note_id.split("-", 1)[0]), Language.CS, text, frozenset()
+        )
+        for note_id, text in texts.items()
+    ])

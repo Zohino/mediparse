@@ -244,3 +244,39 @@ def test_patient_read_validates_only_selected_identities(tmp_path: Path) -> None
     assert table.read_patients(frozenset({2})) == ()
     with pytest.raises(InvalidInputError, match="note_id nepatří"):
         table.read_patients(frozenset({1}))
+
+
+def test_texts_returns_language_rows(tmp_path: Path) -> None:
+    """Texty vrátí slovník ID a obsahu požadovaného jazyka."""
+    table = ParquetNoteTable(tmp_path / "notes.parquet")
+    table.write([InputNote("1-DS-1", 1, Language.CS, "jedna", frozenset())])
+
+    assert table.texts(Language.CS) == {"1-DS-1": "jedna"}
+
+
+def test_texts_rejects_other_language(tmp_path: Path) -> None:
+    """Anglická tabulka nesmí projít jako český korpus."""
+    table = ParquetNoteTable(tmp_path / "notes.parquet")
+    table.write([InputNote("1-DS-1", 1, Language.EN, "one", frozenset())])
+
+    with pytest.raises(InvalidInputError):
+        table.texts(Language.CS)
+
+
+def test_texts_rejects_duplicate_note_id(tmp_path: Path) -> None:
+    """Duplicitní ID se odmítne i přes hranici dávek."""
+    table = ParquetNoteTable(tmp_path / "notes.parquet", batch_size=1)
+    note = InputNote("1-DS-1", 1, Language.CS, "jedna", frozenset())
+    table.write([note, note])
+
+    with pytest.raises(InvalidInputError):
+        table.texts(Language.CS)
+
+
+def test_texts_rejects_foreign_schema(tmp_path: Path) -> None:
+    """Pouhé sloupce ID a textu nenahrazují schéma kohorty."""
+    path = tmp_path / "notes.parquet"
+    pq.write_table(pa.table({"note_id": ["1-DS-1"], "text": ["jedna"]}), path)
+
+    with pytest.raises(InvalidInputError):
+        ParquetNoteTable(path).texts(Language.CS)

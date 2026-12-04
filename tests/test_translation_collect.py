@@ -14,7 +14,9 @@ import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.diagnosis import Diagnosis
-from tests.support import REPOSITORY, load_script
+from mediparse.domain.language import Language
+from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
+from tests.support import REPOSITORY, REPOSITORY_CORPUS, load_script
 from tests.workdir_support import (
     Record,
     collect_argv,
@@ -508,12 +510,10 @@ def test_synthetic_corpus_language_is_detected(
     collect: ModuleType, language: str, *, expected: bool
 ) -> None:
     """Jazyk všech syntetických zpráv je známý z jejich konstrukce."""
-    paths = sorted((REPOSITORY / "resources/synthetic" / language).glob("*.txt"))
-    assert paths
-    for path in paths:
-        assert (
-            collect.untranslated({"text": path.read_text(encoding="utf-8")}) is expected
-        ), path.name
+    texts = CorpusDirectory(REPOSITORY_CORPUS).notes(Language(language))
+    assert texts
+    for note_id, text in texts.items():
+        assert collect.untranslated({"text": text}) is expected, note_id
 
 
 def test_assemble_counts_untranslated_part(collect: ModuleType) -> None:
