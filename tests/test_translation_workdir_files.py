@@ -213,3 +213,15 @@ def test_read_plan_invalid_request_line_is_invalid_input_while_iterating(
     ) as error:
         list(requests)
     assert "private" not in str(error.value)
+
+
+def test_read_plan_skips_blank_and_whitespace_only_lines(tmp_path: Path) -> None:
+    """Prázdné řádky mezi požadavky nenesou záznamy."""
+    write_workdir(tmp_path, [request("a", "k1", "x"), request("b", "k2", "x")], [], [])
+    path = tmp_path / "requests.jsonl"
+    header, first, second = path.read_text(encoding="utf-8").splitlines()
+    path.write_text(f"{header}\n{first}\n\n   \n{second}\n", encoding="utf-8")
+
+    _, requests = read_plan(path, TranslationRequest)
+
+    assert [item.key for item in requests] == ["k1", "k2"]

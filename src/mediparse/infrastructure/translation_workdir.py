@@ -13,7 +13,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_plan import Decoding, Masking
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import input_errors, parse_file
-from mediparse.infrastructure.json_file import parse_lines
+from mediparse.infrastructure.json_file import json_lines, parse_lines
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -101,9 +101,7 @@ def read_plan[R: BaseModel](
     def requests() -> Iterator[R]:
         with input_errors(path), path.open(encoding="utf-8") as stream:
             next(stream, None)
-            for line in stream:
-                if line.strip():
-                    yield request.model_validate_json(line)
+            yield from json_lines(stream, request)
 
     return header, requests()
 
