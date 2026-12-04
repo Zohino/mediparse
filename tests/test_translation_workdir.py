@@ -195,15 +195,13 @@ def test_plan_with_leading_empty_line_is_invalid_input(tmp_path: Path) -> None:
 def test_shard_only_workdir_reads_like_single_file(tmp_path: Path) -> None:
     """Rozdělení záznamů do shardů nemění provenance ani zprávy."""
     root = _workdir(tmp_path)
-    before = TranslationWorkdir(root)
-    translation, notes = before.translation(), before.notes()
+    translation = TranslationWorkdir(root).translation()
+    notes = TranslationWorkdir(root).notes()
     for name in ("outputs", "runs"):
         path = root / f"{name}.jsonl"
         lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
-        for shard in range(2):
-            (root / f"{name}.{shard}-of-2.jsonl").write_text(
-                "".join(lines[:2] if shard == 0 else lines[2:]), encoding="utf-8"
-            )
+        (root / f"{name}.0-of-2.jsonl").write_text("".join(lines[:2]), encoding="utf-8")
+        (root / f"{name}.1-of-2.jsonl").write_text("".join(lines[2:]), encoding="utf-8")
         path.unlink()
-    assert before.translation() == translation
-    assert before.notes() == notes
+    assert TranslationWorkdir(root).translation() == translation
+    assert TranslationWorkdir(root).notes() == notes
