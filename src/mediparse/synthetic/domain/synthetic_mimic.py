@@ -97,24 +97,6 @@ def synthetic_mimic_rows(
         InvalidInputError: Chybí tvar tabulky, sloupec není známý, výplň patří
             do pětice nebo diagnóza nemá předponu v použité verzi ICD.
     """
-    tables, _ = mimic_core(notes, codes)
-    _validate_shapes(shapes, tables)
-    return tables
-
-
-def mimic_core(
-    notes: Sequence[InputNote],
-    codes: DiagnosisCodes,
-) -> tuple[dict[str, list[dict[str, str]]], dict[int, IcdVersion]]:
-    """Převede labely zpráv na řádky MIMIC se společnou verzí ICD po pacientech.
-
-    Returns:
-        Tabulky discharge a diagnoses_icd a verze ICD podle pacienta.
-
-    Raises:
-        InvalidInputError: Výplň patří do pětice nebo diagnóza nemá předponu
-            v použité verzi ICD.
-    """
     for version, filler in FILLER_CODES.items():
         if codes.diagnosis_of(IcdCode(version=version, code=filler)) is not None:
             msg = f"Výplňový kód ICD-{version.value} patří do diagnózy pětice."
@@ -126,7 +108,8 @@ def mimic_core(
         version = versions[note.subject_id]
         tables["discharge"].append(_discharge(note, hadm))
         tables["diagnoses_icd"].extend(_diagnoses(note, hadm, version, codes))
-    return tables, versions
+    _validate_shapes(shapes, tables)
+    return tables
 
 
 def _patient_versions(notes: Sequence[InputNote]) -> dict[int, IcdVersion]:

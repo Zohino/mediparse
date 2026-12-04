@@ -1,17 +1,20 @@
 """Tabulky EDA jsou navázané na plány, zprávy a pacienty korpusu."""
 
+from __future__ import annotations
+
 from datetime import datetime
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
+from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.synthetic.domain.corpus_tables import corpus_tables
 from mediparse.synthetic.domain.note_structure import Sex
-from mediparse.synthetic.domain.synthetic_mimic import input_notes
-from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES
+from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
+from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES, REPOSITORY_MIMIC_MANIFEST
 from tests.synthetic_support import (
     EDA_NOTES,
     EDA_PLANS,
@@ -20,6 +23,13 @@ from tests.synthetic_support import (
     repository_tables,
     with_coverage_groups,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from mediparse.domain.icd import DiagnosisCodes
+    from mediparse.domain.input_note import InputNote
+    from mediparse.synthetic.domain.note_plan import NotePlan
 
 EXPECTED_ADMISSIONS: Final = 33
 EXPECTED_NOTES: Final = 400
@@ -40,7 +50,7 @@ def test_manual_age_cycle() -> None:
     )
     notes = input_notes(plans, {p.note_id: NOTES[0].text for p in plans}, Language.EN)
     plans, notes = with_coverage_groups(plans, notes)
-    tables = corpus_tables(
+    tables = _corpus_tables(
         plans, notes, load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
     )
     assert [row["anchor_age"] for row in tables["patients"]] == [
@@ -72,7 +82,7 @@ def test_repository_masked_age_count() -> None:
 
 def test_manual_demography() -> None:
     """A2 až A3: dvě osoby F i s přidanými skupinami pokrytí."""
-    tables = corpus_tables(
+    tables = _corpus_tables(
         EDA_PLANS,
         EDA_NOTES,
         load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
@@ -107,7 +117,7 @@ def test_manual_demography() -> None:
 
 def test_dictionary_has_each_used_pair_once() -> None:
     """Číselník popisuje všechny použité kódy včetně výplně a obou verzí."""
-    tables = corpus_tables(
+    tables = _corpus_tables(
         EDA_PLANS,
         EDA_NOTES,
         load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
@@ -127,7 +137,7 @@ def test_repository_table_counts() -> None:
     tables = repository_tables()
     assert len(tables["discharge"]) == EXPECTED_NOTES
     assert len(tables["patients"]) == EXPECTED_PATIENTS
-    assert "mimic-iv-bhc" not in corpus_tables(
+    assert "mimic-iv-bhc" not in _corpus_tables(
         EDA_PLANS, EDA_NOTES, load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
     )
 
@@ -139,7 +149,7 @@ def test_unpaired_plans_and_notes_are_refused(missing: str) -> None:
     notes = NOTES[:-1] if missing == "note" else NOTES
     codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
     with pytest.raises(InvalidInputError, match=r"plán|zpráv"):
-        corpus_tables(plans, notes, codes)
+        _corpus_tables(plans, notes, codes)
 
 
 def test_conflicting_patient_sexes_are_refused() -> None:
@@ -147,12 +157,12 @@ def test_conflicting_patient_sexes_are_refused() -> None:
     plans = (PLANS[0], PLANS[1].model_copy(update={"sex": Sex.MALE}), PLANS[2])
     codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
     with pytest.raises(InvalidInputError, match=r"90000001.*pohlaví"):
-        corpus_tables(plans, NOTES, codes)
+        _corpus_tables(plans, NOTES, codes)
 
 
 def test_discharge_is_not_before_admission() -> None:
     """Zpráva vznikne při přijetí nebo po něm, u všech přijetí fixture F."""
-    tables = corpus_tables(
+    tables = _corpus_tables(
         EDA_PLANS,
         EDA_NOTES,
         load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
@@ -166,3 +176,41 @@ def test_discharge_is_not_before_admission() -> None:
         storetime = datetime.fromisoformat(row["storetime"])
         assert charttime >= admissions[row["hadm_id"]]
         assert storetime >= charttime
+
+
+def _corpus_tables(
+    plans: Sequence[NotePlan], notes: Sequence[InputNote], codes: DiagnosisCodes
+) -> dict[str, list[dict[str, str]]]:
+    """Připraví vstupní řádky pro korpusovou vrstvu.
+
+    Returns:
+        Tabulky EDA nad zprávami fixture.
+    """
+    source = synthetic_mimic_rows(
+        notes, codes, read_manifest(REPOSITORY_MIMIC_MANIFEST)
+    )
+    return corpus_tables(plans, source["discharge"], source["diagnoses_icd"], codes)
+
+
+def test_patient_with_two_icd_versions_is_refused() -> None:
+    """Verze ICD jednoho pacienta musí být jednotná."""
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    source = synthetic_mimic_rows(
+        NOTES, codes, read_manifest(REPOSITORY_MIMIC_MANIFEST)
+    )
+    source["diagnoses_icd"][0]["icd_version"] = "9"
+    with pytest.raises(InvalidInputError, match="více verzí"):
+        corpus_tables(PLANS, source["discharge"], source["diagnoses_icd"], codes)
+
+
+def test_patient_without_codes_is_refused() -> None:
+    """Každý pacient zpráv potřebuje kód pro odvození období."""
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    source = synthetic_mimic_rows(
+        NOTES, codes, read_manifest(REPOSITORY_MIMIC_MANIFEST)
+    )
+    diagnoses = [
+        row for row in source["diagnoses_icd"] if row["subject_id"] != "90000001"
+    ]
+    with pytest.raises(InvalidInputError, match="nemá žádný kód"):
+        corpus_tables(PLANS, source["discharge"], diagnoses, codes)

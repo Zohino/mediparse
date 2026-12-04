@@ -10,7 +10,7 @@ from mediparse.domain.language import Language
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.synthetic.application.synthetic_tables import write_tables
 from mediparse.synthetic.domain.eda_tables import EdaInputs, eda_tables
-from mediparse.synthetic.domain.synthetic_mimic import input_notes
+from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -44,13 +44,18 @@ class EdaSyntheticExport:
         """Ověří všechny tabulky a zapíše je se značkou syntetiky."""
         plans = self.plans.load()
         notes = input_notes(plans, self.corpus.notes(Language.EN), Language.EN)
+        source = synthetic_mimic_rows(notes, codes, shapes)
+        discharge = source["discharge"]
         tables = eda_tables(
-            EdaInputs(plans, notes, codes, lexicon),
+            EdaInputs(plans, discharge, source["diagnoses_icd"], codes, lexicon),
             shapes,
             prefix=prefix,
             text_chars=text_chars,
         )
         write_tables(
-            self.tables, shapes, tables, SyntheticMarker(prefix=prefix, rows=len(notes))
+            self.tables,
+            shapes,
+            tables,
+            SyntheticMarker(prefix=prefix, rows=len(discharge)),
         )
         logger.info("%d syntetických tabulek v %s", len(shapes), self.tables.target)

@@ -19,7 +19,7 @@ from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.synthetic.domain.corpus_tables import corpus_tables
 from mediparse.synthetic.domain.eda_tables import EdaInputs, eda_tables
 from mediparse.synthetic.domain.synthetic_bhc import bhc_rows
-from mediparse.synthetic.domain.synthetic_mimic import input_notes
+from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
 from mediparse.synthetic.domain.synthetic_sentinel import (
     section_tokens,
     sentinel_tables,
@@ -61,10 +61,10 @@ def corpus(request: pytest.FixtureRequest) -> dict[str, list[dict[str, str]]]:
     """
     if request.param == "repository":
         return repository_tables()
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    source = synthetic_mimic_rows(EDA_NOTES, codes, SHAPES)
     tables = corpus_tables(
-        EDA_PLANS,
-        EDA_NOTES,
-        load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
+        EDA_PLANS, source["discharge"], source["diagnoses_icd"], codes
     )
     tables["mimic-iv-bhc"] = bhc_rows(EDA_PLANS, tables["discharge"], LEXICON)
     return tables
@@ -248,11 +248,14 @@ def section_corpus() -> dict[str, list[dict[str, str]]]:
     notes = input_notes(
         plans, CorpusDirectory(REPOSITORY_CORPUS).notes(Language.EN), Language.EN
     )
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    source = synthetic_mimic_rows(notes, codes, SHAPES)
     return eda_tables(
         EdaInputs(
             plans,
-            notes,
-            load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
+            source["discharge"],
+            source["diagnoses_icd"],
+            codes,
             load_section_lexicon(REPOSITORY_SECTION_HEADERS),
         ),
         SHAPES,

@@ -8,13 +8,12 @@ from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.domain.synthetic_coverage import coverage_diagnoses
-from mediparse.synthetic.domain.synthetic_mimic import TIMESTAMP, mimic_core
+from mediparse.synthetic.domain.synthetic_mimic import TIMESTAMP
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.domain.icd import DiagnosisCodes
-    from mediparse.domain.input_note import InputNote
     from mediparse.synthetic.domain.note_plan import NotePlan
 
 _ERAS: Final = {IcdVersion.NINE: "2008 - 2010", IcdVersion.TEN: "2017 - 2019"}
@@ -23,29 +22,30 @@ _ANCHOR_AGES: Final = (15, 25, 35, 45, 55, 65, 75, 91)
 
 def corpus_tables(
     plans: Sequence[NotePlan],
-    notes: Sequence[InputNote],
+    discharge: Sequence[Mapping[str, str]],
+    diagnoses: Sequence[Mapping[str, str]],
     codes: DiagnosisCodes,
 ) -> dict[str, list[dict[str, str]]]:
-    """Doplní řádky discharge a diagnoses_icd z `mimic_core` o pokrytí EDA, demografii a číselník.
+    """Doplní hotové řádky discharge a diagnoses_icd o pokrytí EDA, demografii a číselník.
 
     Returns:
         Pět tabulek EDA s korpusovými fakty a doplněným pokrytím.
 
     Raises:
         InvalidInputError: Plány neodpovídají zprávám, pohlaví pacienta se liší,
-            chybí skupina pokrytí nebo kód nepatří do očekávané skupiny.
+            pacient nemá právě jednu verzi ICD, chybí skupina pokrytí
+            nebo kód nepatří do očekávané skupiny.
     """
-    _validate_plans_for_notes(plans, notes)
-    tables, versions = mimic_core(notes, codes)
+    _validate_plans_for_notes(plans, {row["note_id"] for row in discharge})
+    versions = _patient_versions(discharge, diagnoses)
     # Kódy bez labelu jsou svědci EDA; smoketest dál používá jen fakta plánu.
-    tables["diagnoses_icd"].extend(
-        coverage_diagnoses(
-            plans,
-            tables["diagnoses_icd"],
-            {row["note_id"]: row["hadm_id"] for row in tables["discharge"]},
-            codes,
-        )
+    coverage = coverage_diagnoses(
+        plans, diagnoses, {row["note_id"]: row["hadm_id"] for row in discharge}, codes
     )
+    tables = {
+        "discharge": [dict(row) for row in discharge],
+        "diagnoses_icd": [*map(dict, diagnoses), *coverage],
+    }
     by_subject = {plan.subject_id: plan for plan in plans}
     indices = {subject: index for index, subject in enumerate(sorted(versions))}
     tables["patients"] = [
@@ -65,12 +65,33 @@ def corpus_tables(
     return tables
 
 
+def _patient_versions(
+    discharge: Sequence[Mapping[str, str]], diagnoses: Sequence[Mapping[str, str]]
+) -> dict[int, IcdVersion]:
+    versions: dict[int, set[IcdVersion]] = {
+        int(row["subject_id"]): set() for row in discharge
+    }
+    for row in diagnoses:
+        subject = int(row["subject_id"])
+        if subject in versions:
+            versions[subject].add(IcdVersion(int(row["icd_version"])))
+    result = {}
+    for subject, values in versions.items():
+        if len(values) > 1:
+            msg = f"Pacient {subject} má kódy více verzí ICD."
+            raise InvalidInputError(msg)
+        if not values:
+            msg = f"Pacient {subject} nemá žádný kód ICD."
+            raise InvalidInputError(msg)
+        result[subject] = next(iter(values))
+    return result
+
+
 def _validate_plans_for_notes(
     plans: Sequence[NotePlan],
-    notes: Sequence[InputNote],
+    note_ids: set[str],
 ) -> None:
     by_note = {plan.note_id: plan for plan in plans}
-    note_ids = {note.note_id for note in notes}
     if without_plan := note_ids - by_note.keys():
         msg = f"Zprávy bez plánu: {', '.join(sorted(without_plan))}."
         raise InvalidInputError(msg)

@@ -16,7 +16,6 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.domain.icd import DiagnosisCodes
-    from mediparse.domain.input_note import InputNote
     from mediparse.domain.mimic_table import TableShape
     from mediparse.domain.section_headers import SectionLexicon
     from mediparse.synthetic.domain.note_plan import NotePlan
@@ -27,7 +26,8 @@ class EdaInputs:
     """Vstupní korpus pro tabulky EDA."""
 
     plans: Sequence[NotePlan]
-    notes: Sequence[InputNote]
+    discharge: Sequence[Mapping[str, str]]
+    diagnoses: Sequence[Mapping[str, str]]
     codes: DiagnosisCodes
     lexicon: SectionLexicon
 
@@ -47,7 +47,9 @@ def eda_tables(
     Raises:
         InvalidInputError: Plány, pokrytí, prefix, lexikon nebo manifest jsou neplatné.
     """
-    corpus = corpus_tables(inputs.plans, inputs.notes, inputs.codes)
+    corpus = corpus_tables(
+        inputs.plans, inputs.discharge, inputs.diagnoses, inputs.codes
+    )
     corpus["discharge"] = section_tokens(corpus["discharge"], inputs.lexicon, prefix)
     # Target má nést token, aby kanárek zachytil i výpis targetu jediné zprávy.
     corpus["mimic-iv-bhc"] = bhc_rows(inputs.plans, corpus["discharge"], inputs.lexicon)

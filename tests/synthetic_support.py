@@ -9,18 +9,20 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.language import Language
 from mediparse.domain.section_headers import LexiconSection, SectionLexicon
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
+from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.synthetic.domain.corpus_tables import corpus_tables
 from mediparse.synthetic.domain.mentions import Mention, MentionStatus
 from mediparse.synthetic.domain.note_plan import NotePlan
 from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.domain.synthetic_bhc import bhc_rows
-from mediparse.synthetic.domain.synthetic_mimic import input_notes
+from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
 from tests.support import (
     REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
+    REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
     REPOSITORY_SECTION_HEADERS,
 )
@@ -185,11 +187,11 @@ def repository_tables() -> dict[str, list[dict[str, str]]]:
     notes = input_notes(
         plans, CorpusDirectory(REPOSITORY_CORPUS).notes(Language.EN), Language.EN
     )
-    tables = corpus_tables(
-        plans,
-        notes,
-        load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    source = synthetic_mimic_rows(
+        notes, codes, read_manifest(REPOSITORY_MIMIC_MANIFEST)
     )
+    tables = corpus_tables(plans, source["discharge"], source["diagnoses_icd"], codes)
     tables["mimic-iv-bhc"] = bhc_rows(
         plans, tables["discharge"], load_section_lexicon(REPOSITORY_SECTION_HEADERS)
     )
