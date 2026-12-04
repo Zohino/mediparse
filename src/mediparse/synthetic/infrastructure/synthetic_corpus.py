@@ -57,10 +57,11 @@ class CorpusDirectory:
         Returns:
             Slovník note_id → text zprávy; jazyk bez zpráv dá prázdný slovník.
         """
+        # Brána, audit i otisk musí odmítnout stejný strom i při čtení češtiny.
         paths = self._paths()
         if language is Language.CS:
             czech = self.root / CZECH_NAME
-            return ParquetNoteTable(czech).texts(Language.CS) if czech.exists() else {}
+            return ParquetNoteTable(czech).texts(Language.CS) if czech.is_file() else {}
         return {path.stem: self._read(path) for path in paths}
 
     def note_path(self, note_id: str) -> Path:

@@ -40,13 +40,14 @@ def test_missing_czech_parquet_is_empty(tmp_path: Path) -> None:
     assert CorpusDirectory(tmp_path).notes(Language.CS) == {}
 
 
-def test_czech_directory_is_rejected(tmp_path: Path) -> None:
+@pytest.mark.parametrize("language", list(Language))
+def test_czech_directory_is_rejected(tmp_path: Path, language: Language) -> None:
     """Zapomenuté české txt se odmítnou."""
     _write(tmp_path, "en/1-DS-1.txt", b"one")
     _write(tmp_path, "cs/1-DS-1.txt", b"jedna")
 
     with pytest.raises(InvalidInputError, match=r"cs/1-DS-1\.txt"):
-        CorpusDirectory(tmp_path).notes(Language.EN)
+        CorpusDirectory(tmp_path).notes(language)
 
 
 def test_missing_root_has_no_notes(tmp_path: Path) -> None:
