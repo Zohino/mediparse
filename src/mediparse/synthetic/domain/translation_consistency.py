@@ -137,7 +137,7 @@ def binding_violations(
     for note_id in sorted(by_id.keys() & czech.keys()):
         note = by_id[note_id]
         text = english.get(note_id)
-        if (None if text is None else text_sha256(text)) != note.source_sha256:
+        if text is None or text_sha256(text) != note.source_sha256:
             reasons.append(f"en/{note_id}: originál se od požadavku změnil.")
         if czech[note_id] != joined_translation(note.parts, masking):
             reasons.append(f"cs/{note_id}: text není složením výstupů překladu.")

@@ -79,3 +79,10 @@ def test_joined_translation_restores_only_when_masked() -> None:
     """Obnova značek se řídí parametrem masking."""
     assert joined_translation(["a [[1]]"], "[[n]]") == "a ___\n"
     assert joined_translation(["a [[1]]"]) == "a [[1]]\n"
+
+
+def test_missing_original_is_reported() -> None:
+    """Chybějící EN originál je porušení vazby i při správném českém textu."""
+    assert binding_violations([_note("n1", "one", "jedna")], {}, {"n1": "jedna\n"}) == (
+        "en/n1: originál se od požadavku změnil.",
+    )
