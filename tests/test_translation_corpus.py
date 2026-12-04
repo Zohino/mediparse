@@ -108,6 +108,9 @@ def test_cohort_writer_leaves_nothing_on_error(
 ) -> None:
     """Přerušený zápis odstraní i dočasný soubor."""
     path = tmp_path / "cs.parquet"
+    source = tmp_path / "en.parquet"
+    write_cohort(source, {"n1": "A"})
+    note = next(corpus.cohort_notes(source))
 
     def interrupted_write() -> None:
         """Přeruší zápis po jedné zprávě.
@@ -116,7 +119,7 @@ def test_cohort_writer_leaves_nothing_on_error(
             RuntimeError: Simulované přerušení sběru.
         """
         with corpus.cohort_writer(path) as write:
-            write(corpus.SourceNote("n1", "A", {"subject_id": 90000001}), "Česky\n")
+            write(note, "Česky\n")
             message = "přerušení"
             raise RuntimeError(message)
 
