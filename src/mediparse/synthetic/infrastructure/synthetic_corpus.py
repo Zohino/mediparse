@@ -61,11 +61,7 @@ class CorpusDirectory:
         if language is Language.CS:
             czech = self.root / CZECH_NAME
             return ParquetNoteTable(czech).texts(Language.CS) if czech.exists() else {}
-        return {
-            path.stem: self._read(path)
-            for path in paths
-            if path.parent.name == language.value
-        }
+        return {path.stem: self._read(path) for path in paths}
 
     def note_path(self, note_id: str) -> Path:
         """Cesta ke zprávě; disk nečte.
@@ -79,7 +75,7 @@ class CorpusDirectory:
         """Otisk zpráv tak, jak leží na disku; nepovolenou cestu v korpusu odmítne jako InvalidInputError.
 
         Returns:
-            SHA-256 otisk, nebo None, když korpus neobsahuje žádnou zprávu.
+            SHA-256 otisk, nebo None, když chybí anglické zprávy i český parquet.
         """
         paths = self._paths()
         czech = self.root / CZECH_NAME

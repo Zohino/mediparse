@@ -127,7 +127,7 @@ def _record(*, translation: bool) -> ProvenanceRecord:
 
 
 def test_czech_corpus_without_translation_provenance_is_reported() -> None:
-    """Korpus s cs/ a provenance bez překladu neprojde."""
+    """Korpus s cs.parquet a provenance bez překladu neprojde."""
     violations = provenance_violations(
         _record(translation=False), AUDIT, translated=True
     )
@@ -143,7 +143,7 @@ def test_czech_corpus_without_translation_provenance_is_reported() -> None:
 def test_translation_provenance_matches_corpus(
     *, translation: bool, translated: bool
 ) -> None:
-    """S cs/ musí být translation, bez cs/ nevadí."""
+    """S cs.parquet musí být translation, bez cs.parquet nevadí."""
     record = _record(translation=translation)
 
     assert provenance_violations(record, AUDIT, translated=translated) == ()

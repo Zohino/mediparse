@@ -113,7 +113,7 @@ def test_expected_corpus_layout_is_accepted(tmp_path: Path) -> None:
 
 
 def test_fingerprint_covers_czech_parquet(tmp_path: Path) -> None:
-    """Otisk odpovídá ručnímu výpisu sha256sum včetně korpusu jen s češtinou."""
+    """Otisk odpovídá ručnímu výpisu sha256sum českého parquetu a anglického txt."""
     write_czech(tmp_path, {"1-DS-1": "jedna"})
     cs_bytes = (tmp_path / "cs.parquet").read_bytes()
     listing = f"{sha256(cs_bytes).hexdigest()}  cs.parquet\n"

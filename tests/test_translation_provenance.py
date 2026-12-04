@@ -148,7 +148,7 @@ def test_corpus_not_matching_audit_is_refused() -> None:
 
 
 def test_corpus_without_czech_is_refused() -> None:
-    """Bez cs/ není co k čemu vázat."""
+    """Bez cs.parquet není co k čemu vázat."""
     corpus = _Corpus({Language.EN: {"n1": "one ___"}})
 
     assert isinstance(_run(corpus, _source()), ProvenanceRefused)
@@ -191,7 +191,7 @@ def test_incomplete_translation_is_refused_before_binding() -> None:
 
 
 def test_masked_translation_binds_to_restored_czech() -> None:
-    """Masking z provenance překladu řídí obnovu značek při vazbě na cs/."""
+    """Masking z provenance překladu řídí obnovu značek při vazbě na cs.parquet."""
     source = _Source(
         (
             TranslatedNote("n1", sha256_text("one ___"), ("jedna [[1]]",)),
