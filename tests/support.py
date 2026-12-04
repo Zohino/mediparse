@@ -16,12 +16,14 @@ from mediparse.domain.environment import SourceRevision
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
+from mediparse.domain.note import subject_of
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.domain.translation_plan import Decoding
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
 from mediparse.infrastructure.note_table import ParquetNoteTable
+from mediparse.infrastructure.repository_layout import CZECH_CORPUS
 from mediparse.infrastructure.synthetic_marker import write_marker
 from mediparse.synthetic.domain.corpus_audit import (
     NGRAM_SIZE,
@@ -333,9 +335,7 @@ def logged(caplog: pytest.LogCaptureFixture, logger: str) -> list[str]:
 
 def write_czech(root: Path, texts: Mapping[str, str]) -> None:
     """Zapíše české texty do schématu kohorty s prázdnými labely."""
-    ParquetNoteTable(root / "cs.parquet").write([
-        InputNote(
-            note_id, int(note_id.split("-", 1)[0]), Language.CS, text, frozenset()
-        )
+    ParquetNoteTable(root / CZECH_CORPUS.name).write([
+        InputNote(note_id, subject_of(note_id), Language.CS, text, frozenset())
         for note_id, text in texts.items()
     ])
