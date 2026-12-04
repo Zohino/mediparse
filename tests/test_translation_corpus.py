@@ -132,8 +132,8 @@ def test_cohort_writer_leaves_nothing_on_error(
 def test_cohort_writer_flushes_by_text_size(
     corpus: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Dvanáct znaků překročí mez deset, poslední řádek tvoří druhou skupinu."""
-    monkeypatch.setattr(corpus, "BATCH_CHARS", 10)
+    """Dvanáct znaků dosáhne přesně meze, poslední řádek tvoří druhou skupinu."""
+    monkeypatch.setattr(corpus, "BATCH_CHARS", 12)
     source = tmp_path / "en.parquet"
     write_cohort(source, {"n1": "A", "n2": "B", "n3": "C"})
     path = tmp_path / "cs.parquet"
@@ -144,8 +144,9 @@ def test_cohort_writer_flushes_by_text_size(
             write(note, text)
     with pq.ParquetFile(path) as result:
         assert result.metadata.num_row_groups == 2
-        assert result.read().column("note_id").to_pylist() == ["n1", "n2", "n3"]
-        assert result.read().column("text").to_pylist() == [
+        table = result.read()
+        assert table.column("note_id").to_pylist() == ["n1", "n2", "n3"]
+        assert table.column("text").to_pylist() == [
             "Česky1",
             "Česky2",
             "Česky3",
