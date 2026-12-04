@@ -15,11 +15,16 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.infrastructure.synthetic_marker import read_marker
 from mediparse.synthetic.entrypoints.eda_synthetic_tables import run
+from mediparse.synthetic.entrypoints.synthetic_mimic import SyntheticMimicPaths
+from mediparse.synthetic.entrypoints.synthetic_mimic import run as run_mimic
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
+from mediparse.synthetic.infrastructure.synthetic_tables import SMOKETEST_TABLES
 from tests.support import (
     REPOSITORY,
     REPOSITORY_CORPUS,
+    REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_MIMIC_MANIFEST,
+    REPOSITORY_PLANS,
 )
 from tests.synthetic_support import PLANS, PREFIX, TOKEN_PATTERN, remove_section_tokens
 
@@ -31,24 +36,38 @@ EXPECTED_NOTES: Final = 400
 
 def _arguments(out: Path, **overrides: Path) -> list[str]:
     root = out.parent / "repo"
-    if overrides:
-        shutil.copytree(REPOSITORY / "config", root / "config")
-        shutil.copytree(REPOSITORY_CORPUS, root / "resources/synthetic")
-        manifest = root / "results/mimic/manifest.json"
-        manifest.parent.mkdir(parents=True)
-        shutil.copyfile(REPOSITORY_MIMIC_MANIFEST, manifest)
-        destinations = {
-            "manifest": manifest,
-            "lexicon": root / "config/section_headers.json",
-            "plans": root / "resources/synthetic/plans.jsonl",
-        }
-        for name, path in overrides.items():
-            destination = destinations[name]
-            destination.unlink()
-            if path.exists():
-                shutil.copyfile(path, destination)
-    else:
-        root = REPOSITORY
+    shutil.copytree(REPOSITORY / "config", root / "config")
+    plans = root / "resources/synthetic/plans.jsonl"
+    plans.parent.mkdir(parents=True)
+    shutil.copyfile(REPOSITORY_PLANS, plans)
+    manifest = root / "results/mimic/manifest.json"
+    manifest.parent.mkdir(parents=True)
+    shutil.copyfile(REPOSITORY_MIMIC_MANIFEST, manifest)
+    source = root / SMOKETEST_TABLES
+    assert (
+        run_mimic(
+            paths=SyntheticMimicPaths(
+                plans=REPOSITORY_PLANS,
+                corpus=REPOSITORY_CORPUS,
+                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+                manifest=REPOSITORY_MIMIC_MANIFEST,
+                discharge=source / "discharge.parquet",
+                diagnoses=source / "diagnoses_icd.parquet",
+                artifacts=root / "build/smoketest",
+            )
+        )
+        is ExitCode.OK
+    )
+    destinations = {
+        "manifest": manifest,
+        "lexicon": root / "config/section_headers.json",
+        "plans": plans,
+    }
+    for name, path in overrides.items():
+        destination = destinations[name]
+        destination.unlink()
+        if path.exists():
+            shutil.copyfile(path, destination)
     return ["--root", str(root), "--out", str(out), "--prefix", PREFIX]
 
 
@@ -124,4 +143,13 @@ def test_manifest_omitting_corpus_facts_leaves_no_output(
     path.write_text(json.dumps(manifest), encoding="utf-8")
     out = tmp_path / "tables"
     assert run(_arguments(out, manifest=path)) is ExitCode.REFUSED
+    assert not out.exists()
+
+
+def test_source_without_marker_is_refused(tmp_path: Path) -> None:
+    """Neoznačený zdroj se nesmí vydávat za syntetický."""
+    out = tmp_path / "tables"
+    arguments = _arguments(out)
+    (tmp_path / "repo" / SMOKETEST_TABLES / "synthetic.json").unlink()
+    assert run(arguments) is ExitCode.REFUSED
     assert not out.exists()

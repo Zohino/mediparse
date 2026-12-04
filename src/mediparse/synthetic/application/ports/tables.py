@@ -1,4 +1,4 @@
-"""Port zápisu syntetických tabulek a jejich značky."""
+"""Porty čtení a zápisu syntetických tabulek a jejich značky."""
 
 from __future__ import annotations
 
@@ -24,3 +24,18 @@ class SyntheticTableSink(Protocol):
 
     def mark(self, marker: SyntheticMarker) -> None:
         """Označí dokončený zápis syntetických tabulek."""
+
+
+class SyntheticTableSource(Protocol):
+    """Zdroj tabulek s ověřeným syntetickým původem."""
+
+    def read(self, table: str, columns: Sequence[str]) -> list[dict[str, str]]:
+        """Přečte tabulku se sloupci v zadaném pořadí.
+
+        Returns:
+            Řádky řetězcové tabulky.
+
+        Raises:
+            InvalidInputError: Adresář nemá značku syntetiky, tabulka chybí
+                nebo má jiné schéma.
+        """

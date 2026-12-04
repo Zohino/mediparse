@@ -13,6 +13,7 @@ from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
 from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.synthetic.application.eda_synthetic_tables import EdaSyntheticExport
+from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
 from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
 from tests.support import (
     REPOSITORY_CORPUS,
@@ -34,20 +35,34 @@ def test_writes_all_tables_then_marks_with_prefix(
 ) -> None:
     """Každá tabulka dostane sloupce manifestu, značka nese prefix a počet zpráv."""
     caplog.set_level(logging.INFO)
-    plans, corpus, tables = Mock(), Mock(), Mock(target="out")
+    plans, smoketest, tables = Mock(), Mock(), Mock(target="out")
     plans.load.return_value = repository_plans
-    corpus.notes.return_value = CorpusDirectory(REPOSITORY_CORPUS).notes(Language.EN)
     shapes = read_manifest(REPOSITORY_MIMIC_MANIFEST)
-    marker = SyntheticMarker(prefix="canary", rows=len(corpus.notes.return_value))
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    source = synthetic_mimic_rows(
+        input_notes(
+            repository_plans,
+            CorpusDirectory(REPOSITORY_CORPUS).notes(Language.EN),
+            Language.EN,
+        ),
+        codes,
+        shapes,
+    )
+    smoketest.read.side_effect = lambda table, _columns: source[table]
+    marker = SyntheticMarker(prefix="canary", rows=len(source["discharge"]))
 
-    EdaSyntheticExport(plans, corpus, tables).run(
-        load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
+    EdaSyntheticExport(plans, smoketest, tables).run(
+        codes,
         load_section_lexicon(REPOSITORY_SECTION_HEADERS),
         shapes,
         prefix="canary",
         text_chars=load_input_corpus_rule(REPOSITORY_INPUT_CORPUS).min_chars,
     )
 
+    assert smoketest.read.call_args_list == [
+        call("discharge", shapes["discharge"].columns),
+        call("diagnoses_icd", shapes["diagnoses_icd"].columns),
+    ]
     assert [(item.args[0], item.args[1]) for item in tables.write.call_args_list] == [
         (table, shape.columns) for table, shape in shapes.items()
     ]

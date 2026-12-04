@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Final
 
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.parquet_file import write_string_table
-from mediparse.infrastructure.synthetic_marker import write_marker
+from mediparse.infrastructure.parquet_file import read_string_table, write_string_table
+from mediparse.infrastructure.synthetic_marker import read_marker, write_marker
 from mediparse.infrastructure.table_provenance import write_table_provenance
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-    from pathlib import Path
 
     from mediparse.domain.synthetic_marker import SyntheticMarker
+
+
+SMOKETEST_TABLES: Final = Path("build/smoketest/parquet")
 
 
 @dataclass(frozen=True)
@@ -27,6 +31,20 @@ class TableDirectory:
     def target(self) -> str:
         """Vrátí adresář zápisu pro log."""
         return str(self.directory)
+
+    def read(self, table: str, columns: Sequence[str]) -> list[dict[str, str]]:
+        """Přečte řetězcovou tabulku z označeného adresáře.
+
+        Returns:
+            Řádky v pořadí souboru.
+
+        Raises:
+            InvalidInputError: Chybí značka syntetiky či tabulka nebo nesedí schéma.
+        """
+        if read_marker(self.directory) is None:
+            msg = f"Adresář {self.directory} nemá značku syntetiky synthetic.json."
+            raise InvalidInputError(msg)
+        return read_string_table(self.directory / f"{table}.parquet", columns)
 
     def write(
         self, table: str, columns: Sequence[str], rows: Sequence[Mapping[str, str]]

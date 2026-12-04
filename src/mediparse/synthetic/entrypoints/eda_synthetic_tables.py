@@ -30,11 +30,10 @@ from mediparse.infrastructure.section_lexicon_config import (
 )
 from mediparse.synthetic.application.eda_synthetic_tables import EdaSyntheticExport
 from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH, PlansFile
-from mediparse.synthetic.infrastructure.synthetic_corpus import (
-    CORPUS_ROOT,
-    CorpusDirectory,
+from mediparse.synthetic.infrastructure.synthetic_tables import (
+    SMOKETEST_TABLES,
+    TableDirectory,
 )
-from mediparse.synthetic.infrastructure.synthetic_tables import TableDirectory
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -54,7 +53,8 @@ def run(argv: Sequence[str]) -> ExitCode:
     """Zapíše tabulky manifestu a značku s počtem propouštěcích zpráv.
 
     Returns:
-        OK po zápisu; REFUSED pro chybějící či neplatný vstup nebo nespárovaný korpus.
+        OK po zápisu; REFUSED pro chybějící či neplatný vstup, nespárovaný korpus
+        nebo zdroj bez značky syntetiky.
     """
     return invoke(_command, argv, description=__doc__)
 
@@ -77,7 +77,7 @@ def _command(
     text_chars = load_input_corpus_rule(root / CORPUS_RULE_PATH).min_chars
     EdaSyntheticExport(
         PlansFile(root / PLANS_PATH),
-        CorpusDirectory(root / CORPUS_ROOT),
+        TableDirectory(root / SMOKETEST_TABLES),
         TableDirectory(out),
     ).run(codes, lexicon, shapes, prefix=prefix, text_chars=text_chars)
     return ExitCode.OK

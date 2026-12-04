@@ -6,11 +6,9 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from mediparse.domain.language import Language
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.synthetic.application.synthetic_tables import write_tables
 from mediparse.synthetic.domain.eda_tables import EdaInputs, eda_tables
-from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -18,8 +16,11 @@ if TYPE_CHECKING:
     from mediparse.domain.icd import DiagnosisCodes
     from mediparse.domain.mimic_table import TableShape
     from mediparse.domain.section_headers import SectionLexicon
-    from mediparse.synthetic.application.ports.corpus import NoteSource, PlanSource
-    from mediparse.synthetic.application.ports.tables import SyntheticTableSink
+    from mediparse.synthetic.application.ports.corpus import PlanSource
+    from mediparse.synthetic.application.ports.tables import (
+        SyntheticTableSink,
+        SyntheticTableSource,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ class EdaSyntheticExport:
     """Složí a zapíše tabulky EDA s kanárkem."""
 
     plans: PlanSource
-    corpus: NoteSource
+    smoketest: SyntheticTableSource
     tables: SyntheticTableSink
 
     def run(
@@ -43,11 +44,12 @@ class EdaSyntheticExport:
     ) -> None:
         """Ověří všechny tabulky a zapíše je se značkou syntetiky."""
         plans = self.plans.load()
-        notes = input_notes(plans, self.corpus.notes(Language.EN), Language.EN)
-        source = synthetic_mimic_rows(notes, codes, shapes)
-        discharge = source["discharge"]
+        discharge = self.smoketest.read("discharge", shapes["discharge"].columns)
+        diagnoses = self.smoketest.read(
+            "diagnoses_icd", shapes["diagnoses_icd"].columns
+        )
         tables = eda_tables(
-            EdaInputs(plans, discharge, source["diagnoses_icd"], codes, lexicon),
+            EdaInputs(plans, discharge, diagnoses, codes, lexicon),
             shapes,
             prefix=prefix,
             text_chars=text_chars,
