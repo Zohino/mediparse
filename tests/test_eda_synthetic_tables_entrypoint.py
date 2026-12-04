@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import shutil
-from typing import TYPE_CHECKING, Final
+from pathlib import Path
+from typing import Final
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -13,7 +14,7 @@ import pytest
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.mimic_inventory import read_manifest
-from mediparse.infrastructure.synthetic_marker import read_marker
+from mediparse.infrastructure.synthetic_marker import MARKER_NAME, read_marker
 from mediparse.synthetic.entrypoints.eda_synthetic_tables import run
 from mediparse.synthetic.entrypoints.synthetic_mimic import SyntheticMimicPaths
 from mediparse.synthetic.entrypoints.synthetic_mimic import run as run_mimic
@@ -27,9 +28,6 @@ from tests.support import (
     REPOSITORY_PLANS,
 )
 from tests.synthetic_support import PLANS, PREFIX, TOKEN_PATTERN, remove_section_tokens
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 EXPECTED_NOTES: Final = 400
 
@@ -146,10 +144,14 @@ def test_manifest_omitting_corpus_facts_leaves_no_output(
     assert not out.exists()
 
 
-def test_source_without_marker_is_refused(tmp_path: Path) -> None:
+def test_source_without_marker_is_refused(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
     """Neoznačený zdroj se nesmí vydávat za syntetický."""
     out = tmp_path / "tables"
     arguments = _arguments(out)
-    (tmp_path / "repo" / SYNTHETIC_MIMIC_TABLES / "synthetic.json").unlink()
+    root = Path(arguments[arguments.index("--root") + 1])
+    (root / SYNTHETIC_MIMIC_TABLES / MARKER_NAME).unlink()
     assert run(arguments) is ExitCode.REFUSED
+    assert "Zdroj tabulek EDA nemá značku syntetiky synthetic.json." in caplog.messages
     assert not out.exists()

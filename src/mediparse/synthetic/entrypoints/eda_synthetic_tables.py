@@ -28,6 +28,7 @@ from mediparse.infrastructure.section_lexicon_config import (
     SECTION_LEXICON_PATH,
     load_section_lexicon,
 )
+from mediparse.infrastructure.synthetic_marker import MarkerFile
 from mediparse.synthetic.application.eda_synthetic_tables import EdaSyntheticExport
 from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH, PlansFile
 from mediparse.synthetic.infrastructure.synthetic_tables import (
@@ -79,5 +80,6 @@ def _command(
         PlansFile(root / PLANS_PATH),
         TableDirectory(root / SYNTHETIC_MIMIC_TABLES),
         TableDirectory(out),
+        MarkerFile(root / SYNTHETIC_MIMIC_TABLES),
     ).run(codes, lexicon, shapes, prefix=prefix, text_chars=text_chars)
     return ExitCode.OK

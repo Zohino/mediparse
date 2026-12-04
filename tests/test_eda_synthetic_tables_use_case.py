@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import logging
+import re
 from typing import TYPE_CHECKING
 from unittest.mock import Mock, call
 
+import pytest
+
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
@@ -24,8 +28,6 @@ from tests.support import (
 )
 
 if TYPE_CHECKING:
-    import pytest
-
     from mediparse.synthetic.domain.note_plan import NotePlan
 
 
@@ -51,7 +53,9 @@ def test_writes_all_tables_then_marks_with_prefix(
     source.read.side_effect = lambda table, _columns: rows[table]
     marker = SyntheticMarker(prefix="canary", rows=len(rows["discharge"]))
 
-    EdaSyntheticExport(plans, source, tables).run(
+    origin = Mock()
+    origin.read.return_value = SyntheticMarker(prefix=None, rows=len(rows["discharge"]))
+    EdaSyntheticExport(plans, source, tables, origin).run(
         codes,
         load_section_lexicon(REPOSITORY_SECTION_HEADERS),
         shapes,
@@ -69,3 +73,16 @@ def test_writes_all_tables_then_marks_with_prefix(
     tables.mark.assert_called_once_with(marker)
     assert tables.method_calls[-1] == call.mark(marker)
     assert f"{len(shapes)} syntetických tabulek v out" in caplog.messages
+
+
+def test_unmarked_source_is_refused() -> None:
+    """Neoznačený zdroj se odmítne ještě před čtením a zápisem tabulek."""
+    origin, source, tables = Mock(), Mock(), Mock()
+    origin.read.return_value = None
+    message = "Zdroj tabulek EDA nemá značku syntetiky synthetic.json."
+    with pytest.raises(InvalidInputError, match=f"^{re.escape(message)}$"):
+        EdaSyntheticExport(
+            plans=Mock(), source=source, tables=tables, origin=origin
+        ).run(Mock(), Mock(), {}, prefix="canary", text_chars=100)
+    source.read.assert_not_called()
+    assert tables.method_calls == []

@@ -27,7 +27,7 @@ class SyntheticTableSink(Protocol):
 
 
 class SyntheticTableSource(Protocol):
-    """Zdroj tabulek s ověřeným syntetickým původem."""
+    """Zdroj syntetických tabulek."""
 
     def read(self, table: str, columns: Sequence[str]) -> list[dict[str, str]]:
         """Přečte tabulku se sloupci v zadaném pořadí.
@@ -36,6 +36,5 @@ class SyntheticTableSource(Protocol):
             Řádky řetězcové tabulky.
 
         Raises:
-            InvalidInputError: Adresář nemá značku syntetiky, tabulka chybí
-                nebo má jiné schéma.
+            InvalidInputError: Tabulka chybí nebo má jiné schéma.
         """

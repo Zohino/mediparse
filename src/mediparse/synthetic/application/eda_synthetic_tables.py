@@ -6,6 +6,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.synthetic.application.synthetic_tables import write_tables
 from mediparse.synthetic.domain.eda_tables import EdaInputs, eda_tables
@@ -13,6 +14,7 @@ from mediparse.synthetic.domain.eda_tables import EdaInputs, eda_tables
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from mediparse.application.ports.provenance import SyntheticOrigin
     from mediparse.domain.icd import DiagnosisCodes
     from mediparse.domain.mimic_table import TableShape
     from mediparse.domain.section_headers import SectionLexicon
@@ -32,6 +34,7 @@ class EdaSyntheticExport:
     plans: PlanSource
     source: SyntheticTableSource
     tables: SyntheticTableSink
+    origin: SyntheticOrigin
 
     def run(
         self,
@@ -42,7 +45,14 @@ class EdaSyntheticExport:
         prefix: str,
         text_chars: int,
     ) -> None:
-        """Ověří všechny tabulky a zapíše je se značkou syntetiky."""
+        """Ověří všechny tabulky a zapíše je se značkou syntetiky.
+
+        Raises:
+            InvalidInputError: Zdroj nemá značku syntetiky nebo jsou vstupy neplatné.
+        """
+        if self.origin.read() is None:
+            msg = "Zdroj tabulek EDA nemá značku syntetiky synthetic.json."
+            raise InvalidInputError(msg)
         plans = self.plans.load()
         discharge = self.source.read("discharge", shapes["discharge"].columns)
         diagnoses = self.source.read("diagnoses_icd", shapes["diagnoses_icd"].columns)

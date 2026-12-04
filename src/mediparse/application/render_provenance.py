@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -12,16 +12,9 @@ if TYPE_CHECKING:
         Artifact,
         EnvironmentSource,
         ManifestSink,
+        SyntheticOrigin,
         TableSources,
     )
-    from mediparse.domain.synthetic_marker import SyntheticMarker
-
-
-class SyntheticOrigin(Protocol):
-    """Zdroj značky syntetického původu."""
-
-    def read(self) -> SyntheticMarker | None:
-        """Vrátí značku, nebo None pro neoznačené tabulky."""
 
 
 @dataclass(frozen=True)

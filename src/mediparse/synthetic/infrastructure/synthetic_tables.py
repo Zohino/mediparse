@@ -6,10 +6,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.parquet_file import read_string_table, write_string_table
-from mediparse.infrastructure.synthetic_marker import read_marker, write_marker
+from mediparse.infrastructure.synthetic_marker import write_marker
 from mediparse.infrastructure.table_provenance import write_table_provenance
 
 if TYPE_CHECKING:
@@ -33,17 +32,14 @@ class TableDirectory:
         return str(self.directory)
 
     def read(self, table: str, columns: Sequence[str]) -> list[dict[str, str]]:
-        """Přečte řetězcovou tabulku z označeného adresáře.
+        """Přečte řetězcovou tabulku z adresáře.
 
         Returns:
             Řádky v pořadí souboru.
 
         Raises:
-            InvalidInputError: Chybí značka syntetiky či tabulka nebo nesedí schéma.
+            InvalidInputError: Chybí tabulka nebo nesedí schéma.
         """
-        if read_marker(self.directory) is None:
-            msg = f"Adresář {self.directory} nemá značku syntetiky synthetic.json."
-            raise InvalidInputError(msg)
         return read_string_table(self.directory / f"{table}.parquet", columns)
 
     def write(
