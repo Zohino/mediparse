@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
 from itertools import chain
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
-from pydantic import BaseModel, ConfigDict, PositiveInt
+from pydantic import ConfigDict
 
-from mediparse.domain.digest import Sha256
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.translation_pilot import Filling
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
@@ -31,23 +28,17 @@ from mediparse.synthetic.domain.corpus_provenance import (
 )
 from mediparse.synthetic.domain.translation_consistency import TranslatedNote
 
+if TYPE_CHECKING:
+    from datetime import datetime
+
 WORKDIR_PATH: Final = Path("build/translation")
 _LENIENT: Final = ConfigDict(
     frozen=True, extra="ignore", strict=True, hide_input_in_errors=True
 )
 
 
-class _RunLine(BaseModel):
+class _RunLine(TranslationRun):
     model_config = _LENIENT
-
-    started: datetime
-    requests_sha256: Sha256
-    script_sha256: Sha256
-    gpu: str
-    cuda: str
-    packages: dict[str, str]
-    batch: PositiveInt | None = None
-    filling: Filling | None = None
 
 
 @dataclass(frozen=True)
