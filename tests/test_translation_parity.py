@@ -13,6 +13,7 @@ from datetime import datetime
 from types import ModuleType, SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
+import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
@@ -21,7 +22,7 @@ from mediparse.domain.translation_pilot import Filling, pilot_rows
 from mediparse.domain.translation_plan import Masking
 from mediparse.infrastructure.translation_outputs import TranslationOutput
 from mediparse.infrastructure.translation_pilot_workdir import (
-    NoteTextDirectory,
+    NoteTextTable,
     read_pilot_workdir,
 )
 from mediparse.infrastructure.translation_script import load_translation
@@ -40,6 +41,7 @@ from tests.workdir_support import (
     request,
     run_base,
     run_line,
+    write_cohort,
     write_plan_lines,
     write_single_part_workdir,
     write_workdir,
@@ -71,12 +73,10 @@ def _write_notes(
         notes: note_id → dvojice anglický originál a text výstupu překladu.
 
     Returns:
-        Dvojice (pracovní adresář, adresář originálů).
+        Dvojice (pracovní adresář, tabulka originálů).
     """
-    english = tmp_path / "en"
-    english.mkdir()
-    for note_id, (source, _) in notes.items():
-        (english / f"{note_id}.txt").write_text(source, encoding="utf-8")
+    english = tmp_path / "en.parquet"
+    write_cohort(english, {note_id: source for note_id, (source, _) in notes.items()})
     workdir = tmp_path / "work"
     write_single_part_workdir(workdir, notes)
     lines = (
@@ -93,7 +93,7 @@ def _collect(
     workdir: Path,
     english: Path,
 ) -> tuple[int, Path]:
-    target = workdir.parent / "cs"
+    target = workdir.parent / "cs.parquet"
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, english, target))
     return collect.main(), target
 
@@ -117,16 +117,13 @@ def test_json_lines_with_unicode_line_breaks_are_read_alike(
 
     assert [record["text"] for record in read] == list(texts.values())
     assert code == 0
-    assert sorted(path.name for path in target.iterdir()) == ["n1.txt", "n2.txt"]
+    assert pq.read_table(target).column("note_id").to_pylist() == ["n1", "n2"]
     assert [note.parts for note in domain] == [(text,) for text in texts.values()]
     assert (
         binding_violations(
             domain,
             dict.fromkeys(texts, "A\n"),
-            {
-                note_id: (target / f"{note_id}.txt").read_text(encoding="utf-8")
-                for note_id in texts
-            },
+            {row["note_id"]: row["text"] for row in pq.read_table(target).to_pylist()},
         )
         == ()
     )
@@ -224,10 +221,8 @@ def test_pilot_reads_records_written_by_translate(
         [],
         [output("k1", "překlad", LAST_START)],
     )
-    source = tmp_path / "en"
-    source.mkdir()
-    for note in ("n1", "n2"):
-        (source / f"{note}.txt").write_text("syntetika", encoding="utf-8")
+    source = tmp_path / "en.parquet"
+    NoteTextTable(source).write([("n1", "syntetika"), ("n2", "syntetika")])
     mark_synthetic(tmp_path)
     results = [
         SimpleNamespace(
@@ -244,7 +239,7 @@ def test_pilot_reads_records_written_by_translate(
     (tmp_path / "runs.jsonl").write_text(json.dumps(run), encoding="utf-8")
     (tmp_path / "batches.jsonl").write_text(json.dumps(batch), encoding="utf-8")
     workdir = read_pilot_workdir(
-        tmp_path, NoteTextDirectory(source), load_translation(TRANSLATION)
+        tmp_path, NoteTextTable(source), load_translation(TRANSLATION)
     )
     assert workdir.runs[0].batch == 25
     assert workdir.runs[0].filling == "continuous"
@@ -312,9 +307,8 @@ def test_collected_split_note_is_accepted_by_provenance(
     first, second = ("první [[1]]  \nvnitřní řádek  \n", "  druhá [[2]]\n\n")
     if literal_blanks:
         first, second = markers.restore(first), markers.restore(second)
-    english = tmp_path / "en"
-    english.mkdir()
-    (english / "n1.txt").write_text(SPLIT_SOURCE, encoding="utf-8")
+    english = tmp_path / "en.parquet"
+    write_cohort(english, {"n1": SPLIT_SOURCE})
     workdir = tmp_path / "work"
     write_workdir(
         workdir,
@@ -335,7 +329,7 @@ def test_collected_split_note_is_accepted_by_provenance(
         binding_violations(
             adapter.notes(),
             {"n1": SPLIT_SOURCE},
-            {"n1": (target / "n1.txt").read_text(encoding="utf-8")},
+            {"n1": pq.read_table(target).column("text")[0].as_py()},
             adapter.translation().masking,
         )
         == ()
@@ -369,9 +363,8 @@ def test_pilot_adapter_measures_masked_note_quality(
     ratio: float,
 ) -> None:
     """Zdroj má 15 znaků; značky se měří po obnově."""
-    source = tmp_path / "en"
-    source.mkdir()
-    (source / "n.txt").write_text("Hi ___ and ___\n", encoding="utf-8")
+    source = tmp_path / "en.parquet"
+    NoteTextTable(source).write([("n", "Hi ___ and ___\n")])
     root = tmp_path / "work"
     first = output("k1", text, LAST_START)
     first["finish_reason"] = "length"
@@ -387,7 +380,7 @@ def test_pilot_adapter_measures_masked_note_quality(
         json.dumps(run_line(LAST_START, digest)), encoding="utf-8"
     )
     workdir = read_pilot_workdir(
-        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+        root, NoteTextTable(source), load_translation(TRANSLATION)
     )
     (row,) = pilot_rows((workdir,))
     assert (
@@ -492,18 +485,17 @@ def test_collect_reads_all_shard_outputs(
     )
     code, target = _collect(collect, monkeypatch, workdir, english)
     assert code == 0
-    whole = {path.name: path.read_bytes() for path in target.iterdir()}
+    whole = pq.read_table(target)
     lines = (workdir / "outputs.jsonl").read_text(encoding="utf-8").splitlines()
     (workdir / "outputs.jsonl").unlink()
     for index, line in enumerate(lines):
         (workdir / f"outputs.{index}-of-2.jsonl").write_text(
             line + "\n", encoding="utf-8"
         )
-    for path in target.iterdir():
-        path.unlink()
+    target.unlink()
     code, target = _collect(collect, monkeypatch, workdir, english)
     assert code == 0
-    assert {path.name: path.read_bytes() for path in target.iterdir()} == whole
+    assert pq.read_table(target).equals(whole)
 
 
 def test_filling_choices_match_domain(translate: ModuleType) -> None:
@@ -521,7 +513,7 @@ def test_pilot_reads_legacy_run_as_fixed(tmp_path: Path) -> None:
     )
     (root / "runs.jsonl").write_text(json.dumps(line), encoding="utf-8")
     workdir = read_pilot_workdir(
-        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+        root, NoteTextTable(source), load_translation(TRANSLATION)
     )
     assert workdir.runs[0].filling == "fixed"
 
@@ -536,7 +528,7 @@ def test_pilot_adapter_counts_marker_mismatched_parts(tmp_path: Path) -> None:
         json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
     )
     workdir = read_pilot_workdir(
-        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+        root, NoteTextTable(source), load_translation(TRANSLATION)
     )
     assert workdir.notes[0].marker_mismatch_parts == 1
 
@@ -565,17 +557,14 @@ def test_pilot_refuses_invalid_part_facts(
     row.update(facts)
     write_plan_lines(root, [header, row])
     with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
-        read_pilot_workdir(
-            root, NoteTextDirectory(source), load_translation(TRANSLATION)
-        )
+        read_pilot_workdir(root, NoteTextTable(source), load_translation(TRANSLATION))
 
 
 def test_pilot_reads_part_marker_counts_in_plan_order(tmp_path: Path) -> None:
     """Dvě a nula značek rozliší načtené počty i jejich pořadí podle plánu."""
-    source = tmp_path / "en"
-    source.mkdir()
+    source = tmp_path / "en.parquet"
     text = "A ___ ___\n\nB"
-    (source / "n1.txt").write_text(text, encoding="utf-8")
+    NoteTextTable(source).write([("n1", text)])
     root = tmp_path / "work"
     write_workdir(
         root,
@@ -586,17 +575,16 @@ def test_pilot_reads_part_marker_counts_in_plan_order(tmp_path: Path) -> None:
         batches=[batch_line(LAST_START, 2)],
     )
     workdir = read_pilot_workdir(
-        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+        root, NoteTextTable(source), load_translation(TRANSLATION)
     )
     assert workdir.notes[0].marker_mismatch_parts == 0
 
 
 def test_pilot_reads_part_content_chars_in_plan_order(tmp_path: Path) -> None:
     """Obrácené pořadí faktů rozliší poměry 1,0 a 0,5 podle plánu."""
-    source = tmp_path / "en"
-    source.mkdir()
+    source = tmp_path / "en.parquet"
     text = "patient " * 60
-    (source / "n1.txt").write_text(text, encoding="utf-8")
+    NoteTextTable(source).write([("n1", text)])
     root = tmp_path / "work"
     write_workdir(
         root,
@@ -607,7 +595,7 @@ def test_pilot_reads_part_content_chars_in_plan_order(tmp_path: Path) -> None:
         batches=[batch_line(LAST_START, 2)],
     )
     workdir = read_pilot_workdir(
-        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+        root, NoteTextTable(source), load_translation(TRANSLATION)
     )
     assert workdir.notes[0].part_content_ratios == (1.0, 0.5)
     assert workdir.notes[0].content_outlier_parts == 1
@@ -620,6 +608,6 @@ def test_pilot_preserves_plan_masking(tmp_path: Path) -> None:
         json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
     )
     workdir = read_pilot_workdir(
-        root, NoteTextDirectory(source), load_translation(TRANSLATION)
+        root, NoteTextTable(source), load_translation(TRANSLATION)
     )
     assert workdir.masking == "[[n]]"

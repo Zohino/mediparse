@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 class NoteTextExport(Protocol):
-    """Výstup samostatných textů zpráv."""
+    """Výstup textů zpráv."""
 
     def has_texts(self) -> bool:
         """Zjistí přítomnost existujících textů."""
@@ -29,7 +29,7 @@ class NoteTextExport(Protocol):
 
 @dataclass(frozen=True)
 class TranslationSampleExport:
-    """Vyexportuje vzorek pouze do adresáře bez textů."""
+    """Vyexportuje vzorek pouze do neexistujícího výstupu."""
 
     notes: NoteTexts
     export: NoteTextExport
@@ -41,10 +41,10 @@ class TranslationSampleExport:
             Počet zapsaných zpráv.
 
         Raises:
-            InvalidInputError: Výstup už obsahuje textové soubory.
+            InvalidInputError: Výstup vzorku už existuje.
         """
         if self.export.has_texts():
-            msg = "Výstupní adresář už obsahuje textové soubory."
+            msg = "Výstup vzorku už existuje."
             raise InvalidInputError(msg)
         count = self.export.write(itertools.chain.from_iterable(self.notes.batches()))
         logger.info("Zapsáno %d zpráv.", count)

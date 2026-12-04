@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
+from functools import cached_property
 from typing import TYPE_CHECKING, Final
 
+import pyarrow as pa
 from pydantic import ConfigDict, NonNegativeInt, PositiveInt
 
+from mediparse.domain.digest import text_sha256
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_pilot import (
     Filling,
@@ -19,6 +21,8 @@ from mediparse.domain.translation_pilot import (
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
+from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
+from mediparse.infrastructure.parquet_file import write_table
 from mediparse.infrastructure.translation_outputs import (
     OUTPUTS_NAME,
     REQUESTS_NAME,
@@ -62,7 +66,7 @@ class _RunLine(TranslationRunLine):
 
 
 def read_pilot_workdir(
-    root: Path, source: NoteTextDirectory, script: TranslationScript
+    root: Path, source: NoteTextTable, script: TranslationScript
 ) -> PilotWorkdir:
     """Načte plán, změří kvalitu výstupů a vrátí doménová fakta bez textů.
 
@@ -116,7 +120,7 @@ class FilePilotWorkdirs:
     """Souborové pracovní adresáře pilotu překladu."""
 
     roots: Sequence[Path]
-    source: NoteTextDirectory
+    source: NoteTextTable
     script: TranslationScript
 
     def read(self) -> Sequence[PilotWorkdir]:
@@ -131,13 +135,19 @@ class FilePilotWorkdirs:
 
 
 @dataclass(frozen=True)
-class NoteTextDirectory:
-    """Adresář samostatných textových souborů vzorku."""
+class NoteTextTable:
+    """Tabulka textů vzorku s jednou načteným indexem zdroje."""
 
-    directory: Path
+    path: Path
+
+    @cached_property
+    def _texts(self) -> dict[str, str]:
+        return dict(
+            pair for batch in ParquetNoteTexts(self.path).batches() for pair in batch
+        )
 
     def read(self, note_id: str, sha256: str) -> str:
-        """Přečte neprázdný zdroj v UTF-8 a ověří otisk jeho původních bajtů.
+        """Přečte neprázdný zdroj a ověří otisk textu v UTF-8.
 
         Returns:
             Text zdrojové zprávy.
@@ -146,33 +156,39 @@ class NoteTextDirectory:
             InvalidInputError: Zdroj nelze přečíst, je prázdný nebo má jiný otisk.
         """
         try:
-            raw = (self.directory / f"{note_id}.txt").read_bytes()
-            text = raw.decode("utf-8")
-        except (OSError, UnicodeDecodeError):
+            text = self._texts[note_id]
+        except (InvalidInputError, KeyError):
             msg = "Zdrojovou zprávu nelze přečíst."
             raise InvalidInputError(msg) from None
-        if hashlib.sha256(raw).hexdigest() != sha256 or not text.strip():
+        if text_sha256(text) != sha256 or not text.strip():
             msg = "Zdrojová zpráva je prázdná nebo má jiný otisk."
             raise InvalidInputError(msg)
         return text
 
     def has_texts(self) -> bool:
-        """Zjistí, zda adresář obsahuje texty.
+        """Zjistí přítomnost výstupní tabulky.
 
         Returns:
-            Přítomnost alespoň jednoho souboru s příponou txt.
+            Zda soubor existuje.
         """
-        return any(self.directory.glob("*.txt"))
+        return self.path.exists()
 
     def write(self, notes: Iterable[tuple[str, str]]) -> int:
-        """Zapíše zprávy v UTF-8 do samostatných textových souborů.
+        """Zapíše vzorek seřazený podle identifikátorů.
 
         Returns:
             Počet zapsaných zpráv.
         """
-        self.directory.mkdir(parents=True, exist_ok=True)
-        count = 0
-        for note_id, text in notes:
-            (self.directory / f"{note_id}.txt").write_text(text, encoding="utf-8")
-            count += 1
-        return count
+        rows = sorted(notes)
+        write_table(
+            self.path,
+            {
+                "note_id": [note_id for note_id, _ in rows],
+                "text": [text for _, text in rows],
+            },
+            pa.schema([
+                pa.field("note_id", pa.string(), nullable=False),
+                pa.field("text", pa.string(), nullable=False),
+            ]),
+        )
+        return len(rows)

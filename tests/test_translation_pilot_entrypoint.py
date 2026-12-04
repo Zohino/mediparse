@@ -15,7 +15,7 @@ from mediparse.entrypoints import translation_pilot
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_pilot import run
 from mediparse.infrastructure.translation_pilot_workdir import (
-    NoteTextDirectory,
+    NoteTextTable,
     read_pilot_workdir,
 )
 from mediparse.infrastructure.translation_script import load_translation
@@ -45,7 +45,7 @@ def _run(
     out, manifest = tmp_path / "pilot.parquet", tmp_path / "manifest.json"
     code = run(
         workdirs=workdirs,
-        source=tmp_path / "en",
+        source=tmp_path / "source/en.parquet",
         translation=REPOSITORY / "translation",
         out=out,
         manifest=manifest,
@@ -69,10 +69,9 @@ def workdirs(tmp_path: Path) -> list[Path]:
     Returns:
         Adresáře b25 a b256.
     """
-    source = tmp_path / "en"
-    source.mkdir()
-    (source / "n1.txt").write_text("syntetika", encoding="utf-8")
-    mark_synthetic(source)
+    source = tmp_path / "source/en.parquet"
+    NoteTextTable(source).write([("n1", "syntetika")])
+    mark_synthetic(source.parent)
     roots = [tmp_path / "b25", tmp_path / "b256"]
     for root, batch, filling in zip(
         roots, (25, 256), ("fixed", "continuous"), strict=True
@@ -286,15 +285,15 @@ def _missing_text(tmp_path: Path) -> None:
 
 
 def _changed_source(tmp_path: Path) -> None:
-    (tmp_path / "en/n1.txt").write_bytes(b"changed")
+    NoteTextTable(tmp_path / "source/en.parquet").write([("n1", "changed")])
 
 
 def _missing_source(tmp_path: Path) -> None:
-    (tmp_path / "en/n1.txt").unlink()
+    (tmp_path / "source/en.parquet").unlink()
 
 
 def _replace_source(tmp_path: Path, raw: bytes) -> None:
-    (tmp_path / "en/n1.txt").write_bytes(raw)
+    NoteTextTable(tmp_path / "source/en.parquet").write([("n1", raw.decode("utf-8"))])
     root = tmp_path / "b25"
     plan = read_plan_lines(root)
     plan[1]["source_sha256"] = hashlib.sha256(raw).hexdigest()
@@ -302,7 +301,7 @@ def _replace_source(tmp_path: Path, raw: bytes) -> None:
 
 
 def _invalid_utf8(tmp_path: Path) -> None:
-    _replace_source(tmp_path, b"\xff")
+    (tmp_path / "source/en.parquet").write_bytes(b"\xff")
 
 
 def _empty_source(tmp_path: Path) -> None:
@@ -352,7 +351,7 @@ def test_source_guard_checks_source_itself_before_reading(
     workdirs: list[Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Značka rodiče neopravňuje čtení neoznačeného adresáře zdroje."""
-    (tmp_path / "en/synthetic.json").unlink()
+    (tmp_path / "source/synthetic.json").unlink()
     mark_synthetic(tmp_path)
     reader = Mock(side_effect=AssertionError("Zdroj se nesmí číst"))
     monkeypatch.setattr(translation_pilot, "load_translation", reader)
@@ -374,9 +373,8 @@ def test_help_explains_workdir_baseline(
 
 def test_pilot_mid_section_parts_sum_request_flags(tmp_path: Path) -> None:
     """Tři příznaky true, false, true dají ručně sečtené dvě části."""
-    source = tmp_path / "en"
-    source.mkdir()
-    (source / "n1.txt").write_text("syntetika", encoding="utf-8")
+    source = tmp_path / "source/en.parquet"
+    NoteTextTable(source).write([("n1", "syntetika")])
     root = tmp_path / "work"
     write_workdir(
         root,
@@ -387,6 +385,6 @@ def test_pilot_mid_section_parts_sum_request_flags(tmp_path: Path) -> None:
         mid_section={"n1/0": True, "n1/1": False, "n1/2": True},
     )
     workdir = read_pilot_workdir(
-        root, NoteTextDirectory(source), load_translation(REPOSITORY / "translation")
+        root, NoteTextTable(source), load_translation(REPOSITORY / "translation")
     )
     assert workdir.mid_section_parts == 2

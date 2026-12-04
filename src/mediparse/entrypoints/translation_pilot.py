@@ -2,7 +2,7 @@
 
 Spuštění z kořene repa: pixi run --frozen mediparse-translation-pilot
 translation_window resources/mimic/translation/window/total
-resources/mimic/translation/window/input --source resources/mimic/translation/pilot/en
+resources/mimic/translation/window/input --source resources/mimic/translation/pilot/en.parquet
 Agregáty a manifest se uloží do pilot/ pod --results (results).
 """
 
@@ -25,7 +25,7 @@ from mediparse.entrypoints.cli import (
     refusing_invalid_input,
 )
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.data_access_guard import MARKER_NAME, check_inputs_access
+from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.package_versions import InstalledEnvironment
@@ -37,7 +37,7 @@ from mediparse.infrastructure.translation_pilot_table import (
 )
 from mediparse.infrastructure.translation_pilot_workdir import (
     FilePilotWorkdirs,
-    NoteTextDirectory,
+    NoteTextTable,
 )
 from mediparse.infrastructure.translation_script import load_translation
 
@@ -105,11 +105,11 @@ def run(  # ruff: ignore[too-many-arguments]
     """
     check_inputs_access(
         environ,
-        [*(workdir / REQUESTS_NAME for workdir in workdirs), source / MARKER_NAME],
+        [*(workdir / REQUESTS_NAME for workdir in workdirs), source],
     )
     TranslationPilotAggregation(
         workdirs=FilePilotWorkdirs(
-            workdirs, NoteTextDirectory(source), load_translation(translation)
+            workdirs, NoteTextTable(source), load_translation(translation)
         ),
         table=ParquetTranslationPilotTable(out),
         results=FileArtifact(out),
