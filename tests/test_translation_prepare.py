@@ -104,19 +104,27 @@ def test_parts_reserve_room_after_masking(prepare: ModuleType) -> None:
     assert all(prepare.fits(tokenizer, part) for part in parts)
 
 
-def _run_main(
+# Zdrojové texty, pořadí ID a volby CLI jsou nezávislé vstupy přípravy.
+def _run_main(  # ruff: ignore[too-many-arguments]
     prepare: ModuleType,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     texts: Sequence[str],
     *,
     arguments: tuple[str, ...] = (),
+    ids: Sequence[str] | None = None,
 ) -> int:
     source = tmp_path / "en.parquet"
-    if not source.exists():
-        write_cohort(
-            source, {f"n{number}": text for number, text in enumerate(texts, 1)}
-        )
+    write_cohort(
+        source,
+        dict(
+            zip(
+                ids or [f"n{number}" for number in range(1, len(texts) + 1)],
+                texts,
+                strict=True,
+            )
+        ),
+    )
     monkeypatch.setattr(
         prepare.AutoTokenizer, "from_pretrained", lambda *_a, **_k: marker_tokenizer()
     )
@@ -600,8 +608,7 @@ def test_unsorted_source_leaves_no_plan(
     prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Neplatné pořadí odstraní rozpracovaný plán."""
-    write_cohort(tmp_path / "en.parquet", {"n2": "a", "n1": "b"})
-    assert _run_main(prepare, tmp_path, monkeypatch, []) == 1
+    assert _run_main(prepare, tmp_path, monkeypatch, ["a", "b"], ids=["n2", "n1"]) == 1
     assert not (tmp_path / "work/requests.jsonl").exists()
     assert not (tmp_path / "work/requests.jsonl.tmp").exists()
 
