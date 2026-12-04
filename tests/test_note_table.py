@@ -280,3 +280,31 @@ def test_texts_rejects_foreign_schema(tmp_path: Path) -> None:
 
     with pytest.raises(InvalidInputError):
         ParquetNoteTable(path).texts(Language.CS)
+
+
+@pytest.mark.parametrize(
+    ("rows", "message"),
+    [
+        (
+            [(1, Language.EN), (2, Language.CS), (1, Language.CS), (3, Language.CS)],
+            "řádků s jiným jazykem 1, opakovaných note_id 1",
+        ),
+        (
+            [(1, Language.EN), (2, Language.CS), (3, Language.CS)],
+            "řádků s jiným jazykem 1, opakovaných note_id 0",
+        ),
+    ],
+    ids=["mixed-with-duplicate", "wrong-language-first"],
+)
+def test_texts_keeps_violation_counts_after_valid_rows(
+    tmp_path: Path, rows: list[tuple[int, Language]], message: str
+) -> None:
+    """Platný poslední řádek nesmaže chyby z předchozích řádků ani dávek."""
+    table = ParquetNoteTable(tmp_path / "notes.parquet", batch_size=2)
+    table.write([
+        InputNote(f"{subject}-DS-1", subject, language, "text", frozenset())
+        for subject, language in rows
+    ])
+
+    with pytest.raises(InvalidInputError, match=re.escape(message)):
+        table.texts(Language.CS)
