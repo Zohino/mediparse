@@ -36,5 +36,5 @@ class SyntheticTableSource(Protocol):
             Řádky řetězcové tabulky.
 
         Raises:
-            InvalidInputError: Tabulka chybí nebo má jiné schéma.
+            InvalidInputError: Tabulka chybí, má jiné schéma nebo obsahuje NULL.
         """

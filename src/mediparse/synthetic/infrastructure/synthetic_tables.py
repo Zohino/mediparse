@@ -38,7 +38,7 @@ class TableDirectory:
             Řádky v pořadí souboru.
 
         Raises:
-            InvalidInputError: Chybí tabulka nebo nesedí schéma.
+            InvalidInputError: Tabulka chybí, má jiné schéma nebo obsahuje NULL.
         """
         return read_string_table(self.directory / f"{table}.parquet", columns)
 
