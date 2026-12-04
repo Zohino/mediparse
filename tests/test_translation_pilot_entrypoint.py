@@ -292,20 +292,20 @@ def _missing_source(tmp_path: Path) -> None:
     (tmp_path / "source/en.parquet").unlink()
 
 
-def _replace_source(tmp_path: Path, raw: bytes) -> None:
-    NoteTextTable(tmp_path / "source/en.parquet").write([("n1", raw.decode("utf-8"))])
-    root = tmp_path / "b25"
-    plan = read_plan_lines(root)
-    plan[1]["source_sha256"] = hashlib.sha256(raw).hexdigest()
-    _save_plan(root, plan)
+def _missing_note(tmp_path: Path) -> None:
+    NoteTextTable(tmp_path / "source/en.parquet").write([("n0", "syntetika")])
 
 
-def _invalid_utf8(tmp_path: Path) -> None:
+def _corrupt_source(tmp_path: Path) -> None:
     (tmp_path / "source/en.parquet").write_bytes(b"\xff")
 
 
 def _empty_source(tmp_path: Path) -> None:
-    _replace_source(tmp_path, b"")
+    NoteTextTable(tmp_path / "source/en.parquet").write([("n1", "")])
+    root = tmp_path / "b25"
+    plan = read_plan_lines(root)
+    plan[1]["source_sha256"] = hashlib.sha256(b"").hexdigest()
+    _save_plan(root, plan)
 
 
 def _unknown_masking(tmp_path: Path) -> None:
@@ -322,7 +322,8 @@ def _unknown_masking(tmp_path: Path) -> None:
         (_missing_text, "neodpovídá schématu"),
         (_changed_source, "jiný otisk"),
         (_missing_source, "nelze přečíst"),
-        (_invalid_utf8, "nelze přečíst"),
+        (_corrupt_source, "nelze přečíst"),
+        (_missing_note, "nelze přečíst"),
         (_empty_source, "jiný otisk"),
         (_unknown_masking, "neodpovídá schématu"),
     ],
