@@ -3,8 +3,8 @@
 #PBS -q gpu
 #PBS -l select=1:ncpus=8:mem=128gb:ngpus=1:gpu_mem=80gb:gpu_cap=compute_80:scratch_ssd=200gb
 #PBS -l walltime=48:00:00
-# Spouští jen uživatel z kořene hlavního checkoutu (zdroj EN a N určí S61):
-# pixi run --frozen python translation/prepare.py --source <adresář EN zpráv kohorty> --workdir resources/mimic/translation/cohort --output-beyond-window
+# Spouští jen uživatel z kořene hlavního checkoutu (N určí S61):
+# pixi run --frozen python translation/prepare.py --source resources/mimic/cohort.parquet --workdir resources/mimic/translation/cohort --output-beyond-window
 # SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.jsonl
 # Opakované odeslání jednoho shardu bez nového nahrávání plánu:
 # ssh charon 'cd mediparse-<běh> && qsub -v SHARD=<i>,SHARDS=<N> job.sh | tee -a job.id' # N stejné jako při prvním odeslání
@@ -16,7 +16,7 @@
 # Po dřívějším smazání odešlete znovu s plánem i všemi *.jsonl (jinak fetch přepíše lokální záznamy kratšími)
 # REV=HEAD ponechá klon na revizi prvního odeslání; odejde všech N shardů, hotové skončí po stažení vah bez načtení modelu:
 # REV=HEAD SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.jsonl resources/mimic/translation/cohort/*.jsonl
-# pixi run --frozen python translation/collect.py --workdir resources/mimic/translation/cohort --source <adresář EN zpráv kohorty> --target <adresář CS zpráv kohorty>
+# pixi run --frozen python translation/collect.py --workdir resources/mimic/translation/cohort --source resources/mimic/cohort.parquet --target resources/mimic/cohort-cs.parquet
 # Vadné zprávy skončí v resources/mimic/translation/cohort/quarantine/.
 # Výstup prepare.py do chatu ani PR nekopírujte.
 : "${SHARD:?}" "${SHARDS:?}"
