@@ -32,7 +32,7 @@ from mediparse.infrastructure.translation_workdir import (
     RUNS_NAME,
     TranslationOutput,
     TranslationRequest,
-    note_outputs,
+    note_parts,
     read_plan,
     record_files,
 )
@@ -651,8 +651,8 @@ def test_core_and_collect_take_same_output_for_sharded_key(
     (root / "outputs.1-of-2.jsonl").write_text(
         json.dumps(output("key-n1", "nová", LAST_START)) + "\n", encoding="utf-8"
     )
-    _, requests = read_plan(root / REQUESTS_NAME, TranslationRequest)
-    found = note_outputs(root, tuple(requests))["n1"]
+    _, requests = read_plan(root, TranslationRequest)
+    _, found = next(note_parts(root, requests))
     code, target = _collect(collect, monkeypatch, root, source)
     assert code == 0
     assert (

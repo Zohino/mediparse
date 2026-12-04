@@ -22,7 +22,7 @@ from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.representation import EncoderSpec, RepresentationName
 from mediparse.domain.seed import Seed
 from mediparse.domain.stage_tuning import BRANCH_KEY
-from mediparse.domain.translation_pilot import TranslationRunLine
+from mediparse.domain.translation_run import TranslationRunLine
 from mediparse.domain.tuning import ParamValue
 
 if TYPE_CHECKING:

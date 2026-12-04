@@ -10,11 +10,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.translation_pilot import TranslationBatch
+from mediparse.domain.translation_run import TranslationBatch
 from mediparse.infrastructure.translation_workdir import (
     TranslationRequest,
-    note_outputs,
-    note_sources,
+    note_parts,
     outputs_sha256,
     read_plan,
     read_records,
@@ -35,12 +34,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def test_note_outputs_keep_plan_order_and_latest_key(tmp_path: Path) -> None:
+def test_note_parts_keep_plan_order_and_latest_key(tmp_path: Path) -> None:
     """Pozdější řádek vyhraje, pořadí zpráv a částí určuje plán."""
     requests = [
         request("b", "b1", "x"),
-        request("a", "a", "x"),
         request("b", "b2", "x"),
+        request("a", "a", "x"),
     ]
     write_workdir(
         tmp_path,
@@ -53,11 +52,13 @@ def test_note_outputs_keep_plan_order_and_latest_key(tmp_path: Path) -> None:
             output("b1", "první", LAST_START),
         ],
     )
-    found = note_outputs(
-        tmp_path, [TranslationRequest.model_validate(record) for record in requests]
+    found = list(
+        note_parts(
+            tmp_path, [TranslationRequest.model_validate(record) for record in requests]
+        )
     )
-    assert list(found) == ["b", "a"]
-    assert [[o.text for o in parts] for parts in found.values()] == [
+    assert [group[0].note_id for group, _ in found] == ["b", "a"]
+    assert [[o.text for o in parts] for _, parts in found] == [
         ["první", "druhá"],
         ["jiná"],
     ]
@@ -70,41 +71,61 @@ def test_note_outputs_keep_plan_order_and_latest_key(tmp_path: Path) -> None:
         "",
     ],
 )
-def test_note_outputs_refuse_missing_text_or_key_without_contents(
+def test_note_parts_refuse_missing_text_or_key_without_contents(
     tmp_path: Path, content: str
 ) -> None:
     """Chyba neobsahuje identifikátor ani obsah chybného řádku."""
     (tmp_path / "outputs.jsonl").write_text(content, encoding="utf-8")
     with pytest.raises(InvalidInputError) as error:
-        note_outputs(
-            tmp_path,
-            [
-                TranslationRequest(
-                    note_id="private-note", key="private-key", source_sha256="a" * 64
-                )
-            ],
+        list(
+            note_parts(
+                tmp_path,
+                [
+                    TranslationRequest(
+                        note_id="private-note",
+                        key="private-key",
+                        source_sha256="a" * 64,
+                    )
+                ],
+            )
         )
     assert "private" not in str(error.value)
 
 
-def test_note_sources_accept_consistent_hashes() -> None:
-    """Části téže zprávy musejí sdílet otisk."""
-    requests = [
-        TranslationRequest(note_id="private-note", key=key, source_sha256="a" * 64)
-        for key in ("k1", "k2")
-    ]
-    assert note_sources(requests) == {"private-note": "a" * 64}
-
-
-def test_note_sources_refuse_inconsistent_hashes_without_note_id() -> None:
+def test_note_parts_refuse_inconsistent_hashes_without_note_id(tmp_path: Path) -> None:
     """Odmítnutí různých otisků neprozradí identifikátor zprávy."""
+    write_workdir(
+        tmp_path, [], [], [output("k1", "a", LAST_START), output("k2", "b", LAST_START)]
+    )
     requests = [
         TranslationRequest(note_id="private-note", key=key, source_sha256=digest)
         for key, digest in (("k1", "a" * 64), ("k2", "b" * 64))
     ]
     with pytest.raises(InvalidInputError, match="stejný otisk zdroje") as error:
-        note_sources(requests)
+        list(note_parts(tmp_path, requests))
     assert "private-note" not in str(error.value)
+
+
+def test_note_parts_rejects_note_split_in_plan(tmp_path: Path) -> None:
+    """Zpráva smí tvořit jen jednu souvislou skupinu."""
+    rows = [request(n, n, "x") for n in ("b", "a", "b")]
+    write_workdir(tmp_path, rows, [], [output(n, "x", LAST_START) for n in ("a", "b")])
+    with pytest.raises(InvalidInputError):
+        list(note_parts(tmp_path, map(TranslationRequest.model_validate, rows)))
+
+
+def test_note_parts_streams_without_loading_outputs(tmp_path: Path) -> None:
+    """Index drží jen pozice, nikoli celý text výstupů."""
+    write_large_plan(tmp_path, output_text="x" * 1_000_000)
+    tracemalloc.start()
+    try:
+        _, requests = read_plan(tmp_path, TranslationRequest)
+        count = sum(1 for _ in note_parts(tmp_path, requests))
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert count == 20
+    assert peak < (tmp_path / "outputs.jsonl").stat().st_size / 4
 
 
 def test_record_files_take_base_then_shards_in_name_order(tmp_path: Path) -> None:
@@ -131,7 +152,7 @@ def test_record_files_without_any_file_is_invalid_input(tmp_path: Path) -> None:
         record_files(tmp_path, "runs.jsonl")
 
 
-def test_note_outputs_take_shard_over_base_and_read_every_shard(tmp_path: Path) -> None:
+def test_note_parts_take_shard_over_base_and_read_every_shard(tmp_path: Path) -> None:
     """Pozdější shard přepíše základ podle pořadí producenta."""
     requests = [request("a", "k1", "x"), request("b", "k2", "x")]
     for name, row in (
@@ -140,10 +161,10 @@ def test_note_outputs_take_shard_over_base_and_read_every_shard(tmp_path: Path) 
         ("outputs.1-of-2.jsonl", output("k2", "druhá", LAST_START)),
     ):
         (tmp_path / name).write_text(json.dumps(row), encoding="utf-8")
-    found = note_outputs(
-        tmp_path, [TranslationRequest.model_validate(r) for r in requests]
+    found = list(
+        note_parts(tmp_path, [TranslationRequest.model_validate(r) for r in requests])
     )
-    assert {n: [o.text for o in parts] for n, parts in found.items()} == {
+    assert {group[0].note_id: [o.text for o in parts] for group, parts in found} == {
         "a": ["nová"],
         "b": ["druhá"],
     }
@@ -187,7 +208,7 @@ def test_read_plan_streams_requests_without_loading_file(tmp_path: Path) -> None
     path = tmp_path / "requests.jsonl"
     tracemalloc.start()
     try:
-        _, requests = read_plan(path, TranslationRequest)
+        _, requests = read_plan(tmp_path, TranslationRequest)
         count = sum(1 for _ in requests)
         peak = tracemalloc.get_traced_memory()[1]
     finally:
@@ -212,7 +233,7 @@ def test_read_plan_invalid_request_line_is_invalid_input_while_iterating(
         [],
         [],
     )
-    _, requests = read_plan(tmp_path / "requests.jsonl", TranslationRequest)
+    _, requests = read_plan(tmp_path, TranslationRequest)
     with pytest.raises(
         InvalidInputError, match=r"requests\.jsonl neodpovídá schématu"
     ) as error:
@@ -227,6 +248,6 @@ def test_read_plan_skips_blank_and_whitespace_only_lines(tmp_path: Path) -> None
     header, first, second = path.read_text(encoding="utf-8").splitlines()
     path.write_text(f"{header}\n{first}\n\n   \n{second}\n", encoding="utf-8")
 
-    _, requests = read_plan(path, TranslationRequest)
+    _, requests = read_plan(tmp_path, TranslationRequest)
 
     assert [item.key for item in requests] == ["k1", "k2"]

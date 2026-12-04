@@ -11,12 +11,11 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_pilot import (
     NoteTranslation,
     PilotWorkdir,
-    TranslationBatch,
     TranslationPilotRow,
-    TranslationRunLine,
     pilot_rows,
 )
 from mediparse.domain.translation_plan import Decoding
+from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
 from tests.workdir_support import (
     FIRST_START,
     LAST_START,
