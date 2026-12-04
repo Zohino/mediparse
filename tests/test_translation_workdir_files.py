@@ -201,13 +201,15 @@ def test_read_plan_invalid_request_line_is_invalid_input_while_iterating(
             request("private-note", "k1", "x"),
             {
                 **request("private-second", "k2", "x"),
-                "key": 1,
+                "key": ["private-key"],
             },
         ],
         [],
         [],
     )
     _, requests = read_plan(tmp_path / "requests.jsonl", TranslationRequest)
-    with pytest.raises(InvalidInputError) as error:
+    with pytest.raises(
+        InvalidInputError, match=r"requests\.jsonl neodpovídá schématu"
+    ) as error:
         list(requests)
     assert "private" not in str(error.value)
