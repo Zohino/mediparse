@@ -6,6 +6,7 @@ import json
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from pydantic import ValidationError
 
 from mediparse.synthetic.domain.corpus_provenance import (
     ProvenanceRecord,
@@ -161,3 +162,23 @@ def test_translation_without_max_model_len_is_reported(*, translated: bool) -> N
         if translated
         else ()
     )
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("max_model_len", 0), ("max_model_len", -1), ("batch", 0), ("filling", "random")],
+)
+def test_translation_settings_reject_invalid_values(
+    field: str, value: int | str
+) -> None:
+    """Celý záznam odmítne nekladné délky a dávky i neznámý způsob plnění."""
+    fields = _record(translation=True).model_dump()
+    target = (
+        fields["translation"]
+        if field == "max_model_len"
+        else fields["translation"]["runs"][0]
+    )
+    target[field] = value
+
+    with pytest.raises(ValidationError, match=field):
+        ProvenanceRecord.model_validate(fields)
