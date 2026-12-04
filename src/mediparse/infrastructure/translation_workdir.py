@@ -1,4 +1,4 @@
-"""Sdílený formát pracovního adresáře překladu: plán JSON Lines a výstupy."""
+"""Formát pracovního adresáře překladu: plán JSON Lines, výstupy, běhy a dávky i v souborech shardů."""
 
 from __future__ import annotations
 

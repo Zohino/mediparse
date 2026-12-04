@@ -21,11 +21,11 @@ from mediparse.domain.note_text import deid_markers
 from mediparse.domain.translation_pilot import pilot_rows
 from mediparse.domain.translation_plan import Filling, Masking
 from mediparse.infrastructure.note_texts_parquet import NoteTextTable
-from mediparse.infrastructure.translation_outputs import TranslationOutput
 from mediparse.infrastructure.translation_pilot_workdir import (
     read_pilot_workdir,
 )
 from mediparse.infrastructure.translation_script import load_translation
+from mediparse.infrastructure.translation_workdir import TranslationOutput
 from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
     restored_markers,

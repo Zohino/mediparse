@@ -32,7 +32,6 @@ from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from mediparse.infrastructure.package_versions import InstalledEnvironment
 from mediparse.infrastructure.repository_layout import RESULTS_ROOT, TRANSLATION_ROOT
 from mediparse.infrastructure.source_revision import revision_source
-from mediparse.infrastructure.translation_outputs import REQUESTS_NAME
 from mediparse.infrastructure.translation_pilot_table import (
     ParquetTranslationPilotTable,
 )
@@ -40,6 +39,7 @@ from mediparse.infrastructure.translation_pilot_workdir import (
     FilePilotWorkdirs,
 )
 from mediparse.infrastructure.translation_script import load_translation
+from mediparse.infrastructure.translation_workdir import REQUESTS_NAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence

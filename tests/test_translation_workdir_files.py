@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.translation_outputs import (
+from mediparse.infrastructure.translation_workdir import (
     TranslationRequest,
     note_outputs,
     note_sources,

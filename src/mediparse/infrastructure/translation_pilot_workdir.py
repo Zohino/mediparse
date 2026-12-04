@@ -13,10 +13,13 @@ from mediparse.domain.translation_pilot import (
     TranslationBatch,
     TranslationRunLine,
 )
+
+# Pydantic vyhodnocuje typ zděděného pole při sestavení modelu za běhu.
+from mediparse.domain.translation_plan import Filling  # ruff: ignore[typing-only-first-party-import]
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
-from mediparse.infrastructure.translation_outputs import (
+from mediparse.infrastructure.translation_workdir import (
     OUTPUTS_NAME,
     REQUESTS_NAME,
     RUNS_NAME,
@@ -30,7 +33,6 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from mediparse.domain.translation_plan import Filling
     from mediparse.infrastructure.note_texts_parquet import NoteTextTable
     from mediparse.infrastructure.translation_script import TranslationScript
 

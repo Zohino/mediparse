@@ -13,7 +13,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
-from mediparse.infrastructure.translation_outputs import (
+from mediparse.infrastructure.translation_workdir import (
     REQUESTS_NAME,
     RUNS_NAME,
     PlanHeader,
