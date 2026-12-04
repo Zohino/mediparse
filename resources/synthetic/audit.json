@@ -1,6 +1,6 @@
 {
-  "corpus_sha256": "31aaaf2f251f97296a06937a133c05f20dd82f02894acb110c773b0db6791dfa",
-  "corpus_files": 800,
+  "corpus_sha256": "afa10d62c01a08084b21e83ff0aa19f314f8ba18bd51b765f9741f8773a3dce6",
+  "corpus_notes": 800,
   "ngram_size": 13,
   "normalization": "nfkc-lower-alnum-deid-v2",
   "structure_labels": [
@@ -61,7 +61,7 @@
     "Unit No",
     "Vitals"
   ],
-  "synthetic_ngrams": 146748,
+  "synthetic_ngrams": 146558,
   "reference": [
     {
       "name": "discharge.csv.gz",
@@ -76,6 +76,6 @@
   ],
   "shared_ngrams": 0,
   "colliding_subjects": 0,
-  "tool_commit": "6ef2615ccca18b0139656c4feb6f04d452713c47",
-  "created_at": "2026-11-28T10:41:06.945763Z"
+  "tool_commit": "d5a6f09e21b158fc6591de11d0bf8ef468ca7c4a",
+  "created_at": "2026-12-04T11:31:52.164111Z"
 }

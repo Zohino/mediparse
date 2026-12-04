@@ -8,12 +8,13 @@
     "generated_on": "2026-10-14",
     "specification_commit": "3e979e3f6a9521dae52efa814dca5d7e42229c1e"
   },
-  "audit_sha256": "88119dcdf09d4d022febaa5de3cab9f547a01f4aa3498cafa4f0cc730ce158c2",
+  "audit_sha256": "0754b0601363b7309dac1f87923d524b2685b98812af01da3c0669623fa9e188",
   "translation": {
     "model": "google/translategemma-27b-it",
     "revision": "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2",
     "dtype": "bfloat16",
     "window": 2048,
+    "max_model_len": 6554,
     "decoding": {
       "temperature": 0.0,
       "stop_token_ids": [
@@ -21,47 +22,26 @@
         106
       ]
     },
-    "requests_sha256": "eeb6f151c5e644b115c304452fd52c3d5a75f4db4af3c13c0f680d64988ba85b",
+    "requests_sha256": "21c6412a2dd7c15f1ebae2c11d07eea024adb858c044fe726e8ce29eca5e3d27",
     "runs": [
       {
-        "started": "2026-10-14T04:22:11.845276Z",
-        "requests_sha256": "ae97b6d24888f60339ca018f4fd11e62d23dbd4a25b237ee840204208c349f86",
-        "script_sha256": "80adedd695e13df1f80c481ed24588cb501dce180085ea79c8038329d160cdd9",
+        "started": "2026-12-04T10:04:40.507316Z",
+        "requests_sha256": "21c6412a2dd7c15f1ebae2c11d07eea024adb858c044fe726e8ce29eca5e3d27",
+        "script_sha256": "aa4b8d482a4588a742f88f8e3172df3089601cd44f18e81bea3dd006d8aca6bf",
         "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
         "cuda": "13.0",
         "packages": {
           "vllm": "0.30.0",
           "torch": "2.13.0",
           "transformers": "5.18.0"
-        }
-      },
-      {
-        "started": "2026-11-28T09:35:53.976033Z",
-        "requests_sha256": "9a694f1909e2a5598200bddb333a7d2dcaffc18f5d1b3758c2598427a2b13654",
-        "script_sha256": "b33e92f66c78d04abfbd9135f62d776ff5c4e410145adf6320ccbd14cdf31660",
-        "gpu": "NVIDIA H100 NVL",
-        "cuda": "13.0",
-        "packages": {
-          "vllm": "0.30.0",
-          "torch": "2.13.0",
-          "transformers": "5.18.0"
-        }
-      },
-      {
-        "started": "2026-11-28T10:28:31.353768Z",
-        "requests_sha256": "eeb6f151c5e644b115c304452fd52c3d5a75f4db4af3c13c0f680d64988ba85b",
-        "script_sha256": "b33e92f66c78d04abfbd9135f62d776ff5c4e410145adf6320ccbd14cdf31660",
-        "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
-        "cuda": "13.0",
-        "packages": {
-          "vllm": "0.30.0",
-          "torch": "2.13.0",
-          "transformers": "5.18.0"
-        }
+        },
+        "batch": 256,
+        "filling": "continuous"
       }
     ],
     "marker_mismatches": [
       "90000005-DS-4",
+      "90000031-DS-1",
       "90000125-DS-4",
       "90000159-DS-4"
     ],
