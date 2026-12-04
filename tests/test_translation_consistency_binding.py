@@ -43,7 +43,9 @@ def test_note_ids_must_match_both_ways() -> None:
 
     reasons = binding_violations(notes, english, czech)
 
-    assert any("cs/n2" in reason and "chybí v cs/" in reason for reason in reasons)
+    assert any(
+        "cs/n2" in reason and "chybí v českém korpusu." in reason for reason in reasons
+    )
     assert any(
         "cs/n3" in reason and "není v požadavcích" in reason for reason in reasons
     )

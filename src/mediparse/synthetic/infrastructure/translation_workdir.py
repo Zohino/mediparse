@@ -8,10 +8,11 @@ from itertools import chain
 from pathlib import Path
 from typing import Final
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, PositiveInt
 
 from mediparse.domain.digest import Sha256
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.translation_pilot import Filling
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
@@ -45,6 +46,8 @@ class _RunLine(BaseModel):
     gpu: str
     cuda: str
     packages: dict[str, str]
+    batch: PositiveInt | None = None
+    filling: Filling | None = None
 
 
 @dataclass(frozen=True)
@@ -80,6 +83,7 @@ class TranslationWorkdir:
             revision=header.revision,
             dtype=header.dtype,
             window=header.window,
+            max_model_len=header.max_model_len,
             decoding=header.decoding,
             requests_sha256=file_sha256(self.root / REQUESTS_NAME),
             runs=tuple(runs[moment] for moment in started),

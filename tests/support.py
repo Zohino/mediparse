@@ -115,7 +115,7 @@ def audit_record(**overrides: object) -> AuditRecord:
     """
     fields = {
         "corpus_sha256": CORPUS_SHA,
-        "corpus_files": 1,
+        "corpus_notes": 1,
         "ngram_size": NGRAM_SIZE,
         "normalization": NORMALIZATION,
         "structure_labels": sorted(STRUCTURE_LABELS),
@@ -174,6 +174,7 @@ def translation_record(**overrides: object) -> Translation:
         "revision": "d" * 40,
         "dtype": "bfloat16",
         "window": 2048,
+        "max_model_len": 8192,
         "decoding": Decoding(temperature=0.0, stop_token_ids=(1, 106)),
         "requests_sha256": "4" * 64,
         "runs": (run,),

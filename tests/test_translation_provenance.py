@@ -19,6 +19,7 @@ from mediparse.synthetic.domain.corpus_provenance import (
     Translation,
 )
 from mediparse.synthetic.domain.translation_consistency import TranslatedNote
+from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
 from tests.support import (
     CORPUS_SHA,
     PIN,
@@ -26,10 +27,16 @@ from tests.support import (
     generation_record,
     translation_record,
 )
-from tests.workdir_support import sha256_text
+from tests.workdir_support import (
+    read_plan_lines,
+    sha256_text,
+    write_plan_lines,
+    write_single_part_workdir,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from pathlib import Path
 
     from mediparse.synthetic.domain.corpus_audit import AuditRecord
 
@@ -208,3 +215,49 @@ def test_old_provenance_without_masking_loads() -> None:
     del fields["masking"]
 
     assert Translation.model_validate_json(json.dumps(fields)).masking is None
+
+
+def test_provenance_records_plan_and_run_settings(tmp_path: Path) -> None:
+    """Zápis provenance zachová nastavení plánu a skutečně použitého běhu."""
+    write_single_part_workdir(tmp_path, {"n1": ("one ___", "jedna ___")})
+    lines = read_plan_lines(tmp_path)
+    lines[0]["max_model_len"] = 8192
+    write_plan_lines(tmp_path, lines)
+    run_path = tmp_path / "runs.jsonl"
+    run = json.loads(run_path.read_text(encoding="utf-8"))
+    run.update(batch=256, filling="continuous")
+    run_path.write_text(json.dumps(run) + "\n", encoding="utf-8")
+    corpus = _Corpus({
+        Language.EN: {"n1": "one ___"},
+        Language.CS: {"n1": "jedna ___\n"},
+    })
+    source = TranslationWorkdir(tmp_path)
+
+    assert TranslationProvenance(corpus, source).run(PIN) == ProvenanceWritten()
+    record = ProvenanceRecord.model_validate_json(corpus.saved[0].model_dump_json())
+
+    assert record.translation is not None
+    assert record.translation.max_model_len == 8192
+    assert record.translation.runs[0].batch == 256
+    assert record.translation.runs[0].filling == "continuous"
+
+
+def test_provenance_reads_record_without_new_fields() -> None:
+    """Starší záznam lze načíst pro obnovení provenance překladu."""
+    record = ProvenanceRecord(
+        generation=generation_record(),
+        audit_sha256=NEW_AUDIT_FILE,
+        translation=translation_record(),
+    )
+    fields = json.loads(record.model_dump_json())
+    del fields["translation"]["max_model_len"]
+    for run in fields["translation"]["runs"]:
+        del run["batch"]
+        del run["filling"]
+
+    loaded = ProvenanceRecord.model_validate_json(json.dumps(fields))
+
+    assert loaded.translation is not None
+    assert loaded.translation.max_model_len is None
+    assert loaded.translation.runs[0].batch is None
+    assert loaded.translation.runs[0].filling is None
