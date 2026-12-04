@@ -270,10 +270,12 @@ dělí maskovaný text, aby rezerva na překlad platila pro skutečný prompt.
 Číslování zůstává průběžné napříč částmi jedné zprávy a hlavička `requests.jsonl`
 nese `"masking": "[[n]]"`. Plán je JSON Lines: první řádek obsahuje konfiguraci
 modelu, dekódování a dělení, každý další jeden požadavek s tokeny,
-`markers`, `content_chars` a příznakem `mid_section`. Požadavky jedné zprávy
-jsou za sebou. Fakta o částech kryje otisk plánu.
-Sběr překladů (`translation/collect.py`) zapisuje `cs/<note_id>.txt` jen z úplných
-výstupů aktuálních originálů a text normalizuje stejně jako hooky repa. Při
+`markers`, `content_chars` a příznakem `mid_section`. Plán je seřazený podle
+`note_id`, části jedné zprávy jsou za sebou. Fakta o částech kryje otisk plánu.
+Sběr překladů (`translation/collect.py`) čte proudově anglickou kohortu
+(`--source`) a zapisuje atomicky český parquet (`--target`) ve schématu kohorty:
+`language = cs`, pacient a labely ze zdrojového řádku, přeložený text. Zapíše jen
+úplné výstupy aktuálních originálů a text normalizuje stejně jako hooky repa. Při
 maskování vrátí každé `[[n]]`, i s mezerou uvnitř a s číslem navíc, na `___`
 a před obnovou ohlásí po zprávách chybějící, přebývající a zdvojená čísla
 („Chybí značky [[n]]“, „Značky [[n]] navíc“, „Zdvojené značky [[n]]“); pořadí
@@ -281,8 +283,9 @@ a před obnovou ohlásí po zprávách chybějící, přebývající a zdvojená
 se pouze hlásí a zpráva se zapíše. Zprávu s uříznutou, prázdnou nebo anglickou
 částí sběr bez opakování zapíše do `<workdir>/quarantine/` se seznamem vad
 v `defects.json`, nikdy do korpusu. Karanténa sama kód návratu nemění; kód 1
-znamená chybějící překlad, změněný originál, neplatný plán nebo zprávu
-z karantény už přítomnou v korpusu.
+znamená chybějící překlad, změněný originál, neplatný plán nebo zdroj.
+Syntetický český korpus `cs/` a jeho čtenáře převede na parquet až S61e;
+následující kontroly zatím platí pro tento adresář.
 
 Český korpus je validace překladu, ne kontrola obsahu: česká klíčová slova ani
 negační výrazy se nehlídají. `mediparse-corpus-check` ověřuje:
