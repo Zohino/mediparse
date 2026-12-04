@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from mediparse.synthetic.infrastructure.synthetic_tables import SMOKETEST_TABLES
+from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
@@ -184,6 +184,6 @@ def test_eda_source_is_synthetic_mimic_output(tmp_path: Path) -> None:
         "synthetic_mimic"
     ]
     assert {
-        str(SMOKETEST_TABLES / name)
+        str(SYNTHETIC_MIMIC_TABLES / name)
         for name in ("discharge.parquet", "diagnoses_icd.parquet", "synthetic.json")
     } <= paths

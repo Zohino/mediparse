@@ -31,7 +31,7 @@ from mediparse.infrastructure.section_lexicon_config import (
 from mediparse.synthetic.application.eda_synthetic_tables import EdaSyntheticExport
 from mediparse.synthetic.infrastructure.plans_file import PLANS_PATH, PlansFile
 from mediparse.synthetic.infrastructure.synthetic_tables import (
-    SMOKETEST_TABLES,
+    SYNTHETIC_MIMIC_TABLES,
     TableDirectory,
 )
 
@@ -77,7 +77,7 @@ def _command(
     text_chars = load_input_corpus_rule(root / CORPUS_RULE_PATH).min_chars
     EdaSyntheticExport(
         PlansFile(root / PLANS_PATH),
-        TableDirectory(root / SMOKETEST_TABLES),
+        TableDirectory(root / SYNTHETIC_MIMIC_TABLES),
         TableDirectory(out),
     ).run(codes, lexicon, shapes, prefix=prefix, text_chars=text_chars)
     return ExitCode.OK

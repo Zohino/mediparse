@@ -18,7 +18,7 @@ from mediparse.synthetic.entrypoints.eda_synthetic_tables import run
 from mediparse.synthetic.entrypoints.synthetic_mimic import SyntheticMimicPaths
 from mediparse.synthetic.entrypoints.synthetic_mimic import run as run_mimic
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
-from mediparse.synthetic.infrastructure.synthetic_tables import SMOKETEST_TABLES
+from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
 from tests.support import (
     REPOSITORY,
     REPOSITORY_CORPUS,
@@ -43,7 +43,7 @@ def _arguments(out: Path, **overrides: Path) -> list[str]:
     manifest = root / "results/mimic/manifest.json"
     manifest.parent.mkdir(parents=True)
     shutil.copyfile(REPOSITORY_MIMIC_MANIFEST, manifest)
-    source = root / SMOKETEST_TABLES
+    source = root / SYNTHETIC_MIMIC_TABLES
     assert (
         run_mimic(
             paths=SyntheticMimicPaths(
@@ -53,7 +53,7 @@ def _arguments(out: Path, **overrides: Path) -> list[str]:
                 manifest=REPOSITORY_MIMIC_MANIFEST,
                 discharge=source / "discharge.parquet",
                 diagnoses=source / "diagnoses_icd.parquet",
-                artifacts=root / "build/smoketest",
+                artifacts=root / SYNTHETIC_MIMIC_TABLES.parent,
             )
         )
         is ExitCode.OK
@@ -150,6 +150,6 @@ def test_source_without_marker_is_refused(tmp_path: Path) -> None:
     """Neoznačený zdroj se nesmí vydávat za syntetický."""
     out = tmp_path / "tables"
     arguments = _arguments(out)
-    (tmp_path / "repo" / SMOKETEST_TABLES / "synthetic.json").unlink()
+    (tmp_path / "repo" / SYNTHETIC_MIMIC_TABLES / "synthetic.json").unlink()
     assert run(arguments) is ExitCode.REFUSED
     assert not out.exists()

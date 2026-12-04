@@ -35,11 +35,11 @@ def test_writes_all_tables_then_marks_with_prefix(
 ) -> None:
     """Každá tabulka dostane sloupce manifestu, značka nese prefix a počet zpráv."""
     caplog.set_level(logging.INFO)
-    plans, smoketest, tables = Mock(), Mock(), Mock(target="out")
+    plans, source, tables = Mock(), Mock(), Mock(target="out")
     plans.load.return_value = repository_plans
     shapes = read_manifest(REPOSITORY_MIMIC_MANIFEST)
     codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
-    source = synthetic_mimic_rows(
+    rows = synthetic_mimic_rows(
         input_notes(
             repository_plans,
             CorpusDirectory(REPOSITORY_CORPUS).notes(Language.EN),
@@ -48,10 +48,10 @@ def test_writes_all_tables_then_marks_with_prefix(
         codes,
         shapes,
     )
-    smoketest.read.side_effect = lambda table, _columns: source[table]
-    marker = SyntheticMarker(prefix="canary", rows=len(source["discharge"]))
+    source.read.side_effect = lambda table, _columns: rows[table]
+    marker = SyntheticMarker(prefix="canary", rows=len(rows["discharge"]))
 
-    EdaSyntheticExport(plans, smoketest, tables).run(
+    EdaSyntheticExport(plans, source, tables).run(
         codes,
         load_section_lexicon(REPOSITORY_SECTION_HEADERS),
         shapes,
@@ -59,7 +59,7 @@ def test_writes_all_tables_then_marks_with_prefix(
         text_chars=load_input_corpus_rule(REPOSITORY_INPUT_CORPUS).min_chars,
     )
 
-    assert smoketest.read.call_args_list == [
+    assert source.read.call_args_list == [
         call("discharge", shapes["discharge"].columns),
         call("diagnoses_icd", shapes["diagnoses_icd"].columns),
     ]

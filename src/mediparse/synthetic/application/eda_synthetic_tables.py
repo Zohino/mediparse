@@ -30,7 +30,7 @@ class EdaSyntheticExport:
     """Složí a zapíše tabulky EDA s kanárkem."""
 
     plans: PlanSource
-    smoketest: SyntheticTableSource
+    source: SyntheticTableSource
     tables: SyntheticTableSink
 
     def run(
@@ -44,10 +44,8 @@ class EdaSyntheticExport:
     ) -> None:
         """Ověří všechny tabulky a zapíše je se značkou syntetiky."""
         plans = self.plans.load()
-        discharge = self.smoketest.read("discharge", shapes["discharge"].columns)
-        diagnoses = self.smoketest.read(
-            "diagnoses_icd", shapes["diagnoses_icd"].columns
-        )
+        discharge = self.source.read("discharge", shapes["discharge"].columns)
+        diagnoses = self.source.read("diagnoses_icd", shapes["diagnoses_icd"].columns)
         tables = eda_tables(
             EdaInputs(plans, discharge, diagnoses, codes, lexicon),
             shapes,

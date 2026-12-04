@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from mediparse.domain.synthetic_marker import SyntheticMarker
 
 
-SMOKETEST_TABLES: Final = Path("build/smoketest/parquet")
+SYNTHETIC_MIMIC_TABLES: Final = Path("build/smoketest/parquet")
 
 
 @dataclass(frozen=True)
