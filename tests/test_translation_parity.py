@@ -25,7 +25,17 @@ from mediparse.infrastructure.translation_pilot_workdir import (
     read_pilot_workdir,
 )
 from mediparse.infrastructure.translation_script import load_translation
-from mediparse.infrastructure.translation_workdir import TranslationOutput
+from mediparse.infrastructure.translation_workdir import (
+    BATCHES_NAME,
+    OUTPUTS_NAME,
+    REQUESTS_NAME,
+    RUNS_NAME,
+    TranslationOutput,
+    TranslationRequest,
+    note_outputs,
+    read_plan,
+    record_files,
+)
 from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
     restored_markers,
@@ -611,3 +621,42 @@ def test_pilot_preserves_plan_masking(tmp_path: Path) -> None:
         root, NoteTextTable(source), load_translation(TRANSLATION)
     )
     assert workdir.masking == "[[n]]"
+
+
+def test_core_workdir_names_match_translate_records(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Jádro sdílí jména i lexikografické pořadí shardů s producentem."""
+    records = load_script(TRANSLATION / "records.py", monkeypatch)
+    assert (REQUESTS_NAME, OUTPUTS_NAME, RUNS_NAME, BATCHES_NAME) == (
+        records.REQUESTS,
+        records.OUTPUTS,
+        records.RUNS,
+        records.BATCHES,
+    )
+    for name in (records.OUTPUTS, records.RUNS, records.BATCHES):
+        for shard in reversed(range(13)):
+            records.shard_file(tmp_path, name, shard, 13).touch()
+        (tmp_path / name).touch()
+        found = record_files(tmp_path, name)
+        assert found == records.record_files(tmp_path, name)
+        assert found[1:] == sorted(found[1:])
+
+
+def test_core_and_collect_take_same_output_for_sharded_key(
+    tmp_path: Path, collect: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sběr i jádro použijí novější výstup ze shardu."""
+    root, source = _write_notes(tmp_path, {"n1": ("A", "stará")})
+    (root / "outputs.1-of-2.jsonl").write_text(
+        json.dumps(output("key-n1", "nová", LAST_START)) + "\n", encoding="utf-8"
+    )
+    _, requests = read_plan(root / REQUESTS_NAME, TranslationRequest)
+    found = note_outputs(root, tuple(requests))["n1"]
+    code, target = _collect(collect, monkeypatch, root, source)
+    assert code == 0
+    assert (
+        pq.read_table(target).column("text").to_pylist()
+        == ["".join(o.text for o in found) + "\n"]
+        == ["nová\n"]
+    )

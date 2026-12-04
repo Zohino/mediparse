@@ -40,10 +40,18 @@ def fingerprint(files: Iterable[tuple[str, bytes]]) -> str:
     Returns:
         Hexadecimální SHA-256 otisk.
     """
-    listing = "".join(
-        f"{hashlib.sha256(content).hexdigest()}  {name}\n"
-        for name, content in sorted(files)
+    return listing_sha256(
+        (name, hashlib.sha256(content).hexdigest()) for name, content in files
     )
+
+
+def listing_sha256(digests: Iterable[tuple[str, str]]) -> str:
+    """Otisk seznamu hotových SHA-256 ve tvaru sha256sum seřazeného podle jména.
+
+    Returns:
+        Hexadecimální SHA-256 seznamu.
+    """
+    listing = "".join(f"{digest}  {name}\n" for name, digest in sorted(digests))
     return hashlib.sha256(listing.encode()).hexdigest()
 
 

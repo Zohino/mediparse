@@ -11,8 +11,6 @@ from pydantic import ConfigDict
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.input_file import parse_file
-from mediparse.infrastructure.json_file import parse_lines
 from mediparse.infrastructure.translation_workdir import (
     REQUESTS_NAME,
     RUNS_NAME,
@@ -21,6 +19,7 @@ from mediparse.infrastructure.translation_workdir import (
     note_outputs,
     note_sources,
     read_plan,
+    read_records,
 )
 from mediparse.synthetic.domain.corpus_provenance import (
     Translation,
@@ -55,7 +54,7 @@ class TranslationWorkdir:
 
         Raises:
             InvalidInputError: Soubor chybí či neodpovídá schématu, požadavek nemá
-                výstup nebo výstup pochází z běhu, který runs.jsonl nezná.
+                výstup nebo výstup pochází z běhu, který záznamy běhů neznají.
         """
         header, requests = self._read_plan()
         runs = self._runs()
@@ -67,7 +66,7 @@ class TranslationWorkdir:
         })
         unknown = [moment.isoformat() for moment in started if moment not in runs]
         if unknown:
-            msg = f"Výstupy pocházejí z běhů, které {RUNS_NAME} nezná: {', '.join(unknown)}."
+            msg = f"Výstupy pocházejí z běhů, které záznamy běhů neznají: {', '.join(unknown)}."
             raise InvalidInputError(msg)
         return Translation(
             model=header.model,
@@ -102,5 +101,5 @@ class TranslationWorkdir:
         return read_plan(self.root / REQUESTS_NAME, TranslationRequest)
 
     def _runs(self) -> dict[datetime, TranslationRun]:
-        lines = parse_file(self.root / RUNS_NAME, parse_lines(_RunLine))
+        lines = read_records(self.root, RUNS_NAME, _RunLine)
         return {line.started: TranslationRun(**line.model_dump()) for line in lines}

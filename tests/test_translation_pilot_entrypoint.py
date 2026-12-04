@@ -195,14 +195,16 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     assert out.read_bytes() != (workdirs[0] / "requests.jsonl").read_bytes()
     saved = json.loads(manifest.read_text(encoding="utf-8"))
     assert saved["results_sha256"] == hashlib.sha256(out.read_bytes()).hexdigest()
-    for field, filename in (
-        ("requests_sha256", "requests.jsonl"),
-        ("outputs_sha256", "outputs.jsonl"),
-    ):
-        assert saved[field] == [
-            hashlib.sha256((root / filename).read_bytes()).hexdigest()
-            for root in workdirs
-        ]
+    assert saved["requests_sha256"] == [
+        hashlib.sha256((root / "requests.jsonl").read_bytes()).hexdigest()
+        for root in workdirs
+    ]
+    assert saved["outputs_sha256"] == [
+        hashlib.sha256(
+            f"{hashlib.sha256((root / 'outputs.jsonl').read_bytes()).hexdigest()}  outputs.jsonl\n".encode()
+        ).hexdigest()
+        for root in workdirs
+    ]
     assert "parts_sha256" not in saved
     assert "window" not in saved
     assert len(saved["translation_runs"]) == 2

@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from datetime import datetime
+from itertools import chain
 from typing import TYPE_CHECKING, Final
 
 from pydantic import BaseModel, ConfigDict, PositiveInt
 
-from mediparse.domain.digest import CommitSha, Sha256
+from mediparse.domain.digest import CommitSha, Sha256, listing_sha256
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_plan import Decoding, Masking
+from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
 
@@ -20,6 +22,50 @@ if TYPE_CHECKING:
 REQUESTS_NAME: Final = "requests.jsonl"
 RUNS_NAME: Final = "runs.jsonl"
 OUTPUTS_NAME: Final = "outputs.jsonl"
+BATCHES_NAME: Final = "batches.jsonl"
+
+
+def record_files(root: Path, name: str) -> list[Path]:
+    """Najde základní soubor a pak shardy v lexikografickém pořadí.
+
+    Returns:
+        Soubory ve stejném pořadí jako u producenta.
+
+    Raises:
+        InvalidInputError: Neexistuje základní soubor ani shard.
+    """
+    base = root / name
+    files = ([base] if base.exists() else []) + sorted(
+        root.glob(f"{base.stem}.*-of-*{base.suffix}")
+    )
+    if not files:
+        msg = f"Soubor {base} ani jeho shardy neexistují."
+        raise InvalidInputError(msg)
+    return files
+
+
+def read_records[M: BaseModel](root: Path, name: str, model: type[M]) -> tuple[M, ...]:
+    """Načte záznamy ze základu i všech shardů.
+
+    Returns:
+        Záznamy v pořadí souborů a jejich řádků.
+    """
+    return tuple(
+        chain.from_iterable(
+            parse_file(path, parse_lines(model)) for path in record_files(root, name)
+        )
+    )
+
+
+def outputs_sha256(root: Path) -> str:
+    """Spočítá otisk seznamu všech souborů výstupů.
+
+    Returns:
+        SHA-256 seznamu jmen a otisků souborů.
+    """
+    return listing_sha256(
+        (path.name, file_sha256(path)) for path in record_files(root, OUTPUTS_NAME)
+    )
 
 
 class PlanHeader(BaseModel):
@@ -95,7 +141,7 @@ def note_outputs(
     """
     outputs = {
         output.key: output
-        for output in parse_file(root / OUTPUTS_NAME, parse_lines(TranslationOutput))
+        for output in read_records(root, OUTPUTS_NAME, TranslationOutput)
     }
     grouped: dict[str, list[TranslationOutput]] = {}
     for request in requests:
