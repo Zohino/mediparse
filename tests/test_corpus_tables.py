@@ -214,3 +214,17 @@ def test_patient_without_codes_is_refused() -> None:
     ]
     with pytest.raises(InvalidInputError, match="nemá žádný kód"):
         corpus_tables(PLANS, source["discharge"], diagnoses, codes)
+
+
+def test_diagnosis_without_discharge_is_refused() -> None:
+    """Kód pacienta bez zprávy prozrazuje nesoulad vstupních tabulek."""
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    source = synthetic_mimic_rows(
+        NOTES, codes, read_manifest(REPOSITORY_MIMIC_MANIFEST)
+    )
+    diagnoses = [
+        *source["diagnoses_icd"],
+        {**source["diagnoses_icd"][0], "subject_id": "90000003"},
+    ]
+    with pytest.raises(InvalidInputError, match="bez propouštěcí zprávy"):
+        corpus_tables(PLANS, source["discharge"], diagnoses, codes)

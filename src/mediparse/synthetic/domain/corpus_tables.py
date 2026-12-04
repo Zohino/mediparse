@@ -33,7 +33,7 @@ def corpus_tables(
 
     Raises:
         InvalidInputError: Plány neodpovídají zprávám, pohlaví pacienta se liší,
-            pacient nemá právě jednu verzi ICD, chybí skupina pokrytí
+            pacient nemá zprávu nebo právě jednu verzi ICD, chybí skupina pokrytí
             nebo kód nepatří do očekávané skupiny.
     """
     _validate_plans_for_notes(plans, {row["note_id"] for row in discharge})
@@ -73,8 +73,10 @@ def _patient_versions(
     }
     for row in diagnoses:
         subject = int(row["subject_id"])
-        if subject in versions:
-            versions[subject].add(IcdVersion(int(row["icd_version"])))
+        if subject not in versions:
+            msg = f"Pacient {subject} má kód ICD bez propouštěcí zprávy."
+            raise InvalidInputError(msg)
+        versions[subject].add(IcdVersion(int(row["icd_version"])))
     result = {}
     for subject, values in versions.items():
         if len(values) > 1:
