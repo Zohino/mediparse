@@ -12,7 +12,7 @@ import pytest
 
 from mediparse.application.translation_sample import TranslationSampleExport
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.translation_pilot_workdir import NoteTextTable
+from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 
 if TYPE_CHECKING:
     from collections.abc import Iterable

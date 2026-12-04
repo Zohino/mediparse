@@ -20,9 +20,9 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_text import deid_markers
 from mediparse.domain.translation_pilot import Filling, pilot_rows
 from mediparse.domain.translation_plan import Masking
+from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from mediparse.infrastructure.translation_outputs import TranslationOutput
 from mediparse.infrastructure.translation_pilot_workdir import (
-    NoteTextTable,
     read_pilot_workdir,
 )
 from mediparse.infrastructure.translation_script import load_translation

@@ -14,8 +14,8 @@ import pytest
 from mediparse.entrypoints import translation_pilot
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_pilot import run
+from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from mediparse.infrastructure.translation_pilot_workdir import (
-    NoteTextTable,
     read_pilot_workdir,
 )
 from mediparse.infrastructure.translation_script import load_translation

@@ -22,9 +22,9 @@ from mediparse.entrypoints.cli import (
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.eda_duckdb import EdaDatabase
+from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from mediparse.infrastructure.note_tokens_sample import SampleNoteTexts
 from mediparse.infrastructure.repository_layout import DATA_ROOT
-from mediparse.infrastructure.translation_pilot_workdir import NoteTextTable
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

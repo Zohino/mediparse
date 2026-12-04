@@ -13,7 +13,7 @@ import pytest
 from mediparse.entrypoints import translation_sample
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_sample import run
-from mediparse.infrastructure.translation_pilot_workdir import NoteTextTable
+from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from tests.note_tokens_support import NOTES
 from tests.support import mark_synthetic
 

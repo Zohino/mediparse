@@ -3,14 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from functools import cached_property
 from typing import TYPE_CHECKING, Final
 
-import pyarrow as pa
 from pydantic import ConfigDict, NonNegativeInt, PositiveInt
 
-from mediparse.domain.digest import text_sha256
-from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_pilot import (
     Filling,
     NoteTranslation,
@@ -21,8 +17,6 @@ from mediparse.domain.translation_pilot import (
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.json_file import parse_lines
-from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
-from mediparse.infrastructure.parquet_file import write_table
 from mediparse.infrastructure.translation_outputs import (
     OUTPUTS_NAME,
     REQUESTS_NAME,
@@ -34,9 +28,10 @@ from mediparse.infrastructure.translation_outputs import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Sequence
     from pathlib import Path
 
+    from mediparse.infrastructure.note_texts_parquet import NoteTextTable
     from mediparse.infrastructure.translation_script import TranslationScript
 
 BATCHES_NAME: Final = "batches.jsonl"
@@ -132,63 +127,3 @@ class FilePilotWorkdirs:
         return [
             read_pilot_workdir(root, self.source, self.script) for root in self.roots
         ]
-
-
-@dataclass(frozen=True)
-class NoteTextTable:
-    """Tabulka textů vzorku s jednou načteným indexem zdroje."""
-
-    path: Path
-
-    @cached_property
-    def _texts(self) -> dict[str, str]:
-        return dict(
-            pair for batch in ParquetNoteTexts(self.path).batches() for pair in batch
-        )
-
-    def read(self, note_id: str, sha256: str) -> str:
-        """Přečte neprázdný zdroj a ověří otisk textu v UTF-8.
-
-        Returns:
-            Text zdrojové zprávy.
-
-        Raises:
-            InvalidInputError: Zdroj nelze přečíst, je prázdný nebo má jiný otisk.
-        """
-        try:
-            text = self._texts[note_id]
-        except (InvalidInputError, KeyError):
-            msg = "Zdrojovou zprávu nelze přečíst."
-            raise InvalidInputError(msg) from None
-        if text_sha256(text) != sha256 or not text.strip():
-            msg = "Zdrojová zpráva je prázdná nebo má jiný otisk."
-            raise InvalidInputError(msg)
-        return text
-
-    def has_texts(self) -> bool:
-        """Zjistí přítomnost výstupní tabulky.
-
-        Returns:
-            Zda soubor existuje.
-        """
-        return self.path.exists()
-
-    def write(self, notes: Iterable[tuple[str, str]]) -> int:
-        """Zapíše vzorek seřazený podle identifikátorů.
-
-        Returns:
-            Počet zapsaných zpráv.
-        """
-        rows = sorted(notes)
-        write_table(
-            self.path,
-            {
-                "note_id": [note_id for note_id, _ in rows],
-                "text": [text for _, text in rows],
-            },
-            pa.schema([
-                pa.field("note_id", pa.string(), nullable=False),
-                pa.field("text", pa.string(), nullable=False),
-            ]),
-        )
-        return len(rows)

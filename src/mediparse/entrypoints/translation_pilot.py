@@ -28,6 +28,7 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact
 from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from mediparse.infrastructure.package_versions import InstalledEnvironment
 from mediparse.infrastructure.repository_layout import RESULTS_ROOT, TRANSLATION_ROOT
 from mediparse.infrastructure.source_revision import revision_source
@@ -37,7 +38,6 @@ from mediparse.infrastructure.translation_pilot_table import (
 )
 from mediparse.infrastructure.translation_pilot_workdir import (
     FilePilotWorkdirs,
-    NoteTextTable,
 )
 from mediparse.infrastructure.translation_script import load_translation
 
