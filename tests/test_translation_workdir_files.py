@@ -1,4 +1,4 @@
-"""Pořadí částí, poslední výstup a bezpečné odmítnutí chybných výstupů."""
+"""Soubory shardů, záznamy, otisk výstupů a proud plánu pracovního adresáře překladu."""
 
 from __future__ import annotations
 
