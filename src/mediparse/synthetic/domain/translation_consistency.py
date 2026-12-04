@@ -128,7 +128,8 @@ def binding_violations(
     """
     by_id = {note.note_id: note for note in notes}
     reasons = [
-        f"cs/{note_id}: chybí v cs/." for note_id in sorted(by_id.keys() - czech.keys())
+        f"cs/{note_id}: chybí v českém korpusu."
+        for note_id in sorted(by_id.keys() - czech.keys())
     ]
     reasons.extend(
         f"cs/{note_id}: není v požadavcích překladu."

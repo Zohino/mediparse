@@ -71,6 +71,30 @@ class ParquetNoteTable:
         table = read_table(self.path, SCHEMA)
         return tuple(self._note(row) for row in table.to_pylist())
 
+    def texts(self, language: Language) -> dict[str, str]:
+        """Přečte texty požadovaného jazyka a ověří celé schéma kohorty.
+
+        Returns:
+            Texty klíčované jedinečným note_id.
+
+        Raises:
+            InvalidInputError: Soubor má jiné schéma, jazyk nebo duplicitní ID.
+        """
+        texts: dict[str, str] = {}
+        wrong_language = duplicates = 0
+        for batch in self._batches(["note_id", "language", "text"]):
+            for row in batch.to_pylist():
+                wrong_language += row["language"] != language.value
+                duplicates += row["note_id"] in texts
+                texts[row["note_id"]] = row["text"]
+        if wrong_language or duplicates:
+            msg = (
+                f"Soubor {self.path}: řádků s jiným jazykem {wrong_language}, "
+                f"opakovaných note_id {duplicates}."
+            )
+            raise InvalidInputError(msg)
+        return texts
+
     def subjects(self) -> frozenset[SubjectId]:
         """Přečte pouze sloupec pacientů a ověří schéma souboru.
 

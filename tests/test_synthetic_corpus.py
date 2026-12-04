@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import re
+from hashlib import sha256
 from typing import TYPE_CHECKING
 
 import pytest
 
-from mediparse.domain.digest import fingerprint
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
+from tests.support import write_czech
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -22,23 +23,31 @@ def _write(root: Path, relative: str, content: bytes) -> None:
     path.write_bytes(content)
 
 
-def test_notes_of_one_language_are_keyed_by_note_id(tmp_path: Path) -> None:
-    """České texty vrací bez přípony a bez anglických zpráv."""
-    _write(tmp_path, "en/90000001-DS-1.txt", b"english")
-    _write(tmp_path, "cs/90000001-DS-1.txt", "česky".encode())
-    _write(tmp_path, "cs/90000002-DS-1.txt", b"dva")
+def test_czech_notes_come_from_parquet(tmp_path: Path) -> None:
+    """Angličtina pochází z txt, čeština ze schématu kohorty."""
+    _write(tmp_path, "en/1-DS-1.txt", b"one")
+    write_czech(tmp_path, {"1-DS-1": "jedna"})
+    corpus = CorpusDirectory(tmp_path)
 
-    assert CorpusDirectory(tmp_path).notes(Language.CS) == {
-        "90000001-DS-1": "česky",
-        "90000002-DS-1": "dva",
-    }
+    assert corpus.notes(Language.CS) == {"1-DS-1": "jedna"}
+    assert corpus.notes(Language.EN) == {"1-DS-1": "one"}
 
 
-def test_language_without_directory_has_no_notes(tmp_path: Path) -> None:
-    """Jazyk bez adresáře je prázdný, ne chyba."""
-    _write(tmp_path, "en/90000001-DS-1.txt", b"english")
+def test_missing_czech_parquet_is_empty(tmp_path: Path) -> None:
+    """Korpus bez překladu je platný."""
+    _write(tmp_path, "en/1-DS-1.txt", b"one")
 
     assert CorpusDirectory(tmp_path).notes(Language.CS) == {}
+
+
+@pytest.mark.parametrize("language", list(Language))
+def test_czech_directory_is_rejected(tmp_path: Path, language: Language) -> None:
+    """Zapomenuté české txt se odmítnou."""
+    _write(tmp_path, "en/1-DS-1.txt", b"one")
+    _write(tmp_path, "cs/1-DS-1.txt", b"jedna")
+
+    with pytest.raises(InvalidInputError, match=r"cs/1-DS-1\.txt"):
+        CorpusDirectory(tmp_path).notes(language)
 
 
 def test_missing_root_has_no_notes(tmp_path: Path) -> None:
@@ -92,27 +101,50 @@ def test_unexpected_corpus_path_is_refused(
 
 
 def test_expected_corpus_layout_is_accepted(tmp_path: Path) -> None:
-    """Čtyři soubory metadat a zprávy en/cs odpovídají povolenému tvaru."""
+    """Čtyři soubory metadat, anglické txt a český parquet odpovídají povolenému tvaru."""
     for name in ("audit.json", "provenance.json", "plans.jsonl", "labels.csv"):
         _write(tmp_path, name, b"metadata")
     _write(tmp_path, "en/note.txt", b"english")
-    _write(tmp_path, "cs/note.txt", b"cesky")
+    write_czech(tmp_path, {"1-DS-1": "cesky"})
     corpus = CorpusDirectory(tmp_path)
 
     assert corpus.fingerprint() is not None
     assert corpus.notes(Language.EN) == {"note": "english"}
-    assert corpus.notes(Language.CS) == {"note": "cesky"}
+    assert corpus.notes(Language.CS) == {"1-DS-1": "cesky"}
 
 
-def test_fingerprint_covers_relative_paths_and_bytes(tmp_path: Path) -> None:
-    """Otisk zůstává nad dvojicemi relativní cesta a bajty, aby seděl s commitnutým auditem."""
-    _write(tmp_path, "en/90000001-DS-1.txt", b"english")
-    _write(tmp_path, "cs/90000001-DS-1.txt", b"cesky")
+def test_fingerprint_covers_czech_parquet(tmp_path: Path) -> None:
+    """Otisk odpovídá ručnímu výpisu sha256sum českého parquetu a anglického txt."""
+    write_czech(tmp_path, {"1-DS-1": "jedna"})
+    cs_bytes = (tmp_path / "cs.parquet").read_bytes()
+    listing = f"{sha256(cs_bytes).hexdigest()}  cs.parquet\n"
+    _write(tmp_path, "en/1-DS-1.txt", b"one")
+    listing += f"{sha256(b'one').hexdigest()}  en/1-DS-1.txt\n"
 
-    assert CorpusDirectory(tmp_path).fingerprint() == fingerprint([
-        ("cs/90000001-DS-1.txt", b"cesky"),
-        ("en/90000001-DS-1.txt", b"english"),
-    ])
+    assert (
+        CorpusDirectory(tmp_path).fingerprint() == sha256(listing.encode()).hexdigest()
+    )
+
+
+def test_fingerprint_of_czech_only_corpus_is_not_none(tmp_path: Path) -> None:
+    """Samotný český soubor také vyžaduje audit."""
+    write_czech(tmp_path, {"1-DS-1": "jedna"})
+    listing = (
+        f"{sha256((tmp_path / 'cs.parquet').read_bytes()).hexdigest()}  cs.parquet\n"
+    )
+
+    assert (
+        CorpusDirectory(tmp_path).fingerprint() == sha256(listing.encode()).hexdigest()
+    )
+
+
+def test_fingerprint_changes_with_czech_parquet(tmp_path: Path) -> None:
+    """Změna překladu zneplatní otisk."""
+    write_czech(tmp_path, {"1-DS-1": "jedna"})
+    before = CorpusDirectory(tmp_path).fingerprint()
+    write_czech(tmp_path, {"1-DS-1": "dva"})
+
+    assert CorpusDirectory(tmp_path).fingerprint() != before
 
 
 def test_note_that_is_not_utf8_is_invalid_input(tmp_path: Path) -> None:
@@ -123,26 +155,20 @@ def test_note_that_is_not_utf8_is_invalid_input(tmp_path: Path) -> None:
         CorpusDirectory(tmp_path).notes(Language.EN)
 
 
-@pytest.mark.parametrize("language", list(Language))
-def test_note_path_is_language_directory_and_note_id(
-    tmp_path: Path, language: Language
-) -> None:
-    """Cesta zprávy je ``<kořen>/<jazyk>/<note_id>.txt``; disk se nečte."""
+def test_note_path_is_language_directory_and_note_id(tmp_path: Path) -> None:
+    """Cesta zprávy je ``<kořen>/en/<note_id>.txt``; disk se nečte."""
     root = tmp_path / "neexistuje"
 
-    path = CorpusDirectory(root).note_path(language, "9000-DS-1")
+    path = CorpusDirectory(root).note_path("9000-DS-1")
 
-    assert path == root / language.value / "9000-DS-1.txt"
+    assert path == root / "en" / "9000-DS-1.txt"
 
 
-@pytest.mark.parametrize("language", list(Language))
-def test_text_written_to_note_path_is_read_back_by_notes(
-    tmp_path: Path, language: Language
-) -> None:
+def test_text_written_to_note_path_is_read_back_by_notes(tmp_path: Path) -> None:
     """Skládání cesty a čtení zpráv stojí na stejném formátu souboru."""
     corpus = CorpusDirectory(tmp_path)
-    path = corpus.note_path(language, "9000-DS-1")
+    path = corpus.note_path("9000-DS-1")
     path.parent.mkdir(parents=True)
     path.write_text("text", encoding="utf-8")
 
-    assert corpus.notes(language) == {"9000-DS-1": "text"}
+    assert corpus.notes(Language.EN) == {"9000-DS-1": "text"}

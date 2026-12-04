@@ -156,7 +156,7 @@ Zprávy se v tokenech uvádějí v logaritmických koších o šířce 0,1 deká
 
 ## Čeština
 
-Český korpus zatím není přeložený. Poměr CS/EN se proto odhaduje z veřejné paralelní syntetiky (`r pair_count` zpráv v `resources/synthetic/en` a `cs`, párovaných podle jména souboru). Pro každý tokenizér se uvede medián a 95. percentil poměru a podíl syntetických zpráv v okně v obou jazycích. Podíl reálných českých zpráv v okně se odhadne jako podíl anglických zpráv MIMIC, pro něž délka krát medián poměru vyjde do okna. Stejné měřítko přepočte i odhad počtu částí encoderů. Je to odhad, ne měření.
+Český korpus zatím není přeložený. Poměr CS/EN se proto odhaduje z veřejné paralelní syntetiky (`r pair_count` zpráv v `resources/synthetic/en` a `cs.parquet`, párovaných podle `note_id`). Pro každý tokenizér se uvede medián a 95. percentil poměru a podíl syntetických zpráv v okně v obou jazycích. Podíl reálných českých zpráv v okně se odhadne jako podíl anglických zpráv MIMIC, pro něž délka krát medián poměru vyjde do okna. Stejné měřítko přepočte i odhad počtu částí encoderů. Je to odhad, ne měření.
 
 # Výsledky {#sec-vysledky}
 
@@ -285,7 +285,7 @@ export_table(
 )
 ```
 
-*Zdroj:* `resources/synthetic/en` a `cs`, páry podle jména souboru; encoder měří obsah bez speciálních tokenů a okno obsahu.
+*Zdroj:* `resources/synthetic/en` a `cs.parquet`, páry podle `note_id`; encoder měří obsah bez speciálních tokenů a okno obsahu.
 
 @tbl-cestina-okno přenáší medián poměru na anglické zprávy MIMIC: podíl zpráv v okně a počet částí v angličtině a v odhadu pro češtinu.
 

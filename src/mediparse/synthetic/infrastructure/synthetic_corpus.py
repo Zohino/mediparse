@@ -1,4 +1,4 @@
-"""Syntetický korpus na disku: zprávy ve tvaru ``<jazyk>/<note_id>.txt``, záznam auditu a provenance v kořeni."""
+"""Syntetický korpus na disku: angličtina v ``en/<note_id>.txt``, čeština v ``cs.parquet`` (schéma kohorty), záznam auditu a provenance v kořeni."""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ from mediparse.domain.language import Language
 from mediparse.infrastructure import repository_layout
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.json_file import write_model
+from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.synthetic.domain.corpus_audit import (
     AuditRecord,
     InvalidAuditRecordError,
@@ -26,13 +27,19 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CORPUS_ROOT: Final = repository_layout.CORPUS_ROOT
+CZECH_NAME: Final = repository_layout.CZECH_CORPUS.name
 RECORD_NAME: Final = "audit.json"
 PROVENANCE_NAME: Final = "provenance.json"
 PLANS_NAME: Final = "plans.jsonl"
 LABELS_NAME: Final = "labels.csv"
-_ROOT_FILES: Final = frozenset({RECORD_NAME, PROVENANCE_NAME, PLANS_NAME, LABELS_NAME})
+_ROOT_FILES: Final = frozenset({
+    RECORD_NAME,
+    PROVENANCE_NAME,
+    PLANS_NAME,
+    LABELS_NAME,
+    CZECH_NAME,
+})
 _SUFFIX: Final = ".txt"
-_LANGUAGES: Final = frozenset(language.value for language in Language)
 
 
 @dataclass(frozen=True)
@@ -50,27 +57,31 @@ class CorpusDirectory:
         Returns:
             Slovník note_id → text zprávy; jazyk bez zpráv dá prázdný slovník.
         """
-        return {
-            path.stem: self._read(path)
-            for path in self._paths()
-            if path.parent.name == language.value
-        }
+        # Brána, audit i otisk musí odmítnout stejný strom i při čtení češtiny.
+        paths = self._paths()
+        if language is Language.CS:
+            czech = self.root / CZECH_NAME
+            return ParquetNoteTable(czech).texts(Language.CS) if czech.is_file() else {}
+        return {path.stem: self._read(path) for path in paths}
 
-    def note_path(self, language: Language, note_id: str) -> Path:
+    def note_path(self, note_id: str) -> Path:
         """Cesta ke zprávě; disk nečte.
 
         Returns:
-            ``<kořen>/<jazyk>/<note_id>.txt``, tedy soubor, který čte ``notes``.
+            ``<kořen>/en/<note_id>.txt``, tedy soubor, který čte ``notes``.
         """
-        return self.root / language.value / f"{note_id}{_SUFFIX}"
+        return self.root / Language.EN.value / f"{note_id}{_SUFFIX}"
 
     def fingerprint(self) -> str | None:
         """Otisk zpráv tak, jak leží na disku; nepovolenou cestu v korpusu odmítne jako InvalidInputError.
 
         Returns:
-            SHA-256 otisk, nebo None, když korpus neobsahuje žádnou zprávu.
+            SHA-256 otisk, nebo None, když chybí anglické zprávy i český parquet.
         """
         paths = self._paths()
+        czech = self.root / CZECH_NAME
+        if czech.is_file():
+            paths.append(czech)
         if not paths:
             return None
         return fingerprint((self._relative(path), path.read_bytes()) for path in paths)
@@ -145,14 +156,14 @@ class CorpusDirectory:
     def _is_expected_path(self, path: Path) -> bool:
         if path.parent == self.root:
             return (path.is_file() and path.name in _ROOT_FILES) or (
-                path.is_dir() and path.name in _LANGUAGES
+                path.is_dir() and path.name == Language.EN.value
             )
         return self._is_note(path)
 
     def _is_note(self, path: Path) -> bool:
         return (
             path.parent.parent == self.root
-            and path.parent.name in _LANGUAGES
+            and path.parent.name == Language.EN.value
             and path.is_file()
             and path.suffix == _SUFFIX
         )

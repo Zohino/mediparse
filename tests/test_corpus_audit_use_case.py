@@ -384,7 +384,7 @@ def test_same_note_id_in_both_languages_has_two_positions() -> None:
     }
 
 
-def test_corpus_files_counts_notes_of_all_languages() -> None:
+def test_corpus_notes_counts_notes_of_all_languages() -> None:
     """Záznam auditu počítá zprávy obou jazyků."""
     corpus = _Corpus({
         Language.EN: {NOTE_ID: SHORT_TEXT},
@@ -397,7 +397,7 @@ def test_corpus_files_counts_notes_of_all_languages() -> None:
 
     assert outcome == AuditClean(notes=BOTH_LANGUAGES, ngrams=0, reference_notes=1)
     (record,) = corpus.saved
-    assert record.corpus_files == BOTH_LANGUAGES
+    assert record.corpus_notes == BOTH_LANGUAGES
 
 
 def test_subjects_come_from_every_language() -> None:

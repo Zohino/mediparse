@@ -11,7 +11,6 @@ import sys
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, TextIO
 
-from mediparse.domain.language import Language
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.metrics_table import ParquetMetricsTable
@@ -89,7 +88,7 @@ def run(*, paths: SmoketestPaths, out: TextIO) -> ExitCode:
     directory = CorpusDirectory(paths.corpus)
     examples = [
         (
-            str(directory.note_path(Language.EN, item.note_id)),
+            str(directory.note_path(item.note_id)),
             item.diagnosis.value,
             YES_NO[truth],
             YES_NO[item.predicted],

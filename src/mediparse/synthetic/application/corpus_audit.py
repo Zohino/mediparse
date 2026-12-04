@@ -230,7 +230,7 @@ class CorpusAudit:
     ) -> AuditRecord:
         return AuditRecord(
             corpus_sha256=corpus.sha256,
-            corpus_files=len(corpus.notes),
+            corpus_notes=len(corpus.notes),
             ngram_size=NGRAM_SIZE,
             normalization=NORMALIZATION,
             structure_labels=tuple(sorted(pin.structure_labels)),

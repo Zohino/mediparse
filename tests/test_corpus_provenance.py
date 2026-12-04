@@ -6,6 +6,7 @@ import json
 from typing import TYPE_CHECKING, Final
 
 import pytest
+from pydantic import ValidationError
 
 from mediparse.synthetic.domain.corpus_provenance import (
     ProvenanceRecord,
@@ -127,7 +128,7 @@ def _record(*, translation: bool) -> ProvenanceRecord:
 
 
 def test_czech_corpus_without_translation_provenance_is_reported() -> None:
-    """Korpus s cs/ a provenance bez překladu neprojde."""
+    """Korpus s cs.parquet a provenance bez překladu neprojde."""
     violations = provenance_violations(
         _record(translation=False), AUDIT, translated=True
     )
@@ -143,7 +144,39 @@ def test_czech_corpus_without_translation_provenance_is_reported() -> None:
 def test_translation_provenance_matches_corpus(
     *, translation: bool, translated: bool
 ) -> None:
-    """S cs/ musí být translation, bez cs/ nevadí."""
+    """S cs.parquet musí být translation, bez cs.parquet nevadí."""
     record = _record(translation=translation)
 
     assert provenance_violations(record, AUDIT, translated=translated) == ()
+
+
+def test_translation_without_max_model_len_is_reported() -> None:
+    """Délka modelu je nutná pouze pro přeložený korpus."""
+    record = _record(translation=True).model_copy(
+        update={"translation": translation_record(max_model_len=None)}
+    )
+
+    assert provenance_violations(record, AUDIT, translated=True) == (
+        "Provenance překladu nemá max_model_len, zapiš ji znovu.",
+    )
+    assert provenance_violations(record, AUDIT, translated=False) == ()
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("max_model_len", 0), ("max_model_len", -1), ("batch", 0), ("filling", "random")],
+)
+def test_translation_settings_reject_invalid_values(
+    field: str, value: int | str
+) -> None:
+    """Celý záznam odmítne nekladné délky a dávky i neznámý způsob plnění."""
+    fields = _record(translation=True).model_dump()
+    target = (
+        fields["translation"]
+        if field == "max_model_len"
+        else fields["translation"]["runs"][0]
+    )
+    target[field] = value
+
+    with pytest.raises(ValidationError, match=field):
+        ProvenanceRecord.model_validate(fields)

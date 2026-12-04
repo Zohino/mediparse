@@ -60,6 +60,7 @@ from tests.note_tokens_support import (
 )
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
+from tests.workdir_support import write_cohort
 
 TOKENIZER_KEYS = ("mmbert", "xlmr", "mdeberta", "translategemma")
 
@@ -90,12 +91,11 @@ def inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> NoteTokensPaths:
     )
     english, czech = (
         tmp_path / "resources/synthetic/en",
-        tmp_path / "resources/synthetic/cs",
+        tmp_path / "resources/synthetic/cs.parquet",
     )
     english.mkdir(parents=True)
-    czech.mkdir()
     (english / "a.txt").write_bytes(b"a b\r\n")
-    (czech / "a.txt").write_bytes("a b č\r\n".encode())
+    write_cohort(czech, {"a": "a b č\r\n"}, language="cs")
     monkeypatch.setattr(
         note_tokenization, "load_tokenizer", lambda *_: word_tokenizer()
     )
@@ -249,7 +249,7 @@ def test_each_scientific_input_invalidates_cache(
     elif changed == "pair":
         (inputs.english / "a.txt").write_bytes(b"a\n")
     elif changed == "czech_pair":
-        (inputs.czech / "a.txt").write_bytes("č b\n".encode())
+        write_cohort(inputs.czech, {"a": "č b\n"}, language="cs")
     elif changed == "revision":
         config = json.loads(inputs.stage.read_bytes())
         config["representations"][0]["revision"] = "f" * 40
@@ -404,22 +404,22 @@ def test_script_splitter_uses_masked_preparation(
 @pytest.mark.parametrize(
     ("missing", "message"),
     [
-        ("english", r"^Zpráva nemá protějšek: a\.txt\.$"),
-        ("czech", r"^Zpráva nemá protějšek: a\.txt\.$"),
+        ("english", r"^Zpráva nemá protějšek: a\.$"),
+        ("czech", r"^Zpráva nemá protějšek: a\.$"),
         ("empty", r"nejsou žádné zprávy"),
-        ("unmatched", r"^Zpráva nemá protějšek: b\.txt\.$"),
+        ("unmatched", r"^Zpráva nemá protějšek: b\.$"),
     ],
 )
 @pytest.mark.usefixtures("cli_args")
 def test_parallel_missing_pair_or_empty_is_refused(
     inputs: NoteTokensPaths, missing: str, message: str
 ) -> None:
-    """Chybějící protějšek odmítne run i CLI a uvede jméno souboru."""
+    """Chybějící protějšek odmítne run i CLI a uvede note_id."""
     english, czech = inputs.english, inputs.czech
     if missing in {"english", "empty"}:
         (english / "a.txt").unlink()
     if missing in {"czech", "empty"}:
-        (czech / "a.txt").unlink()
+        write_cohort(czech, {}, language="cs")
     if missing == "unmatched":
         (english / "b.txt").write_bytes(b"b")
     with pytest.raises(InvalidInputError, match=message):
@@ -508,18 +508,17 @@ def test_strip_only_when_requested() -> None:
     tokenizer.assert_called_once_with(texts, add_special_tokens=True)
 
 
-def test_parallel_pairs_by_sorted_filename(
+def test_parallel_pairs_by_sorted_note_id(
     inputs: NoteTokensPaths, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Výpis b, c, a se seřadí podle jména a čtení zachová UTF-8 i CRLF."""
-    (inputs.czech / "c.txt").write_bytes(b"c")
+    """Parquet c, a, b se spáruje podle ID a čtení zachová UTF-8 i CRLF."""
+    write_cohort(inputs.czech, {"c": "c", "a": "a b č\r\n", "b": "b"}, language="cs")
     (inputs.english / "b.txt").write_bytes(b"b")
     (inputs.english / "c.txt").write_bytes(b"c")
-    (inputs.czech / "b.txt").write_bytes(b"b")
     original = Path.glob
 
     def shuffled(path: Path, pattern: str) -> list[Path]:
-        if path in {inputs.english, inputs.czech} and pattern == "*.txt":
+        if path == inputs.english and pattern == "*.txt":
             return [path / name for name in ("b.txt", "c.txt", "a.txt")]
         return list(original(path, pattern))
 
@@ -680,7 +679,7 @@ def test_missing_radiology_is_refused(
 
 def test_invalid_parallel_utf8_names_file(inputs: NoteTokensPaths) -> None:
     """Vadný UTF-8 pár se odmítne se jménem souboru a bez jeho obsahu."""
-    (inputs.czech / "a.txt").write_bytes(b"\xff")
+    (inputs.english / "a.txt").write_bytes(b"\xff")
     with pytest.raises(
         InvalidInputError,
         match=r"^Syntetický pár a\.txt nelze přečíst: UnicodeDecodeError\.$",
@@ -695,7 +694,7 @@ def test_unreadable_cache_input_is_translated(
     original = Path.read_bytes
 
     def unreadable(path: Path) -> bytes:
-        if path == inputs.czech / "a.txt":
+        if path == inputs.czech:
             msg = "zkonstruovaná chyba čtení"
             raise OSError(msg)
         return original(path)
@@ -771,7 +770,7 @@ def test_cli_uses_repository_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
         out=Path("cache"),
         translation=Path("translation"),
         english=Path("resources/synthetic/en"),
-        czech=Path("resources/synthetic/cs"),
+        czech=Path("resources/synthetic/cs.parquet"),
         lexicon=Path("config/section_headers.json"),
         stage=Path("config/stage_transformers.json"),
     )
@@ -893,3 +892,11 @@ def test_position_limit_loading_translates_error(error: type[Exception]) -> None
         pytest.raises(InvalidInputError, match=f"^{re.escape(message)}$"),
     ):
         hf_tokenizers.load_position_limit(model, revision)
+
+
+def test_parallel_missing_czech_parquet_is_refused(inputs: NoteTokensPaths) -> None:
+    """Chybějící tabulku odmítne čtenář kohorty jako chybný vstup."""
+    inputs.czech.unlink()
+
+    with pytest.raises(InvalidInputError, match="neexistuje"):
+        read_parallel(inputs.english, inputs.czech)

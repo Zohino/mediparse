@@ -37,8 +37,10 @@ def _corpus(
     plans = audit_files.root / "plans.jsonl"
     PlansFile(plans).save((planned_note.plan,))
     name = f"{planned_note.plan.note_id}.txt"
-    files = {f"en/{name}": text} | ({f"cs/{name}": czech} if czech else {})
-    return audit_files.corpus(files), plans
+    return audit_files.corpus(
+        {f"en/{name}": text},
+        {planned_note.plan.note_id: czech} if czech else None,
+    ), plans
 
 
 def test_matching_notes_leave_only_corpus_findings(

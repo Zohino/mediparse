@@ -226,7 +226,8 @@ Adresář `resources/synthetic/`:
 | Soubor | Obsah |
 |---|---|
 | `plans.jsonl` | plány zpráv, společné pro oba jazyky |
-| `en/<note_id>.txt`, `cs/<note_id>.txt` | jedna zpráva na soubor |
+| `en/<note_id>.txt` | jedna anglická zpráva na soubor, výstup verbalizace |
+| `cs.parquet` | český korpus ve schématu kohorty, výstup sběru překladu |
 | `labels.csv` | `note_id`, `subject_id` a labely, odvozené z plánů |
 | `provenance.json` | záznam podle oddílu [Provenance](#provenance) |
 | `audit.json` | záznam čistého auditu |
@@ -242,7 +243,7 @@ Vstup smoketestu ze souborů korpusu sestavuje S12a.
 - datum generování a otisk zadání všech zpráv;
 - commit této specifikace;
 - otisk `audit.json`;
-- u korpusu s `cs/` část `translation`, viz [Český korpus](#český-korpus).
+- u korpusu s `cs.parquet` část `translation`, viz [Český korpus](#český-korpus).
 
 Otisky configu a `audit.json` jsou SHA-256 souborů tak, jak leží v repozitáři.
 Otisk zadání pokrývá text, který model dostal, tedy šablonu instrukcí i věty, které
@@ -262,7 +263,8 @@ Rozhodující verzí korpusu je ta uložená v repozitáři.
 ## Český korpus
 
 Každá anglická zpráva se překládá do češtiny modelem `google/translategemma-27b-it`
-(bfloat16, okno 2048 tokenů, teplota 0, karta s 80 GB). Páry sdílejí `note_id`, pacienta, labely
+(bfloat16, okno 2 048 tokenů jen pro vstup, `--output-beyond-window`, ADR D47;
+průběžné plnění `--fill continuous`, ADR D48; dávka 256, teplota 0, karta s 80 GB). Páry sdílejí `note_id`, pacienta, labely
 i plán; labely jdou z plánů, ne z textu překladu. Zprávy, které se do okna nevejdou,
 se dělí po sekcích, blocích, řádcích, slovech a znacích a po překladu se skládají zpět.
 Značky `___` se v celé zprávě nahradí číslovanými `[[n]]` od 1 a teprve pak se
@@ -284,13 +286,11 @@ se pouze hlásí a zpráva se zapíše. Zprávu s uříznutou, prázdnou nebo an
 částí sběr bez opakování zapíše do `<workdir>/quarantine/` se seznamem vad
 v `defects.json`, nikdy do korpusu. Karanténa sama kód návratu nemění; kód 1
 znamená chybějící překlad, změněný originál, neplatný plán nebo zdroj.
-Syntetický český korpus `cs/` a jeho čtenáře převede na parquet až S61e;
-následující kontroly zatím platí pro tento adresář.
 
 Český korpus je validace překladu, ne kontrola obsahu: česká klíčová slova ani
 negační výrazy se nehlídají. `mediparse-corpus-check` ověřuje:
 
-- úplnost: korpus bez `cs/` je v pořádku, jakmile `cs/` něco obsahuje, musí mít
+- úplnost: korpus bez `cs.parquet` je v pořádku, jakmile existuje, musí mít
   každá anglická zpráva překlad a každý překlad anglický originál;
 - neprázdnost překladu;
 - poměr délky znaků češtiny k angličtině v rozmezí 0,8 až 1,6;
@@ -301,24 +301,60 @@ Nesoulad počtu značek `___` se toleruje: je to realistická chyba překladu a 
 nezávisí na textu. Příkaz ho vypíše jako upozornění a neblokuje, `note_id` zpráv
 s nesouladem se zapíší do provenance překladu (`marker_mismatches`) pro kontrolu;
 vady značek karanténa nevyřazuje. Syntetický český korpus tak zastupuje surový
-výstup překladu. Zpráva v karanténě v `cs/` chybí, takže korpus odmítnou kontrola
+výstup překladu. Zpráva v karanténě v `cs.parquet` chybí, takže korpus odmítnou kontrola
 úplnosti `mediparse-corpus-check` i provenance, přestože sběr skončil kódem 0.
 Syntetický korpus se pak musí přeložit znovu nebo se zpráva musí vyřadit ze zdroje.
 Na český korpus se uplatní tentýž audit proti MIMIC jako na anglický.
 
 Provenance překladu je část `translation` v `provenance.json`: model, celá revize,
-dtype, okno, dekódování, otisk `requests.jsonl`, použité běhy překladu
-(začátek, otisky požadavků a skriptu, GPU, CUDA, verze balíčků), seřazená
+dtype, okno, `max_model_len`, dekódování, otisk `requests.jsonl`, použité běhy překladu
+(začátek, otisky požadavků a skriptu, GPU, CUDA, verze balíčků, `batch` a `filling`), seřazená
 `marker_mismatches` a `masking`, když výstupy nesly číslované značky; starší
-provenance bez něj se načte. Vazba na `cs/` pak porovnává texty se složením výstupů
+provenance bez něj se načte. Vazba na `cs.parquet` pak porovnává texty se složením výstupů
 po obnově značek. Použité jsou jen běhy, z nichž pochází výstup pro klíč
 aktuálních požadavků. Zapisuje ji po auditu `mediparse-translation-provenance`
 (`pixi run provenance-translation --workdir <pracovní adresář>`); generování z provenance ponechá
 a odmítne zapsat, když originály, množina zpráv nebo české texty neodpovídají
-pracovnímu adresáři překladu. Brána odmítne korpus s neprázdným `cs/` a provenance
-bez `translation`. Přegenerování anglické provenance část `translation` nezachová,
+pracovnímu adresáři překladu. Brána odmítne korpus s neprázdným `cs.parquet` a provenance
+bez `translation` nebo bez `max_model_len` v provenance překladu. Přegenerování anglické provenance část `translation` nezachová,
 takže po změně angličtiny je překlad zastaralý a brána to ohlásí. Provenance
 překladu nenese commit specifikace.
+
+### Obnova překladu
+
+Příkazy spouští uživatel ve vlastním terminálu z kořene hlavního checkoutu.
+Před novým překladem odložte starý pracovní adresář `build/translation`, aby se
+nemíchaly běhy různých plánů.
+
+```bash
+pixi run --frozen snakemake --cores 2 build/smoketest/cohort.parquet
+pixi run --frozen python translation/prepare.py --source build/smoketest/cohort.parquet --workdir build/translation --output-beyond-window
+```
+
+Na MetaCentru připravte úlohu pro kartu s 80 GB podle `translation/translate-job.sh`:
+převezměte PBS požadavky a nastavení prostředí z `translation/job-env.sh`, pro
+stažení vah použijte `download_weights "$repo/build/translation/requests.jsonl"`.
+Syntetika běží bez shardování, proto vynechte požadavky na proměnné `SHARD` a
+`SHARDS` i stejnojmenné argumenty překladu. V prostředí `translate` spustí úloha
+z kořene repozitáře:
+
+```bash
+pixi run --frozen -e translate python translation/translate.py --workdir build/translation --batch 256 --fill continuous
+```
+
+Připravený skript úlohy předejte jako druhý argument `metacentrum-submit.sh`.
+Po dokončení úlohy stáhněte výstupy a pokračujte sběrem:
+
+```bash
+pixi run --frozen bash scripts/metacentrum-submit.sh translation-synthetic <skript-úlohy> build/translation/requests.jsonl
+pixi run --frozen bash scripts/metacentrum-fetch.sh translation-synthetic build/translation
+pixi run --frozen python translation/collect.py --workdir build/translation --source build/smoketest/cohort.parquet --target resources/synthetic/cs.parquet
+pixi run audit-corpus <discharge> <radiology> resources/synthetic/audit.json
+pixi run --frozen provenance-translation --workdir build/translation
+```
+
+Sběr následuje až po dokončení úlohy a stažení jejích výstupů. Nový korpus,
+audit a provenance se commitují společně.
 
 ## Změny specifikace
 

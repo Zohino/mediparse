@@ -29,10 +29,9 @@ def _argv(audit_files: AuditFiles, corpus: Path, workdir: Path) -> list[str]:
 
 
 def _released(audit_files: AuditFiles) -> tuple[Path, Path]:
-    root = audit_files.released_corpus({
-        "en/90000001-DS-1.txt": ENGLISH,
-        "cs/90000001-DS-1.txt": CZECH,
-    })
+    root = audit_files.released_corpus(
+        {"en/90000001-DS-1.txt": ENGLISH}, {"90000001-DS-1": CZECH}
+    )
     workdir = audit_files.root / "work"
     write_single_part_workdir(workdir, {"90000001-DS-1": (ENGLISH, CZECH)})
     return root, workdir

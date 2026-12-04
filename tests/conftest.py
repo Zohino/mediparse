@@ -44,6 +44,7 @@ from tests.support import (
     REPOSITORY_TEMPLATE,
     TRANSLATION,
     load_script,
+    write_czech,
 )
 
 if TYPE_CHECKING:
@@ -153,7 +154,9 @@ class AuditFiles:
         """Config tabulek MIMIC, do kterého se reference připínají."""
         return self.root / "mimic_tables.json"
 
-    def corpus(self, notes: Mapping[str, str]) -> Path:
+    def corpus(
+        self, notes: Mapping[str, str], czech: Mapping[str, str] | None = None
+    ) -> Path:
         """Zapíše zprávy korpusu do repozitáře.
 
         Returns:
@@ -166,6 +169,8 @@ class AuditFiles:
             path = root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
+        if czech is not None:
+            write_czech(root, czech)
         return root
 
     def reference(self, name: str, rows: Rows) -> Path:
@@ -214,25 +219,29 @@ class AuditFiles:
         self.pin(references)
         return references
 
-    def audited_corpus(self, notes: Mapping[str, str]) -> Path:
+    def audited_corpus(
+        self, notes: Mapping[str, str], czech: Mapping[str, str] | None = None
+    ) -> Path:
         """Zapíše korpus a projde ho čistým auditem proti připnuté referenci.
 
         Returns:
             Kořen korpusu se záznamem auditu.
         """
-        root = self.corpus(notes)
+        root = self.corpus(notes, czech)
         references = self.pinned_references([("10000032", "a reference text")])
         argv = self.audit_argv(root, references, self.root / "report.json")
         assert corpus_audit.run(argv, {}) == ExitCode.OK
         return root
 
-    def released_corpus(self, notes: Mapping[str, str]) -> Path:
+    def released_corpus(
+        self, notes: Mapping[str, str], czech: Mapping[str, str] | None = None
+    ) -> Path:
         """Zapíše korpus, projde ho čistým auditem a zapíše k němu provenance.
 
         Returns:
             Kořen korpusu, který smí do repozitáře.
         """
-        root = self.audited_corpus(notes)
+        root = self.audited_corpus(notes, czech)
         assert corpus_provenance.run(self.provenance_argv(root)) == ExitCode.OK
         return root
 

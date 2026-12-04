@@ -1,4 +1,4 @@
-"""Párování a čtení veřejných paralelních syntetických textů."""
+"""Párování a čtení anglických txt a českého parquetu veřejné syntetiky."""
 
 from __future__ import annotations
 
@@ -6,33 +6,33 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
+from mediparse.infrastructure.note_table import ParquetNoteTable
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
 def read_parallel(english: Path, czech: Path) -> list[tuple[str, str, str]]:
-    """Spáruje veřejné texty podle jména a zachová jejich konce řádků.
+    """Spáruje veřejné texty podle note_id a zachová jejich konce řádků.
 
     Returns:
-        Identifikátor páru a oba texty v pořadí jmen souborů.
+        Identifikátor páru a oba texty v pořadí note_id.
 
     Raises:
-        InvalidInputError: Chybí zprávy, protějšek nebo platný UTF-8 obsah.
+        InvalidInputError: Chybí zprávy, protějšek, česká tabulka nebo platný UTF-8
+            obsah; tabulka má jiné schéma, jazyk nebo duplicitní note_id.
     """
-    en = {path.name: path for path in english.glob("*.txt")}
-    cs = {path.name: path for path in czech.glob("*.txt")}
+    en = {path.stem: _read_text(path) for path in english.glob("*.txt")}
+    cs = ParquetNoteTable(czech).texts(Language.CS)
     if not en and not cs:
-        msg = f"V adresářích {english} a {czech} nejsou žádné zprávy (*.txt)."
+        msg = f"Ve zdrojích {english} a {czech} nejsou žádné zprávy."
         raise InvalidInputError(msg)
     missing = sorted(en.keys() ^ cs.keys())
     if missing:
         msg = f"Zpráva nemá protějšek: {', '.join(missing)}."
         raise InvalidInputError(msg)
-    return [
-        (en[name].stem, _read_text(en[name]), _read_text(cs[name]))
-        for name in sorted(en)
-    ]
+    return [(note_id, en[note_id], cs[note_id]) for note_id in sorted(en)]
 
 
 def _read_text(path: Path) -> str:
@@ -45,7 +45,7 @@ def _read_text(path: Path) -> str:
 
 @dataclass(frozen=True)
 class ParallelTextFiles:
-    """Dvojice adresářů s veřejnými paralelními texty."""
+    """Adresář anglických txt a český parquet ve schématu kohorty."""
 
     english: Path
     czech: Path

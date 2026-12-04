@@ -117,7 +117,7 @@ class AuditRecord(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     corpus_sha256: Sha256
-    corpus_files: PositiveInt
+    corpus_notes: PositiveInt
     ngram_size: PositiveInt
     normalization: str
     structure_labels: tuple[str, ...]
