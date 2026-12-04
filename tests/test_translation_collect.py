@@ -123,7 +123,7 @@ def test_parts_are_joined_in_request_order(
     )
 
     assert code == 0
-    assert _texts(target)[f"{NOTE}"] == "první\n\ndruhá\n"
+    assert _texts(target)[NOTE] == "první\n\ndruhá\n"
 
 
 def test_whole_note_is_written_as_before(
@@ -140,7 +140,7 @@ def test_whole_note_is_written_as_before(
     )
 
     assert code == 0
-    assert _texts(target)[f"{NOTE}"] == "x\n"
+    assert _texts(target)[NOTE] == "x\n"
 
 
 @pytest.mark.parametrize(
@@ -183,7 +183,7 @@ def test_part_defect_flags_note(
         )
 
     assert code == 0
-    assert f"{NOTE}" not in _texts(target)
+    assert NOTE not in _texts(target)
     quarantine = _quarantine(tmp_path)
     assert (quarantine / "n1.txt").read_text(encoding="utf-8") == expected
     assert _defects(tmp_path) == {"n1": {label: ["n1/2"]}}
@@ -231,7 +231,7 @@ def test_changed_source_is_reported_once_per_note(
         )
 
     assert code == 1
-    assert f"{NOTE}" not in _texts(target)
+    assert NOTE not in _texts(target)
     assert f"Originál se od přípravy změnil: {NOTE}\n" in f"{caplog.text}\n"
 
 
@@ -295,7 +295,7 @@ def test_masked_plan_writes_restored_markers(
     )
 
     assert code == 0
-    assert _texts(target)[f"{NOTE}"] == "a ___ ___\n"
+    assert _texts(target)[NOTE] == "a ___ ___\n"
 
 
 def test_masked_plan_reports_missing_extra_and_duplicated(
@@ -330,7 +330,7 @@ def test_masked_plan_reports_missing_extra_and_duplicated(
         )
 
     assert code == 0
-    assert f"{NOTE}" in _texts(target)
+    assert NOTE in _texts(target)
     assert f"Chybí značky [[n]]: {NOTE} (2, 3)" in caplog.text
     assert f"Značky [[n]] navíc: {NOTE} (4)" in caplog.text
     assert f"Zdvojené značky [[n]]: {NOTE} (1)" in caplog.text
