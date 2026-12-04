@@ -99,8 +99,9 @@ def test_cohort_writer_writes_cohort_schema(corpus: ModuleType, tmp_path: Path) 
     assert table.column("note_id").to_pylist() == ["n1", "n2"]
     assert table.column("language").to_pylist() == ["cs", "cs"]
     assert table.column("text").to_pylist() == ["Česky 1\n", "Česky 2\n"]
-    for key in notes[0].row:
-        assert table.column(key).to_pylist() == [note.row[key] for note in notes]
+    assert table.column("subject_id").to_pylist() == [90000001, 90000001]
+    assert table.column("diabetes").to_pylist() == [True, False]
+    assert table.column("copd").to_pylist() == [False, False]
 
 
 def test_cohort_writer_leaves_nothing_on_error(
