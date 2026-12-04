@@ -54,3 +54,12 @@ class Loaded[T]:
     value: T
     sha256: str
     source: str
+
+
+def text_sha256(text: str) -> str:
+    """Spočítá SHA-256 textu v UTF-8.
+
+    Returns:
+        Hexadecimální otisk původních bajtů textu.
+    """
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()

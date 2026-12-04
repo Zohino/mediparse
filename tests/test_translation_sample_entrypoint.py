@@ -13,6 +13,7 @@ import pytest
 from mediparse.entrypoints import translation_sample
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_sample import run
+from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from tests.note_tokens_support import NOTES
 from tests.support import mark_synthetic
 
@@ -46,38 +47,38 @@ def test_sample_writes_texts_of_sampled_notes(
     parquet: Path, tmp_path: Path, caplog: pytest.LogCaptureFixture, *, existing: bool
 ) -> None:
     """Export vynechá prázdnou n2 a zachová UTF-8 texty i whitespace."""
-    out = tmp_path / "pilot" / "en"
+    out = tmp_path / "pilot" / "en.parquet"
     if existing:
-        out.mkdir(parents=True)
+        out.parent.mkdir(parents=True)
     caplog.set_level(logging.INFO)
     assert (
         run(parquet=parquet, out=out, environ={"CODEX_THREAD_ID": "x"}) == ExitCode.OK
     )
-    assert {path.name: path.read_bytes() for path in out.glob("*.txt")} == {
-        f"{note_id}.txt": text.encode("utf-8") for note_id, text in SAMPLE_NOTES if text
+    assert pq.read_table(out).to_pydict() == {
+        "note_id": sorted(note_id for note_id, text in SAMPLE_NOTES if text),
+        "text": [text for note_id, text in sorted(SAMPLE_NOTES) if text],
     }
     assert "Zapsáno 4 zpráv." in caplog.messages
     assert all(note_id not in caplog.text for note_id, _ in SAMPLE_NOTES)
 
 
 def test_sample_refuses_nonempty_out(parquet: Path, tmp_path: Path) -> None:
-    """Existující textový export se nesmí přepsat."""
-    out = tmp_path / "en"
-    out.mkdir()
-    (out / "x.txt").write_text("původní", encoding="utf-8")
+    """Existující export vzorku se nesmí přepsat."""
+    out = tmp_path / "en.parquet"
+    NoteTextTable(out).write([("x", "původní")])
     assert run(parquet=parquet, out=out, environ={}) == ExitCode.REFUSED
-    assert (out / "x.txt").read_text(encoding="utf-8") == "původní"
+    assert pq.read_table(out).column("text").to_pylist() == ["původní"]
 
 
 def test_sample_refuses_real_data(parquet: Path, tmp_path: Path) -> None:
     """Neoznačená tabulka v agentovi nevytvoří texty."""
     (parquet / "synthetic.json").unlink()
-    out = tmp_path / "en"
+    out = tmp_path / "en.parquet"
     assert (
         run(parquet=parquet, out=out, environ={"CODEX_THREAD_ID": "x"})
         == ExitCode.REFUSED
     )
-    assert not any(out.glob("*.txt"))
+    assert not out.exists()
 
 
 @pytest.mark.parametrize("options", [[], ["--parquet", "P", "--out", "O"]])
@@ -93,5 +94,5 @@ def test_main_uses_conventional_paths(
         "P" if options else "resources/mimic/parquet"
     )
     assert run.call_args.kwargs["out"] == Path(
-        "O" if options else "resources/mimic/translation/pilot/en"
+        "O" if options else "resources/mimic/translation/pilot/en.parquet"
     )

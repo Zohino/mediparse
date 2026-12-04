@@ -30,10 +30,13 @@ from tests.note_tokens_support import (
 )
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
+from tests.workdir_support import read_plan_lines, write_cohort
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
     from types import ModuleType
+
+    from translation.corpus import SourceNote
 
 
 KEY_HEADER = {
@@ -82,6 +85,13 @@ def _small_prepare(root: Path, monkeypatch: pytest.MonkeyPatch) -> ModuleType:
     return load_script(path, monkeypatch)
 
 
+def _note(text: str, note_id: str = "n1") -> SourceNote:
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        return load_script(
+            REPOSITORY / "translation/corpus.py", monkeypatch
+        ).SourceNote(note_id, text, {})
+
+
 def test_budget_counts_prompt_and_masked_source(prepare: ModuleType) -> None:
     """Sedm tokenů maskovaného bloku a tři tokeny chatu dávají prompt deset."""
     assert prepare.budget(marker_tokenizer(), "a [[1]] [[2]]") == (10, 7)
@@ -103,18 +113,27 @@ def test_parts_reserve_room_after_masking(prepare: ModuleType) -> None:
     assert all(prepare.fits(tokenizer, part) for part in parts)
 
 
-def _run_main(
+# Zdrojové texty, pořadí ID a volby CLI jsou nezávislé vstupy přípravy.
+def _run_main(  # ruff: ignore[too-many-arguments]
     prepare: ModuleType,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     texts: Sequence[str],
     *,
     arguments: tuple[str, ...] = (),
+    ids: Sequence[str] | None = None,
 ) -> int:
-    source = tmp_path / "en"
-    source.mkdir()
-    for number, text in enumerate(texts, 1):
-        (source / f"n{number}.txt").write_text(text, encoding="utf-8")
+    source = tmp_path / "en.parquet"
+    write_cohort(
+        source,
+        dict(
+            zip(
+                ids or [f"n{number}" for number in range(1, len(texts) + 1)],
+                texts,
+                strict=True,
+            )
+        ),
+    )
     monkeypatch.setattr(
         prepare.AutoTokenizer, "from_pretrained", lambda *_a, **_k: marker_tokenizer()
     )
@@ -175,17 +194,17 @@ def test_prepare_logs_counts_without_note_ids(
         assert "neodpovídá schématu" in caplog.text
 
 
-def test_prompts_use_masked_split_with_original_digest(
-    prepare: ModuleType, tmp_path: Path
-) -> None:
+def test_prompts_use_masked_split_with_original_digest(prepare: ModuleType) -> None:
     """Požadavky nesou dvě maskované části a společný otisk původních bajtů."""
-    path = tmp_path / "n1.txt"
     raw = b"a ___ ___\n\nb ___ ___"
-    path.write_bytes(raw)
     tokenizer = marker_tokenizer()
     expected_parts = ["a [[1]] [[2]]", "b [[3]] [[4]]"]
 
-    prompts = prepare.note_prompts(tokenizer, REPOSITORY_LEXICON, path)
+    prompts = prepare.note_prompts(
+        tokenizer,
+        REPOSITORY_LEXICON,
+        _note(raw.decode("utf-8")),
+    )
 
     assert [prompt.request_id for prompt in prompts] == ["n1/1", "n1/2"]
     assert [prompt.source_sha256 for prompt in prompts] == [
@@ -297,22 +316,22 @@ def test_fits_with_output_beyond_window(
 @pytest.mark.parametrize(("limit", "expected"), [(15, 1), (25, 0)])
 def test_mid_section_parts_are_counted_in_requests(
     prepare: ModuleType,
-    tmp_path: Path,
     limit: int,
     expected: int,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Zkonstruovaná zpráva přesekne při menším okně jen první sekci."""
-    path = tmp_path / "note.txt"
-    path.write_text(
-        "Chief Complaint:\na b c\na b c\nHistory of Present Illness:\nx",
-        encoding="utf-8",
-    )
+    text = "Chief Complaint:\na b c\na b c\nHistory of Present Illness:\nx"
     # Sekce mají 8 a 5 slov, prompty 11 a 8. Při limitu 15 se vejde 6 slov:
     # části „Chief Complaint:\na b c“ (5), „a b c“ (3), druhá sekce (5).
     # Při limitu 25 se vejde 11 slov: části jsou celé sekce (8 a 5).
     _stub_generation_config(prepare, monkeypatch)
-    prompts = prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, limit)
+    prompts = prepare.note_prompts(
+        word_tokenizer(),
+        REPOSITORY_LEXICON,
+        _note(text, "note"),
+        limit,
+    )
     assert (
         sum(
             prepare._request_line(prepare._key_header(limit), prompt)["mid_section"]
@@ -366,13 +385,15 @@ def test_key_changes_with_each_component(
 
 def test_requests_key_follows_revision_and_stop_tokens(
     prepare: ModuleType,
-    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Revize i stop tokeny konfigurace generování se promítnou do klíče."""
-    path = tmp_path / "note.txt"
-    path.write_text("a", encoding="utf-8")
-    prompts = prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, 25)
+    prompts = prepare.note_prompts(
+        word_tokenizer(),
+        REPOSITORY_LEXICON,
+        _note("a", "note"),
+        25,
+    )
 
     def key(stop_tokens: int | list[int]) -> str:
         """Vrátí klíč požadavku pro zadané stop tokeny.
@@ -391,16 +412,19 @@ def test_requests_key_follows_revision_and_stop_tokens(
 
 
 def test_keys_differ_only_by_max_model_len(
-    prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    prepare: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Stejný prompt má při jiném rozpočtu výstupu jiný klíč."""
-    path = tmp_path / "note.txt"
-    path.write_text("a", encoding="utf-8")
     _stub_generation_config(prepare, monkeypatch)
     plans = [
         prepare._request_line(
             prepare._key_header(limit),
-            prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path, limit)[0],
+            prepare.note_prompts(
+                word_tokenizer(),
+                REPOSITORY_LEXICON,
+                _note("a", "note"),
+                limit,
+            )[0],
         )
         for limit in (25, 50)
     ]
@@ -408,13 +432,13 @@ def test_keys_differ_only_by_max_model_len(
     assert plans[0]["key"] != plans[1]["key"]
 
 
-def test_prompts_record_marker_count_per_part(
-    prepare: ModuleType, tmp_path: Path
-) -> None:
+def test_prompts_record_marker_count_per_part(prepare: ModuleType) -> None:
     """Každá část nese vlastní počet značek vstupu."""
-    path = tmp_path / "n1.txt"
-    path.write_text("a b c ___\n\nb ___ ___", encoding="utf-8")
-    prompts = prepare.note_prompts(marker_tokenizer(), REPOSITORY_LEXICON, path)
+    prompts = prepare.note_prompts(
+        marker_tokenizer(),
+        REPOSITORY_LEXICON,
+        _note("a b c ___\n\nb ___ ___"),
+    )
     assert [prompt.markers for prompt in prompts] == [1, 2]
 
 
@@ -492,11 +516,13 @@ def test_interrupted_prepare_leaves_no_plan(
     """Výjimka na druhé zprávě odstraní rozpracovaný plán."""
     original = prepare.note_prompts
 
-    def fail(tokenizer: object, lexicon: object, path: Path, limit: int) -> object:
-        if path.stem == "n2":
+    def fail(
+        tokenizer: object, lexicon: object, note: SimpleNamespace, limit: int
+    ) -> object:
+        if note.note_id == "n2":
             message = "přerušení"
             raise RuntimeError(message)
-        return original(tokenizer, lexicon, path, limit)
+        return original(tokenizer, lexicon, note, limit)
 
     monkeypatch.setattr(prepare, "note_prompts", fail)
     with pytest.raises(RuntimeError, match="přerušení"):
@@ -520,13 +546,13 @@ def test_part_marker_counts_sum_to_source_markers(text: str) -> None:
         )
 
 
-def test_prompts_record_content_chars_per_part(
-    prepare: ModuleType, tmp_path: Path
-) -> None:
+def test_prompts_record_content_chars_per_part(prepare: ModuleType) -> None:
     """Maskovaná značka přispěje pěti znaky do ručního součtu patnáct."""
-    path = tmp_path / "n1.txt"
-    path.write_text("Name: ___\nAge: 5", encoding="utf-8")
-    prompts = prepare.note_prompts(word_tokenizer(), REPOSITORY_LEXICON, path)
+    prompts = prepare.note_prompts(
+        word_tokenizer(),
+        REPOSITORY_LEXICON,
+        _note("Name: ___\nAge: 5"),
+    )
     assert [prompt.content_chars for prompt in prompts] == [15]
 
 
@@ -539,10 +565,47 @@ def test_part_content_chars_sum_to_masked_content(text: str) -> None:
     ):
         root = Path(directory)
         prepare = _small_prepare(root, monkeypatch)
-        path = root / "n1.txt"
-        path.write_text(text, encoding="utf-8")
-        prompts = prepare.note_prompts(marker_tokenizer(), REPOSITORY_LEXICON, path)
+        prompts = prepare.note_prompts(
+            marker_tokenizer(),
+            REPOSITORY_LEXICON,
+            _note(text),
+        )
         assume(len(prompts) > 1)
         assert sum(prompt.content_chars for prompt in prompts) == len(
             re.sub(r"\s", "", prepare.mask(text))
         )
+
+
+def test_main_reads_cohort_table(
+    prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Plán zachová pořadí a otisky textů kohorty."""
+    texts = ["a", "b"]
+    assert _run_main(prepare, tmp_path, monkeypatch, texts) == 0
+    rows = read_plan_lines(tmp_path / "work")[1:]
+    assert [row["note_id"] for row in rows] == ["n1", "n2"]
+    assert [row["source_sha256"] for row in rows] == [
+        hashlib.sha256(text.encode("utf-8")).hexdigest() for text in texts
+    ]
+
+
+def test_unsorted_source_leaves_no_plan(
+    prepare: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Neplatné pořadí odstraní rozpracovaný plán."""
+    assert _run_main(prepare, tmp_path, monkeypatch, ["a", "b"], ids=["n2", "n1"]) == 1
+    assert not (tmp_path / "work/requests.jsonl").exists()
+    assert not (tmp_path / "work/requests.jsonl.tmp").exists()
+
+
+def test_empty_source_leaves_no_plan(
+    prepare: ModuleType,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Prázdný zdroj odmítne přípravu bez plánu i dočasného souboru."""
+    assert _run_main(prepare, tmp_path, monkeypatch, []) == 1
+    assert f"V {tmp_path / 'en.parquet'} nejsou žádné zprávy." in caplog.messages
+    assert not (tmp_path / "work/requests.jsonl").exists()
+    assert not (tmp_path / "work/requests.jsonl.tmp").exists()

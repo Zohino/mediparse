@@ -1,13 +1,14 @@
-"""Sdílí jazykový pár, formát pracovního adresáře, shard, log a validaci voleb."""
+"""Sdílí jazykový pár, formát pracovního adresáře, shard, log, validaci voleb a atomický zápis."""
 
 from __future__ import annotations
 
 import argparse
 import json
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator
+    from collections.abc import Callable, Generator, Iterator
     from pathlib import Path
 
 type Record = dict[str, Any]
@@ -139,3 +140,20 @@ def at_least(minimum: int) -> Callable[[str], int]:
         return number
 
     return parse
+
+
+@contextmanager
+def atomic_path(path: Path) -> Generator[Path]:
+    """Zpřístupní soubor až po dokončení zápisu.
+
+    Yields:
+        Cesta dočasného souboru.
+    """
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    # Přerušený zápis nesmí vystavit zkrácený soubor jako hotový.
+    try:
+        yield temporary
+        temporary.replace(path)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise

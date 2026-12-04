@@ -4,12 +4,12 @@
 # 2 471 částí varianty input za 4 459 s na H100 (D47), RTX PRO 6000 ~1,6× pomalejší (D46) ≈ 2 h na způsob plnění + stažení vah a studený start.
 #PBS -l walltime=12:00:00
 # Spouští jen uživatel, z kořene hlavního checkoutu:
-# pixi run --frozen mediparse-translation-sample        # jen když chybí resources/mimic/translation/pilot/en
-# pixi run --frozen python translation/prepare.py --source resources/mimic/translation/pilot/en --workdir resources/mimic/translation/filling/fixed --output-beyond-window
-# pixi run --frozen python translation/prepare.py --source resources/mimic/translation/pilot/en --workdir resources/mimic/translation/filling/continuous --output-beyond-window
+# pixi run --frozen mediparse-translation-sample        # jen když chybí resources/mimic/translation/pilot/en.parquet
+# pixi run --frozen python translation/prepare.py --source resources/mimic/translation/pilot/en.parquet --workdir resources/mimic/translation/filling/fixed --output-beyond-window
+# pixi run --frozen python translation/prepare.py --source resources/mimic/translation/pilot/en.parquet --workdir resources/mimic/translation/filling/continuous --output-beyond-window
 # pixi run --frozen bash scripts/metacentrum-submit.sh translation-filling translation/pilot-job.sh resources/mimic/translation/filling/fixed/requests.jsonl resources/mimic/translation/filling/continuous/requests.jsonl
 # pixi run --frozen bash scripts/metacentrum-fetch.sh translation-filling resources/mimic/translation/filling
-# pixi run --frozen mediparse-translation-pilot translation_filling resources/mimic/translation/filling/fixed resources/mimic/translation/filling/continuous --source resources/mimic/translation/pilot/en
+# pixi run --frozen mediparse-translation-pilot translation_filling resources/mimic/translation/filling/fixed resources/mimic/translation/filling/continuous --source resources/mimic/translation/pilot/en.parquet
 # Výstup prepare.py do chatu ani PR nekopírujte.
 # Oba způsoby plnění běží v jedné úloze kvůli téže kartě.
 # Srovnává se translate_seconds, ne load_seconds: první běh kompiluje vLLM,

@@ -338,6 +338,7 @@ def test_translation_import_restores_modules_and_path(
     """Jiná kopie skriptů nesmí sdílet moduly; úklid funguje i po selhání."""
     original = {name: ModuleType(name) for name in ("prepare", "markers", "note_parts")}
     monkeypatch.delitem(sys.modules, "records", raising=False)
+    monkeypatch.delitem(sys.modules, "corpus", raising=False)
     if records_present:
         original["records"] = ModuleType("records")
     for name, module in original.items():
@@ -353,6 +354,7 @@ def test_translation_import_restores_modules_and_path(
     assert sys.path == path
     assert all(sys.modules[name] is module for name, module in original.items())
     assert ("records" in sys.modules) is records_present
+    assert "corpus" not in sys.modules
     with pytest.raises(
         InvalidInputError, match=r"^Skripty překladu nelze načíst: FileNotFoundError\.$"
     ):
@@ -360,6 +362,7 @@ def test_translation_import_restores_modules_and_path(
     assert sys.path == path
     assert all(sys.modules[name] is module for name, module in original.items())
     assert ("records" in sys.modules) is records_present
+    assert "corpus" not in sys.modules
 
 
 def test_real_script_splitter_handles_fitting_and_divided(

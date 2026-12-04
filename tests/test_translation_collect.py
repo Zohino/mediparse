@@ -10,14 +10,17 @@ from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final
 
+import pyarrow.parquet as pq
 import pytest
 
+from mediparse.domain.diagnosis import Diagnosis
 from tests.support import REPOSITORY, load_script
 from tests.workdir_support import (
     Record,
     collect_argv,
     read_plan_lines,
     request,
+    write_cohort,
     write_large_plan,
     write_plan_lines,
     write_workdir,
@@ -61,10 +64,8 @@ class Case:
 
 
 def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
-    source = tmp_path / "en"
-    source.mkdir()
-    for note_id, text in case.sources.items():
-        (source / f"{note_id}.txt").write_text(text, encoding="utf-8")
+    source = tmp_path / "en.parquet"
+    write_cohort(source, case.sources)
     workdir = tmp_path / "work"
     workdir.mkdir()
     write_workdir(
@@ -76,7 +77,7 @@ def _write_case(tmp_path: Path, case: Case) -> tuple[Path, Path, Path]:
         markers=case.markers,
         content_chars=case.content_chars,
     )
-    target = tmp_path / "cs"
+    target = tmp_path / "cs.parquet"
     return workdir, source, target
 
 
@@ -122,7 +123,7 @@ def test_parts_are_joined_in_request_order(
     )
 
     assert code == 0
-    assert (target / f"{NOTE}.txt").read_text(encoding="utf-8") == "první\n\ndruhá\n"
+    assert _texts(target)[NOTE] == "první\n\ndruhá\n"
 
 
 def test_whole_note_is_written_as_before(
@@ -139,7 +140,7 @@ def test_whole_note_is_written_as_before(
     )
 
     assert code == 0
-    assert (target / f"{NOTE}.txt").read_text(encoding="utf-8") == "x\n"
+    assert _texts(target)[NOTE] == "x\n"
 
 
 @pytest.mark.parametrize(
@@ -182,7 +183,7 @@ def test_part_defect_flags_note(
         )
 
     assert code == 0
-    assert not (target / f"{NOTE}.txt").exists()
+    assert NOTE not in _texts(target)
     quarantine = _quarantine(tmp_path)
     assert (quarantine / "n1.txt").read_text(encoding="utf-8") == expected
     assert _defects(tmp_path) == {"n1": {label: ["n1/2"]}}
@@ -230,7 +231,7 @@ def test_changed_source_is_reported_once_per_note(
         )
 
     assert code == 1
-    assert not (target / f"{NOTE}.txt").exists()
+    assert NOTE not in _texts(target)
     assert f"Originál se od přípravy změnil: {NOTE}\n" in f"{caplog.text}\n"
 
 
@@ -294,7 +295,7 @@ def test_masked_plan_writes_restored_markers(
     )
 
     assert code == 0
-    assert (target / f"{NOTE}.txt").read_text(encoding="utf-8") == "a ___ ___\n"
+    assert _texts(target)[NOTE] == "a ___ ___\n"
 
 
 def test_masked_plan_reports_missing_extra_and_duplicated(
@@ -329,7 +330,7 @@ def test_masked_plan_reports_missing_extra_and_duplicated(
         )
 
     assert code == 0
-    assert (target / f"{NOTE}.txt").exists()
+    assert NOTE in _texts(target)
     assert f"Chybí značky [[n]]: {NOTE} (2, 3)" in caplog.text
     assert f"Značky [[n]] navíc: {NOTE} (4)" in caplog.text
     assert f"Zdvojené značky [[n]]: {NOTE} (1)" in caplog.text
@@ -455,7 +456,7 @@ def test_note_with_two_defective_parts_is_listed_once(
         collect, monkeypatch, tmp_path, Case(sources, requests, outputs)
     )
     assert code == 0
-    assert not (target / "n1.txt").exists()
+    assert "n1" not in _texts(target)
     assert _defects(tmp_path) == {"n1": {"Anglický překlad": ["n1/1", "n1/2"]}}
 
 
@@ -577,7 +578,7 @@ def test_part_marker_mismatch_is_reported_per_part(
         Case(sources, requests, outputs, markers={"n1/1": 1, "n1/2": 1}),
     )
     assert code == 0
-    assert (target / "n1.txt").read_text(encoding="utf-8") == "a ___ ___\n\nb\n"
+    assert _texts(target)["n1"] == "a ___ ___\n\nb\n"
     assert "Jiný počet značek ___ v části než ve vstupu: n1/1, n1/2" in caplog.text
     assert all(
         record.levelno == logging.WARNING
@@ -677,9 +678,10 @@ def test_content_outlier_is_reported_per_part(
         ),
     )
     assert code == 0
-    assert (target / "n1.txt").read_text(encoding="utf-8") == (
-        ("pacient " * 17).strip() + "\n\n" + "pacient " * 20
-    ).strip() + "\n"
+    assert (
+        _texts(target)["n1"]
+        == (("pacient " * 17).strip() + "\n\n" + "pacient " * 20).strip() + "\n"
+    )
     assert [
         record.getMessage()
         for record in caplog.records
@@ -730,8 +732,8 @@ def test_quarantine_keeps_good_notes_and_records_none_for_them(
     """Čistá zpráva se zapíše do korpusu a v karanténě není."""
     code, target = _run(collect, monkeypatch, tmp_path, _mixed_quarantine_case())
     assert code == 0
-    assert (target / "n2.txt").exists()
-    assert not (target / "n1.txt").exists()
+    assert "n2" in _texts(target)
+    assert "n1" not in _texts(target)
     quarantine = _quarantine(tmp_path)
     assert set(_defects(tmp_path)) == {"n1"}
     assert not (quarantine / "n2.txt").exists()
@@ -751,26 +753,6 @@ def test_clean_run_writes_empty_defects(
     )
     assert code == 0
     assert _defects(tmp_path) == {}
-
-
-def test_quarantined_note_already_in_corpus_is_refused(
-    collect: ModuleType,
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    """Kolize zachová starý text, ostatní zprávy a karanténu zapíše."""
-    workdir, source, target = _write_case(tmp_path, _mixed_quarantine_case())
-    target.mkdir()
-    (target / "n1.txt").write_text("starý\n", encoding="utf-8")
-    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
-    assert collect.main() == 1
-    assert (target / "n1.txt").read_text(encoding="utf-8") == "starý\n"
-    assert (target / "n2.txt").read_text(encoding="utf-8") == "druhá\n"
-    quarantine = _quarantine(tmp_path)
-    assert (quarantine / "n1.txt").exists()
-    assert "n1" in _defects(tmp_path)
-    assert "Zpráva v karanténě už je v korpusu, odstraňte ji: n1" in caplog.text
 
 
 @pytest.mark.parametrize("incomplete", [False, True], ids=["clean", "incomplete"])
@@ -795,7 +777,7 @@ def test_stale_quarantine_text_is_removed(
     )
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == (1 if incomplete else 0)
-    assert (target / "n1.txt").exists() is not incomplete
+    assert ("n1" in _texts(target)) is not incomplete
     assert not (quarantine / "n1.txt").exists()
     assert _defects(tmp_path) == {}
 
@@ -839,7 +821,7 @@ def test_interleaved_note_parts_are_refused(
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == 1
     assert (
-        "Plán není seřazený po zprávách: části zprávy n1 nejsou za sebou."
+        "Plán není seřazený podle note_id: zpráva n1 následuje po n2."
         in caplog.messages
     )
     assert not target.exists()
@@ -861,7 +843,7 @@ def test_last_output_of_key_wins_across_shard_files(
     )
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == 0
-    assert (target / "n1.txt").read_text(encoding="utf-8") == "B\n"
+    assert _texts(target)["n1"] == "B\n"
 
 
 def test_torn_tail_of_shard_output_is_ignored_by_collect(
@@ -892,15 +874,12 @@ def test_stale_defects_are_removed_before_collecting(
     quarantine = _quarantine(tmp_path)
     quarantine.mkdir()
     (quarantine / "defects.json").write_text('{"old": {}}', encoding="utf-8")
-    write_text = type(target).write_text
 
-    def fail(path: Path, text: str, **kwargs: str | None) -> int:
-        if path.parent == target:
-            message = "přerušení zápisu"
-            raise OSError(message)
-        return write_text(path, text, **kwargs)
+    def fail(_source: str) -> str:
+        message = "přerušení zápisu"
+        raise OSError(message)
 
-    monkeypatch.setattr(type(target), "write_text", fail)
+    monkeypatch.setattr(collect, "_normalized", fail)
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     with pytest.raises(OSError, match="přerušení zápisu"):
         collect.main()
@@ -922,7 +901,7 @@ def test_plan_last_line_without_newline_is_read(
     path.write_bytes(path.read_bytes().rstrip(b"\n"))
     monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
     assert collect.main() == 0
-    assert (target / "n1.txt").read_text(encoding="utf-8") == "první\n\ndruhá\n"
+    assert _texts(target)["n1"] == "první\n\ndruhá\n"
 
 
 def test_collect_peak_memory_is_one_note(
@@ -938,7 +917,9 @@ def test_collect_peak_memory_is_one_note(
         collect, "_DETECTOR", SimpleNamespace(detect_language_of=lambda _text: None)
     )
     monkeypatch.setattr(
-        sys, "argv", collect_argv(tmp_path, tmp_path / "en", tmp_path / "cs")
+        sys,
+        "argv",
+        collect_argv(tmp_path, tmp_path / "en.parquet", tmp_path / "cs.parquet"),
     )
     tracemalloc.start()
     try:
@@ -948,4 +929,126 @@ def test_collect_peak_memory_is_one_note(
         assert peak < 40_000_000
     finally:
         tracemalloc.stop()
-    assert len(list((tmp_path / "cs").glob("*.txt"))) == 20
+    assert pq.read_metadata(tmp_path / "cs.parquet").num_rows == 20
+
+
+def _texts(path: Path) -> dict[str, str]:
+    return {row["note_id"]: row["text"] for row in pq.read_table(path).to_pylist()}
+
+
+def test_cohort_collect_writes_czech_table(
+    collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Vadný překlad se odloží, čisté řádky přenesou labely i pacienta."""
+    texts = {"A": "A", "B": "B", "C": "C"}
+    case = Case(
+        texts,
+        [request(n, f"key-{n}", t) for n, t in texts.items()],
+        [
+            _output("A", "Překlad A"),
+            _output("B", "Překlad B", "length"),
+            _output("C", "Překlad C"),
+        ],
+    )
+    workdir, source, target = _write_case(tmp_path, case)
+    write_cohort(
+        source,
+        texts,
+        labels={"A": frozenset({Diagnosis.DIABETES}), "C": frozenset({Diagnosis.COPD})},
+    )
+    monkeypatch.setattr(sys, "argv", collect_argv(workdir, source, target))
+    assert collect.main() == 0
+    rows = pq.read_table(target).to_pylist()
+    assert [row["note_id"] for row in rows] == ["A", "C"]
+    assert [row["language"] for row in rows] == ["cs", "cs"]
+    assert [row["text"] for row in rows] == ["Překlad A\n", "Překlad C\n"]
+    expected = pq.read_table(source).to_pylist()
+    for row, original in zip(rows, [expected[0], expected[2]], strict=True):
+        assert {k: v for k, v in row.items() if k not in {"language", "text"}} == {
+            k: v for k, v in original.items() if k not in {"language", "text"}
+        }
+    assert set(_defects(tmp_path)) == {"B"}
+    assert (_quarantine(tmp_path) / "B.txt").exists()
+
+
+def test_note_missing_from_source_is_changed(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Chybějící prostřední zpráva nevynechá následující zdroj."""
+    case = Case(
+        {"A": "A", "C": "C"},
+        [request(n, f"key-{n}", n) for n in "ABC"],
+        [_output(n, f"Překlad {n}") for n in "ABC"],
+    )
+    code, target = _run(collect, monkeypatch, tmp_path, case)
+    assert code == 1
+    assert [row["note_id"] for row in pq.read_table(target).to_pylist()] == ["A", "C"]
+    assert [m for m in caplog.messages if "Originál se od přípravy změnil" in m] == [
+        "Originál se od přípravy změnil: B"
+    ]
+
+
+def test_source_note_outside_plan_is_ignored(
+    collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Zdroj mimo plán nevytvoří překladový řádek."""
+    code, target = _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(
+            {"A": "A", "B": "B"},
+            [request("B", "key-B", "B")],
+            [_output("B", "Překlad B")],
+        ),
+    )
+    assert code == 0
+    assert _texts(target) == {"B": "Překlad B\n"}
+
+
+def test_plan_out_of_note_order_is_refused(
+    collect: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Celé skupiny zpráv také musejí růst."""
+    code, target = _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(
+            {"n1": "A", "n2": "B"},
+            [request("n2", "key-n2", "B"), request("n1", "key-n1", "A")],
+            [],
+        ),
+    )
+    assert code == 1
+    assert (
+        "Plán není seřazený podle note_id: zpráva n1 následuje po n2."
+        in caplog.messages
+    )
+    assert not target.exists()
+
+
+def test_unsorted_cohort_source_is_refused(
+    collect: ModuleType, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Chyba zdroje nezanechá parquet ani seznam vad."""
+    code, target = _run(
+        collect,
+        monkeypatch,
+        tmp_path,
+        Case(
+            {"n2": "B", "n1": "A"},
+            [request("n1", "key-n1", "A"), request("n2", "key-n2", "B")],
+            [_output("n1", "první"), _output("n2", "druhá")],
+        ),
+    )
+    assert code == 1
+    assert not target.exists()
+    assert not list(tmp_path.glob("*.tmp"))
+    assert not (_quarantine(tmp_path) / "defects.json").exists()
