@@ -9,23 +9,28 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.language import Language
 from mediparse.domain.section_headers import LexiconSection, SectionLexicon
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
+from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.synthetic.domain.corpus_tables import corpus_tables
 from mediparse.synthetic.domain.mentions import Mention, MentionStatus
 from mediparse.synthetic.domain.note_plan import NotePlan
 from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.domain.synthetic_bhc import bhc_rows
-from mediparse.synthetic.domain.synthetic_mimic import input_notes
+from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
 from tests.support import (
     REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
+    REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
     REPOSITORY_SECTION_HEADERS,
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from mediparse.domain.icd import DiagnosisCodes
     from mediparse.domain.input_note import InputNote
 
 PREFIX: Final = "eda-sentinel"
@@ -175,22 +180,53 @@ def remove_section_tokens(text: str) -> str:
     return _SECTION_TOKEN_PATTERN.sub("", text)
 
 
-def repository_tables() -> dict[str, list[dict[str, str]]]:
-    """Načte pouze zveřejněný syntetický korpus repozitáře a vytvoří jeho tabulky.
+def corpus_tables_of(
+    plans: Sequence[NotePlan], notes: Sequence[InputNote], codes: DiagnosisCodes
+) -> dict[str, list[dict[str, str]]]:
+    """Připraví vstupní řádky pro korpusovou vrstvu.
 
     Returns:
-        Tabulky korpusové vrstvy bez kanárku.
+        Tabulky EDA nad zprávami fixture.
+    """
+    source = mimic_rows_of(notes, codes)
+    return corpus_tables(plans, source["discharge"], source["diagnoses_icd"], codes)
+
+
+def repository_source() -> tuple[tuple[NotePlan, ...], dict[str, list[dict[str, str]]]]:
+    """Načte plány a vstupní řádky zveřejněného syntetického korpusu.
+
+    Returns:
+        Plány a tabulky discharge a diagnoses_icd bez doplnění EDA.
     """
     plans = PlansFile(REPOSITORY_PLANS).load()
     notes = input_notes(
         plans, CorpusDirectory(REPOSITORY_CORPUS).notes(Language.EN), Language.EN
     )
-    tables = corpus_tables(
-        plans,
-        notes,
-        load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
-    )
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    return plans, mimic_rows_of(notes, codes)
+
+
+def repository_tables() -> dict[str, list[dict[str, str]]]:
+    """Doplní korpusové tabulky repozitáře o fakta EDA a target BHC.
+
+    Returns:
+        Tabulky korpusové vrstvy bez kanárku.
+    """
+    plans, source = repository_source()
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    tables = corpus_tables(plans, source["discharge"], source["diagnoses_icd"], codes)
     tables["mimic-iv-bhc"] = bhc_rows(
         plans, tables["discharge"], load_section_lexicon(REPOSITORY_SECTION_HEADERS)
     )
     return tables
+
+
+def mimic_rows_of(
+    notes: Sequence[InputNote], codes: DiagnosisCodes
+) -> dict[str, list[dict[str, str]]]:
+    """Připraví vstupní tabulky zpráv podle manifestu repozitáře.
+
+    Returns:
+        Řádky discharge a diagnoses_icd bez doplnění EDA.
+    """
+    return synthetic_mimic_rows(notes, codes, read_manifest(REPOSITORY_MIMIC_MANIFEST))

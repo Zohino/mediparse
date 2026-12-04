@@ -14,6 +14,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.parquet_file import (
     iter_batches,
     parse_diagnosis,
+    read_string_table,
     read_table,
     write_string_table,
     write_table,
@@ -166,3 +167,25 @@ def test_batches_translate_error_while_reading_next_batch(
     message = f"Soubor {path} neodpovídá schématu: Syntetická chyba další dávky."
     with pytest.raises(InvalidInputError, match=f"^{re.escape(message)}$"):
         next(batches)
+
+
+def test_string_table_round_trip(tmp_path: Path) -> None:
+    """Řetězcová tabulka zachová řádky i pořadí sloupců."""
+    path = tmp_path / "table.parquet"
+    write_string_table(path, ("b", "a"), [{"b": "1", "a": "2"}])
+    assert read_string_table(path, ("b", "a")) == [{"b": "1", "a": "2"}]
+
+    write_string_table(path, ("b", "a"), [{"b": "1"}])
+    assert pq.read_schema(path) == pa.schema([("b", pa.string()), ("a", pa.string())])
+    with pytest.raises(
+        InvalidInputError, match=rf"{re.escape(str(path))}.*prázdnou hodnotu"
+    ):
+        read_string_table(path, ("b", "a"))
+
+
+def test_string_table_with_other_columns_is_refused(tmp_path: Path) -> None:
+    """Jiné pořadí sloupců porušuje schéma řetězcové tabulky."""
+    path = tmp_path / "table.parquet"
+    write_string_table(path, ("b", "a"), [{"b": "1", "a": "2"}])
+    with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
+        read_string_table(path, ("a", "b"))

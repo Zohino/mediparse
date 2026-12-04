@@ -136,7 +136,28 @@ def write_string_table(
         columns: Sloupce v pořadí souboru.
         rows: Řádky jako slovníky sloupec na hodnotu.
     """
-    schema = pa.schema([pa.field(column, pa.string()) for column in columns])
     write_table(
-        path, {column: [row.get(column) for row in rows] for column in columns}, schema
+        path,
+        {column: [row.get(column) for row in rows] for column in columns},
+        _string_schema(columns),
     )
+
+
+def read_string_table(path: Path, columns: Sequence[str]) -> list[dict[str, str]]:
+    """Přečte řetězcové sloupce v přesném pořadí.
+
+    Returns:
+        Řádky tabulky jako slovníky.
+
+    Raises:
+        InvalidInputError: Soubor chybí, není parquet, má jiné schéma nebo NULL.
+    """
+    table = read_table(path, _string_schema(columns))
+    if any(column.null_count for column in table.itercolumns()):
+        msg = f"Soubor {path} obsahuje prázdnou hodnotu."
+        raise InvalidInputError(msg)
+    return table.to_pylist()
+
+
+def _string_schema(columns: Sequence[str]) -> pa.Schema:
+    return pa.schema([pa.field(column, pa.string()) for column in columns])

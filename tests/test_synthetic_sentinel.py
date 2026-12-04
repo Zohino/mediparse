@@ -10,24 +10,19 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.language import Language
 from mediparse.domain.mimic_table import TableShape
 from mediparse.domain.section_headers import split_sections
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
 from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
-from mediparse.synthetic.domain.corpus_tables import corpus_tables
 from mediparse.synthetic.domain.eda_tables import EdaInputs, eda_tables
 from mediparse.synthetic.domain.synthetic_bhc import bhc_rows
-from mediparse.synthetic.domain.synthetic_mimic import input_notes
 from mediparse.synthetic.domain.synthetic_sentinel import (
     section_tokens,
     sentinel_tables,
 )
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
-from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
 from tests.support import (
-    REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
@@ -39,7 +34,9 @@ from tests.synthetic_support import (
     LEXICON,
     PREFIX,
     TOKEN_PATTERN,
+    corpus_tables_of,
     remove_section_tokens,
+    repository_source,
     repository_tables,
 )
 
@@ -61,11 +58,8 @@ def corpus(request: pytest.FixtureRequest) -> dict[str, list[dict[str, str]]]:
     """
     if request.param == "repository":
         return repository_tables()
-    tables = corpus_tables(
-        EDA_PLANS,
-        EDA_NOTES,
-        load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
-    )
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    tables = corpus_tables_of(EDA_PLANS, EDA_NOTES, codes)
     tables["mimic-iv-bhc"] = bhc_rows(EDA_PLANS, tables["discharge"], LEXICON)
     return tables
 
@@ -244,15 +238,14 @@ def section_corpus() -> dict[str, list[dict[str, str]]]:
     Returns:
         Tabulky po obou vrstvách kanárku.
     """
-    plans = PlansFile(REPOSITORY_PLANS).load()
-    notes = input_notes(
-        plans, CorpusDirectory(REPOSITORY_CORPUS).notes(Language.EN), Language.EN
-    )
+    plans, source = repository_source()
+    codes = load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES)
     return eda_tables(
         EdaInputs(
             plans,
-            notes,
-            load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
+            source["discharge"],
+            source["diagnoses_icd"],
+            codes,
             load_section_lexicon(REPOSITORY_SECTION_HEADERS),
         ),
         SHAPES,

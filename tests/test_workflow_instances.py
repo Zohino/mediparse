@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
@@ -175,3 +176,14 @@ def test_smoketest_absent_in_mimic_mode(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "MissingRuleException" in result.stderr + result.stdout
+
+
+def test_eda_source_is_synthetic_mimic_output(tmp_path: Path) -> None:
+    """Pevný zdroj EDA odpovídá výstupům pravidla syntetického MIMIC."""
+    paths = _planned_paths(tmp_path, ["--forceall", "synthetic_mimic"])[
+        "synthetic_mimic"
+    ]
+    assert {
+        str(SYNTHETIC_MIMIC_TABLES / name)
+        for name in ("discharge.parquet", "diagnoses_icd.parquet", "synthetic.json")
+    } <= paths

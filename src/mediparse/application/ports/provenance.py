@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from mediparse.domain.digest import Loaded
     from mediparse.domain.environment import Environment
     from mediparse.domain.mimic_table import TableProvenance
+    from mediparse.domain.synthetic_marker import SyntheticMarker
 
 
 class LoadedInput[T](Protocol):
@@ -56,3 +57,10 @@ class TableSources(Protocol):
 
     def read(self) -> Mapping[str, TableProvenance]:
         """Ověří a vrátí vazby vstupních tabulek."""
+
+
+class SyntheticOrigin(Protocol):
+    """Zdroj značky syntetického původu."""
+
+    def read(self) -> SyntheticMarker | None:
+        """Vrátí značku, nebo None pro neoznačené tabulky."""

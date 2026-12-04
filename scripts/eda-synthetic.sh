@@ -12,6 +12,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/eda-render.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/eda-canary.sh"
 
 eda_stage "$root" "$work"
+(cd "$root" && snakemake --cores 1 synthetic_mimic)
 mediparse-eda-synthetic-tables --root "$root" --out "$work/tables" --prefix "$prefix"
 
 export MEDIPARSE_SCREENING="$root/tests/fixtures/contracts/stage_trials"
