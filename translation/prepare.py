@@ -19,14 +19,13 @@ import json
 import logging
 import math
 import statistics
-from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, cast
 
 from markers import PLACEHOLDER, mask, restored_blanks
 from note_parts import content_chars, part_ids, split
-from records import LOG_FORMAT, REQUESTS, SOURCE_LANG, TARGET_LANG
+from records import LOG_FORMAT, REQUESTS, SOURCE_LANG, TARGET_LANG, atomic_path
 from transformers import AutoTokenizer, GenerationConfig
 
 from mediparse.domain.inputs import InvalidInputError
@@ -39,8 +38,7 @@ from mediparse.infrastructure.section_lexicon_config import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Mapping, Sequence
-    from typing import TextIO
+    from collections.abc import Mapping, Sequence
 
     from transformers import PreTrainedTokenizerBase
 
@@ -96,7 +94,10 @@ def main() -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     lengths: list[int] = []
     divided_notes = divided_parts = mid_parts = 0
-    with _atomic_plan(path) as stream:
+    with (
+        atomic_path(path) as temporary,
+        temporary.open("w", encoding="utf-8") as stream,
+    ):
         stream.write(
             json.dumps(
                 {
@@ -139,19 +140,6 @@ def main() -> int:
     logger.info("Přeseknutých částí sekcí %d.", mid_parts)
     logger.info("Požadavky zapsány do %s.", path)
     return 0
-
-
-@contextmanager
-def _atomic_plan(path: Path) -> Generator[TextIO]:
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    # Přerušená příprava nesmí vystavit zkrácený plán jako hotový.
-    try:
-        with temporary.open("w", encoding="utf-8") as stream:
-            yield stream
-        temporary.replace(path)
-    except BaseException:
-        temporary.unlink(missing_ok=True)
-        raise
 
 
 def note_prompts(
