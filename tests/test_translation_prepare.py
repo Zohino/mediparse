@@ -30,7 +30,7 @@ from tests.note_tokens_support import (
 )
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, REPOSITORY_SECTION_HEADERS, load_script
-from tests.workdir_support import write_cohort
+from tests.workdir_support import read_plan_lines, write_cohort
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -589,12 +589,7 @@ def test_main_reads_cohort_table(
     """Plán zachová pořadí a otisky textů kohorty."""
     texts = ["a", "b"]
     assert _run_main(prepare, tmp_path, monkeypatch, texts) == 0
-    rows = [
-        json.loads(line)
-        for line in (tmp_path / "work/requests.jsonl")
-        .read_text(encoding="utf-8")
-        .splitlines()
-    ][1:]
+    rows = read_plan_lines(tmp_path / "work")[1:]
     assert [row["note_id"] for row in rows] == ["n1", "n2"]
     assert [row["source_sha256"] for row in rows] == [
         hashlib.sha256(text.encode("utf-8")).hexdigest() for text in texts
