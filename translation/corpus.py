@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -60,18 +60,21 @@ def cohort_notes(path: Path) -> Iterator[SourceNote]:
         Zprávy s pacientem a labely.
 
     Raises:
-        InvalidInputError: Zdroj obsahuje jiný jazyk.
+        InvalidInputError: Zdroj obsahuje jiný jazyk nebo není seřazený podle
+            note_id bez opakování.
     """
-    for note in _ordered(
-        SourceNote(row.pop("note_id"), row.pop("text"), row)
+    yield from _ordered(
+        _english(row)
         for batch in iter_batches(path, SCHEMA, batch_size=BATCH_ROWS)
         for row in batch.to_pylist()
-    ):
-        row = dict(note.row)
-        if row.pop("language") != SOURCE_LANG:
-            msg = "Zdroj obsahuje řádek, který není v angličtině."
-            raise InvalidInputError(msg)
-        yield SourceNote(note.note_id, note.text, row)
+    )
+
+
+def _english(row: dict[str, Any]) -> SourceNote:
+    if row.pop("language") != SOURCE_LANG:
+        msg = "Zdroj obsahuje řádek, který není v angličtině."
+        raise InvalidInputError(msg)
+    return SourceNote(row.pop("note_id"), row.pop("text"), row)
 
 
 def _ordered(notes: Iterator[SourceNote]) -> Iterator[SourceNote]:
