@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import tracemalloc
 from typing import TYPE_CHECKING
 
 import pytest
@@ -15,6 +16,7 @@ from mediparse.infrastructure.translation_workdir import (
     note_outputs,
     note_sources,
     outputs_sha256,
+    read_plan,
     read_records,
     record_files,
 )
@@ -25,6 +27,7 @@ from tests.workdir_support import (
     batch_line,
     output,
     request,
+    write_large_plan,
     write_workdir,
 )
 
@@ -171,3 +174,40 @@ def test_outputs_sha256_lists_every_output_file(tmp_path: Path) -> None:
             ).encode()
         ).hexdigest()
     )
+
+
+def test_read_plan_streams_requests_without_loading_file(tmp_path: Path) -> None:
+    """Proud drží výrazně méně než čtvrtinu velkého plánu."""
+    write_large_plan(tmp_path)
+    path = tmp_path / "requests.jsonl"
+    tracemalloc.start()
+    try:
+        _, requests = read_plan(path, TranslationRequest)
+        count = sum(1 for _ in requests)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert count == 20
+    assert peak < path.stat().st_size / 4
+
+
+def test_read_plan_invalid_request_line_is_invalid_input_while_iterating(
+    tmp_path: Path,
+) -> None:
+    """Chybný požadavek selže až při iteraci bez vyzrazení jiných polí."""
+    write_workdir(
+        tmp_path,
+        [
+            request("private-note", "k1", "x"),
+            {
+                **request("private-second", "k2", "x"),
+                "key": 1,
+            },
+        ],
+        [],
+        [],
+    )
+    _, requests = read_plan(tmp_path / "requests.jsonl", TranslationRequest)
+    with pytest.raises(InvalidInputError) as error:
+        list(requests)
+    assert "private" not in str(error.value)

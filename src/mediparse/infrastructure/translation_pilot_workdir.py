@@ -71,7 +71,8 @@ def read_pilot_workdir(
     Raises:
         InvalidInputError: Soubor chybí, nelze ho číst nebo neodpovídá schématu.
     """
-    header, requests = read_plan(root / REQUESTS_NAME, _PilotRequest)
+    header, stream = read_plan(root / REQUESTS_NAME, _PilotRequest)
+    requests = tuple(stream)
     requests_sha256 = file_sha256(root / REQUESTS_NAME)
     runs = read_records(root, RUNS_NAME, _RunLine)
     outputs = note_outputs(root, requests)

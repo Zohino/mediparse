@@ -12,11 +12,11 @@ from mediparse.domain.digest import CommitSha, Sha256, listing_sha256
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_plan import Decoding, Masking
 from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.input_file import input_errors, parse_file
 from mediparse.infrastructure.json_file import parse_lines
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
     from pathlib import Path
 
 REQUESTS_NAME: Final = "requests.jsonl"
@@ -86,8 +86,8 @@ class PlanHeader(BaseModel):
 
 def read_plan[R: BaseModel](
     path: Path, request: type[R]
-) -> tuple[PlanHeader, tuple[R, ...]]:
-    """Načte hlavičku a řádky požadavků malého plánu pilotu nebo syntetiky.
+) -> tuple[PlanHeader, Iterator[R]]:
+    """Načte hlavičku plánu a vrátí požadavky jako proud po řádcích.
 
     Returns:
         Hlavička a požadavky v pořadí plánu.
@@ -95,12 +95,17 @@ def read_plan[R: BaseModel](
     Raises:
         InvalidInputError: Soubor chybí, je prázdný nebo neodpovídá schématu.
     """
+    with input_errors(path), path.open(encoding="utf-8") as stream:
+        header = PlanHeader.model_validate_json(stream.readline())
 
-    def parse(content: str) -> tuple[PlanHeader, tuple[R, ...]]:
-        header, _, remaining = content.partition("\n")
-        return PlanHeader.model_validate_json(header), parse_lines(request)(remaining)
+    def requests() -> Iterator[R]:
+        with input_errors(path), path.open(encoding="utf-8") as stream:
+            next(stream, None)
+            for line in stream:
+                if line.strip():
+                    yield request.model_validate_json(line)
 
-    return parse_file(path, parse)
+    return header, requests()
 
 
 class TranslationRequest(BaseModel):

@@ -98,7 +98,8 @@ class TranslationWorkdir:
         )
 
     def _read_plan(self) -> tuple[PlanHeader, tuple[TranslationRequest, ...]]:
-        return read_plan(self.root / REQUESTS_NAME, TranslationRequest)
+        header, requests = read_plan(self.root / REQUESTS_NAME, TranslationRequest)
+        return header, tuple(requests)
 
     def _runs(self) -> dict[datetime, TranslationRun]:
         lines = read_records(self.root, RUNS_NAME, _RunLine)

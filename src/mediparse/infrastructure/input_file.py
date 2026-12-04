@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
@@ -9,7 +10,7 @@ from pydantic import ValidationError
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Generator
     from pathlib import Path
 
 
@@ -23,8 +24,22 @@ def parse_file[T](path: Path, parse: Callable[[str], T]) -> T:
         InvalidInputError: Soubor neexistuje, nelze ho přečíst v UTF-8 nebo jeho obsah
             neodpovídá schématu.
     """
-    try:
+    with input_errors(path):
         return parse(path.read_text(encoding="utf-8"))
+
+
+@contextmanager
+def input_errors(path: Path) -> Generator[None]:
+    """Přeloží chyby čtení a validace vstupního souboru na doménovou výjimku.
+
+    Yields:
+        Kontext čtení a validace.
+
+    Raises:
+        InvalidInputError: Soubor chybí, nelze ho přečíst nebo neodpovídá schématu.
+    """
+    try:
+        yield
     except FileNotFoundError as error:
         msg = f"Soubor {path} neexistuje."
         raise InvalidInputError(msg) from error
