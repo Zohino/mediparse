@@ -87,19 +87,24 @@ def test_note_outputs_refuse_missing_text_or_key_without_contents(
     assert "private" not in str(error.value)
 
 
-@pytest.mark.parametrize("second_hash", ["a" * 64, "b" * 64])
-def test_note_sources_require_consistent_hashes(second_hash: str) -> None:
-    """Části téže zprávy musejí sdílet otisk; odmítnutí neprozradí ID."""
+def test_note_sources_accept_consistent_hashes() -> None:
+    """Části téže zprávy musejí sdílet otisk."""
+    requests = [
+        TranslationRequest(note_id="private-note", key=key, source_sha256="a" * 64)
+        for key in ("k1", "k2")
+    ]
+    assert note_sources(requests) == {"private-note": "a" * 64}
+
+
+def test_note_sources_refuse_inconsistent_hashes_without_note_id() -> None:
+    """Odmítnutí různých otisků neprozradí identifikátor zprávy."""
     requests = [
         TranslationRequest(note_id="private-note", key=key, source_sha256=digest)
-        for key, digest in (("k1", "a" * 64), ("k2", second_hash))
+        for key, digest in (("k1", "a" * 64), ("k2", "b" * 64))
     ]
-    if second_hash == "a" * 64:
-        assert note_sources(requests) == {"private-note": "a" * 64}
-    else:
-        with pytest.raises(InvalidInputError, match="stejný otisk zdroje") as error:
-            note_sources(requests)
-        assert "private-note" not in str(error.value)
+    with pytest.raises(InvalidInputError, match="stejný otisk zdroje") as error:
+        note_sources(requests)
+    assert "private-note" not in str(error.value)
 
 
 def test_record_files_take_base_then_shards_in_name_order(tmp_path: Path) -> None:
