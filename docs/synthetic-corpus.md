@@ -324,14 +324,29 @@ překladu nenese commit specifikace.
 
 Příkazy spouští uživatel ve vlastním terminálu z kořene hlavního checkoutu.
 Před novým překladem odložte starý pracovní adresář `build/translation`, aby se
-nemíchaly běhy různých plánů. Jednorázový skript úlohy
-`docs/superpowers/reports/s61e-synthetic-translate-job.sh` není součástí repozitáře;
-používá `build/translation`, dávku 256 a `--fill continuous`.
+nemíchaly běhy různých plánů.
 
 ```bash
 pixi run --frozen snakemake --cores 2 build/smoketest/cohort.parquet
 pixi run --frozen python translation/prepare.py --source build/smoketest/cohort.parquet --workdir build/translation --output-beyond-window
-pixi run --frozen bash scripts/metacentrum-submit.sh translation-synthetic docs/superpowers/reports/s61e-synthetic-translate-job.sh build/translation/requests.jsonl
+```
+
+Na MetaCentru připravte úlohu pro kartu s 80 GB podle `translation/translate-job.sh`:
+převezměte PBS požadavky a nastavení prostředí z `translation/job-env.sh`, pro
+stažení vah použijte `download_weights "$repo/build/translation/requests.jsonl"`.
+Syntetika běží bez shardování, proto vynechte požadavky na proměnné `SHARD` a
+`SHARDS` i stejnojmenné argumenty překladu. V prostředí `translate` spustí úloha
+z kořene repozitáře:
+
+```bash
+pixi run --frozen -e translate python translation/translate.py --workdir build/translation --batch 256 --fill continuous
+```
+
+Připravený skript úlohy předejte jako druhý argument `metacentrum-submit.sh`.
+Po dokončení úlohy stáhněte výstupy a pokračujte sběrem:
+
+```bash
+pixi run --frozen bash scripts/metacentrum-submit.sh translation-synthetic <skript-úlohy> build/translation/requests.jsonl
 pixi run --frozen bash scripts/metacentrum-fetch.sh translation-synthetic build/translation
 pixi run --frozen python translation/collect.py --workdir build/translation --source build/smoketest/cohort.parquet --target resources/synthetic/cs.parquet
 pixi run audit-corpus <discharge> <radiology> resources/synthetic/audit.json
