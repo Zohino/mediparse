@@ -34,7 +34,11 @@ from mediparse.infrastructure.note_tokens_table import (
     tokens_key,
 )
 from mediparse.infrastructure.parallel_texts import ParallelTextFiles
-from mediparse.infrastructure.repository_layout import CORPUS_ROOT, TRANSLATION_ROOT
+from mediparse.infrastructure.repository_layout import (
+    CORPUS_ROOT,
+    CZECH_CORPUS,
+    TRANSLATION_ROOT,
+)
 from mediparse.infrastructure.section_lexicon_config import (
     SECTION_LEXICON_PATH,
     load_section_lexicon,
@@ -127,7 +131,7 @@ def _command(
             out=out,
             translation=root / TRANSLATION_ROOT,
             english=root / CORPUS_ROOT / "en",
-            czech=root / CORPUS_ROOT / "cs",
+            czech=root / CZECH_CORPUS,
             lexicon=root / SECTION_LEXICON_PATH,
             stage=root / stage_config_path("transformers"),
         ),
