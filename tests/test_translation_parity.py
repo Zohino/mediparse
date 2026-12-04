@@ -1,7 +1,7 @@
 """Parita skriptů translation/ s doménou: tytéž vstupy projdou skriptem i doménou stejně.
 
-Skripty běží samostatně a balíček neimportují, takže znalost, kterou
-sdílejí s doménou, drží pohromadě jen tyto testy.
+Testy propojují chování skládání a sběru ve skriptech s doménovou kontrolou
+provenance a agregací pilotu.
 """
 
 from __future__ import annotations
