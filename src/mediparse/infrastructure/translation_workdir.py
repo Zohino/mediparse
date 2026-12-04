@@ -7,13 +7,13 @@ from datetime import datetime
 from itertools import chain, groupby
 from typing import TYPE_CHECKING, Final
 
-from pydantic import BaseModel, ConfigDict, PositiveInt
+from pydantic import BaseModel, ConfigDict
 
-from mediparse.domain.digest import CommitSha, Sha256, listing_sha256
+from mediparse.domain.digest import Sha256, listing_sha256
 from mediparse.domain.inputs import InvalidInputError
 
 # Pydantic vyhodnocuje typ zděděného pole při sestavení modelu za běhu.
-from mediparse.domain.translation_plan import Decoding, Filling, Masking
+from mediparse.domain.translation_plan import Filling, PlanHeader
 from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import input_errors, parse_file
@@ -78,22 +78,6 @@ def outputs_sha256(root: Path) -> str:
     return listing_sha256(
         (path.name, file_sha256(path)) for path in record_files(root, OUTPUTS_NAME)
     )
-
-
-class PlanHeader(BaseModel):
-    """Společná hlavička plánu překladu JSON Lines."""
-
-    model_config = ConfigDict(
-        frozen=True, strict=True, extra="ignore", hide_input_in_errors=True
-    )
-
-    model: str
-    revision: CommitSha
-    dtype: str
-    window: PositiveInt
-    max_model_len: PositiveInt
-    decoding: Decoding
-    masking: Masking
 
 
 def read_plan[R: BaseModel](

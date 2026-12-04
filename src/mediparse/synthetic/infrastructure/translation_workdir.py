@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.translation_workdir import (
-    PlanHeader,
     TranslationRequest,
     note_parts,
     read_plan,
@@ -23,6 +22,8 @@ from mediparse.synthetic.domain.translation_consistency import TranslatedNote
 
 if TYPE_CHECKING:
     from datetime import datetime
+
+    from mediparse.domain.translation_plan import PlanHeader
 
 WORKDIR_PATH: Final = Path("build/translation")
 

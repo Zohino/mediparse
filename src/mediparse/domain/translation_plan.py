@@ -2,7 +2,9 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, PositiveInt
+
+from mediparse.domain.digest import CommitSha
 
 type Filling = Literal["fixed", "continuous"]
 
@@ -16,3 +18,19 @@ class Decoding(BaseModel):
 
     temperature: float
     stop_token_ids: tuple[int, ...]
+
+
+class PlanHeader(BaseModel):
+    """Společná hlavička plánu překladu JSON Lines."""
+
+    model_config = ConfigDict(
+        frozen=True, strict=True, extra="ignore", hide_input_in_errors=True
+    )
+
+    model: str
+    revision: CommitSha
+    dtype: str
+    window: PositiveInt
+    max_model_len: PositiveInt
+    decoding: Decoding
+    masking: Masking

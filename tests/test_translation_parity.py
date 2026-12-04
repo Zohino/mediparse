@@ -18,6 +18,7 @@ import pytest
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_text import deid_markers
+from mediparse.domain.translation_corpus import restored_markers
 from mediparse.domain.translation_pilot import pilot_rows
 from mediparse.domain.translation_plan import Filling, Masking
 from mediparse.infrastructure.note_texts_parquet import NoteTextTable
@@ -38,7 +39,6 @@ from mediparse.infrastructure.translation_workdir import (
 )
 from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
-    restored_markers,
 )
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
 from tests.support import TRANSLATION, load_script, mark_synthetic
@@ -279,6 +279,9 @@ MARKER_TEXTS: Final = [
     "[[ 2 ]]",
     "[[10]]",
     "[[x]]",
+    "[[1]] a ___",
+    "____ x",
+    "[[ 2 ]]___",
     "[[1]] a [[2]] ___",
     "",
 ]
@@ -294,6 +297,7 @@ def test_marker_count_matches_domain(markers: ModuleType, text: str) -> None:
 def test_restore_matches_domain(markers: ModuleType, text: str) -> None:
     """Obnova [[n]] na ___ dopadne ve skriptu i v doméně stejně."""
     assert markers.restore(text) == restored_markers(text)
+    assert markers.restored_blanks(text) == deid_markers(restored_markers(text))
 
 
 def test_masking_placeholder_is_the_only_domain_masking(markers: ModuleType) -> None:
