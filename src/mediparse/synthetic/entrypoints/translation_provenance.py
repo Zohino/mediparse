@@ -70,7 +70,7 @@ def _command(
     workdir: Annotated[
         Path,
         typer.Option(
-            help="pracovní adresář překladu s requests.jsonl, runs.jsonl a outputs.jsonl"
+            help="pracovní adresář překladu s requests.jsonl a výstupy a běhy (i po shardech)"
         ),
     ] = WORKDIR_PATH,
     corpus: CorpusOption = CORPUS_ROOT,

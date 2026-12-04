@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from pydantic import RootModel
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Iterable, Iterator, Mapping
     from pathlib import Path
 
     from pydantic import BaseModel
@@ -37,13 +37,23 @@ def parse_lines[T: BaseModel](model: type[T]) -> Callable[[str], tuple[T, ...]]:
 
     def parse(content: str) -> tuple[T, ...]:
         # splitlines() láme i na U+0085 a U+2028, které JSON v řetězci připouští.
-        return tuple(
-            model.model_validate_json(line)
-            for line in content.split("\n")
-            if line.strip()
-        )
+        return tuple(json_lines(content.split("\n"), model))
 
     return parse
+
+
+def json_lines[T: BaseModel](lines: Iterable[str], model: type[T]) -> Iterator[T]:
+    """Čte modely JSON Lines a přeskakuje prázdné řádky i řádky ze samých mezer.
+
+    Yields:
+        Modely v pořadí neprázdných řádků.
+
+    Raises:
+        ValidationError: Neprázdný řádek neodpovídá schématu modelu.
+    """
+    for line in lines:
+        if line.strip():
+            yield model.model_validate_json(line)
 
 
 @dataclass(frozen=True)

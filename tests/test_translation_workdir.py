@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.translation_outputs import TranslationRequest, read_plan
+from mediparse.infrastructure.translation_workdir import TranslationRequest, read_plan
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
 from tests.workdir_support import (
     FIRST_START,
@@ -190,3 +190,18 @@ def test_plan_with_leading_empty_line_is_invalid_input(tmp_path: Path) -> None:
     path.write_text("\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
     with pytest.raises(InvalidInputError, match=r"requests\.jsonl neodpovídá schématu"):
         read_plan(path, TranslationRequest)
+
+
+def test_shard_only_workdir_reads_like_single_file(tmp_path: Path) -> None:
+    """Rozdělení záznamů do shardů nemění provenance ani zprávy."""
+    root = _workdir(tmp_path)
+    translation = TranslationWorkdir(root).translation()
+    notes = TranslationWorkdir(root).notes()
+    for name in ("outputs", "runs"):
+        path = root / f"{name}.jsonl"
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        (root / f"{name}.0-of-2.jsonl").write_text("".join(lines[:2]), encoding="utf-8")
+        (root / f"{name}.1-of-2.jsonl").write_text("".join(lines[2:]), encoding="utf-8")
+        path.unlink()
+    assert TranslationWorkdir(root).translation() == translation
+    assert TranslationWorkdir(root).notes() == notes

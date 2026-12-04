@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.domain.digest import Loaded
-from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.input_file import input_errors
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,15 +23,8 @@ def file_sha256(path: Path) -> str:
     Raises:
         InvalidInputError: Soubor neexistuje nebo ho nelze přečíst.
     """
-    try:
-        with path.open("rb") as stream:
-            return hashlib.file_digest(stream, "sha256").hexdigest()
-    except FileNotFoundError as error:
-        msg = f"Soubor {path} neexistuje."
-        raise InvalidInputError(msg) from error
-    except OSError as error:
-        msg = f"Soubor {path} nelze přečíst."
-        raise InvalidInputError(msg) from error
+    with input_errors(path), path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 @dataclass(frozen=True)

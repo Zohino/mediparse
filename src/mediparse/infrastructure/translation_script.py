@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from transformers import PreTrainedTokenizerBase
 
     from mediparse.domain.section_headers import SectionLexicon
-    from mediparse.infrastructure.translation_outputs import TranslationOutput
+    from mediparse.infrastructure.translation_workdir import TranslationOutput
 
 
 @dataclass(frozen=True)
