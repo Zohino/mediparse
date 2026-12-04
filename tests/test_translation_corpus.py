@@ -11,6 +11,7 @@ import pytest
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.note_table import SCHEMA
 from tests.support import REPOSITORY, load_script
 from tests.workdir_support import write_cohort
 
@@ -80,3 +81,69 @@ def test_czech_cohort_row_is_refused(corpus: ModuleType, tmp_path: Path) -> None
         InvalidInputError, match=r"^Zdroj obsahuje řádek, který není v angličtině\.$"
     ):
         list(corpus.cohort_notes(path))
+
+
+def test_cohort_writer_writes_cohort_schema(corpus: ModuleType, tmp_path: Path) -> None:
+    """Česká tabulka přenese pacienty a labely v pořadí zápisu."""
+    source = tmp_path / "en.parquet"
+    write_cohort(
+        source, {"n1": "A", "n2": "B"}, labels={"n1": frozenset({Diagnosis.DIABETES})}
+    )
+    notes = list(corpus.cohort_notes(source))
+    target = tmp_path / "nový/cs.parquet"
+    with corpus.cohort_writer(target) as write:
+        for note, text in zip(notes, ["Česky 1\n", "Česky 2\n"], strict=True):
+            write(note, text)
+    table = pq.read_table(target)
+    assert table.schema.equals(SCHEMA)
+    assert table.column("note_id").to_pylist() == ["n1", "n2"]
+    assert table.column("language").to_pylist() == ["cs", "cs"]
+    assert table.column("text").to_pylist() == ["Česky 1\n", "Česky 2\n"]
+    for key in notes[0].row:
+        assert table.column(key).to_pylist() == [note.row[key] for note in notes]
+
+
+def test_cohort_writer_leaves_nothing_on_error(
+    corpus: ModuleType, tmp_path: Path
+) -> None:
+    """Přerušený zápis odstraní i dočasný soubor."""
+    path = tmp_path / "cs.parquet"
+
+    def interrupted_write() -> None:
+        """Přeruší zápis po jedné zprávě.
+
+        Raises:
+            RuntimeError: Simulované přerušení sběru.
+        """
+        with corpus.cohort_writer(path) as write:
+            write(corpus.SourceNote("n1", "A", {"subject_id": 90000001}), "Česky\n")
+            message = "přerušení"
+            raise RuntimeError(message)
+
+    with pytest.raises(RuntimeError, match="přerušení"):
+        interrupted_write()
+    assert not path.exists()
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_cohort_writer_flushes_by_text_size(
+    corpus: ModuleType, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Dvanáct znaků překročí mez deset, poslední řádek tvoří druhou skupinu."""
+    monkeypatch.setattr(corpus, "BATCH_CHARS", 10)
+    source = tmp_path / "en.parquet"
+    write_cohort(source, {"n1": "A", "n2": "B", "n3": "C"})
+    path = tmp_path / "cs.parquet"
+    with corpus.cohort_writer(path) as write:
+        for note, text in zip(
+            corpus.cohort_notes(source), ["Česky1", "Česky2", "Česky3"], strict=True
+        ):
+            write(note, text)
+    with pq.ParquetFile(path) as result:
+        assert result.metadata.num_row_groups == 2
+        assert result.read().column("note_id").to_pylist() == ["n1", "n2", "n3"]
+        assert result.read().column("text").to_pylist() == [
+            "Česky1",
+            "Česky2",
+            "Česky3",
+        ]

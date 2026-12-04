@@ -8,13 +8,12 @@ klíčem a požadavek s originálem hashem, takže do korpusu se nedostane přek
 jiné verze zprávy. Zpráva s uříznutou, prázdnou nebo anglickou částí jde bez
 opakování do workdir/quarantine/ s textem a seznamem vad v defects.json. Text se
 normalizuje stejně jako hooky repa, aby hash korpusu po commitu seděl s tím,
-co prošlo auditem.
+co prošlo auditem. Zdroj i český korpus jsou tabulky parquet.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import itertools
 import json
 import logging
@@ -24,6 +23,7 @@ from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from corpus import SourceNote, cohort_notes, cohort_writer
 from lingua import IsoCode639_1, Language, LanguageDetectorBuilder
 from markers import (
     MARKER,
@@ -48,6 +48,8 @@ from records import (
     record_files,
     record_lines,
 )
+
+from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -189,7 +191,7 @@ def main() -> int:
 
     Returns:
         0 při úplném sběru včetně karantény, 1 při chybějícím překladu,
-        změněném originálu, neplatném plánu nebo zprávě z karantény v korpusu.
+        změněném originálu, neplatném plánu nebo zdroji.
         Vady značek ani poměr obsahu zápisu nebrání.
     """
     logging.basicConfig(format=LOG_FORMAT)
@@ -210,8 +212,11 @@ def main() -> int:
     for path in quarantine.glob("*.txt"):
         path.unlink()
     (quarantine / DEFECTS).unlink(missing_ok=True)
-    args.target.mkdir(parents=True, exist_ok=True)
-    result = _collect_notes(args, index)
+    try:
+        result = _collect_notes(args, index)
+    except InvalidInputError as error:
+        logger.error("%s", error)  # ruff: ignore[error-instead-of-exception]
+        return 1
     (quarantine / DEFECTS).write_text(
         json.dumps(result.defects, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
@@ -226,12 +231,7 @@ def main() -> int:
     for label, request_ids in result.warnings.items():
         if request_ids:
             logger.warning("%s: %s", label, ", ".join(request_ids))
-    if result.conflicts:
-        logger.error(
-            "Zpráva v karanténě už je v korpusu, odstraňte ji: %s",
-            ", ".join(result.conflicts),
-        )
-    return int(any(result.incomplete.values()) or bool(result.conflicts))
+    return int(any(result.incomplete.values()))
 
 
 @dataclass
@@ -246,7 +246,6 @@ class _Collection:
     warnings: dict[str, list[str]] = field(
         default_factory=lambda: {label: [] for label in _WARNING_LABELS}
     )
-    conflicts: list[str] = field(default_factory=list)
     written: int = 0
     total: int = 0
 
@@ -260,30 +259,46 @@ def _collect_notes(
             path: stack.enter_context(path.open("rb"))
             for path in record_files(args.workdir, OUTPUTS)
         }
+        write = stack.enter_context(cohort_writer(args.target))
+        sources = cohort_notes(args.source)
+        source = next(sources, None)
         for note_id, requests in _note_groups(args.workdir):
             result.total += 1
-            changed = any(_changed(request, args.source) for request in requests)
+            while source is not None and source.note_id < note_id:
+                source = next(sources, None)
+            changed = (
+                source is None
+                or source.note_id != note_id
+                or any(
+                    request["source_sha256"] != source.sha256 for request in requests
+                )
+            )
             missing = any(request["key"] not in index for request in requests)
             if changed:
                 result.incomplete["Originál se od přípravy změnil"].append(note_id)
             if missing:
                 result.incomplete["Chybí překlad"].append(note_id)
-            if changed or missing:
+            if changed or missing or source is None:
                 continue
-            note = _assemble_indexed(requests, index, streams, args.source)
-            _store_note(args, result, note_id, requests, note)
+            note = _assemble_indexed(requests, index, streams, source.text)
+            _store_note(args.workdir, result, source, requests, note, write)
+        # I zbytek zdroje musí splnit pořadí a jazyk, než zveřejníme cíl.
+        for _ in sources:
+            pass
     return result
 
 
-def _store_note(
-    args: argparse.Namespace,
+def _store_note(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
+    workdir: Path,
     result: _Collection,
-    note_id: str,
+    source: SourceNote,
     requests: Sequence[Record],
     note: AssembledNote,
+    write: Callable[[SourceNote, str], None],
 ) -> None:
+    note_id = source.note_id
     if note.defects:
-        (args.workdir / QUARANTINE / f"{note_id}.txt").write_text(
+        (workdir / QUARANTINE / f"{note_id}.txt").write_text(
             note.text, encoding="utf-8"
         )
         defects: dict[str, list[str]] = {}
@@ -292,10 +307,8 @@ def _store_note(
             defects[label] = ids
             result.warnings[label].extend(ids)
         result.defects[note_id] = defects
-        if (args.target / f"{note_id}.txt").exists():
-            result.conflicts.append(note_id)
         return
-    (args.target / f"{note_id}.txt").write_text(note.text, encoding="utf-8")
+    write(source, note.text)
     result.written += 1
     for label, ids in _warnings(note_id, note, requests).items():
         result.warnings[label].extend(ids)
@@ -305,7 +318,7 @@ def _assemble_indexed(
     requests: Sequence[Record],
     index: Mapping[str, tuple[Path, int]],
     streams: Mapping[Path, BinaryIO],
-    source: Path,
+    source: str,
 ) -> AssembledNote:
     outputs = []
     for request in requests:
@@ -313,22 +326,20 @@ def _assemble_indexed(
         stream = streams[path]
         stream.seek(offset)
         outputs.append(json.loads(stream.readline()))
-    text = (source / f"{requests[0]['note_id']}.txt").read_text(encoding="utf-8")
-    return assemble(outputs, text, parts=requests)
+    return assemble(outputs, source, parts=requests)
 
 
 def _valid_plan(workdir: Path) -> bool:
-    seen: set[str] = set()
     previous: str | None = None
     for request in plan_requests(workdir):
         note_id = request["note_id"]
-        if note_id != previous and note_id in seen:
+        if previous is not None and note_id < previous:
             logger.error(
-                "Plán není seřazený po zprávách: části zprávy %s nejsou za sebou.",
+                "Plán není seřazený podle note_id: zpráva %s následuje po %s.",
                 note_id,
+                previous,
             )
             return False
-        seen.add(note_id)
         previous = note_id
         if any(
             type(request.get(name)) is not int for name in ("markers", "content_chars")
@@ -354,14 +365,6 @@ def _output_index(workdir: Path) -> dict[str, tuple[Path, int]]:
         for offset, line in record_lines(path):
             index[json.loads(line)["key"]] = (path, offset)
     return index
-
-
-def _changed(request: Record, source: Path) -> bool:
-    path = source / f"{request['note_id']}.txt"
-    return (
-        not path.exists()
-        or hashlib.sha256(path.read_bytes()).hexdigest() != request["source_sha256"]
-    )
 
 
 def _normalized(text: str) -> str:
@@ -399,14 +402,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--source",
         type=Path,
-        default=Path("resources/synthetic/en"),
-        help="adresář anglických originálů",
+        required=True,
+        help="kohorta parquet",
     )
     parser.add_argument(
         "--target",
         type=Path,
-        default=Path("resources/synthetic/cs"),
-        help="adresář, kam se zapíšou české zprávy",
+        required=True,
+        help="CS korpus parquet",
     )
     return parser
 

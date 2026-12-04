@@ -2,22 +2,28 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from records import SOURCE_LANG
+import pyarrow as pa
+import pyarrow.parquet as pq
+from records import SOURCE_LANG, TARGET_LANG, atomic_path
 
 from mediparse.domain.digest import text_sha256
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.note_table import SCHEMA
 from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
-from mediparse.infrastructure.parquet_file import iter_batches
+from mediparse.infrastructure.parquet_file import COMPRESSION, iter_batches
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Callable, Generator, Iterator, Mapping
     from pathlib import Path
 
 BATCH_ROWS: Final = 1024
+# Dávka drží texty v paměti; limit počtu řádků by u obřích zpráv překročil
+# paměť sběru. Při zhruba 10 kB na zprávu tvoří skupinu stovky řádků.
+BATCH_CHARS: Final = 4_000_000
 
 
 @dataclass(frozen=True)
@@ -77,3 +83,42 @@ def _ordered(notes: Iterator[SourceNote]) -> Iterator[SourceNote]:
             raise InvalidInputError(msg)
         previous = note.note_id
         yield note
+
+
+@contextmanager
+def cohort_writer(path: Path) -> Generator[Callable[[SourceNote, str], None]]:
+    """Zapíše českou kohortu po dávkách a zveřejní ji atomicky.
+
+    Yields:
+        Zápis jedné zprávy s přenesenými sloupci zdroje.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with (
+        atomic_path(path) as temporary,
+        pq.ParquetWriter(temporary, SCHEMA, compression=COMPRESSION) as writer,
+    ):
+        rows: list[dict[str, object]] = []
+        chars = 0
+
+        def write(note: SourceNote, text: str) -> None:
+            nonlocal chars
+            rows.append({
+                "note_id": note.note_id,
+                **note.row,
+                "language": TARGET_LANG,
+                "text": text,
+            })
+            chars += len(text)
+            if chars >= BATCH_CHARS:
+                writer.write_table(pa.Table.from_pylist(rows, schema=SCHEMA))
+                rows.clear()
+                chars = 0
+
+        try:
+            yield write
+        except BaseException:
+            rows.clear()
+            raise
+        else:
+            if rows:
+                writer.write_table(pa.Table.from_pylist(rows, schema=SCHEMA))

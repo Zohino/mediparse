@@ -279,20 +279,20 @@ def write_large_plan(root: Path, *, output_text: str = "Český překlad.") -> N
     """Zapíše dvacet zpráv po sto tisících nesdílených tokenech.
 
     Args:
-        root: Pracovní adresář se zdroji v podadresáři en.
+        root: Pracovní adresář se zdrojem en.parquet.
         output_text: Text každého výstupu, který může přesáhnout paměťový práh.
     """
     write_workdir(root, [], [], [])
-    source = root / "en"
-    source.mkdir()
+    write_cohort(
+        root / "en.parquet", {f"n{number:02d}": "syntetika" for number in range(20)}
+    )
     tokens = [1000 + (i * 7919) % 200_000 for i in range(100_000)]
     with (
         (root / "requests.jsonl").open("a", encoding="utf-8") as plan,
         (root / "outputs.jsonl").open("w", encoding="utf-8") as outputs,
     ):
         for number in range(20):
-            note_id = f"n{number}"
-            (source / f"{note_id}.txt").write_text("syntetika", encoding="utf-8")
+            note_id = f"n{number:02d}"
             plan.write(
                 json.dumps({
                     **request(note_id, key(number), "syntetika"),
