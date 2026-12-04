@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Annotated, Literal
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import (
     BaseModel,
@@ -17,13 +17,10 @@ from pydantic import (
 from mediparse.domain.costs import nearest_rank
 from mediparse.domain.digest import CommitSha, Sha256
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.translation_plan import Decoding, Masking
+from mediparse.domain.translation_plan import Decoding, Filling, Masking
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
-
-
-type Filling = Literal["fixed", "continuous"]
 
 
 class TranslationRunLine(BaseModel):

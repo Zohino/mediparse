@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Final
 from pydantic import ConfigDict, NonNegativeInt, PositiveInt
 
 from mediparse.domain.translation_pilot import (
-    Filling,
     NoteTranslation,
     PilotWorkdir,
     TranslationBatch,
@@ -31,6 +30,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from mediparse.domain.translation_plan import Filling
     from mediparse.infrastructure.note_texts_parquet import NoteTextTable
     from mediparse.infrastructure.translation_script import TranslationScript
 

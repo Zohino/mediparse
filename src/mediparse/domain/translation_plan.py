@@ -1,8 +1,10 @@
-"""Sdílené parametry maskování a dekódování překladu."""
+"""Sdílené parametry maskování, dekódování a plnění překladu."""
 
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
+
+type Filling = Literal["fixed", "continuous"]
 
 type Masking = Literal["[[n]]"]
 
