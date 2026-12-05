@@ -7,20 +7,18 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from pydantic import BaseModel, ConfigDict
-
 from mediparse.domain.digest import text_sha256
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.note_text import DEID, deid_markers
+from mediparse.domain.translation_run import TranslationUsage
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
     from datetime import datetime
 
     from mediparse.domain.translation_plan import Masking
-    from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
 
 _NUMBERED: Final = re.compile(r"\[\[\s*(\d+)\s*\]\]")
 
@@ -69,20 +67,6 @@ class PlannedNote:
     parts: tuple[PlannedPart, ...]
 
 
-class TranslationUsage(BaseModel):
-    """Spotřeba všech běhů a dávek pracovního adresáře; dolní mez času GPU."""
-
-    model_config = ConfigDict(
-        frozen=True, strict=True, extra="forbid", allow_inf_nan=False
-    )
-
-    load_gpu_hours: float
-    translate_gpu_hours: float
-    gpu_hours: float
-    prompt_tokens: int
-    output_tokens: int
-
-
 class TranslationCorpusSummary(TranslationUsage):
     """Veřejné agregáty ověřeného českého korpusu bez textů a identifikátorů."""
 
@@ -106,37 +90,11 @@ QUARANTINE_OUTSIDE_PLAN: Final = "karanténa mimo plán"
 TRANSLATION_CHANGED: Final = "změněný překlad"
 LABELS_CHANGED: Final = "změněné labely"
 UNKNOWN_OUTPUT_RUN: Final = "neznámý běh výstupu"
-UNKNOWN_BATCH_RUN: Final = "neznámý běh dávky"
 WRONG_ENGLISH_LANGUAGE: Final = "jiný jazyk originálu"
 WRONG_CZECH_LANGUAGE: Final = "jiný jazyk překladu"
 EMPTY_CORPUS: Final = "prázdný korpus"
 EMPTY_PLAN: Final = "prázdný plán"
 UNSORTED_STREAM: Final = "neseřazený proud"
-
-
-def translation_usage(
-    runs: Sequence[TranslationRunLine], batches: Sequence[TranslationBatch]
-) -> TranslationUsage:
-    """Sečte spotřebu včetně přepsaných výstupů.
-
-    Returns:
-        Doba načítání a překladu v GPU-hodinách a počty tokenů.
-
-    Raises:
-        InvalidInputError: Dávka odkazuje na neznámý běh.
-    """
-    known = {run.started for run in runs}
-    if any(batch.run not in known for batch in batches):
-        raise InvalidInputError(UNKNOWN_BATCH_RUN)
-    load = sum(run.loaded_seconds for run in runs) / 3600
-    translate = sum(batch.seconds for batch in batches) / 3600
-    return TranslationUsage(
-        load_gpu_hours=load,
-        translate_gpu_hours=translate,
-        gpu_hours=load + translate,
-        prompt_tokens=sum(batch.prompt_tokens for batch in batches),
-        output_tokens=sum(batch.output_tokens for batch in batches),
-    )
 
 
 def _ordered[N: (PlannedNote, InputNote)](

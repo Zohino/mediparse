@@ -18,7 +18,13 @@ from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.note import note_id
-from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
+from mediparse.domain.translation_run import (
+    UNKNOWN_BATCH_RUN,
+    TranslationBatch,
+    TranslationRunLine,
+    TranslationUsage,
+    translation_usage,
+)
 from tests.workdir_support import (
     FIRST_START,
     LAST_START,
@@ -44,7 +50,7 @@ class _Example(TypedDict):
     czech: list[InputNote]
     quarantine: dict[str, dict[str, list[str]]]
     known_runs: frozenset[datetime]
-    usage: corpus.TranslationUsage
+    usage: TranslationUsage
     masking: Masking
 
 
@@ -102,7 +108,7 @@ def _example() -> _Example:
         "czech": czech,
         "quarantine": quarantine,
         "known_runs": frozenset({R, R2}),
-        "usage": corpus.translation_usage(runs, batches),
+        "usage": translation_usage(runs, batches),
         "masking": "[[n]]",
     }
 
@@ -305,8 +311,8 @@ def test_translation_usage_refuses_unknown_run() -> None:
     batch = TranslationBatch.model_validate_json(
         json.dumps(batch_line(R.isoformat(), 1))
     )
-    with pytest.raises(InvalidInputError, match=corpus.UNKNOWN_BATCH_RUN):
-        corpus.translation_usage((), (batch,))
+    with pytest.raises(InvalidInputError, match=UNKNOWN_BATCH_RUN):
+        translation_usage((), (batch,))
 
 
 @given(st.lists(st.booleans(), min_size=1, max_size=30).filter(any))
@@ -341,7 +347,7 @@ def test_corpus_summary_partition(translated: list[bool]) -> None:
         czech,
         quarantine,
         frozenset({R}),
-        corpus.TranslationUsage(
+        TranslationUsage(
             load_gpu_hours=0.0,
             translate_gpu_hours=0.0,
             gpu_hours=0.0,
