@@ -683,12 +683,15 @@ def test_collect_quarantine_feeds_corpus_summary(
     root, source = _write_notes(
         tmp_path,
         {
-            first: ("Patient was admitted.", "Pacient byl přijat do nemocnice."),
+            first: ("Pacient ___ přijat.", "Pacient [[1]] přijat."),
             second: ("Patient was admitted.", "Pacient byl přijat do nemocnice."),
         },
     )
+    plan = read_plan_lines(root)
+    plan[1]["markers"] = 1
+    write_plan_lines(root, plan)
     rows = [
-        output(f"key-{first}", "Pacient byl přijat do nemocnice.", LAST_START),
+        output(f"key-{first}", "Pacient [[1]] přijat.", LAST_START),
         {
             **output(f"key-{second}", "Pacient byl přijat do nemocnice.", LAST_START),
             "finish_reason": "length",
@@ -702,6 +705,7 @@ def test_collect_quarantine_feeds_corpus_summary(
     )
     code, target = _collect(collect, monkeypatch, root, source)
     assert code == 0
+    assert pq.read_table(target).column("text").to_pylist() == ["Pacient ___ přijat.\n"]
     assert CollectedTranslationWorkdir(root).quarantine() == {
         second: {"Uříznutý překlad": [second]}
     }
