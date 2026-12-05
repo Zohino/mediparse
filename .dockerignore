@@ -26,6 +26,7 @@
 !translation/note_parts.py
 !translation/markers.py
 !translation/collect.py
+!translation/defects.py
 !translation/translate.py
 !translation/records.py
 !translation/progress.py

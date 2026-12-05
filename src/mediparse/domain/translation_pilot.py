@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
     BaseModel,
@@ -20,6 +20,31 @@ from mediparse.domain.translation_run import TranslationBatch, TranslationRunLin
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+
+DefectKind = Literal["marker", "number"]
+DefectContext = Literal[
+    "lab",
+    "adjacent",
+    "temperature",
+    "weight",
+    "time",
+    "list_index",
+    "small_integer",
+    "mixed",
+    "other",
+]
+DefectOutcome = Literal[
+    "kept",
+    "malformed",
+    "renumbered",
+    "reformatted",
+    "converted",
+    "converted_inexact",
+    "quarantined",
+    "short_part",
+    "dropped",
+]
 
 
 class NoteTranslation(BaseModel):
