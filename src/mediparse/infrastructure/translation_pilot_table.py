@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
-    from mediparse.domain.translation_pilot import TranslationPilotRow
+    from pydantic import BaseModel
 
 _NULLABLE_COLUMNS: Final = {
     "kv_cache_tokens",
@@ -88,17 +88,31 @@ PILOT_SCHEMA: Final = pa.schema([
 ])
 
 
+DEFECT_SCHEMA: Final = pa.schema([
+    pa.field(name, kind, nullable=False)
+    for name, kind in (
+        ("workdir", pa.int64()),
+        ("kind", pa.string()),
+        ("context", pa.string()),
+        ("outcome", pa.string()),
+        ("tokens", pa.int64()),
+        ("notes", pa.int64()),
+    )
+])
+
+
 @dataclass(frozen=True)
 class ParquetTranslationPilotTable:
     """Veřejná tabulka agregátů pilotu překladu."""
 
     path: Path
+    schema: pa.Schema
 
-    def write(self, rows: Sequence[TranslationPilotRow]) -> None:
+    def write(self, rows: Sequence[BaseModel]) -> None:
         """Zapíše agregáty pilotu s explicitním veřejným schématem."""
         write_arrow(
             self.path,
             pa.Table.from_pylist(
-                [row.model_dump() for row in rows], schema=PILOT_SCHEMA
+                [row.model_dump() for row in rows], schema=self.schema
             ),
         )

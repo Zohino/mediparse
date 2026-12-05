@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.domain.run_manifest import TranslationPilotManifest
-from mediparse.domain.translation_pilot import pilot_rows
+from mediparse.domain.translation_pilot import defect_rows, pilot_rows
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -16,7 +16,11 @@ if TYPE_CHECKING:
         EnvironmentSource,
         ManifestSink,
     )
-    from mediparse.domain.translation_pilot import PilotWorkdir, TranslationPilotRow
+    from mediparse.domain.translation_pilot import (
+        PilotWorkdir,
+        TranslationDefectRow,
+        TranslationPilotRow,
+    )
 
 
 class PilotWorkdirs(Protocol):
@@ -33,6 +37,13 @@ class PilotRowSink(Protocol):
         """Zapíše agregáty pilotu."""
 
 
+class DefectRowSink(Protocol):
+    """Veřejné počty tokenů a zpráv podle kategorií vad překladu."""
+
+    def write(self, rows: Sequence[TranslationDefectRow]) -> None:
+        """Zapíše agregáty vad pilotu."""
+
+
 @dataclass(frozen=True)
 class TranslationPilotAggregation:
     """Ověření pilotu, zachycení prostředí a zápis agregátů s manifestem."""
@@ -40,6 +51,8 @@ class TranslationPilotAggregation:
     workdirs: PilotWorkdirs
     table: PilotRowSink
     results: Artifact
+    defects: DefectRowSink
+    defects_results: Artifact
     environment: EnvironmentSource
     manifest: ManifestSink[TranslationPilotManifest]
 
@@ -47,8 +60,10 @@ class TranslationPilotAggregation:
         """Ověří vstupy a prostředí před zápisem agregátů a manifestu."""
         inputs = self.workdirs.read()
         rows = pilot_rows(inputs)
+        defects = defect_rows(inputs)
         environment = self.environment.capture()
         self.table.write(rows)
+        self.defects.write(defects)
         first = inputs[0]
         self.manifest.write(
             TranslationPilotManifest(
@@ -60,6 +75,7 @@ class TranslationPilotAggregation:
                     run for workdir in inputs for run in workdir.runs
                 ),
                 results_sha256=self.results.sha256(),
+                defects_sha256=self.defects_results.sha256(),
                 environment=environment,
             ),
         )

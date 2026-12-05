@@ -9,9 +9,11 @@ from pydantic import ValidationError
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_pilot import (
+    DefectCount,
     NoteTranslation,
     PilotWorkdir,
     TranslationPilotRow,
+    defect_rows,
     pilot_rows,
 )
 from mediparse.domain.translation_plan import Decoding
@@ -44,6 +46,7 @@ def _note(note_id: str, parts: int = 1, **changes: object) -> NoteTranslation:
             "marker_mismatch_parts": 0,
             "part_content_ratios": (),
             "content_outlier_parts": 0,
+            "defects": (),
         }
         | changes
     )
@@ -611,3 +614,24 @@ def test_row_content_ratio_quantiles_are_distinct_ranks(workdir: PilotWorkdir) -
         row.part_content_ratio_p99,
         row.part_content_ratio_max,
     ) == (0.01, 0.02, 1.0, 1.98, 2.0)
+
+
+def test_defect_rows_sum_tokens_and_count_notes(workdir: PilotWorkdir) -> None:
+    """Součet tokenů a počet zpráv se počítají zvlášť, řazení je stabilní."""
+    number = DefectCount(kind="number", context="lab", outcome="kept", tokens=4)
+    marker = DefectCount(kind="marker", context="other", outcome="dropped", tokens=2)
+    first = _complete(
+        workdir,
+        (
+            _note("a", defects=(number, marker)),
+            _note("b", defects=(marker.model_copy(update={"tokens": 1}),)),
+        ),
+    )
+    second = _complete(workdir, (_note("a", defects=(number,)),))
+    assert [
+        tuple(row.model_dump().values()) for row in defect_rows([first, second])
+    ] == [
+        (0, "marker", "other", "dropped", 3, 2),
+        (0, "number", "lab", "kept", 4, 1),
+        (1, "number", "lab", "kept", 4, 1),
+    ]

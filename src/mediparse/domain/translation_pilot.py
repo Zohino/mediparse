@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
@@ -47,6 +48,33 @@ DefectOutcome = Literal[
 ]
 
 
+class DefectCount(BaseModel):
+    """Počet tokenů jedné kategorie bez zdrojového či cílového textu."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    kind: DefectKind
+    context: DefectContext
+    outcome: DefectOutcome
+    tokens: PositiveInt
+
+
+class TranslationDefectRow(BaseModel):
+    """Agregát vad; workdir je pořadí argumentu CLI i index requests_sha256.
+
+    Stejný index určuje řádek hlavní tabulky pilotu.
+    """
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    workdir: NonNegativeInt
+    kind: DefectKind
+    context: DefectContext
+    outcome: DefectOutcome
+    tokens: PositiveInt
+    notes: PositiveInt
+
+
 class NoteTranslation(BaseModel):
     """Měření a identita přeložené zprávy bez jejího textu."""
 
@@ -70,6 +98,7 @@ class NoteTranslation(BaseModel):
     marker_mismatch_parts: NonNegativeInt
     part_content_ratios: tuple[NonNegativeFloat, ...]
     content_outlier_parts: NonNegativeInt
+    defects: tuple[DefectCount, ...]
 
     @property
     def content_ratio(self) -> float:
@@ -199,6 +228,37 @@ class TranslationPilotRow(BaseModel):
     parts_per_note_p50: int
     parts_per_note_p95: int
     parts_per_note_max: int
+
+
+def defect_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationDefectRow, ...]:
+    """Sečte tokeny a zprávy každé kategorie podle pořadí adresářů.
+
+    Returns:
+        Nenulové agregáty seřazené podle adresáře, druhu, kontextu a výsledku.
+    """
+    rows = []
+    for index, workdir in enumerate(workdirs):
+        tokens: Counter[tuple[DefectKind, DefectContext, DefectOutcome]] = Counter()
+        notes: Counter[tuple[DefectKind, DefectContext, DefectOutcome]] = Counter()
+        for note in workdir.notes:
+            categories = set()
+            for defect in note.defects:
+                key = (defect.kind, defect.context, defect.outcome)
+                tokens[key] += defect.tokens
+                categories.add(key)
+            notes.update(categories)
+        rows.extend(
+            TranslationDefectRow(
+                workdir=index,
+                kind=kind,
+                context=context,
+                outcome=outcome,
+                tokens=count,
+                notes=notes[kind, context, outcome],
+            )
+            for (kind, context, outcome), count in sorted(tokens.items())
+        )
+    return tuple(rows)
 
 
 def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, ...]:

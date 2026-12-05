@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_tokens import NoteSplit
-from mediparse.domain.translation_pilot import NoteTranslation
+from mediparse.domain.translation_pilot import DefectCount, NoteTranslation
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -29,6 +29,7 @@ class TranslationScript:
 
     _prepare: ModuleType
     _collect: ModuleType
+    _defects: ModuleType
 
     def assemble(
         self,
@@ -44,14 +45,11 @@ class TranslationScript:
         Returns:
             Kvalita a identita zprávy bez textu.
         """
-        assembled = self._collect.assemble(
-            [
-                {"text": output.text, "finish_reason": output.finish_reason}
-                for output in outputs
-            ],
-            source,
-            parts=parts,
-        )
+        records = [
+            {"text": output.text, "finish_reason": output.finish_reason}
+            for output in outputs
+        ]
+        assembled = self._collect.assemble(records, source, parts=parts)
         problems = assembled.placeholders
         return NoteTranslation(
             note_id=note_id,
@@ -72,6 +70,12 @@ class TranslationScript:
             marker_mismatch_parts=len(assembled.mismatched_marker_parts),
             part_content_ratios=assembled.content_ratios,
             content_outlier_parts=len(assembled.content_outlier_indices),
+            defects=tuple(
+                DefectCount(kind=kind, context=context, outcome=outcome, tokens=count)
+                for (kind, context, outcome), count in self._defects.note_defects(
+                    records, source, parts
+                ).items()
+            ),
         )
 
     @property
@@ -179,13 +183,25 @@ def load_translation(directory: Path) -> TranslationScript:
     """
     # Bez mediparse běží jen translate.py; skripty nejsou balíček, proto dočasná
     # cesta zachová sourozenecké importy a úklid brání použití jiné kopie skriptů.
-    names = ("prepare", "note_parts", "markers", "collect", "records", "corpus")
+    names = (
+        "prepare",
+        "note_parts",
+        "markers",
+        "collect",
+        "records",
+        "corpus",
+        "defects",
+    )
     previous = {name: sys.modules.pop(name) for name in names if name in sys.modules}
     original_path = sys.path[:]
     try:
         sys.path.insert(0, str(directory.resolve()))
         prepare = _load_prepare(directory)
-        return TranslationScript(prepare, importlib.import_module("collect"))
+        return TranslationScript(
+            prepare,
+            importlib.import_module("collect"),
+            importlib.import_module("defects"),
+        )
     except (OSError, ImportError, SyntaxError) as error:
         msg = f"Skripty překladu nelze načíst: {type(error).__name__}."
         raise InvalidInputError(msg) from None

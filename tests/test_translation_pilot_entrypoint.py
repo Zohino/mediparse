@@ -41,18 +41,20 @@ def _run(
     workdirs: list[Path],
     tmp_path: Path,
     revision: Callable[[], SourceRevision] = fixed_revision,
-) -> tuple[ExitCode, Path, Path]:
+) -> tuple[ExitCode, Path, Path, Path]:
     out, manifest = tmp_path / "pilot.parquet", tmp_path / "manifest.json"
+    defects = tmp_path / "pilot_defects.parquet"
     code = run(
         workdirs=workdirs,
         source=tmp_path / "source/en.parquet",
         translation=REPOSITORY / "translation",
         out=out,
+        defects=defects,
         manifest=manifest,
         environ={"CODEX_THREAD_ID": "test"},
         revision=revision,
     )
-    return code, out, manifest
+    return code, out, manifest, defects
 
 
 def _save_plan(root: Path, plan: list[dict[str, object]]) -> None:
@@ -113,13 +115,14 @@ def test_pilot_writes_one_row_per_workdir_and_manifest(
     plan = read_plan_lines(root)
     plan[0].update(different_plans)
     _save_plan(root, plan)
-    code, out, manifest = _run(workdirs, tmp_path)
+    code, out, manifest, defects = _run(workdirs, tmp_path)
     assert code is expected_code
     if expected_code is ExitCode.REFUSED:
         assert (
             "Pilot musí obsahovat porovnatelné plány nad stejnými zdroji zpráv."
             in caplog.messages
         )
+        assert not defects.exists()
         assert not out.exists()
         assert not manifest.exists()
         return
@@ -235,8 +238,9 @@ def test_pilot_refuses_invalid_workdir_or_real_data(
         )
     else:
         (root / "synthetic.json").unlink()
-    code, out, manifest = _run(workdirs, tmp_path)
+    code, out, manifest, defects = _run(workdirs, tmp_path)
     assert code is ExitCode.REFUSED
+    assert not defects.exists()
     assert not out.exists()
     assert not manifest.exists()
 
@@ -260,6 +264,10 @@ def test_main_uses_conventional_outputs(
     assert run.call_args.kwargs["out"] == Path(
         root + "/pilot/translation_window.parquet"
     )
+    assert (
+        run.call_args.kwargs["defects"]
+        == Path(root) / "pilot/translation_window_defects.parquet"
+    )
     assert run.call_args.kwargs["manifest"] == Path(
         root + "/pilot/translation_window_manifest.json"
     )
@@ -269,8 +277,9 @@ def test_unreadable_revision_is_refused_before_table(
     workdirs: list[Path], tmp_path: Path
 ) -> None:
     """Nečitelná revize odmítne pilot před zápisem veřejné tabulky i manifestu."""
-    code, out, manifest = _run(workdirs, tmp_path, revision=missing_revision)
+    code, out, manifest, defects = _run(workdirs, tmp_path, revision=missing_revision)
     assert code is ExitCode.REFUSED
+    assert not defects.exists()
     assert not out.exists()
     assert not manifest.exists()
 
@@ -310,6 +319,13 @@ def _empty_source(tmp_path: Path) -> None:
     _save_plan(root, plan)
 
 
+def _inconsistent_markers(tmp_path: Path) -> None:
+    root = tmp_path / "b25"
+    plan = read_plan_lines(root)
+    plan[1]["markers"] = 1
+    _save_plan(root, plan)
+
+
 def _unknown_masking(tmp_path: Path) -> None:
     root = tmp_path / "b25"
     plan = read_plan_lines(root)
@@ -328,6 +344,7 @@ def _unknown_masking(tmp_path: Path) -> None:
         (_missing_note, "nelze přečíst"),
         (_empty_source, "jiný otisk"),
         (_unknown_masking, "neodpovídá schématu"),
+        (_inconsistent_markers, "Počet značek plánu neodpovídá zdroji"),
     ],
 )
 def test_pilot_refuses_invalid_quality_inputs_without_text_or_ids(
@@ -339,9 +356,10 @@ def test_pilot_refuses_invalid_quality_inputs_without_text_or_ids(
 ) -> None:
     """Vadný vstup se odmítne ze správné příčiny bez textu zprávy nebo ID."""
     prepare(tmp_path)
-    code, out, manifest = _run(workdirs, tmp_path)
+    code, out, manifest, defects = _run(workdirs, tmp_path)
     assert code is ExitCode.REFUSED
     assert cause in caplog.text
+    assert not defects.exists()
     assert not out.exists()
     assert not manifest.exists()
     assert "n1" not in caplog.text
@@ -358,8 +376,9 @@ def test_source_guard_checks_source_itself_before_reading(
     mark_synthetic(tmp_path)
     reader = Mock(side_effect=AssertionError("Zdroj se nesmí číst"))
     monkeypatch.setattr(translation_pilot, "load_translation", reader)
-    code, out, _ = _run(workdirs, tmp_path)
+    code, out, _, defects = _run(workdirs, tmp_path)
     assert code is ExitCode.REFUSED
+    assert not defects.exists()
     assert not out.exists()
     reader.assert_not_called()
 
@@ -391,3 +410,61 @@ def test_pilot_mid_section_parts_sum_request_flags(tmp_path: Path) -> None:
         root, NoteTextTable(source), load_translation(REPOSITORY / "translation")
     )
     assert workdir.mid_section_parts == 2
+
+
+def test_pilot_writes_defects_table_consistent_with_pilot(tmp_path: Path) -> None:
+    """Ruční počty dvou adresářů odpovídají hlavní tabulce i otisku manifestu."""
+    source = "Dr. ___ ___ 5"
+    source_path = tmp_path / "source/en.parquet"
+    NoteTextTable(source_path).write([("n1", source)])
+    mark_synthetic(source_path.parent)
+    roots = [tmp_path / "first", tmp_path / "second"]
+    for root, text in zip(roots, ("[[1]] 5", "[[1]] [[2]]"), strict=True):
+        digest = write_workdir(
+            root,
+            [request("n1", "k", source)],
+            [],
+            [output("k", text, LAST_START)],
+            markers={"n1": 2},
+            batches=[batch_line(LAST_START, 1)],
+        )
+        (root / "runs.jsonl").write_text(
+            json.dumps(run_line(LAST_START, digest)),
+            encoding="utf-8",
+        )
+        mark_synthetic(root)
+    code, out, manifest, defects = _run(roots, tmp_path)
+    assert code is ExitCode.OK
+    schema = pq.read_schema(defects)
+    assert [(field.name, str(field.type)) for field in schema] == [
+        ("workdir", "int64"),
+        ("kind", "string"),
+        ("context", "string"),
+        ("outcome", "string"),
+        ("tokens", "int64"),
+        ("notes", "int64"),
+    ]
+    assert all(not field.nullable for field in schema)
+    rows = pq.read_table(defects).to_pylist()
+    assert [tuple(row.values()) for row in rows] == [
+        (0, "marker", "adjacent", "dropped", 1, 1),
+        (0, "marker", "adjacent", "kept", 1, 1),
+        (0, "number", "small_integer", "kept", 1, 1),
+        (1, "marker", "adjacent", "kept", 2, 1),
+        (1, "number", "small_integer", "dropped", 1, 1),
+    ]
+    missing = pq.read_table(out)["missing_markers"].to_pylist()
+    assert missing == [1, 0]
+    for index, expected in enumerate(missing):
+        assert (
+            sum(
+                row["tokens"]
+                for row in rows
+                if row["workdir"] == index
+                and row["kind"] == "marker"
+                and row["outcome"] != "kept"
+            )
+            == expected
+        )
+    saved = json.loads(manifest.read_text(encoding="utf-8"))
+    assert saved["defects_sha256"] == hashlib.sha256(defects.read_bytes()).hexdigest()

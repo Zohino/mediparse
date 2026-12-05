@@ -3,7 +3,7 @@
 Spuštění z kořene repa: pixi run --frozen mediparse-translation-pilot
 translation_window resources/mimic/translation/window/total
 resources/mimic/translation/window/input --source resources/mimic/translation/pilot/en.parquet
-Agregáty a manifest se uloží do pilot/ pod --results (results).
+Hlavní tabulka, druhá tabulka <jméno>_defects.parquet a manifest se uloží do pilot/ pod --results (results).
 """
 
 from __future__ import annotations
@@ -33,6 +33,8 @@ from mediparse.infrastructure.package_versions import InstalledEnvironment
 from mediparse.infrastructure.repository_layout import RESULTS_ROOT, TRANSLATION_ROOT
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.translation_pilot_table import (
+    DEFECT_SCHEMA,
+    PILOT_SCHEMA,
     ParquetTranslationPilotTable,
 )
 from mediparse.infrastructure.translation_pilot_workdir import (
@@ -80,6 +82,7 @@ def _command(
         source=source,
         translation=TRANSLATION_ROOT,
         out=results / "pilot" / f"{name}.parquet",
+        defects=results / "pilot" / f"{name}_defects.parquet",
         manifest=results / "pilot" / f"{name}_manifest.json",
         environ=os.environ,
         revision=revision_source(os.environ, Path.cwd()),
@@ -94,6 +97,7 @@ def run(  # ruff: ignore[too-many-arguments]
     source: Path,
     translation: Path,
     out: Path,
+    defects: Path,
     manifest: Path,
     environ: Mapping[str, str],
     revision: Callable[[], SourceRevision],
@@ -111,7 +115,9 @@ def run(  # ruff: ignore[too-many-arguments]
         workdirs=FilePilotWorkdirs(
             workdirs, NoteTextTable(source), load_translation(translation)
         ),
-        table=ParquetTranslationPilotTable(out),
+        table=ParquetTranslationPilotTable(out, PILOT_SCHEMA),
+        defects=ParquetTranslationPilotTable(defects, DEFECT_SCHEMA),
+        defects_results=FileArtifact(defects),
         results=FileArtifact(out),
         environment=InstalledEnvironment(PACKAGES, revision),
         manifest=JsonModelFile(manifest),

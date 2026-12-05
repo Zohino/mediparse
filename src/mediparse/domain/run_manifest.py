@@ -371,6 +371,7 @@ class TranslationPilotManifest(BaseModel):
     revision: CommitSha
     translation_runs: tuple[TranslationRunLine, ...]
     results_sha256: Sha256
+    defects_sha256: Sha256
     environment: Environment
 
 
