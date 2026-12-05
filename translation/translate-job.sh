@@ -27,5 +27,4 @@ set -euo pipefail
 # shellcheck source=translation/job-env.sh
 source "$PBS_O_WORKDIR/repo/translation/job-env.sh"
 download_weights "$repo/resources/mimic/translation/cohort/requests.jsonl"
-# Průběžné plnění: rychlejší než pevné dávky při srovnatelné kvalitě (results/pilot/translation_filling.parquet, ADR D48).
-time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python "$repo/translation/translate.py" --workdir "$repo/resources/mimic/translation/cohort" --shard "$SHARD" --shards "$SHARDS" --batch 256 --fill continuous
+translate_plan "$repo/resources/mimic/translation/cohort" --shard "$SHARD" --shards "$SHARDS"

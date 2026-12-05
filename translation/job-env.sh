@@ -1,6 +1,5 @@
 # shellcheck shell=bash
-# Prostředí sdílí pilot i plný překlad; repo používají až volající skripty.
-# shellcheck disable=SC2034
+# Prostředí a volby překladu sdílí pilot i plný překlad, aby pilot měřil totéž nastavení jako plný běh.
 repo=$PBS_O_WORKDIR/repo
 cache=${SCRATCHDIR:?SCRATCHDIR není nastavené}
 if [[ ${PBS_ENVIRONMENT:-} == PBS_BATCH ]]; then
@@ -25,4 +24,9 @@ download_weights() {
     read -r model revision < <(head -n 1 "$1" | pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python -c 'import json, sys; header = json.load(sys.stdin); print(header["model"], header["revision"])')
     # Po stažení vah měří load_seconds jen načtení modelu.
     time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate hf download "$model" --revision "$revision"
+}
+
+translate_plan() {
+    # Průběžné plnění: rychlejší než pevné dávky při srovnatelné kvalitě (results/pilot/translation_filling.parquet, ADR D48).
+    time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python "$repo/translation/translate.py" --workdir "$1" "${@:2}" --batch 256 --fill continuous
 }

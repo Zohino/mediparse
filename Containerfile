@@ -23,7 +23,7 @@ COPY config/transformer_pilot.json config/refinement.json config/stage_classical
 COPY resources/synthetic/ resources/synthetic/
 COPY resources/icd/ resources/icd/
 COPY results/mimic/manifest.json results/mimic/
-COPY translation/corpus.py translation/prepare.py translation/note_parts.py translation/markers.py translation/collect.py translation/defects.py translation/translate.py translation/records.py translation/progress.py translation/
+COPY translation/corpus.py translation/prepare.py translation/note_parts.py translation/markers.py translation/collect.py translation/defects.py translation/translate.py translation/records.py translation/progress.py translation/job-env.sh translation/translate-job.sh translation/pilot-job.sh translation/
 COPY scripts/eda-canary.sh scripts/check-pr-record.sh scripts/verify-mimic.sh scripts/pytest-parallel.sh scripts/metacentrum-submit.sh scripts/metacentrum-fetch.sh scripts/
 COPY workflow/ workflow/
 COPY tests/ tests/

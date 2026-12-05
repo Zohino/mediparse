@@ -30,6 +30,9 @@
 !translation/translate.py
 !translation/records.py
 !translation/progress.py
+!translation/job-env.sh
+!translation/translate-job.sh
+!translation/pilot-job.sh
 !scripts/eda-canary.sh
 !scripts/check-pr-record.sh
 !scripts/verify-mimic.sh
