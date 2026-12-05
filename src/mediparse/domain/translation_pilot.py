@@ -17,7 +17,11 @@ from mediparse.domain.costs import nearest_rank
 from mediparse.domain.digest import Sha256
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.translation_plan import Filling, PlanHeader
-from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
+from mediparse.domain.translation_run import (
+    TranslationBatch,
+    TranslationRunLine,
+    ensure_known_runs,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -310,10 +314,7 @@ def _ensure_complete(workdir: PilotWorkdir) -> None:
     if len({(run.batch, run.filling) for run in workdir.runs}) != 1:
         msg = "Běhy jednoho adresáře musí mít stejnou velikost dávky i plnění."
         raise InvalidInputError(msg)
-    starts = {run.started for run in workdir.runs}
-    if any(batch.run not in starts for batch in workdir.batches):
-        msg = "Dávka odkazuje na neznámý běh pilotu."
-        raise InvalidInputError(msg)
+    ensure_known_runs(workdir.runs, workdir.batches)
     if sum(batch.requests for batch in workdir.batches) != workdir.unique_requests:
         msg = "Počet požadavků dávek neodpovídá úplnému plánu pilotu."
         raise InvalidInputError(msg)

@@ -257,7 +257,7 @@ def test_pilot_rows_take_memory_from_last_resumed_run(workdir: PilotWorkdir) -> 
         ("batches", "stejnou velikost dávky i plnění"),
         ("filling", "stejnou velikost dávky i plnění"),
         ("gpus", "stejnou kartu GPU"),
-        ("unknown_run", "neznámý běh"),
+        ("unknown_run", "neznámý běh dávky"),
         ("incomplete", "Počet požadavků dávek"),
         ("duplicate_note", "jedinečné"),
     ],
