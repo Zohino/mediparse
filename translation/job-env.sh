@@ -26,3 +26,8 @@ download_weights() {
     # Po stažení vah měří load_seconds jen načtení modelu.
     time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate hf download "$model" --revision "$revision"
 }
+
+translate_plan() {
+    # Průběžné plnění: rychlejší než pevné dávky při srovnatelné kvalitě (results/pilot/translation_filling.parquet, ADR D48).
+    time pixi run --manifest-path "$repo/pyproject.toml" --frozen -e translate python "$repo/translation/translate.py" --workdir "$1" "${@:2}" --batch 256 --fill continuous
+}
