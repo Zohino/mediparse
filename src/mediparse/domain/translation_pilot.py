@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from collections import Counter
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import (
     BaseModel,
@@ -20,6 +21,58 @@ from mediparse.domain.translation_run import TranslationBatch, TranslationRunLin
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
+
+
+DefectKind = Literal["marker", "number"]
+DefectContext = Literal[
+    "lab",
+    "adjacent",
+    "temperature",
+    "weight",
+    "time",
+    "list_index",
+    "small_integer",
+    "mixed",
+    "other",
+]
+DefectOutcome = Literal[
+    "kept",
+    "malformed",
+    "renumbered",
+    "reformatted",
+    "converted",
+    "converted_inexact",
+    "quarantined",
+    "short_part",
+    "dropped",
+]
+
+
+class DefectCount(BaseModel):
+    """Počet tokenů jedné kategorie bez zdrojového či cílového textu."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    kind: DefectKind
+    context: DefectContext
+    outcome: DefectOutcome
+    tokens: PositiveInt
+
+
+class TranslationDefectRow(BaseModel):
+    """Agregát vad; workdir je pořadí argumentu CLI i index requests_sha256.
+
+    Stejný index určuje řádek hlavní tabulky pilotu.
+    """
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    workdir: NonNegativeInt
+    kind: DefectKind
+    context: DefectContext
+    outcome: DefectOutcome
+    tokens: PositiveInt
+    notes: PositiveInt
 
 
 class NoteTranslation(BaseModel):
@@ -45,6 +98,7 @@ class NoteTranslation(BaseModel):
     marker_mismatch_parts: NonNegativeInt
     part_content_ratios: tuple[NonNegativeFloat, ...]
     content_outlier_parts: NonNegativeInt
+    defects: tuple[DefectCount, ...]
 
     @property
     def content_ratio(self) -> float:
@@ -174,6 +228,50 @@ class TranslationPilotRow(BaseModel):
     parts_per_note_p50: int
     parts_per_note_p95: int
     parts_per_note_max: int
+
+
+def defect_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationDefectRow, ...]:
+    """Sečte tokeny a zprávy každé kategorie podle pořadí adresářů.
+
+    Returns:
+        Nenulové agregáty seřazené podle adresáře, druhu, kontextu a výsledku.
+
+    Raises:
+        InvalidInputError: Diagnostika neodpovídá počtu chybějících značek.
+    """
+    rows = []
+    for index, workdir in enumerate(workdirs):
+        tokens: Counter[tuple[DefectKind, DefectContext, DefectOutcome]] = Counter()
+        notes: Counter[tuple[DefectKind, DefectContext, DefectOutcome]] = Counter()
+        for note in workdir.notes:
+            if (
+                sum(
+                    defect.tokens
+                    for defect in note.defects
+                    if defect.kind == "marker" and defect.outcome != "kept"
+                )
+                != note.missing_markers
+            ):
+                msg = "Počet chybějících značek neodpovídá diagnostice zprávy."
+                raise InvalidInputError(msg)
+            categories = set()
+            for defect in note.defects:
+                key = (defect.kind, defect.context, defect.outcome)
+                tokens[key] += defect.tokens
+                categories.add(key)
+            notes.update(categories)
+        rows.extend(
+            TranslationDefectRow(
+                workdir=index,
+                kind=kind,
+                context=context,
+                outcome=outcome,
+                tokens=count,
+                notes=notes[kind, context, outcome],
+            )
+            for (kind, context, outcome), count in sorted(tokens.items())
+        )
+    return tuple(rows)
 
 
 def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, ...]:

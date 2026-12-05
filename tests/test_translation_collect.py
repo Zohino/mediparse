@@ -1052,3 +1052,23 @@ def test_unsorted_cohort_source_is_refused(
     assert not target.exists()
     assert not list(tmp_path.glob("*.tmp"))
     assert not (_quarantine(tmp_path) / "defects.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("content", "finish", "expected"),
+    [(99, "stop", None), (100, "length", None), (100, "stop", 0.9)],
+)
+def test_content_ratio_skips_short_and_defective_parts(
+    collect: ModuleType,
+    content: int,
+    finish: str,
+    expected: float | None,
+) -> None:
+    """Poměr měří jen dostatečně dlouhé části bez vady."""
+    assert (
+        collect.content_ratio(
+            {"text": "ž" * 90, "finish_reason": finish},
+            {"content_chars": content},
+        )
+        == expected
+    )

@@ -20,7 +20,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note import note_id
 from mediparse.domain.note_text import deid_markers
 from mediparse.domain.translation_corpus import restored_markers
-from mediparse.domain.translation_pilot import pilot_rows
+from mediparse.domain.translation_pilot import DefectCount, pilot_rows
 from mediparse.domain.translation_plan import Filling, Masking
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.translation_corpus import run
@@ -627,6 +627,9 @@ def test_pilot_reads_part_content_chars_in_plan_order(tmp_path: Path) -> None:
 def test_pilot_preserves_plan_masking(tmp_path: Path) -> None:
     """Maskování zapsané v plánu se předá doménovému pracovnímu adresáři."""
     root, source = _write_notes(tmp_path, {"n1": ("Name: ___", "Jméno: [[1]]")})
+    header, row = read_plan_lines(root)
+    row["markers"] = 1
+    write_plan_lines(root, [header, row])
     (root / "batches.jsonl").write_text(
         json.dumps(batch_line(LAST_START, 1)), encoding="utf-8"
     )
@@ -720,3 +723,25 @@ def test_collect_quarantine_feeds_corpus_summary(
     )
     summary = json.loads(out.read_text(encoding="utf-8"))["summary"]
     assert (summary["quarantined_notes"], summary["translated_notes"]) == (1, 1)
+
+
+def test_pilot_adapter_reports_defects() -> None:
+    """Příklad D předá z adaptéru počty zachované a přečíslované značky."""
+    note = load_translation(TRANSLATION).assemble(
+        [
+            TranslationOutput(
+                key="synthetic",
+                run=datetime.fromisoformat(LAST_START),
+                text="[[1]] a [[3]]",
+                finish_reason="stop",
+            )
+        ],
+        "___ and ___",
+        note_id="synthetic",
+        source_sha256="1" * 64,
+        parts=[{"markers": 2, "content_chars": 10}],
+    )
+    assert set(note.defects) == {
+        DefectCount(kind="marker", context="other", outcome="kept", tokens=1),
+        DefectCount(kind="marker", context="other", outcome="renumbered", tokens=1),
+    }

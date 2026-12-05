@@ -138,6 +138,26 @@ class AssembledNote:
     content_outlier_indices: tuple[int, ...]
 
 
+def defective(output: Record) -> bool:
+    """Určí, zda část splňuje některý důvod karantény.
+
+    Returns:
+        Zda je část uříznutá, prázdná nebo anglická.
+    """
+    return any(defect(output) for defect in PART_DEFECTS.values())
+
+
+def content_ratio(output: Record, part: Record) -> float | None:
+    """Změří poměr obsahu dostatečně dlouhé části bez vady.
+
+    Returns:
+        Poměr obsahu nebo None pro krátkou či vadnou část.
+    """
+    if part["content_chars"] < MIN_CONTENT_CHARS or defective(output):
+        return None
+    return content_chars(output["text"]) / part["content_chars"]
+
+
 def assemble(
     outputs: Sequence[Record],
     source: str,
@@ -154,11 +174,10 @@ def assemble(
         defect: tuple(index for index, output in enumerate(outputs) if defect(output))
         for defect in PART_DEFECTS.values()
     }
-    defective_indices = set(itertools.chain.from_iterable(defects.values()))
     ratios = {
-        index: content_chars(output["text"]) / part["content_chars"]
+        index: ratio
         for index, (output, part) in enumerate(zip(outputs, parts, strict=True))
-        if part["content_chars"] >= MIN_CONTENT_CHARS and index not in defective_indices
+        if (ratio := content_ratio(output, part)) is not None
     }
     return AssembledNote(
         text=_normalized(restore(joined)),
