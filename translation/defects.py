@@ -14,7 +14,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from itertools import chain, repeat
 from typing import TYPE_CHECKING, Final
 
-from collect import CONTENT_RATIO, PART_DEFECTS, content_ratio
+from collect import CONTENT_RATIO, content_ratio, defective
 from markers import MARKER, NUMBERED, mask, restore, restored_blanks
 from note_parts import join
 
@@ -72,17 +72,16 @@ def note_defects(
         _fallback(output, part) for output, part in zip(outputs, parts, strict=True)
     ]
     counts = _marker_counts(outputs, mask(source), parts, joined, fallbacks)
-    fallback: DefectOutcome = "dropped"
-    if "quarantined" in fallbacks:
-        fallback = "quarantined"
-    elif "short_part" in fallbacks:
-        fallback = "short_part"
+    fallback = next(
+        (outcome for outcome in ("quarantined", "short_part") if outcome in fallbacks),
+        "dropped",
+    )
     counts.update(_number_counts(source, restore(joined), fallback))
     return +counts
 
 
 def _fallback(output: Record, part: Record) -> DefectOutcome:
-    if any(defect(output) for defect in PART_DEFECTS.values()):
+    if defective(output):
         return "quarantined"
     ratio = content_ratio(output, part)
     return "short_part" if ratio is not None and ratio < CONTENT_RATIO[0] else "dropped"
