@@ -148,6 +148,10 @@ def _ordered[N: (PlannedNote, InputNote)](notes: Iterable[N]) -> Iterator[N]:
         yield note
 
 
+def _at[N: (PlannedNote, InputNote)](note: N | None, note_id: str) -> N | None:
+    return note if note is not None and note.note_id == note_id else None
+
+
 # Pravidla porovnávají nezávislé proudy, karanténu, běhy a nastavení obnovy značek.
 def _binding_rules(  # ruff: ignore[too-many-arguments]
     planned: PlannedNote | None,
@@ -206,9 +210,9 @@ def corpus_summary(  # ruff: ignore[too-many-arguments, too-many-positional-argu
         InvalidInputError: Porušení vazby nebo pořadí; hláška nese jen pravidla a počty.
     """
     plans, originals, translations = (
-        iter(_ordered(planned)),
-        iter(_ordered(english)),
-        iter(_ordered(czech)),
+        _ordered(planned),
+        _ordered(english),
+        _ordered(czech),
     )
     next_planned, next_english, next_czech = (
         next(plans, None),
@@ -227,21 +231,9 @@ def corpus_summary(  # ruff: ignore[too-many-arguments, too-many-positional-argu
             for note in (next_planned, next_english, next_czech)
             if note is not None
         )
-        plan = (
-            next_planned
-            if next_planned is not None and next_planned.note_id == current
-            else None
-        )
-        original = (
-            next_english
-            if next_english is not None and next_english.note_id == current
-            else None
-        )
-        translation = (
-            next_czech
-            if next_czech is not None and next_czech.note_id == current
-            else None
-        )
+        plan = _at(next_planned, current)
+        original = _at(next_english, current)
+        translation = _at(next_czech, current)
         reasons.update(
             _binding_rules(
                 plan,
@@ -264,7 +256,6 @@ def corpus_summary(  # ruff: ignore[too-many-arguments, too-many-positional-argu
                     deid_markers(restored_markers(part.text)) != part.markers
                     for part in plan.parts
                 )
-        if plan is not None:
             next_planned = next(plans, None)
         if original is not None:
             next_english = next(originals, None)
