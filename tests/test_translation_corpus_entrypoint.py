@@ -129,6 +129,33 @@ def test_corpus_manifest_and_access_guard(
     assert manifest["environment"]["source"] == fixed_revision().model_dump(mode="json")
 
 
+@pytest.mark.parametrize("unmarked", ["workdir", "source", "target"])
+def test_access_guard_refuses_each_unmarked_input(
+    corpus_files: tuple[Path, Path, Path, Path], unmarked: str
+) -> None:
+    """Každý vstup samostatně vyžaduje značku syntetiky v prostředí agenta."""
+    root, source, target, out = corpus_files
+    for name, path in (
+        ("workdir", root),
+        ("source", source.parent),
+        ("target", target.parent),
+    ):
+        if name != unmarked:
+            mark_synthetic(path)
+    assert (
+        run(
+            workdir=root,
+            source=source,
+            target=target,
+            out=out,
+            environ={"CODEX_THREAD_ID": "x"},
+            revision=fixed_revision,
+        )
+        is ExitCode.REFUSED
+    )
+    assert not out.exists()
+
+
 def test_incomplete_corpus_is_refused_without_output(
     corpus_files: tuple[Path, Path, Path, Path],
 ) -> None:
