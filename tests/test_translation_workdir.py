@@ -69,7 +69,7 @@ def test_translation_carries_model_and_requests_digest(tmp_path: Path) -> None:
 
     translation = TranslationWorkdir(workdir).translation()
 
-    assert translation.setup == plan_header(window=WINDOW, max_model_len=2048)
+    assert translation.setup == plan_header(window=WINDOW)
     assert translation.requests_sha256 == sha256_text(
         (workdir / "requests.jsonl").read_text(encoding="utf-8")
     )
@@ -164,9 +164,7 @@ def test_masking_from_header_reaches_translation(tmp_path: Path) -> None:
         masking="[[n]]",
     )
 
-    assert TranslationWorkdir(tmp_path).translation().setup == plan_header(
-        max_model_len=2048
-    )
+    assert TranslationWorkdir(tmp_path).translation().setup == plan_header()
 
 
 def test_header_without_masking_is_invalid_input(tmp_path: Path) -> None:

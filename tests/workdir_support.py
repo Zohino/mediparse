@@ -204,7 +204,7 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
     """
     root.mkdir(parents=True, exist_ok=True)
     plan: dict[str, object] = {
-        **plan_header(max_model_len=2048).model_dump(mode="json"),
+        **plan_header().model_dump(mode="json"),
         "splitting": {
             "lexicon_sha256": "0" * 64,
             "split_ratio": 2.2,

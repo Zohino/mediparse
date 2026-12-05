@@ -353,7 +353,7 @@ def test_collected_split_note_is_accepted_by_provenance(
     code, target = _collect(collect, monkeypatch, workdir, english)
 
     adapter = TranslationWorkdir(workdir)
-    assert adapter.translation().setup == plan_header(max_model_len=2048)
+    assert adapter.translation().setup == plan_header()
     assert code == 0
     assert (
         binding_violations(

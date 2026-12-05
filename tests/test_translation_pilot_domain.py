@@ -82,9 +82,7 @@ def workdir() -> PilotWorkdir:
     started = datetime.fromisoformat(LAST_START)
     return PilotWorkdir(
         requests_sha256="a" * 64,
-        setup=plan_header(
-            model="model", revision=REVISION, window=2048, max_model_len=2048
-        ),
+        setup=plan_header(model="model", revision=REVISION, window=2048),
         outputs_sha256="e" * 64,
         mid_section_parts=1,
         unique_requests=6,

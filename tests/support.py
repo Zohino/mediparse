@@ -168,7 +168,7 @@ def plan_header(**overrides: object) -> PlanHeader:
         "revision": "d" * 40,
         "dtype": "bfloat16",
         "window": 2048,
-        "max_model_len": 8192,
+        "max_model_len": 2048,
         "decoding": Decoding(temperature=0.0, stop_token_ids=(1, 106)),
         "masking": "[[n]]",
     } | overrides
