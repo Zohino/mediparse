@@ -210,48 +210,70 @@ def corpus_summary(  # ruff: ignore[too-many-arguments, too-many-positional-argu
         iter(_ordered(english)),
         iter(_ordered(czech)),
     )
-    p, e, c = next(plans, None), next(originals, None), next(translations, None)
+    next_planned, next_english, next_czech = (
+        next(plans, None),
+        next(originals, None),
+        next(translations, None),
+    )
     remaining_quarantine = set(quarantine)
     reasons: Counter[str] = Counter()
     counts: Counter[str] = Counter()
     by_defect: Counter[str] = Counter()
-    while p is not None or e is not None or c is not None:
-        current = min(note.note_id for note in (p, e, c) if note is not None)
-        plan = p if p is not None and p.note_id == current else None
-        en = e if e is not None and e.note_id == current else None
-        cs = c if c is not None and c.note_id == current else None
+    while (
+        next_planned is not None or next_english is not None or next_czech is not None
+    ):
+        current = min(
+            note.note_id
+            for note in (next_planned, next_english, next_czech)
+            if note is not None
+        )
+        plan = (
+            next_planned
+            if next_planned is not None and next_planned.note_id == current
+            else None
+        )
+        original = (
+            next_english
+            if next_english is not None and next_english.note_id == current
+            else None
+        )
+        translation = (
+            next_czech
+            if next_czech is not None and next_czech.note_id == current
+            else None
+        )
         reasons.update(
             _binding_rules(
                 plan,
-                en,
-                cs,
+                original,
+                translation,
                 quarantined=current in quarantine,
                 known_runs=known_runs,
                 masking=masking,
             )
         )
-        counts["translated"] += cs is not None
+        counts["translated"] += translation is not None
         if plan is not None:
             counts["notes"] += 1
             counts["quarantined"] += current in quarantine
             remaining_quarantine.discard(current)
             by_defect.update(quarantine.get(current, {}).keys())
-            if cs is not None:
+            if translation is not None:
                 counts["parts"] += len(plan.parts)
                 counts["mismatches"] += sum(
                     deid_markers(restored_markers(part.text)) != part.markers
                     for part in plan.parts
                 )
         if plan is not None:
-            p = next(plans, None)
-        if en is not None:
-            e = next(originals, None)
-        if cs is not None:
-            c = next(translations, None)
+            next_planned = next(plans, None)
+        if original is not None:
+            next_english = next(originals, None)
+        if translation is not None:
+            next_czech = next(translations, None)
     reasons[QUARANTINE_OUTSIDE_PLAN] += len(remaining_quarantine)
     reasons[EMPTY_CORPUS] += counts["translated"] == 0
     reasons[EMPTY_PLAN] += counts["notes"] == 0
-    if +reasons:
+    if any(reasons.values()):
         msg = "; ".join(f"{rule}: {count}" for rule, count in reasons.items() if count)
         raise InvalidInputError(msg)
     return TranslationCorpusSummary(

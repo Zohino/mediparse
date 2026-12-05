@@ -92,6 +92,20 @@ def test_note_parts_refuse_missing_text_or_key_without_contents(
     assert "private" not in str(error.value)
 
 
+def test_note_parts_accept_consistent_hashes(tmp_path: Path) -> None:
+    """Části téže zprávy musejí sdílet otisk zdroje."""
+    requests = [
+        TranslationRequest(note_id="private-note", key=key, source_sha256="a" * 64)
+        for key in ("k1", "k2")
+    ]
+    write_workdir(
+        tmp_path, [], [], [output(key, "x", LAST_START) for key in ("k1", "k2")]
+    )
+    groups = list(note_parts(tmp_path, requests))
+    assert len(groups) == 1
+    assert {part.source_sha256 for part in groups[0][0]} == {"a" * 64}
+
+
 def test_note_parts_refuse_inconsistent_hashes_without_note_id(tmp_path: Path) -> None:
     """Odmítnutí různých otisků neprozradí identifikátor zprávy."""
     write_workdir(
