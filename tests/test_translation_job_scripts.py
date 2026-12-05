@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from textwrap import dedent
 from typing import TYPE_CHECKING
 
 import pytest
@@ -29,7 +30,14 @@ def job_workspace(tmp_path: Path) -> Path:
     binaries = workspace / "bin"
     binaries.mkdir()
     commands = {
-        "pixi": '\nif [[ " $* " == *" -c "* ]]; then\n    cat >/dev/null\n    echo "m r"\nelse\n    echo "$*" >>"$PIXI_LOG"\nfi\n',
+        "pixi": dedent("""
+            if [[ " $* " == *" -c "* ]]; then
+                cat >/dev/null
+                echo "m r"
+            else
+                echo "$*" >>"$PIXI_LOG"
+            fi
+            """),
         "nvidia-smi": "\nexit 0\n",
         "findmnt": "\nexit 0\n",
     }
@@ -54,6 +62,7 @@ def job_workspace(tmp_path: Path) -> Path:
             " --shard 0 --shards 2",
         ),
     ],
+    ids=["pilot", "cohort"],
 )
 def test_job_translates_with_cohort_settings(
     job_workspace: Path,
