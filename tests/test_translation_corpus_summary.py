@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 from datetime import datetime
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict
 
 import pytest
 from hypothesis import given
@@ -128,93 +128,141 @@ def test_corpus_summary_example() -> None:
 
 
 @pytest.mark.parametrize(
-    ("field", "change", "rule"),
+    ("change", "expected"),
     [
         (
-            "czech",
-            lambda d: [
-                d["czech"][0],
-                replace(d["english"][1], language=Language.CS, text="c\n\ne\n"),
-                d["czech"][1],
-            ],
-            corpus.QUARANTINED_IN_CORPUS,
+            lambda d: {
+                **d,
+                "czech": [
+                    d["czech"][0],
+                    replace(d["english"][1], language=Language.CS, text="c\n\ne\n"),
+                    d["czech"][1],
+                ],
+            },
+            f"{corpus.QUARANTINED_IN_CORPUS}: 1",
         ),
-        ("czech", lambda d: d["czech"][:1], corpus.MISSING_TRANSLATION),
+        (lambda d: {**d, "czech": d["czech"][:1]}, f"{corpus.MISSING_TRANSLATION}: 1"),
         (
-            "czech",
-            lambda d: [*d["czech"], replace(d["czech"][-1], note_id=IDS[3])],
-            corpus.CORPUS_OUTSIDE_PLAN,
-        ),
-        (
-            "english",
-            lambda d: [replace(d["english"][0], text="changed"), *d["english"][1:]],
-            corpus.SOURCE_CHANGED,
-        ),
-        (
-            "czech",
-            lambda d: [
-                replace(d["czech"][0], text="___ a\n\nb ___ x\n"),
-                d["czech"][1],
-            ],
-            corpus.TRANSLATION_CHANGED,
+            lambda d: {
+                **d,
+                "czech": [*d["czech"], replace(d["czech"][-1], note_id=IDS[3])],
+            },
+            f"{corpus.CORPUS_OUTSIDE_PLAN}: 1",
         ),
         (
-            "czech",
-            lambda d: [
-                d["czech"][0],
-                replace(d["czech"][1], labels=frozenset({Diagnosis.CKD})),
-            ],
-            corpus.LABELS_CHANGED,
+            lambda d: {
+                **d,
+                "english": [
+                    replace(d["english"][0], text="changed"),
+                    *d["english"][1:],
+                ],
+            },
+            f"{corpus.SOURCE_CHANGED}: 1",
         ),
         (
-            "quarantine",
-            lambda d: {**d["quarantine"], IDS[4]: {"Prázdný překlad": ["n9"]}},
-            corpus.QUARANTINE_OUTSIDE_PLAN,
+            lambda d: {
+                **d,
+                "czech": [
+                    replace(d["czech"][0], text="___ a\n\nb ___ x\n"),
+                    d["czech"][1],
+                ],
+            },
+            f"{corpus.TRANSLATION_CHANGED}: 1",
         ),
         (
-            "planned",
-            lambda d: [
-                *d["planned"][:2],
-                replace(
-                    d["planned"][2],
-                    parts=(replace(d["planned"][2].parts[0], run=UNKNOWN),),
-                ),
-            ],
-            corpus.UNKNOWN_OUTPUT_RUN,
-        ),
-        ("english", lambda d: d["english"][:2], corpus.PLAN_OUTSIDE_COHORT),
-        (
-            "english",
-            lambda d: [*d["english"], replace(d["english"][-1], note_id=IDS[3])],
-            corpus.COHORT_OUTSIDE_PLAN,
+            lambda d: {
+                **d,
+                "czech": [
+                    d["czech"][0],
+                    replace(d["czech"][1], labels=frozenset({Diagnosis.CKD})),
+                ],
+            },
+            f"{corpus.LABELS_CHANGED}: 1",
         ),
         (
-            "czech",
-            lambda d: [d["czech"][0], replace(d["czech"][1], language=Language.EN)],
-            corpus.WRONG_CZECH_LANGUAGE,
+            lambda d: {
+                **d,
+                "quarantine": {**d["quarantine"], IDS[4]: {"Prázdný překlad": ["n9"]}},
+            },
+            f"{corpus.QUARANTINE_OUTSIDE_PLAN}: 1",
         ),
         (
-            "english",
-            lambda d: [
-                *d["english"][:2],
-                replace(d["english"][2], language=Language.CS),
-            ],
-            corpus.WRONG_ENGLISH_LANGUAGE,
+            lambda d: {
+                **d,
+                "planned": [
+                    *d["planned"][:2],
+                    replace(
+                        d["planned"][2],
+                        parts=(replace(d["planned"][2].parts[0], run=UNKNOWN),),
+                    ),
+                ],
+            },
+            f"{corpus.UNKNOWN_OUTPUT_RUN}: 1",
         ),
         (
-            "planned",
-            lambda d: [d["planned"][1], d["planned"][0], d["planned"][2]],
+            lambda d: {**d, "english": [d["english"][0], d["english"][2]]},
+            f"{corpus.PLAN_OUTSIDE_COHORT}: 1",
+        ),
+        (
+            lambda d: {
+                **d,
+                "english": [*d["english"], replace(d["english"][-1], note_id=IDS[3])],
+            },
+            f"{corpus.COHORT_OUTSIDE_PLAN}: 1",
+        ),
+        (
+            lambda d: {
+                **d,
+                "czech": [d["czech"][0], replace(d["czech"][1], language=Language.EN)],
+            },
+            f"{corpus.WRONG_CZECH_LANGUAGE}: 1",
+        ),
+        (
+            lambda d: {
+                **d,
+                "english": [
+                    *d["english"][:2],
+                    replace(d["english"][2], language=Language.CS),
+                ],
+            },
+            f"{corpus.WRONG_ENGLISH_LANGUAGE}: 1",
+        ),
+        (
+            lambda d: {
+                **d,
+                "planned": [d["planned"][1], d["planned"][0], d["planned"][2]],
+            },
             corpus.UNSORTED_STREAM,
         ),
         (
-            "english",
-            lambda d: [d["english"][1], d["english"][0], d["english"][2]],
+            lambda d: {
+                **d,
+                "english": [d["english"][1], d["english"][0], d["english"][2]],
+            },
             corpus.UNSORTED_STREAM,
         ),
-        ("czech", lambda d: list(reversed(d["czech"])), corpus.UNSORTED_STREAM),
-        ("czech", lambda d: [d["czech"][0], *d["czech"]], corpus.UNSORTED_STREAM),
-        ("planned", lambda _: [], corpus.EMPTY_PLAN),
-        ("empty_corpus", lambda _: [], corpus.EMPTY_CORPUS),
+        (lambda d: {**d, "czech": list(reversed(d["czech"]))}, corpus.UNSORTED_STREAM),
+        (
+            lambda d: {**d, "czech": [d["czech"][0], *d["czech"]]},
+            corpus.UNSORTED_STREAM,
+        ),
+        (
+            lambda d: {**d, "planned": []},
+            f"{corpus.COHORT_OUTSIDE_PLAN}: 3; {corpus.CORPUS_OUTSIDE_PLAN}: 2; {corpus.QUARANTINE_OUTSIDE_PLAN}: 1; {corpus.EMPTY_PLAN}: 1",
+        ),
+        (
+            lambda d: {
+                **d,
+                "czech": [],
+                "quarantine": {**d["quarantine"], IDS[0]: {}, IDS[2]: {}},
+            },
+            f"{corpus.EMPTY_CORPUS}: 1",
+        ),
+        (
+            lambda d: {**d, "planned": [d["planned"][0], d["planned"][2]]},
+            f"{corpus.COHORT_OUTSIDE_PLAN}: 1; {corpus.QUARANTINE_OUTSIDE_PLAN}: 1",
+        ),
+        (lambda d: {**d, "english": []}, f"{corpus.PLAN_OUTSIDE_COHORT}: 3"),
     ],
     ids=[
         "quarantined",
@@ -235,20 +283,17 @@ def test_corpus_summary_example() -> None:
         "duplicate",
         "empty-plan",
         "empty-corpus",
+        "missing-middle-plan",
+        "empty-english",
     ],
 )
 def test_corpus_summary_refuses(
-    field: str, change: Callable[[_Example], object], rule: str
+    change: Callable[[_Example], _Example], expected: str
 ) -> None:
-    """Jedna změna příkladu poruší pojmenované pravidlo bez úniku ID."""
-    data = _example()
-    if field == "empty_corpus":
-        data["czech"].clear()
-        data["quarantine"].update({IDS[0]: {}, IDS[2]: {}})
-    else:
-        data = cast("_Example", {**data, field: change(data)})
-    with pytest.raises(InvalidInputError, match=rule) as error:
-        corpus.corpus_summary(**data)
+    """Změna příkladu vyvolá přesná pravidla a počty bez úniku ID."""
+    with pytest.raises(InvalidInputError) as error:
+        corpus.corpus_summary(**change(_example()))
+    assert str(error.value) == expected
     assert all(n not in str(error.value) for n in IDS)
 
 
@@ -257,7 +302,7 @@ def test_translation_usage_refuses_unknown_run() -> None:
     batch = TranslationBatch.model_validate_json(
         json.dumps(batch_line(R.isoformat(), 1))
     )
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match=corpus.UNKNOWN_BATCH_RUN):
         corpus.translation_usage((), (batch,))
 
 
