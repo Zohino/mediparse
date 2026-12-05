@@ -18,6 +18,8 @@
 # REV=HEAD SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.jsonl resources/mimic/translation/cohort/*.jsonl
 # pixi run --frozen python translation/collect.py --workdir resources/mimic/translation/cohort --source resources/mimic/cohort.parquet --target resources/mimic/cohort-cs.parquet
 # Vadné zprávy skončí v resources/mimic/translation/cohort/quarantine/.
+# pixi run --frozen mediparse-translation-corpus
+# Výstup results/translation/cohort.json je veřejný agregát.
 # Výstup prepare.py do chatu ani PR nekopírujte.
 : "${SHARD:?}" "${SHARDS:?}"
 set -euo pipefail
