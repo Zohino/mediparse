@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.digest import text_sha256
-from mediparse.domain.note_text import DEID, deid_markers
+from mediparse.domain.note_text import deid_markers
+from mediparse.domain.translation_corpus import joined_translation
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Mapping
 
     from mediparse.domain.translation_plan import Masking
 
 LENGTH_RATIO: Final = (0.8, 1.6)
-_NUMBERED: Final = re.compile(r"\[\[\s*(\d+)\s*\]\]")
 
 
 @dataclass(frozen=True)
@@ -79,32 +78,6 @@ def _reasons(note_id: str, english: str | None, czech: str | None) -> tuple[str,
         return ()
     reason = f"cs/{note_id}: poměr délky {ratio:.2f} leží mimo {low} až {high}."
     return (reason,)
-
-
-def restored_markers(text: str) -> str:
-    """Změní každou značku [[n]], i s mezerami uvnitř a s libovolným číslem, na ___.
-
-    Returns:
-        Text se značkami ___.
-    """
-    return _NUMBERED.sub(DEID, text)
-
-
-def joined_translation(parts: Sequence[str], masking: Masking | None = None) -> str:
-    """Složí přeložené části do zprávy tak, jak ji zapisuje sběr překladů.
-
-    Args:
-        parts: Přeložené části zprávy v pořadí požadavků.
-        masking: Maskování značek v překladu; když je nastaveno, vrátí se značky ___.
-
-    Returns:
-        Části bez okrajových mezer oddělené prázdným řádkem; řádky bez koncových
-        mezer, text končí novým řádkem.
-    """
-    text = "\n\n".join(part.strip() for part in parts)
-    if masking is not None:
-        text = restored_markers(text)
-    return "".join(f"{line.rstrip()}\n" for line in text.strip().splitlines())
 
 
 def binding_violations(

@@ -932,7 +932,7 @@ def test_eda_stop_words_match_sklearn() -> None:
 
 CORPUS_LOADER: Final = "mediparse.entrypoints.model_corpus"
 DATA_ADAPTER = re.compile(
-    r"(?:Parquet\w+|DuckDb\w+|SkopsModelFile|CsvParquetConversion|read_pilot_workdir|FilePilotWorkdirs)"
+    r"(?:Parquet\w+|DuckDb\w+|SkopsModelFile|CsvParquetConversion|read_pilot_workdir|FilePilotWorkdirs|CollectedTranslationWorkdir)"
 )
 DATA_ACCESS_IMPORTS = frozenset({
     ("mediparse.infrastructure.data_access_guard", "check_inputs_access"),
@@ -986,6 +986,7 @@ def test_data_reading_entrypoints_import_access_guard() -> None:
     assert "stage_refinement.py" in inspected
     assert "cohort.py" in inspected
     assert "translation_pilot.py" in inspected
+    assert "translation_corpus.py" in inspected
     assert DATA_ACCESS_EXCEPTIONS.keys() <= inspected
     assert violations == []
 

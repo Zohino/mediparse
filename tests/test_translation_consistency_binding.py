@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from mediparse.domain.translation_corpus import joined_translation
 from mediparse.synthetic.domain.translation_consistency import (
     TranslatedNote,
     binding_violations,
-    joined_translation,
 )
 from tests.workdir_support import sha256_text
 

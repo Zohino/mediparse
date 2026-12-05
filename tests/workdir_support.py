@@ -11,7 +11,7 @@ from mediparse.infrastructure.note_table import SCHEMA
 from mediparse.infrastructure.parquet_file import write_table
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
     from pathlib import Path
 
 REVISION: Final = "d" * 40
@@ -154,15 +154,22 @@ def read_plan_lines(root: Path) -> list[Record]:
     ]
 
 
+def write_lines(path: Path, records: Iterable[Record]) -> None:
+    """Zapíše testovací záznamy JSON Lines v UTF-8."""
+    path.write_text(
+        "".join(json.dumps(record) + "\n" for record in records), encoding="utf-8"
+    )
+
+
 def write_plan_lines(root: Path, rows: Sequence[Record]) -> str:
     """Zapíše hlavičku a požadavky testovacího plánu.
 
     Returns:
         SHA-256 zapsaných bajtů plánu.
     """
-    content = "".join(json.dumps(row) + "\n" for row in rows)
-    (root / "requests.jsonl").write_text(content, encoding="utf-8")
-    return sha256_text(content)
+    path = root / "requests.jsonl"
+    write_lines(path, rows)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 # Každý soubor pracovního adresáře má vlastní vstup fixture.
@@ -220,13 +227,9 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
         })
     digest = write_plan_lines(root, rows)
     for name, records in (("runs.jsonl", runs), ("outputs.jsonl", outputs)):
-        (root / name).write_text(
-            "".join(f"{json.dumps(record)}\n" for record in records), encoding="utf-8"
-        )
+        write_lines(root / name, records)
     if batches is not None:
-        (root / "batches.jsonl").write_text(
-            "".join(f"{json.dumps(record)}\n" for record in batches), encoding="utf-8"
-        )
+        write_lines(root / "batches.jsonl", batches)
     return digest
 
 

@@ -9,3 +9,5 @@ CORPUS_ROOT = Path("resources/synthetic")
 TRANSLATION_ROOT = Path("translation")
 
 CZECH_CORPUS: Final = CORPUS_ROOT / "cs.parquet"
+
+CZECH_COHORT: Final = DATA_ROOT / "cohort-cs.parquet"

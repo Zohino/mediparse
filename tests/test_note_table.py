@@ -308,3 +308,14 @@ def test_texts_keeps_violation_counts_after_valid_rows(
 
     with pytest.raises(InvalidInputError, match=re.escape(message)):
         table.texts(Language.CS)
+
+
+def test_stream_reads_rows_across_batches(tmp_path: Path) -> None:
+    """Proud zachová všechny řádky přes hranice dávek."""
+    table = ParquetNoteTable(tmp_path / "notes.parquet", batch_size=1)
+    notes = tuple(
+        InputNote(f"90000001-DS-{i}", 90000001, Language.EN, str(i), frozenset())
+        for i in range(1, 4)
+    )
+    table.write(notes)
+    assert tuple(table.stream()) == notes

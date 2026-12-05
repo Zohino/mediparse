@@ -180,7 +180,7 @@ def test_empty_plan_is_invalid_input(tmp_path: Path, content: str) -> None:
     """Prázdný plán nemá platnou hlavičku."""
     (tmp_path / "requests.jsonl").write_text(content, encoding="utf-8")
     with pytest.raises(InvalidInputError, match=r"requests\.jsonl neodpovídá schématu"):
-        read_plan(tmp_path / "requests.jsonl", TranslationRequest)
+        read_plan(tmp_path, TranslationRequest)
 
 
 def test_plan_with_leading_empty_line_is_invalid_input(tmp_path: Path) -> None:
@@ -189,7 +189,7 @@ def test_plan_with_leading_empty_line_is_invalid_input(tmp_path: Path) -> None:
     path = tmp_path / "requests.jsonl"
     path.write_text("\n" + path.read_text(encoding="utf-8"), encoding="utf-8")
     with pytest.raises(InvalidInputError, match=r"requests\.jsonl neodpovídá schématu"):
-        read_plan(path, TranslationRequest)
+        read_plan(tmp_path, TranslationRequest)
 
 
 def test_shard_only_workdir_reads_like_single_file(tmp_path: Path) -> None:

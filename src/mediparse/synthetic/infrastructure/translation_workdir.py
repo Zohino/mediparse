@@ -3,23 +3,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from itertools import chain
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from pydantic import ConfigDict
-
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.translation_workdir import (
-    REQUESTS_NAME,
-    RUNS_NAME,
-    PlanHeader,
     TranslationRequest,
-    note_outputs,
-    note_sources,
+    note_parts,
     read_plan,
-    read_records,
+    read_runs,
+    requests_sha256,
 )
 from mediparse.synthetic.domain.corpus_provenance import (
     Translation,
@@ -30,14 +23,9 @@ from mediparse.synthetic.domain.translation_consistency import TranslatedNote
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from mediparse.domain.translation_plan import PlanHeader
+
 WORKDIR_PATH: Final = Path("build/translation")
-_LENIENT: Final = ConfigDict(
-    frozen=True, extra="ignore", strict=True, hide_input_in_errors=True
-)
-
-
-class _RunLine(TranslationRun):
-    model_config = _LENIENT
 
 
 @dataclass(frozen=True)
@@ -60,9 +48,8 @@ class TranslationWorkdir:
         runs = self._runs()
         started = sorted({
             output.run
-            for output in chain.from_iterable(
-                note_outputs(self.root, requests).values()
-            )
+            for _, parts in note_parts(self.root, requests)
+            for output in parts
         })
         unknown = [moment.isoformat() for moment in started if moment not in runs]
         if unknown:
@@ -75,7 +62,7 @@ class TranslationWorkdir:
             window=header.window,
             max_model_len=header.max_model_len,
             decoding=header.decoding,
-            requests_sha256=file_sha256(self.root / REQUESTS_NAME),
+            requests_sha256=requests_sha256(self.root),
             runs=tuple(runs[moment] for moment in started),
             marker_mismatches=(),
             masking=header.masking,
@@ -88,19 +75,24 @@ class TranslationWorkdir:
             Zprávy v pořadí prvního požadavku; u klíče platí poslední výstup.
         """
         _, requests = self._read_plan()
-        outputs = note_outputs(self.root, requests)
-        sources = note_sources(requests)
         return tuple(
             TranslatedNote(
-                note_id, sources[note_id], tuple(output.text for output in parts)
+                group[0].note_id,
+                group[0].source_sha256,
+                tuple(output.text for output in parts),
             )
-            for note_id, parts in outputs.items()
+            for group, parts in note_parts(self.root, requests)
         )
 
     def _read_plan(self) -> tuple[PlanHeader, tuple[TranslationRequest, ...]]:
-        header, requests = read_plan(self.root / REQUESTS_NAME, TranslationRequest)
+        header, requests = read_plan(self.root, TranslationRequest)
         return header, tuple(requests)
 
     def _runs(self) -> dict[datetime, TranslationRun]:
-        lines = read_records(self.root, RUNS_NAME, _RunLine)
-        return {line.started: TranslationRun(**line.model_dump()) for line in lines}
+        lines = read_runs(self.root)
+        return {
+            line.started: TranslationRun.model_validate(
+                line.model_dump(include=set(TranslationRun.model_fields))
+            )
+            for line in lines
+        }

@@ -2,27 +2,34 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
 from datetime import datetime
-from itertools import chain
+from itertools import chain, groupby
 from typing import TYPE_CHECKING, Final
 
-from pydantic import BaseModel, ConfigDict, PositiveInt
+from pydantic import BaseModel, ConfigDict
 
-from mediparse.domain.digest import CommitSha, Sha256, listing_sha256
+from mediparse.domain.digest import Sha256, listing_sha256
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.translation_plan import Decoding, Masking
+
+# Pydantic vyhodnocuje typ zděděného pole při sestavení modelu za běhu.
+from mediparse.domain.translation_plan import Filling, PlanHeader
+from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.input_file import input_errors, parse_file
 from mediparse.infrastructure.json_file import json_lines, parse_lines
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterable, Iterator
+    from io import TextIOWrapper
     from pathlib import Path
 
 REQUESTS_NAME: Final = "requests.jsonl"
 RUNS_NAME: Final = "runs.jsonl"
 OUTPUTS_NAME: Final = "outputs.jsonl"
 BATCHES_NAME: Final = "batches.jsonl"
+QUARANTINE_NAME: Final = "quarantine"
+DEFECTS_NAME: Final = "defects.json"
 
 
 def record_files(root: Path, name: str) -> list[Path]:
@@ -75,24 +82,15 @@ def outputs_sha256(root: Path) -> str:
     )
 
 
-class PlanHeader(BaseModel):
-    """Společná hlavička plánu překladu JSON Lines."""
-
+class _PlanHeader(PlanHeader):
+    # Plán obsahuje i parametry dělení, které veřejná provenance nenese.
     model_config = ConfigDict(
         frozen=True, strict=True, extra="ignore", hide_input_in_errors=True
     )
 
-    model: str
-    revision: CommitSha
-    dtype: str
-    window: PositiveInt
-    max_model_len: PositiveInt
-    decoding: Decoding
-    masking: Masking
-
 
 def read_plan[R: BaseModel](
-    path: Path, request: type[R]
+    root: Path, request: type[R]
 ) -> tuple[PlanHeader, Iterator[R]]:
     """Načte hlavičku plánu a vrátí požadavky jako proud po řádcích.
 
@@ -102,8 +100,11 @@ def read_plan[R: BaseModel](
     Raises:
         InvalidInputError: Soubor chybí, je prázdný nebo neodpovídá schématu.
     """
+    path = root / REQUESTS_NAME
     with input_errors(path), path.open(encoding="utf-8") as stream:
-        header = PlanHeader.model_validate_json(stream.readline())
+        header = PlanHeader(
+            **_PlanHeader.model_validate_json(stream.readline()).model_dump()
+        )
 
     def requests() -> Iterator[R]:
         with input_errors(path), path.open(encoding="utf-8") as stream:
@@ -138,46 +139,108 @@ class TranslationOutput(BaseModel):
     finish_reason: str | None = None
 
 
-def note_outputs(
-    root: Path, requests: Sequence[TranslationRequest]
-) -> dict[str, tuple[TranslationOutput, ...]]:
-    """Načte poslední výstup pro klíč a seskupí části v pořadí plánu.
+def note_parts[R: TranslationRequest](
+    root: Path, requests: Iterable[R]
+) -> Iterator[tuple[tuple[R, ...], tuple[TranslationOutput, ...]]]:
+    """Páruje souvislé skupiny plánu s posledním výstupem každého klíče.
 
-    Returns:
-        Zprávy v pořadí prvního požadavku, části v pořadí plánu.
-
-    Raises:
-        InvalidInputError: Soubor je neplatný nebo požadavku chybí výstup.
-    """
-    outputs = {
-        output.key: output
-        for output in read_records(root, OUTPUTS_NAME, TranslationOutput)
-    }
-    grouped: dict[str, list[TranslationOutput]] = {}
-    for request in requests:
-        if request.key not in outputs:
-            msg = "Chybí výstup překladu pro požadavek."
-            raise InvalidInputError(msg)
-        grouped.setdefault(request.note_id, []).append(outputs[request.key])
-    return {note_id: tuple(parts) for note_id, parts in grouped.items()}
-
-
-def note_sources(requests: Sequence[TranslationRequest]) -> dict[str, str]:
-    """Seskupí zdroje zpráv a odmítne různé otisky částí téže zprávy.
-
-    Returns:
-        Otisk zdroje pro každou zprávu.
+    Yields:
+        Požadavky a výstupy jedné zprávy v pořadí plánu.
 
     Raises:
-        InvalidInputError: Části jedné zprávy nemají stejný otisk zdroje.
+        InvalidInputError: Chybí výstup, skupina se opakuje nebo se liší otisky.
     """
-    sources: dict[str, str] = {}
-    for request in requests:
-        if (
-            request.note_id in sources
-            and sources[request.note_id] != request.source_sha256
-        ):
-            msg = "Požadavky zprávy nemají stejný otisk zdroje."
-            raise InvalidInputError(msg)
-        sources[request.note_id] = request.source_sha256
-    return sources
+    # Texty kohorty zabírají GB, proto index uchovává jen soubor a pozici.
+    index: dict[str, tuple[Path, int]] = {}
+    with ExitStack() as stack:
+        streams = {}
+        for path in record_files(root, OUTPUTS_NAME):
+            with input_errors(path):
+                stream = stack.enter_context(path.open(encoding="utf-8"))
+                streams[path] = stream
+                index.update(
+                    (key, (path, offset)) for key, offset in _output_positions(stream)
+                )
+        seen: set[str] = set()
+        for note_id, group in groupby(requests, key=lambda request: request.note_id):
+            parts = tuple(group)
+            if note_id in seen:
+                msg = "Zpráva je rozdělena do více skupin plánu."
+                raise InvalidInputError(msg)
+            seen.add(note_id)
+            if len({part.source_sha256 for part in parts}) != 1:
+                msg = "Požadavky zprávy nemají stejný otisk zdroje."
+                raise InvalidInputError(msg)
+            yield (
+                parts,
+                tuple(_indexed_output(part.key, index, streams) for part in parts),
+            )
+
+
+def _output_positions(stream: TextIOWrapper) -> Iterator[tuple[str, int]]:
+    while True:
+        offset = stream.tell()
+        line = stream.readline()
+        if not line:
+            return
+        if line.strip():
+            yield TranslationOutput.model_validate_json(line).key, offset
+
+
+def _indexed_output(
+    key: str, index: dict[str, tuple[Path, int]], streams: dict[Path, TextIOWrapper]
+) -> TranslationOutput:
+    if key not in index:
+        msg = "Chybí výstup překladu pro požadavek."
+        raise InvalidInputError(msg)
+    path, offset = index[key]
+    with input_errors(path):
+        streams[path].seek(offset)
+        return TranslationOutput.model_validate_json(streams[path].readline())
+
+
+def requests_sha256(root: Path) -> str:
+    """Vrátí SHA-256 souboru plánu.
+
+    Returns:
+        Otisk všech bajtů plánu.
+    """
+    return file_sha256(root / REQUESTS_NAME)
+
+
+_LENIENT: Final = ConfigDict(
+    frozen=True,
+    strict=True,
+    extra="ignore",
+    allow_inf_nan=False,
+    hide_input_in_errors=True,
+)
+
+
+class _RunLine(TranslationRunLine):
+    # Producent navíc zapisuje celkovou paměť GPU, kterou pilot nepublikuje.
+    model_config = _LENIENT
+
+    # Běhy pilotů S51 a S61a pole nemají a všechny plnily pevně.
+    filling: Filling = "fixed"
+
+
+def read_runs(root: Path) -> tuple[TranslationRunLine, ...]:
+    """Načte běhy včetně starších záznamů s pevným plněním.
+
+    Returns:
+        Běhy ze základu i shardů.
+    """
+    return tuple(
+        TranslationRunLine(**line.model_dump())
+        for line in read_records(root, RUNS_NAME, _RunLine)
+    )
+
+
+def read_batches(root: Path) -> tuple[TranslationBatch, ...]:
+    """Načte měření všech dávek.
+
+    Returns:
+        Dávky ze základu i shardů.
+    """
+    return read_records(root, BATCHES_NAME, TranslationBatch)

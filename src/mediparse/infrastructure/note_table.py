@@ -16,7 +16,6 @@ from mediparse.domain.note import NoteIdentityError
 from mediparse.infrastructure.parquet_file import (
     iter_batches,
     note_identity_error,
-    read_table,
     write_table,
 )
 
@@ -68,8 +67,16 @@ class ParquetNoteTable:
         Raises:
             InvalidInputError: Jazyk je mimo výčet nebo note_id nepatří ``subject_id``.
         """
-        table = read_table(self.path, SCHEMA)
-        return tuple(self._note(row) for row in table.to_pylist())
+        return tuple(self.stream())
+
+    def stream(self) -> Iterator[InputNote]:
+        """Čte zprávy po dávkách v pořadí souboru.
+
+        Yields:
+            Zprávy s ověřeným jazykem a identitou.
+        """
+        for batch in self._batches():
+            yield from (self._note(row) for row in batch.to_pylist())
 
     def texts(self, language: Language) -> dict[str, str]:
         """Přečte texty požadovaného jazyka a ověří celé schéma kohorty.
