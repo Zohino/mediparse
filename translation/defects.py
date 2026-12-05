@@ -135,7 +135,7 @@ def _marker_outcome(
 ) -> DefectOutcome:
     if number in kept:
         return "kept"
-    if re.search(rf"\[\s*(?<!\d){number}(?!\d)\s*[\].]", text):
+    if re.search(rf"\[\s*{number}(?!\d)\s*[\].]", text):
         return "malformed"
     if restored_blanks(text) == expected:
         return "renumbered"
@@ -232,9 +232,7 @@ def _number_counts(source: str, target: str, fallback: DefectOutcome) -> Counts:
         for token in TARGET_NUMBER.finditer(target)
         if not any(_inside(token, match) for match in used_target)
     )
-    target_norm: Counter[str] = Counter()
-    for raw, count in target_raw.items():
-        target_norm[_norm(raw)] += count
+    target_norm = Counter(map(_norm, target_raw.elements()))
     # Jen přebytky mohou představovat převod: jinak by se spotřeboval např. tep.
     surplus = target_norm - Counter({
         value: len(group) for value, group in groups.items()
