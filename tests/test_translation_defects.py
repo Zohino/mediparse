@@ -196,6 +196,17 @@ from tests.support import REPOSITORY, load_script
             [{"markers": 0, "content_chars": 10}],
             {("number", "other", "dropped"): 1},
         ),
+        (
+            "colon_before_decimal",
+            "Labs at 07:30 and pH 7.30",
+            ["Odběr: pH 7.30, laboratoř v 7:30"],
+            [{"markers": 0, "content_chars": 10}],
+            {
+                ("number", "time", "reformatted"): 1,
+                ("number", "time", "kept"): 1,
+                ("number", "other", "kept"): 1,
+            },
+        ),
     ],
 )
 def test_note_defects_examples(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]

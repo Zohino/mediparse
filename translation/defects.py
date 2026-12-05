@@ -185,7 +185,10 @@ def _match_times(
     counts: Counts,
 ) -> tuple[set[int], list[re.Match[str]]]:
     # Český 24h zápis mění hodinu, nikoli údaj; párujeme celý čas před hodnotami.
-    targets = list(TARGET_TIME.finditer(target))
+    # Tečka může patřit desetinnému údaji; dvojtečka má přednost před zálohou.
+    targets = sorted(
+        TARGET_TIME.finditer(target), key=lambda match: ":" not in match[0]
+    )
     consumed: list[re.Match[str]] = []
     used_source: set[int] = set()
     for time in times:
