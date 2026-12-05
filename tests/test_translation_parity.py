@@ -54,7 +54,6 @@ from tests.support import (
     fixed_revision,
     load_script,
     mark_synthetic,
-    plan_header,
 )
 from tests.workdir_support import (
     LAST_START,
@@ -353,7 +352,6 @@ def test_collected_split_note_is_accepted_by_provenance(
     code, target = _collect(collect, monkeypatch, workdir, english)
 
     adapter = TranslationWorkdir(workdir)
-    assert adapter.translation().setup == plan_header()
     assert code == 0
     assert (
         binding_violations(

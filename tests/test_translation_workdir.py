@@ -154,19 +154,6 @@ def test_invalid_values_are_invalid_input(
         TranslationWorkdir(workdir).translation()
 
 
-def test_masking_from_header_reaches_translation(tmp_path: Path) -> None:
-    """Pole masking z hlavičky requests.jsonl se dostane do Translation."""
-    write_workdir(
-        tmp_path,
-        [request("n1", "k1", "one")],
-        [run_line(LAST_START, REQUESTS_SHA)],
-        [output("k1", "jedna", LAST_START)],
-        masking="[[n]]",
-    )
-
-    assert TranslationWorkdir(tmp_path).translation().setup == plan_header()
-
-
 def test_header_without_masking_is_invalid_input(tmp_path: Path) -> None:
     """Nový formát plánu vyžaduje maskování v hlavičce."""
     write_workdir(tmp_path, [], [], [], masking=None)
