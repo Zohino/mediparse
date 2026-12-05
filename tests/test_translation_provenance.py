@@ -135,7 +135,9 @@ def test_missing_provenance_is_refused() -> None:
     """Bez provenance generování není co doplňovat."""
     corpus = _Corpus(_texts(), provenance=None)
 
-    assert isinstance(_run(corpus, _source()), ProvenanceRefused)
+    assert _run(corpus, _source()) == ProvenanceRefused(
+        "Korpus nemá provenance generování, nejdřív ji zapiš."
+    )
     assert corpus.saved == []
 
 
@@ -143,7 +145,9 @@ def test_corpus_not_matching_audit_is_refused() -> None:
     """Korpus změněný po auditu provenance nedostane."""
     corpus = _Corpus(_texts(), sha256="d" * 64)
 
-    assert isinstance(_run(corpus, _source()), ProvenanceRefused)
+    assert _run(corpus, _source()) == ProvenanceRefused(
+        "Korpus se od auditovaného liší, po změně je nutný nový audit."
+    )
     assert corpus.saved == []
 
 
@@ -151,22 +155,35 @@ def test_corpus_without_czech_is_refused() -> None:
     """Bez cs.parquet není co k čemu vázat."""
     corpus = _Corpus({Language.EN: {"n1": "one ___"}})
 
-    assert isinstance(_run(corpus, _source()), ProvenanceRefused)
+    assert _run(corpus, _source()) == ProvenanceRefused("Korpus nemá český překlad.")
     assert corpus.saved == []
 
 
 @pytest.mark.parametrize(
-    "change",
+    ("change", "reason"),
     [
-        lambda texts: _replace(texts, Language.EN, n1="changed ___"),
-        lambda texts: _replace(texts, Language.CS, n3="tři\n"),
-        lambda texts: _replace(texts, Language.CS, n2=None),
-        lambda texts: _replace(texts, Language.CS, n1="upraveno ___\n"),
+        (
+            lambda texts: _replace(texts, Language.EN, n1="changed ___"),
+            "originál se od požadavku změnil",
+        ),
+        (
+            lambda texts: _replace(texts, Language.CS, n3="tři\n"),
+            "překlad nemá anglický originál",
+        ),
+        (
+            lambda texts: _replace(texts, Language.CS, n2=None),
+            "chybí překlad anglické zprávy",
+        ),
+        (
+            lambda texts: _replace(texts, Language.CS, n1="upraveno ___\n"),
+            "text není složením výstupů překladu",
+        ),
     ],
     ids=["changed-original", "extra-note", "missing-note", "edited-czech"],
 )
 def test_corpus_not_bound_to_workdir_is_refused(
     change: Callable[[dict[Language, dict[str, str]]], dict[Language, dict[str, str]]],
+    reason: str,
 ) -> None:
     """Změněný originál, jiná množina note_id i ručně upravený překlad zápis zablokují."""
     corpus = _Corpus(change(_texts()))
@@ -174,6 +191,7 @@ def test_corpus_not_bound_to_workdir_is_refused(
     outcome = _run(corpus, _source())
 
     assert isinstance(outcome, ProvenanceRefused)
+    assert reason in outcome.reason
     assert corpus.saved == []
 
 
