@@ -1,6 +1,5 @@
 # shellcheck shell=bash
-# Prostředí sdílí pilot i plný překlad; repo používají až volající skripty.
-# shellcheck disable=SC2034
+# Prostředí a volby překladu sdílí pilot i plný překlad, aby pilot měřil totéž nastavení jako plný běh.
 repo=$PBS_O_WORKDIR/repo
 cache=${SCRATCHDIR:?SCRATCHDIR není nastavené}
 if [[ ${PBS_ENVIRONMENT:-} == PBS_BATCH ]]; then
