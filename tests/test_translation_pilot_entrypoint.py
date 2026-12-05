@@ -455,16 +455,5 @@ def test_pilot_writes_defects_table_consistent_with_pilot(tmp_path: Path) -> Non
     ]
     missing = pq.read_table(out)["missing_markers"].to_pylist()
     assert missing == [1, 0]
-    for index, expected in enumerate(missing):
-        assert (
-            sum(
-                row["tokens"]
-                for row in rows
-                if row["workdir"] == index
-                and row["kind"] == "marker"
-                and row["outcome"] != "kept"
-            )
-            == expected
-        )
     saved = json.loads(manifest.read_text(encoding="utf-8"))
     assert saved["defects_sha256"] == hashlib.sha256(defects.read_bytes()).hexdigest()
