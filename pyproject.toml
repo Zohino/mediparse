@@ -32,6 +32,7 @@ dependencies = [
 ]
 
 [project.scripts]
+mediparse-translation-corpus = "mediparse.entrypoints.translation_corpus:main"
 mediparse-translation-pilot = "mediparse.entrypoints.translation_pilot:main"
 mediparse-translation-sample = "mediparse.entrypoints.translation_sample:main"
 mediparse-transformer-pilot = "mediparse.entrypoints.transformer_pilot:main"

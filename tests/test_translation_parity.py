@@ -17,10 +17,16 @@ import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.note import note_id
 from mediparse.domain.note_text import deid_markers
 from mediparse.domain.translation_corpus import restored_markers
 from mediparse.domain.translation_pilot import pilot_rows
 from mediparse.domain.translation_plan import Filling, Masking
+from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.entrypoints.translation_corpus import run
+from mediparse.infrastructure.collected_translation_workdir import (
+    CollectedTranslationWorkdir,
+)
 from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from mediparse.infrastructure.translation_pilot_workdir import (
     read_pilot_workdir,
@@ -28,7 +34,9 @@ from mediparse.infrastructure.translation_pilot_workdir import (
 from mediparse.infrastructure.translation_script import load_translation
 from mediparse.infrastructure.translation_workdir import (
     BATCHES_NAME,
+    DEFECTS_NAME,
     OUTPUTS_NAME,
+    QUARANTINE_NAME,
     REQUESTS_NAME,
     RUNS_NAME,
     TranslationOutput,
@@ -41,7 +49,7 @@ from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
 )
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
-from tests.support import TRANSLATION, load_script, mark_synthetic
+from tests.support import TRANSLATION, fixed_revision, load_script, mark_synthetic
 from tests.workdir_support import (
     LAST_START,
     batch_line,
@@ -638,6 +646,7 @@ def test_core_workdir_names_match_translate_records(
         records.RUNS,
         records.BATCHES,
     )
+    assert (QUARANTINE_NAME, DEFECTS_NAME) == (records.QUARANTINE, records.DEFECTS)
     for name in (records.OUTPUTS, records.RUNS, records.BATCHES):
         for shard in reversed(range(13)):
             records.shard_file(tmp_path, name, shard, 13).touch()
@@ -664,3 +673,49 @@ def test_core_and_collect_take_same_output_for_sharded_key(
         == ["".join(o.text for o in found) + "\n"]
         == ["nová\n"]
     )
+
+
+def test_collect_quarantine_feeds_corpus_summary(
+    tmp_path: Path, collect: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Skutečný sběr předá provenance karanténu i text bez rozdílu."""
+    first, second = (note_id(90000001, k) for k in (1, 2))
+    root, source = _write_notes(
+        tmp_path,
+        {
+            first: ("Patient was admitted.", "Pacient byl přijat do nemocnice."),
+            second: ("Patient was admitted.", "Pacient byl přijat do nemocnice."),
+        },
+    )
+    rows = [
+        output(f"key-{first}", "Pacient byl přijat do nemocnice.", LAST_START),
+        {
+            **output(f"key-{second}", "Pacient byl přijat do nemocnice.", LAST_START),
+            "finish_reason": "length",
+        },
+    ]
+    (root / "outputs.jsonl").write_text(
+        "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
+    )
+    (root / "batches.jsonl").write_text(
+        json.dumps(batch_line(LAST_START, 2)), encoding="utf-8"
+    )
+    code, target = _collect(collect, monkeypatch, root, source)
+    assert code == 0
+    assert CollectedTranslationWorkdir(root).quarantine() == {
+        second: {"Uříznutý překlad": [second]}
+    }
+    out = tmp_path / "cohort.json"
+    assert (
+        run(
+            workdir=root,
+            source=source,
+            target=target,
+            out=out,
+            environ={},
+            revision=fixed_revision,
+        )
+        is ExitCode.OK
+    )
+    summary = json.loads(out.read_text(encoding="utf-8"))["summary"]
+    assert (summary["quarantined_notes"], summary["translated_notes"]) == (1, 1)

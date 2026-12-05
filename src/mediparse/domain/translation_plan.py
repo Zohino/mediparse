@@ -24,7 +24,7 @@ class PlanHeader(BaseModel):
     """Společná hlavička plánu překladu JSON Lines."""
 
     model_config = ConfigDict(
-        frozen=True, strict=True, extra="ignore", hide_input_in_errors=True
+        frozen=True, strict=True, extra="forbid", hide_input_in_errors=True
     )
 
     model: str

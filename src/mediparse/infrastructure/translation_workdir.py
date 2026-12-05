@@ -28,6 +28,8 @@ REQUESTS_NAME: Final = "requests.jsonl"
 RUNS_NAME: Final = "runs.jsonl"
 OUTPUTS_NAME: Final = "outputs.jsonl"
 BATCHES_NAME: Final = "batches.jsonl"
+QUARANTINE_NAME: Final = "quarantine"
+DEFECTS_NAME: Final = "defects.json"
 
 
 def record_files(root: Path, name: str) -> list[Path]:
@@ -80,6 +82,13 @@ def outputs_sha256(root: Path) -> str:
     )
 
 
+class _PlanHeader(PlanHeader):
+    # Plán obsahuje i parametry dělení, které veřejná provenance nenese.
+    model_config = ConfigDict(
+        frozen=True, strict=True, extra="ignore", hide_input_in_errors=True
+    )
+
+
 def read_plan[R: BaseModel](
     root: Path, request: type[R]
 ) -> tuple[PlanHeader, Iterator[R]]:
@@ -93,7 +102,9 @@ def read_plan[R: BaseModel](
     """
     path = root / REQUESTS_NAME
     with input_errors(path), path.open(encoding="utf-8") as stream:
-        header = PlanHeader.model_validate_json(stream.readline())
+        header = PlanHeader(
+            **_PlanHeader.model_validate_json(stream.readline()).model_dump()
+        )
 
     def requests() -> Iterator[R]:
         with input_errors(path), path.open(encoding="utf-8") as stream:
