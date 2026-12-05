@@ -11,8 +11,8 @@
 # pixi run --frozen bash scripts/metacentrum-fetch.sh translation-pilot-full resources/mimic/translation/pilot/full
 # pixi run --frozen mediparse-translation-pilot translation_full resources/mimic/translation/pilot/full --source resources/mimic/translation/pilot/en.parquet
 # Výstup prepare.py do chatu ani PR nekopírujte.
-# Při neúplném součtu nebo jiné kartě po opakovaném odeslání smažte outputs.jsonl, runs.jsonl a batches.jsonl a odešlete znovu;
-# requests.jsonl ponechte (agregátor vyžaduje jednu kartu).
+# Při neúplném součtu nebo jiné kartě (agregátor vyžaduje jednu kartu) odpovězte při fetch na smazání a,
+# smažte lokálně outputs.jsonl, runs.jsonl a batches.jsonl a odešlete znovu; requests.jsonl ponechte.
 set -euo pipefail
 
 # shellcheck source=translation/job-env.sh
