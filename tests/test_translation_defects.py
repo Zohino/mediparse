@@ -147,6 +147,55 @@ from tests.support import REPOSITORY, load_script
                 ("number", "small_integer", "quarantined"): 1,
             },
         ),
+        (
+            "midnight",
+            "Labs at 12:30AM.",
+            ["Laboratoř v 0:30."],
+            [{"markers": 0, "content_chars": 10}],
+            {("number", "time", "reformatted"): 1, ("number", "time", "kept"): 1},
+        ),
+        (
+            "noon",
+            "Labs at 12:30PM.",
+            ["Laboratoř v 12:30."],
+            [{"markers": 0, "content_chars": 10}],
+            {("number", "time", "kept"): 2},
+        ),
+        (
+            "rounded_integer",
+            "Temp 98.4",
+            ["Teplota pacienta byla 37 °C dnes ráno"],
+            [{"markers": 0, "content_chars": 10}],
+            {("number", "temperature", "converted"): 1},
+        ),
+        (
+            "round_half_up",
+            "T 101.3",
+            ["Teplota pacienta byla 39 °C, dnes je bez horečky."],
+            [{"markers": 0, "content_chars": 10}],
+            {("number", "temperature", "converted"): 1},
+        ),
+        (
+            "celsius",
+            "T 37.5",
+            ["teplota 37,5 °C pacienta dnes"],
+            [{"markers": 0, "content_chars": 10}],
+            {("number", "other", "kept"): 1},
+        ),
+        (
+            "adjacent_comma",
+            "Dr. ___, ___ today",
+            ["Dr. [[1]] dnes"],
+            [{"markers": 2, "content_chars": 10}],
+            {("marker", "adjacent", "kept"): 1, ("marker", "adjacent", "dropped"): 1},
+        ),
+        (
+            "decimal_other",
+            "x 3.5 y",
+            ["x y pacient dnes ráno byl"],
+            [{"markers": 0, "content_chars": 10}],
+            {("number", "other", "dropped"): 1},
+        ),
     ],
 )
 def test_note_defects_examples(  # ruff: ignore[too-many-arguments, too-many-positional-arguments]
@@ -157,7 +206,7 @@ def test_note_defects_examples(  # ruff: ignore[too-many-arguments, too-many-pos
     parts: list[dict[str, int]],
     expected: dict[tuple[str, str, str], int],
 ) -> None:
-    """Příklady A až N zachovají přesně počty z nezávislého orákula."""
+    """Akceptační příklady zachovají přesně počty z nezávislého orákula."""
     defects = load_script(REPOSITORY / "translation/defects.py", monkeypatch)
     outputs = [
         {"text": text, "finish_reason": "length" if case == "N" else "stop"}
