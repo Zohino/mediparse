@@ -60,6 +60,7 @@ from tests.workdir_support import (
     run_base,
     run_line,
     write_cohort,
+    write_lines,
     write_plan_lines,
     write_single_part_workdir,
     write_workdir,
@@ -697,12 +698,8 @@ def test_collect_quarantine_feeds_corpus_summary(
             "finish_reason": "length",
         },
     ]
-    (root / "outputs.jsonl").write_text(
-        "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
-    )
-    (root / "batches.jsonl").write_text(
-        json.dumps(batch_line(LAST_START, 2)), encoding="utf-8"
-    )
+    write_lines(root / "outputs.jsonl", rows)
+    write_lines(root / "batches.jsonl", [batch_line(LAST_START, 2)])
     code, target = _collect(collect, monkeypatch, root, source)
     assert code == 0
     assert pq.read_table(target).column("text").to_pylist() == ["Pacient ___ přijat.\n"]

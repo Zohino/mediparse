@@ -23,6 +23,7 @@ from tests.workdir_support import (
     request,
     run_line,
     write_cohort,
+    write_lines,
     write_workdir,
 )
 
@@ -39,21 +40,21 @@ def corpus_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     """
     root = tmp_path / "work"
     ids = [note_id(90000001, k) for k in (1, 2, 3)]
-    write_workdir(root, [request(n, n, "en") for n in ids], [], [], batches=[])
+    write_workdir(root, [request(n, n, "en") for n in ids], [], [])
     (root / "outputs.jsonl").unlink()
     (root / "runs.jsonl").unlink()
-    (root / "batches.jsonl").unlink()
     for i, group in enumerate((ids[:2], ids[2:])):
-        (root / f"outputs.{i}-of-2.jsonl").write_text(
-            "".join(json.dumps(output(n, "cs", LAST_START)) + "\n" for n in group),
-            encoding="utf-8",
+        write_lines(
+            root / f"outputs.{i}-of-2.jsonl",
+            (output(n, "cs", LAST_START) for n in group),
         )
-        (root / f"runs.{i}-of-2.jsonl").write_text(
-            json.dumps(run_line(LAST_START, "0" * 64, loaded_seconds=180.0)),
-            encoding="utf-8",
+        write_lines(
+            root / f"runs.{i}-of-2.jsonl",
+            [run_line(LAST_START, "0" * 64, loaded_seconds=180.0)],
         )
-        (root / f"batches.{i}-of-2.jsonl").write_text(
-            json.dumps(batch_line(LAST_START, len(group), 1620.0)), encoding="utf-8"
+        write_lines(
+            root / f"batches.{i}-of-2.jsonl",
+            [batch_line(LAST_START, len(group), 1620.0)],
         )
     quarantine = root / "quarantine"
     quarantine.mkdir()
