@@ -623,8 +623,12 @@ def test_defect_rows_sum_tokens_and_count_notes(workdir: PilotWorkdir) -> None:
     first = _complete(
         workdir,
         (
-            _note("a", defects=(number, marker)),
-            _note("b", defects=(marker.model_copy(update={"tokens": 1}),)),
+            _note("a", missing_markers=2, defects=(number, marker)),
+            _note(
+                "b",
+                missing_markers=1,
+                defects=(marker.model_copy(update={"tokens": 1}),),
+            ),
         ),
     )
     second = _complete(workdir, (_note("a", defects=(number,)),))
@@ -635,3 +639,11 @@ def test_defect_rows_sum_tokens_and_count_notes(workdir: PilotWorkdir) -> None:
         (0, "number", "lab", "kept", 4, 1),
         (1, "number", "lab", "kept", 4, 1),
     ]
+
+
+def test_defect_rows_refuses_inconsistent_marker_totals(workdir: PilotWorkdir) -> None:
+    """Chybějící značka musí mít odpovídající nezachovaný token diagnostiky."""
+    inconsistent = _complete(workdir, (_note("private-id", missing_markers=1),))
+    with pytest.raises(InvalidInputError) as error:
+        defect_rows([inconsistent])
+    assert "private-id" not in str(error.value)

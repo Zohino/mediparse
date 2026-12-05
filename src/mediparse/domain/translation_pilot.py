@@ -235,12 +235,25 @@ def defect_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationDefectRow,
 
     Returns:
         Nenulové agregáty seřazené podle adresáře, druhu, kontextu a výsledku.
+
+    Raises:
+        InvalidInputError: Diagnostika neodpovídá počtu chybějících značek.
     """
     rows = []
     for index, workdir in enumerate(workdirs):
         tokens: Counter[tuple[DefectKind, DefectContext, DefectOutcome]] = Counter()
         notes: Counter[tuple[DefectKind, DefectContext, DefectOutcome]] = Counter()
         for note in workdir.notes:
+            if (
+                sum(
+                    defect.tokens
+                    for defect in note.defects
+                    if defect.kind == "marker" and defect.outcome != "kept"
+                )
+                != note.missing_markers
+            ):
+                msg = "Počet chybějících značek neodpovídá diagnostice zprávy."
+                raise InvalidInputError(msg)
             categories = set()
             for defect in note.defects:
                 key = (defect.kind, defect.context, defect.outcome)
