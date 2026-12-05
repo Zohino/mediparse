@@ -646,6 +646,9 @@ def test_defect_rows_sum_tokens_and_count_notes(workdir: PilotWorkdir) -> None:
 def test_defect_rows_refuses_inconsistent_marker_totals(workdir: PilotWorkdir) -> None:
     """Chybějící značka musí mít odpovídající nezachovaný token diagnostiky."""
     inconsistent = _complete(workdir, (_note("private-id", missing_markers=1),))
-    with pytest.raises(InvalidInputError) as error:
+    with pytest.raises(
+        InvalidInputError,
+        match="Počet chybějících značek neodpovídá diagnostice zprávy",
+    ) as error:
         defect_rows([inconsistent])
     assert "private-id" not in str(error.value)
