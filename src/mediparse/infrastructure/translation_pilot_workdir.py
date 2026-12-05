@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+# Pydantic vyhodnocuje typ zděděného pole při sestavení modelu za běhu.
 from pydantic import NonNegativeInt, PositiveInt  # ruff: ignore[typing-only-third-party-import]
 
 from mediparse.domain.translation_pilot import (
