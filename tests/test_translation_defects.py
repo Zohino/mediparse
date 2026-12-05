@@ -196,6 +196,8 @@ def test_note_defects_refuses_plan_inconsistent_with_source(
             "150 lb",
             "1. ",
             "06:30AM BLOOD WBC-7.2",
+            "08:15PM",
+            "15",
         ]),
         max_size=30,
     ).map("".join),
