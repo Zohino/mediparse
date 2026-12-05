@@ -18,7 +18,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.note import subject_of
 from mediparse.domain.synthetic_marker import SyntheticMarker
-from mediparse.domain.translation_plan import Decoding
+from mediparse.domain.translation_plan import Decoding, PlanHeader
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
@@ -155,6 +155,24 @@ def generation_record(**overrides: object) -> Generation:
         Záznam, v němž ``overrides`` (hodnoty ve tvaru JSON) nahradí jednotlivá pole.
     """
     return Generation.model_validate_json(json.dumps(GENERATION_FIELDS | overrides))
+
+
+def plan_header(**overrides: object) -> PlanHeader:
+    """Výchozí nastavení překladu s přepsatelnými poli.
+
+    Returns:
+        Validovaná hlavička plánu.
+    """
+    fields = {
+        "model": "google/translategemma-12b-it",
+        "revision": "d" * 40,
+        "dtype": "bfloat16",
+        "window": 2048,
+        "max_model_len": 8192,
+        "decoding": Decoding(temperature=0.0, stop_token_ids=(1, 106)),
+        "masking": "[[n]]",
+    } | overrides
+    return PlanHeader.model_validate(fields)
 
 
 def translation_record(**overrides: object) -> Translation:

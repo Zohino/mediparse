@@ -14,9 +14,9 @@ from pydantic import (
 )
 
 from mediparse.domain.costs import nearest_rank
-from mediparse.domain.digest import CommitSha, Sha256
+from mediparse.domain.digest import Sha256
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.translation_plan import Decoding, Filling, Masking
+from mediparse.domain.translation_plan import Filling, PlanHeader
 from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
 
 if TYPE_CHECKING:
@@ -134,13 +134,7 @@ class PilotWorkdir(BaseModel):
 
     requests_sha256: Sha256
     outputs_sha256: Sha256
-    model: str
-    revision: CommitSha
-    dtype: str
-    decoding: Decoding
-    masking: Masking
-    window: PositiveInt
-    max_model_len: PositiveInt
+    setup: PlanHeader
     mid_section_parts: NonNegativeInt
     unique_requests: NonNegativeInt
     notes: tuple[NoteTranslation, ...]
@@ -148,9 +142,9 @@ class PilotWorkdir(BaseModel):
     batches: tuple[TranslationBatch, ...]
 
     @property
-    def setup(self) -> tuple[str, str, str, Decoding, Masking]:
+    def comparable_setup(self) -> str:
         """Nastavení překladu, které musí srovnávané plány sdílet."""
-        return self.model, self.revision, self.dtype, self.decoding, self.masking
+        return self.setup.model_dump_json(exclude={"window", "max_model_len"})
 
     @property
     def sources(self) -> frozenset[tuple[str, str]]:
@@ -289,7 +283,7 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
     """
     if (
         not workdirs
-        or len({workdir.setup for workdir in workdirs}) != 1
+        or len({workdir.comparable_setup for workdir in workdirs}) != 1
         or len({workdir.sources for workdir in workdirs}) != 1
     ):
         msg = "Pilot musí obsahovat porovnatelné plány nad stejnými zdroji zpráv."
@@ -344,8 +338,8 @@ def _pilot_row(
         batch=last.batch,
         filling=last.filling,
         gpu=last.gpu,
-        window=workdir.window,
-        max_model_len=workdir.max_model_len,
+        window=workdir.setup.window,
+        max_model_len=workdir.setup.max_model_len,
         mid_section_parts=workdir.mid_section_parts,
         notes=len(parts_per_note),
         parts=sum(parts_per_note),

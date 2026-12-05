@@ -69,8 +69,8 @@ class TranslationPilotAggregation:
             TranslationPilotManifest(
                 requests_sha256=tuple(workdir.requests_sha256 for workdir in inputs),
                 outputs_sha256=tuple(workdir.outputs_sha256 for workdir in inputs),
-                model=first.model,
-                revision=first.revision,
+                model=first.setup.model,
+                revision=first.setup.revision,
                 translation_runs=tuple(
                     run for workdir in inputs for run in workdir.runs
                 ),

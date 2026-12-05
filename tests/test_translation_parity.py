@@ -636,7 +636,7 @@ def test_pilot_preserves_plan_masking(tmp_path: Path) -> None:
     workdir = read_pilot_workdir(
         root, NoteTextTable(source), load_translation(TRANSLATION)
     )
-    assert workdir.masking == "[[n]]"
+    assert workdir.setup.masking == "[[n]]"
 
 
 def test_core_workdir_names_match_translate_records(

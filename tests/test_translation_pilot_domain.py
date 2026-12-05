@@ -18,6 +18,7 @@ from mediparse.domain.translation_pilot import (
 )
 from mediparse.domain.translation_plan import Decoding
 from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
+from tests.support import plan_header
 from tests.workdir_support import (
     FIRST_START,
     LAST_START,
@@ -81,14 +82,10 @@ def workdir() -> PilotWorkdir:
     started = datetime.fromisoformat(LAST_START)
     return PilotWorkdir(
         requests_sha256="a" * 64,
-        model="model",
-        revision=REVISION,
-        window=2048,
+        setup=plan_header(
+            model="model", revision=REVISION, window=2048, max_model_len=2048
+        ),
         outputs_sha256="e" * 64,
-        dtype="bfloat16",
-        decoding=Decoding(temperature=0.0, stop_token_ids=(1, 106)),
-        masking="[[n]]",
-        max_model_len=2048,
         mid_section_parts=1,
         unique_requests=6,
         notes=(_note("a"), _note("b", 3), _note("c", 2)),
@@ -283,10 +280,14 @@ def test_pilot_rows_refuse_inconsistent_input(
             )
         },
         "note_set": {"notes": (_note("different"), _note("b", 3), _note("c", 2))},
-        "model": {"model": "other"},
-        "dtype": {"dtype": "float16"},
-        "revision": {"revision": "f" * 40},
-        "decoding": {"decoding": Decoding(temperature=0.5, stop_token_ids=(1, 106))},
+        "model": {"setup": workdir.setup.model_copy(update={"model": "other"})},
+        "dtype": {"setup": workdir.setup.model_copy(update={"dtype": "float16"})},
+        "revision": {"setup": workdir.setup.model_copy(update={"revision": "f" * 40})},
+        "decoding": {
+            "setup": workdir.setup.model_copy(
+                update={"decoding": Decoding(temperature=0.5, stop_token_ids=(1, 106))}
+            )
+        },
         "no_requests": {"notes": (), "batches": ()},
         "no_runs": {"runs": ()},
         "run_hash": {"runs": (run.model_copy(update={"requests_sha256": "b" * 64}),)},
@@ -346,7 +347,7 @@ def test_pilot_rows_quality_match_hand_computation(workdir: PilotWorkdir) -> Non
             _note("C", extra_markers=1),
             _note("D", target_chars=80),
         ),
-        max_model_len=6554,
+        setup=workdir.setup.model_copy(update={"max_model_len": 6554}),
     )
     (row,) = pilot_rows((changed,))
     assert (
@@ -652,3 +653,20 @@ def test_defect_rows_refuses_inconsistent_marker_totals(workdir: PilotWorkdir) -
     ) as error:
         defect_rows([inconsistent])
     assert "private-id" not in str(error.value)
+
+
+def test_pilot_rows_compare_plans_across_windows(workdir: PilotWorkdir) -> None:
+    """Pilot srovná různá okna i délky kontextu stejného nastavení."""
+    other = workdir.model_copy(
+        update={
+            "setup": workdir.setup.model_copy(
+                update={"window": 1024, "max_model_len": 4096}
+            )
+        }
+    )
+    assert [
+        (row.window, row.max_model_len) for row in pilot_rows((workdir, other))
+    ] == [
+        (2048, 2048),
+        (1024, 4096),
+    ]
