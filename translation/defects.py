@@ -47,6 +47,7 @@ LB_TO_KG = Decimal("0.45359237")
 CONVERSION_TOLERANCE = Decimal(1)
 
 Counts = Counter[tuple[DefectKind, DefectContext, DefectOutcome]]
+Losses = Counter[tuple[str, DefectContext]]
 
 
 def note_defects(
@@ -182,8 +183,8 @@ def _match_times(
     target: str,
     tokens: Sequence[re.Match[str]],
     contexts: dict[int, DefectContext],
-    counts: Counts,
-) -> tuple[set[int], list[re.Match[str]]]:
+) -> tuple[Counts, set[int], list[re.Match[str]]]:
+    counts: Counts = Counter()
     # Český 24h zápis mění hodinu, nikoli údaj; párujeme celý čas před hodnotami.
     # Tečka může patřit desetinnému údaji; dvojtečka má přednost před zálohou.
     targets = sorted(
@@ -211,7 +212,7 @@ def _match_times(
             )
             counts["number", contexts[token.start()], outcome] += 1
             used_source.add(token.start())
-    return used_source, consumed
+    return counts, used_source, consumed
 
 
 def _norm(text: str) -> str:
@@ -219,11 +220,10 @@ def _norm(text: str) -> str:
 
 
 def _number_counts(source: str, target: str, fallback: DefectOutcome) -> Counts:
-    counts: Counts = Counter()
     tokens = list(SOURCE_NUMBER.finditer(source))
     times = list(SOURCE_TIME.finditer(source))
     contexts = _number_contexts(source, tokens, times)
-    used_source, used_target = _match_times(times, target, tokens, contexts, counts)
+    counts, used_source, used_target = _match_times(times, target, tokens, contexts)
     groups: dict[str, list[re.Match[str]]] = defaultdict(list)
     for token in tokens:
         if token.start() not in used_source:
@@ -240,7 +240,7 @@ def _number_counts(source: str, target: str, fallback: DefectOutcome) -> Counts:
     surplus = target_norm - Counter({
         value: len(group) for value, group in groups.items()
     })
-    losses: Counter[tuple[str, DefectContext]] = Counter()
+    losses: Losses = Counter()
     for value, group in groups.items():
         variants = {contexts[token.start()] for token in group}
         context: DefectContext = variants.pop() if len(variants) == 1 else "mixed"
@@ -250,7 +250,8 @@ def _number_counts(source: str, target: str, fallback: DefectOutcome) -> Counts:
         counts["number", context, "kept"] += len(group) - raw_lost
         counts["number", context, "reformatted"] += raw_lost - lost
         losses[value, context] = lost
-    _conversions(losses, surplus, counts)
+    conversions, losses, _ = _conversions(losses, surplus)
+    counts.update(conversions)
     for (_, context), lost in losses.items():
         counts["number", context, fallback] += lost
     return counts
@@ -265,38 +266,39 @@ def _converted(value: str, context: DefectContext) -> Decimal:
 
 
 def _conversions(
-    losses: Counter[tuple[str, DefectContext]],
-    surplus: Counter[str],
-    counts: Counts,
-) -> None:
-    for outcome in ("converted", "converted_inexact"):
-        for (value, context), lost in losses.items():
+    losses: Losses, surplus: Counter[str]
+) -> tuple[Counts, Losses, Counter[str]]:
+    remaining = losses.copy()
+    available = surplus.copy()
+    counts: Counts = Counter()
+    for outcome, candidates_for in (
+        ("converted", _exact_candidates),
+        ("converted_inexact", _inexact_candidates),
+    ):
+        for (value, context), lost in remaining.items():
             if context not in {"temperature", "weight"} or not lost:
                 continue
-            converted = _converted(value, context)
-            candidates = _conversion_candidates(
-                converted, surplus, exact=outcome == "converted"
-            )
-            for candidate in candidates:
-                taken = min(losses[value, context], surplus[candidate])
+            for candidate in candidates_for(_converted(value, context), available):
+                taken = min(remaining[value, context], available[candidate])
                 counts["number", context, outcome] += taken
-                losses[value, context] -= taken
-                surplus[candidate] -= taken
+                remaining[value, context] -= taken
+                available[candidate] -= taken
+    return counts, remaining, available
 
 
-def _conversion_candidates(
-    value: Decimal, surplus: Counter[str], *, exact: bool
-) -> list[str]:
-    if exact:
-        rounded = {
-            _norm(str(value.quantize(Decimal(step), ROUND_HALF_UP)))
-            for step in ("0.1", "1")
-        }
-        return [
-            candidate
-            for candidate in surplus
-            if candidate in rounded and surplus[candidate] > 0
-        ]
+def _exact_candidates(value: Decimal, surplus: Counter[str]) -> list[str]:
+    rounded = {
+        _norm(str(value.quantize(Decimal(step), ROUND_HALF_UP)))
+        for step in ("0.1", "1")
+    }
+    return [
+        candidate
+        for candidate in surplus
+        if candidate in rounded and surplus[candidate] > 0
+    ]
+
+
+def _inexact_candidates(value: Decimal, surplus: Counter[str]) -> list[str]:
     return sorted(
         (
             candidate
