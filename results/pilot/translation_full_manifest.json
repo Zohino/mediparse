@@ -1,0 +1,47 @@
+{
+  "requests_sha256": [
+    "f5e1e351c1c9b89aeacb0cab4b75d878259a1517288b1bbdb5c098de0197a0fb"
+  ],
+  "outputs_sha256": [
+    "fe11275938ebb6c792ac935a138b2bbccc20cfd11c13c20a1f19c01ed9e7a9e4"
+  ],
+  "model": "google/translategemma-27b-it",
+  "revision": "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2",
+  "translation_runs": [
+    {
+      "started": "2026-12-05T17:15:26.192751Z",
+      "requests_sha256": "f5e1e351c1c9b89aeacb0cab4b75d878259a1517288b1bbdb5c098de0197a0fb",
+      "script_sha256": "aa4b8d482a4588a742f88f8e3172df3089601cd44f18e81bea3dd006d8aca6bf",
+      "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+      "capability": "12.0",
+      "cuda": "13.0",
+      "packages": {
+        "vllm": "0.30.0",
+        "torch": "2.13.0",
+        "transformers": "5.18.0"
+      },
+      "batch": 256,
+      "filling": "continuous",
+      "loaded_seconds": 268.37,
+      "memory_used_gb": 91.9,
+      "kv_cache_tokens": 58922,
+      "kv_cache_max_concurrency": 8.990264255910988,
+      "max_num_seqs": 1024,
+      "max_num_batched_tokens": 16384
+    }
+  ],
+  "results_sha256": "eb5a7f6f829bf6d4e130cf1a6d343a14c2ef40a99de62280865bb8c80845bea4",
+  "defects_sha256": "1f5039e22f094d5847c9a4a149c5c9c806dafcfbca64f38eea1475ab1188bf61",
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0",
+      "lingua-language-detector": "2.2.0"
+    },
+    "source": {
+      "commit": "18cfdf621543d5d6d7c043f6e64eaed75b10a547",
+      "dirty": false
+    }
+  }
+}
