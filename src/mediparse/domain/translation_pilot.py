@@ -147,7 +147,12 @@ class PilotWorkdir(BaseModel):
 
     @property
     def comparable_setup(self) -> str:
-        """Nastavení překladu, které musí srovnávané plány sdílet."""
+        """Nastavení překladu, které musí srovnávané plány sdílet.
+
+        Pilot okna podle ADR D47 srovnává různá okna i délky kontextu.
+        Vyloučena jsou jen pole, která se smějí lišit, aby se každé nové
+        pole PlanHeader automaticky srovnávalo.
+        """
         return self.setup.model_dump_json(exclude={"window", "max_model_len"})
 
     @property
