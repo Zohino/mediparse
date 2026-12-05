@@ -168,7 +168,7 @@ def corpus_summary(  # ruff: ignore[too-many-arguments, too-many-positional-argu
         Agregáty úplného korpusu bez zpráv z karantény.
 
     Raises:
-        InvalidInputError: Porušení vazby nebo pořadí; hláška nese jen pravidla a počty.
+        InvalidInputError: Porušení vazby (pravidla a počty) nebo pořadí (název proudu).
     """
     plans, originals, translations = (
         _ordered(planned, "plán"),
