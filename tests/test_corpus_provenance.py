@@ -181,8 +181,7 @@ def test_translation_settings_reject_invalid_values(
 )
 def test_translation_requires_full_setup(section: str, field: str) -> None:
     """Úplný záznam projde a po smazání povinného pole se odmítne."""
-    fields = _record(translation=True).model_dump(mode="json")
-    fields = ProvenanceRecord.model_validate_json(json.dumps(fields)).model_dump()
+    fields = _record(translation=True).model_dump()
     assert ProvenanceRecord.model_validate(fields) == _record(translation=True)
     target = (
         fields["translation"]["setup"]

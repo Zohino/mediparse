@@ -49,7 +49,13 @@ from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
 )
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
-from tests.support import TRANSLATION, fixed_revision, load_script, mark_synthetic
+from tests.support import (
+    TRANSLATION,
+    fixed_revision,
+    load_script,
+    mark_synthetic,
+    plan_header,
+)
 from tests.workdir_support import (
     LAST_START,
     batch_line,
@@ -347,6 +353,7 @@ def test_collected_split_note_is_accepted_by_provenance(
     code, target = _collect(collect, monkeypatch, workdir, english)
 
     adapter = TranslationWorkdir(workdir)
+    assert adapter.translation().setup == plan_header(max_model_len=2048)
     assert code == 0
     assert (
         binding_violations(
