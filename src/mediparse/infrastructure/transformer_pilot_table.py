@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 import pyarrow as pa
 
-from mediparse.infrastructure.parquet_file import write_arrow
+from mediparse.infrastructure.parquet_file import write_rows
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -46,9 +46,4 @@ class ParquetPilotSink:
 
     def write(self, records: Sequence[PilotRecord]) -> None:
         """Zapíše jen agregáty s explicitním veřejným schématem."""
-        write_arrow(
-            self.path,
-            pa.Table.from_pylist(
-                [asdict(record) for record in records], schema=PILOT_SCHEMA
-            ),
-        )
+        write_rows(self.path, map(asdict, records), PILOT_SCHEMA)

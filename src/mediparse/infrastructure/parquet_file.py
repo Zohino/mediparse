@@ -12,7 +12,7 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Iterator, Mapping, Sequence
+    from collections.abc import Generator, Iterable, Iterator, Mapping, Sequence
     from pathlib import Path
 
     from mediparse.domain.note import NoteIdentityError
@@ -82,6 +82,19 @@ def write_table(
     write_arrow(path, pa.Table.from_pydict(dict(columns), schema=schema))
 
 
+def write_rows(
+    path: Path, rows: Iterable[Mapping[str, object]], schema: pa.Schema
+) -> None:
+    """Zapíše řádky se schématem do souboru parquet a vytvoří chybějící adresáře.
+
+    Args:
+        path: Cíl zápisu.
+        rows: Řádky jako slovníky sloupec na hodnotu.
+        schema: Schéma souboru, podle kterého se hodnoty převedou.
+    """
+    write_arrow(path, pa.Table.from_pylist(list(rows), schema=schema))
+
+
 def write_arrow(path: Path, table: pa.Table) -> None:
     """Zapíše tabulku s jednotnou kompresí a založí nadřazený adresář."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -136,11 +149,7 @@ def write_string_table(
         columns: Sloupce v pořadí souboru.
         rows: Řádky jako slovníky sloupec na hodnotu.
     """
-    write_table(
-        path,
-        {column: [row.get(column) for row in rows] for column in columns},
-        _string_schema(columns),
-    )
+    write_rows(path, rows, _string_schema(columns))
 
 
 def read_string_table(path: Path, columns: Sequence[str]) -> list[dict[str, str]]:
