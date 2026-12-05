@@ -619,11 +619,12 @@ def test_row_content_ratio_quantiles_are_distinct_ranks(workdir: PilotWorkdir) -
 def test_defect_rows_sum_tokens_and_count_notes(workdir: PilotWorkdir) -> None:
     """Součet tokenů a počet zpráv se počítají zvlášť, řazení je stabilní."""
     number = DefectCount(kind="number", context="lab", outcome="kept", tokens=4)
+    other = DefectCount(kind="number", context="other", outcome="kept", tokens=2)
     marker = DefectCount(kind="marker", context="other", outcome="dropped", tokens=2)
     first = _complete(
         workdir,
         (
-            _note("a", missing_markers=2, defects=(number, marker)),
+            _note("a", missing_markers=2, defects=(number, other, marker)),
             _note(
                 "b",
                 missing_markers=1,
@@ -637,6 +638,7 @@ def test_defect_rows_sum_tokens_and_count_notes(workdir: PilotWorkdir) -> None:
     ] == [
         (0, "marker", "other", "dropped", 3, 2),
         (0, "number", "lab", "kept", 4, 1),
+        (0, "number", "other", "kept", 2, 1),
         (1, "number", "lab", "kept", 4, 1),
     ]
 
