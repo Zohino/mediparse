@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 from decimal import ROUND_HALF_UP, Decimal
+from itertools import chain, repeat
 from typing import TYPE_CHECKING, Final
 
 from collect import CONTENT_RATIO, PART_DEFECTS, content_ratio
@@ -96,9 +97,9 @@ def _marker_counts(
 ) -> Counts:
     counts: Counts = Counter()
     kept = {int(number) for number in NUMBERED.findall(joined)}
-    locations = [
-        index for index, part in enumerate(parts) for _ in range(part["markers"])
-    ]
+    locations = chain.from_iterable(
+        repeat(index, part["markers"]) for index, part in enumerate(parts)
+    )
     labs = _lab_lines(masked)
     adjacent = list(ADJACENT.finditer(masked))
     for match, index in zip(NUMBERED.finditer(masked), locations, strict=True):
@@ -139,7 +140,7 @@ def _marker_outcome(
 
 
 def _number_contexts(
-    source: str, tokens: Sequence[re.Match[str]]
+    source: str, tokens: Sequence[re.Match[str]], times: Sequence[re.Match[str]]
 ) -> dict[int, DefectContext]:
     temperatures = {
         m.span(1)
@@ -147,7 +148,6 @@ def _number_contexts(
         if FAHRENHEIT_RANGE[0] <= Decimal(m[1]) <= FAHRENHEIT_RANGE[1]
     }
     weights = {m.span(1) for m in WEIGHT.finditer(source)}
-    times = list(SOURCE_TIME.finditer(source))
     indices = {m.span(1) for m in LIST_INDEX.finditer(source)}
     labs = _lab_lines(source)
     contexts: dict[int, DefectContext] = {}
@@ -175,7 +175,7 @@ def _inside(token: re.Match[str], match: re.Match[str]) -> bool:
 
 
 def _match_times(
-    source: str,
+    times: Sequence[re.Match[str]],
     target: str,
     tokens: Sequence[re.Match[str]],
     contexts: dict[int, DefectContext],
@@ -185,7 +185,7 @@ def _match_times(
     targets = list(TARGET_TIME.finditer(target))
     consumed: list[re.Match[str]] = []
     used_source: set[int] = set()
-    for time in SOURCE_TIME.finditer(source):
+    for time in times:
         hour, minute = int(time[1]), int(time[2])
         if time[3] == "P" and hour < HALF_DAY:
             hour += HALF_DAY
@@ -215,8 +215,9 @@ def _norm(text: str) -> str:
 def _number_counts(source: str, target: str, fallback: DefectOutcome) -> Counts:
     counts: Counts = Counter()
     tokens = list(SOURCE_NUMBER.finditer(source))
-    contexts = _number_contexts(source, tokens)
-    used_source, used_target = _match_times(source, target, tokens, contexts, counts)
+    times = list(SOURCE_TIME.finditer(source))
+    contexts = _number_contexts(source, tokens, times)
+    used_source, used_target = _match_times(times, target, tokens, contexts, counts)
     groups: dict[str, list[re.Match[str]]] = defaultdict(list)
     for token in tokens:
         if token.start() not in used_source:
