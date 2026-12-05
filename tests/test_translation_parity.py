@@ -353,7 +353,7 @@ def test_collected_split_note_is_accepted_by_provenance(
             adapter.notes(),
             {"n1": SPLIT_SOURCE},
             {"n1": pq.read_table(target).column("text")[0].as_py()},
-            adapter.translation().masking,
+            adapter.translation().setup.masking,
         )
         == ()
     )

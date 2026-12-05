@@ -56,16 +56,10 @@ class TranslationWorkdir:
             msg = f"Výstupy pocházejí z běhů, které záznamy běhů neznají: {', '.join(unknown)}."
             raise InvalidInputError(msg)
         return Translation(
-            model=header.model,
-            revision=header.revision,
-            dtype=header.dtype,
-            window=header.window,
-            max_model_len=header.max_model_len,
-            decoding=header.decoding,
+            setup=header,
             requests_sha256=requests_sha256(self.root),
             runs=tuple(runs[moment] for moment in started),
             marker_mismatches=(),
-            masking=header.masking,
         )
 
     def notes(self) -> tuple[TranslatedNote, ...]:

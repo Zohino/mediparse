@@ -306,17 +306,17 @@ výstup překladu. Zpráva v karanténě v `cs.parquet` chybí, takže korpus od
 Syntetický korpus se pak musí přeložit znovu nebo se zpráva musí vyřadit ze zdroje.
 Na český korpus se uplatní tentýž audit proti MIMIC jako na anglický.
 
-Provenance překladu je část `translation` v `provenance.json`: model, celá revize,
-dtype, okno, `max_model_len`, dekódování, otisk `requests.jsonl`, použité běhy překladu
-(začátek, otisky požadavků a skriptu, GPU, CUDA, verze balíčků, `batch` a `filling`), seřazená
-`marker_mismatches` a `masking`, když výstupy nesly číslované značky; starší
-provenance bez něj se načte. Vazba na `cs.parquet` pak porovnává texty se složením výstupů
+Provenance překladu je část `translation` v `provenance.json`: nastavení
+`translation.setup` (model, celá revize, dtype, okno, `max_model_len`, dekódování
+a `masking`), otisk `requests.jsonl`, použité běhy překladu
+(začátek, otisky požadavků a skriptu, GPU, CUDA, verze balíčků, povinné `batch` a `filling`) a seřazená
+`marker_mismatches`. Vazba na `cs.parquet` pak porovnává texty se složením výstupů
 po obnově značek. Použité jsou jen běhy, z nichž pochází výstup pro klíč
 aktuálních požadavků. Zapisuje ji po auditu `mediparse-translation-provenance`
 (`pixi run provenance-translation --workdir <pracovní adresář>`); generování z provenance ponechá
 a odmítne zapsat, když originály, množina zpráv nebo české texty neodpovídají
 pracovnímu adresáři překladu. Brána odmítne korpus s neprázdným `cs.parquet` a provenance
-bez `translation` nebo bez `max_model_len` v provenance překladu. Přegenerování anglické provenance část `translation` nezachová,
+bez `translation`. Přegenerování anglické provenance část `translation` nezachová,
 takže po změně angličtiny je překlad zastaralý a brána to ohlásí. Provenance
 překladu nenese commit specifikace.
 

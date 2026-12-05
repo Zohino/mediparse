@@ -10,6 +10,7 @@ import pytest
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.translation_workdir import TranslationRequest, read_plan
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
+from tests.support import plan_header
 from tests.workdir_support import (
     FIRST_START,
     LAST_START,
@@ -68,9 +69,7 @@ def test_translation_carries_model_and_requests_digest(tmp_path: Path) -> None:
 
     translation = TranslationWorkdir(workdir).translation()
 
-    assert translation.model == "google/translategemma-12b-it"
-    assert translation.window == WINDOW
-    assert translation.decoding.stop_token_ids == (1, 106)
+    assert translation.setup == plan_header(window=WINDOW, max_model_len=2048)
     assert translation.requests_sha256 == sha256_text(
         (workdir / "requests.jsonl").read_text(encoding="utf-8")
     )
@@ -165,7 +164,9 @@ def test_masking_from_header_reaches_translation(tmp_path: Path) -> None:
         masking="[[n]]",
     )
 
-    assert TranslationWorkdir(tmp_path).translation().masking == "[[n]]"
+    assert TranslationWorkdir(tmp_path).translation().setup == plan_header(
+        max_model_len=2048
+    )
 
 
 def test_header_without_masking_is_invalid_input(tmp_path: Path) -> None:

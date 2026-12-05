@@ -10,17 +10,20 @@
   },
   "audit_sha256": "0754b0601363b7309dac1f87923d524b2685b98812af01da3c0669623fa9e188",
   "translation": {
-    "model": "google/translategemma-27b-it",
-    "revision": "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2",
-    "dtype": "bfloat16",
-    "window": 2048,
-    "max_model_len": 6554,
-    "decoding": {
-      "temperature": 0.0,
-      "stop_token_ids": [
-        1,
-        106
-      ]
+    "setup": {
+      "model": "google/translategemma-27b-it",
+      "revision": "7d10f0b72f89a2d0f268cea30727d8b77c0d25c2",
+      "dtype": "bfloat16",
+      "window": 2048,
+      "max_model_len": 6554,
+      "decoding": {
+        "temperature": 0.0,
+        "stop_token_ids": [
+          1,
+          106
+        ]
+      },
+      "masking": "[[n]]"
     },
     "requests_sha256": "21c6412a2dd7c15f1ebae2c11d07eea024adb858c044fe726e8ce29eca5e3d27",
     "runs": [
@@ -44,7 +47,6 @@
       "90000031-DS-1",
       "90000125-DS-4",
       "90000159-DS-4"
-    ],
-    "masking": "[[n]]"
+    ]
   }
 }

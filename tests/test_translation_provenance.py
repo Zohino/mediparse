@@ -128,7 +128,7 @@ def test_success_keeps_generation_and_writes_translation() -> None:
     assert saved.audit_sha256 == NEW_AUDIT_FILE
     assert saved.translation is not None
     assert saved.translation.marker_mismatches == ("n2",)
-    assert saved.translation.model == translation_record().model
+    assert saved.translation.setup == translation_record().setup
 
 
 def test_missing_provenance_is_refused() -> None:
@@ -197,7 +197,7 @@ def test_masked_translation_binds_to_restored_czech() -> None:
             TranslatedNote("n1", sha256_text("one ___"), ("jedna [[1]]",)),
             TranslatedNote("n2", sha256_text("two ___ ___"), ("dva [[1]]", "x [[2]]")),
         ),
-        translation_record(masking="[[n]]"),
+        translation_record(),
     )
     texts = _replace(_texts(), Language.CS, n2="dva ___\n\nx ___\n")
     corpus = _Corpus(texts)
@@ -206,15 +206,7 @@ def test_masked_translation_binds_to_restored_czech() -> None:
 
     (saved,) = corpus.saved
     assert saved.translation is not None
-    assert saved.translation.masking == "[[n]]"
-
-
-def test_old_provenance_without_masking_loads() -> None:
-    """Dnešní provenance bez pole masking se načte s None."""
-    fields = translation_record().model_dump(mode="json")
-    del fields["masking"]
-
-    assert Translation.model_validate_json(json.dumps(fields)).masking is None
+    assert saved.translation.setup.masking == "[[n]]"
 
 
 def test_provenance_records_plan_and_run_settings(tmp_path: Path) -> None:
@@ -237,27 +229,6 @@ def test_provenance_records_plan_and_run_settings(tmp_path: Path) -> None:
     record = ProvenanceRecord.model_validate_json(corpus.saved[0].model_dump_json())
 
     assert record.translation is not None
-    assert record.translation.max_model_len == 8192
+    assert record.translation.setup.max_model_len == 8192
     assert record.translation.runs[0].batch == 256
     assert record.translation.runs[0].filling == "continuous"
-
-
-def test_provenance_reads_record_without_new_fields() -> None:
-    """Starší záznam lze načíst pro obnovení provenance překladu."""
-    record = ProvenanceRecord(
-        generation=generation_record(),
-        audit_sha256=NEW_AUDIT_FILE,
-        translation=translation_record(),
-    )
-    fields = json.loads(record.model_dump_json())
-    del fields["translation"]["max_model_len"]
-    for run in fields["translation"]["runs"]:
-        del run["batch"]
-        del run["filling"]
-
-    loaded = ProvenanceRecord.model_validate_json(json.dumps(fields))
-
-    assert loaded.translation is not None
-    assert loaded.translation.max_model_len is None
-    assert loaded.translation.runs[0].batch is None
-    assert loaded.translation.runs[0].filling is None

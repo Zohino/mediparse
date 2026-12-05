@@ -86,7 +86,7 @@ class TranslationProvenance:
             return ProvenanceRefused(" ".join(incomplete))
         translation = self.source.translation()
         bound = binding_violations(
-            self.source.notes(), english, czech, translation.masking
+            self.source.notes(), english, czech, translation.setup.masking
         )
         if bound:
             return ProvenanceRefused(" ".join(bound))

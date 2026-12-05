@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Final
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.infrastructure.note_table import SCHEMA
 from mediparse.infrastructure.parquet_file import write_table
+from tests.support import plan_header
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping, Sequence
@@ -203,19 +204,16 @@ def write_workdir(  # ruff: ignore[too-many-arguments]
     """
     root.mkdir(parents=True, exist_ok=True)
     plan: dict[str, object] = {
-        "model": "google/translategemma-12b-it",
-        "revision": REVISION,
-        "dtype": "bfloat16",
-        "window": 2048,
-        "max_model_len": 2048,
+        **plan_header(max_model_len=2048).model_dump(mode="json"),
         "splitting": {
             "lexicon_sha256": "0" * 64,
             "split_ratio": 2.2,
         },
-        "decoding": {"temperature": 0.0, "stop_token_ids": [1, 106]},
     }
     if masking is not None:
         plan["masking"] = masking
+    else:
+        del plan["masking"]
     rows = [plan]
     for item in requests:
         request_id = str(item["id"])

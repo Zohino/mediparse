@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from mediparse.synthetic.domain.synthetic_plan import SamplerConfig
     from tests.conftest import PlannedNote
 
-from tests.support import GENERATION_FIELDS, translation_record
+from tests.support import GENERATION_FIELDS, plan_header, translation_record
 
 AUDIT: Final = "9" * 64
 RECORD: Final = {
@@ -118,7 +118,7 @@ def test_translation_survives_json_round_trip() -> None:
 def test_translation_rejects_short_revision() -> None:
     """Revize modelu je celý SHA, zkrácená se odmítne."""
     with pytest.raises(ValueError, match="Commit"):
-        translation_record(revision="abc")
+        translation_record(setup=plan_header(revision="abc"))
 
 
 def _record(*, translation: bool) -> ProvenanceRecord:
@@ -150,18 +150,6 @@ def test_translation_provenance_matches_corpus(
     assert provenance_violations(record, AUDIT, translated=translated) == ()
 
 
-def test_translation_without_max_model_len_is_reported() -> None:
-    """Délka modelu je nutná pouze pro přeložený korpus."""
-    record = _record(translation=True).model_copy(
-        update={"translation": translation_record(max_model_len=None)}
-    )
-
-    assert provenance_violations(record, AUDIT, translated=True) == (
-        "Provenance překladu nemá max_model_len, zapiš ji znovu.",
-    )
-    assert provenance_violations(record, AUDIT, translated=False) == ()
-
-
 @pytest.mark.parametrize(
     ("field", "value"),
     [("max_model_len", 0), ("max_model_len", -1), ("batch", 0), ("filling", "random")],
@@ -172,11 +160,43 @@ def test_translation_settings_reject_invalid_values(
     """Celý záznam odmítne nekladné délky a dávky i neznámý způsob plnění."""
     fields = _record(translation=True).model_dump()
     target = (
-        fields["translation"]
+        fields["translation"]["setup"]
         if field == "max_model_len"
         else fields["translation"]["runs"][0]
     )
     target[field] = value
 
     with pytest.raises(ValidationError, match=field):
+        ProvenanceRecord.model_validate(fields)
+
+
+@pytest.mark.parametrize(
+    ("section", "field"),
+    [
+        ("setup", "max_model_len"),
+        ("setup", "masking"),
+        ("run", "batch"),
+        ("run", "filling"),
+    ],
+)
+def test_translation_requires_full_setup(section: str, field: str) -> None:
+    """Úplný záznam projde a po smazání povinného pole se odmítne."""
+    fields = _record(translation=True).model_dump(mode="json")
+    fields = ProvenanceRecord.model_validate_json(json.dumps(fields)).model_dump()
+    assert ProvenanceRecord.model_validate(fields) == _record(translation=True)
+    target = (
+        fields["translation"]["setup"]
+        if section == "setup"
+        else fields["translation"]["runs"][0]
+    )
+    del target[field]
+    with pytest.raises(ValidationError, match=field):
+        ProvenanceRecord.model_validate(fields)
+
+
+def test_flat_translation_record_is_refused() -> None:
+    """Původní ploché nastavení není platnou provenancí."""
+    fields = _record(translation=True).model_dump()
+    fields["translation"].update(fields["translation"].pop("setup"))
+    with pytest.raises(ValidationError, match="setup"):
         ProvenanceRecord.model_validate(fields)
