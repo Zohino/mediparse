@@ -46,6 +46,7 @@ def job_workspace(tmp_path: Path) -> Path:
 @pytest.mark.parametrize(
     ("script", "workdir", "shards", "extra_arguments"),
     [
+        ("pilot-job.sh", "pilot/full", {}, ""),
         (
             "translate-job.sh",
             "cohort",
