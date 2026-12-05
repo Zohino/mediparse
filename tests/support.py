@@ -18,7 +18,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.note import subject_of
 from mediparse.domain.synthetic_marker import SyntheticMarker
-from mediparse.domain.translation_plan import Decoding
+from mediparse.domain.translation_plan import Decoding, PlanHeader
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
@@ -157,6 +157,24 @@ def generation_record(**overrides: object) -> Generation:
     return Generation.model_validate_json(json.dumps(GENERATION_FIELDS | overrides))
 
 
+def plan_header(**overrides: object) -> PlanHeader:
+    """Výchozí nastavení překladu s přepsatelnými poli.
+
+    Returns:
+        Validovaná hlavička plánu.
+    """
+    fields = {
+        "model": "google/translategemma-12b-it",
+        "revision": "d" * 40,
+        "dtype": "bfloat16",
+        "window": 2048,
+        "max_model_len": 2048,
+        "decoding": Decoding(temperature=0.0, stop_token_ids=(1, 106)),
+        "masking": "[[n]]",
+    } | overrides
+    return PlanHeader.model_validate(fields)
+
+
 def translation_record(**overrides: object) -> Translation:
     """Provenance překladu s jedním během a bez nesouladů značek.
 
@@ -167,17 +185,14 @@ def translation_record(**overrides: object) -> Translation:
         started=datetime(2026, 10, 7, 17, 21, tzinfo=UTC),
         requests_sha256="4" * 64,
         script_sha256="5" * 64,
+        batch=25,
+        filling="fixed",
         gpu="NVIDIA A40",
         cuda="13.0",
         packages={"vllm": "0.30.0"},
     )
     fields = {
-        "model": "google/translategemma-12b-it",
-        "revision": "d" * 40,
-        "dtype": "bfloat16",
-        "window": 2048,
-        "max_model_len": 8192,
-        "decoding": Decoding(temperature=0.0, stop_token_ids=(1, 106)),
+        "setup": plan_header(),
         "requests_sha256": "4" * 64,
         "runs": (run,),
         "marker_mismatches": (),

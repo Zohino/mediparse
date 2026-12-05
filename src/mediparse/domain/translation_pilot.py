@@ -14,10 +14,14 @@ from pydantic import (
 )
 
 from mediparse.domain.costs import nearest_rank
-from mediparse.domain.digest import CommitSha, Sha256
+from mediparse.domain.digest import Sha256
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.translation_plan import Decoding, Filling, Masking
-from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
+from mediparse.domain.translation_plan import Filling, PlanHeader
+from mediparse.domain.translation_run import (
+    TranslationBatch,
+    TranslationRunLine,
+    ensure_known_runs,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -134,13 +138,7 @@ class PilotWorkdir(BaseModel):
 
     requests_sha256: Sha256
     outputs_sha256: Sha256
-    model: str
-    revision: CommitSha
-    dtype: str
-    decoding: Decoding
-    masking: Masking
-    window: PositiveInt
-    max_model_len: PositiveInt
+    setup: PlanHeader
     mid_section_parts: NonNegativeInt
     unique_requests: NonNegativeInt
     notes: tuple[NoteTranslation, ...]
@@ -148,9 +146,14 @@ class PilotWorkdir(BaseModel):
     batches: tuple[TranslationBatch, ...]
 
     @property
-    def setup(self) -> tuple[str, str, str, Decoding, Masking]:
-        """Nastavení překladu, které musí srovnávané plány sdílet."""
-        return self.model, self.revision, self.dtype, self.decoding, self.masking
+    def comparable_setup(self) -> str:
+        """Nastavení překladu, které musí srovnávané plány sdílet.
+
+        Pilot okna podle ADR D47 srovnává různá okna i délky kontextu.
+        Vyloučena jsou jen pole, která se smějí lišit, aby se každé nové
+        pole PlanHeader automaticky srovnávalo.
+        """
+        return self.setup.model_dump_json(exclude={"window", "max_model_len"})
 
     @property
     def sources(self) -> frozenset[tuple[str, str]]:
@@ -289,7 +292,7 @@ def pilot_rows(workdirs: Sequence[PilotWorkdir]) -> tuple[TranslationPilotRow, .
     """
     if (
         not workdirs
-        or len({workdir.setup for workdir in workdirs}) != 1
+        or len({workdir.comparable_setup for workdir in workdirs}) != 1
         or len({workdir.sources for workdir in workdirs}) != 1
     ):
         msg = "Pilot musí obsahovat porovnatelné plány nad stejnými zdroji zpráv."
@@ -316,10 +319,7 @@ def _ensure_complete(workdir: PilotWorkdir) -> None:
     if len({(run.batch, run.filling) for run in workdir.runs}) != 1:
         msg = "Běhy jednoho adresáře musí mít stejnou velikost dávky i plnění."
         raise InvalidInputError(msg)
-    starts = {run.started for run in workdir.runs}
-    if any(batch.run not in starts for batch in workdir.batches):
-        msg = "Dávka odkazuje na neznámý běh pilotu."
-        raise InvalidInputError(msg)
+    ensure_known_runs(workdir.runs, workdir.batches)
     if sum(batch.requests for batch in workdir.batches) != workdir.unique_requests:
         msg = "Počet požadavků dávek neodpovídá úplnému plánu pilotu."
         raise InvalidInputError(msg)
@@ -344,8 +344,8 @@ def _pilot_row(
         batch=last.batch,
         filling=last.filling,
         gpu=last.gpu,
-        window=workdir.window,
-        max_model_len=workdir.max_model_len,
+        window=workdir.setup.window,
+        max_model_len=workdir.setup.max_model_len,
         mid_section_parts=workdir.mid_section_parts,
         notes=len(parts_per_note),
         parts=sum(parts_per_note),

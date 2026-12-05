@@ -49,7 +49,12 @@ from mediparse.synthetic.domain.translation_consistency import (
     binding_violations,
 )
 from mediparse.synthetic.infrastructure.translation_workdir import TranslationWorkdir
-from tests.support import TRANSLATION, fixed_revision, load_script, mark_synthetic
+from tests.support import (
+    TRANSLATION,
+    fixed_revision,
+    load_script,
+    mark_synthetic,
+)
 from tests.workdir_support import (
     LAST_START,
     batch_line,
@@ -353,7 +358,7 @@ def test_collected_split_note_is_accepted_by_provenance(
             adapter.notes(),
             {"n1": SPLIT_SOURCE},
             {"n1": pq.read_table(target).column("text")[0].as_py()},
-            adapter.translation().masking,
+            adapter.translation().setup.masking,
         )
         == ()
     )
@@ -636,7 +641,7 @@ def test_pilot_preserves_plan_masking(tmp_path: Path) -> None:
     workdir = read_pilot_workdir(
         root, NoteTextTable(source), load_translation(TRANSLATION)
     )
-    assert workdir.masking == "[[n]]"
+    assert workdir.setup.masking == "[[n]]"
 
 
 def test_core_workdir_names_match_translate_records(

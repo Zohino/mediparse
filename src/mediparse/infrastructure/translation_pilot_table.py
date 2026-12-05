@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 import pyarrow as pa
 
-from mediparse.infrastructure.parquet_file import write_arrow
+from mediparse.infrastructure.parquet_file import write_rows
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -110,9 +110,4 @@ class ParquetTranslationPilotTable:
 
     def write(self, rows: Sequence[BaseModel]) -> None:
         """Zapíše agregáty pilotu s explicitním veřejným schématem."""
-        write_arrow(
-            self.path,
-            pa.Table.from_pylist(
-                [row.model_dump() for row in rows], schema=self.schema
-            ),
-        )
+        write_rows(self.path, (row.model_dump() for row in rows), self.schema)

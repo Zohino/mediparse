@@ -73,6 +73,19 @@ class TranslationUsage(BaseModel):
     output_tokens: int
 
 
+def ensure_known_runs(
+    runs: Sequence[TranslationRunLine], batches: Sequence[TranslationBatch]
+) -> None:
+    """Ověří, že každá dávka odkazuje na zaznamenaný běh.
+
+    Raises:
+        InvalidInputError: Dávka odkazuje na neznámý běh.
+    """
+    known = {run.started for run in runs}
+    if any(batch.run not in known for batch in batches):
+        raise InvalidInputError(UNKNOWN_BATCH_RUN)
+
+
 def translation_usage(
     runs: Sequence[TranslationRunLine], batches: Sequence[TranslationBatch]
 ) -> TranslationUsage:
@@ -84,9 +97,7 @@ def translation_usage(
     Raises:
         InvalidInputError: Dávka odkazuje na neznámý běh.
     """
-    known = {run.started for run in runs}
-    if any(batch.run not in known for batch in batches):
-        raise InvalidInputError(UNKNOWN_BATCH_RUN)
+    ensure_known_runs(runs, batches)
     load = sum(run.loaded_seconds for run in runs) / 3600
     translate = sum(batch.seconds for batch in batches) / 3600
     return TranslationUsage(

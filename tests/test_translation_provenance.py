@@ -15,6 +15,7 @@ from mediparse.synthetic.application.corpus_provenance import (
 )
 from mediparse.synthetic.application.translation_provenance import TranslationProvenance
 from mediparse.synthetic.domain.corpus_provenance import (
+    InvalidProvenanceRecordError,
     ProvenanceRecord,
     Translation,
 )
@@ -128,14 +129,33 @@ def test_success_keeps_generation_and_writes_translation() -> None:
     assert saved.audit_sha256 == NEW_AUDIT_FILE
     assert saved.translation is not None
     assert saved.translation.marker_mismatches == ("n2",)
-    assert saved.translation.model == translation_record().model
+    assert saved.translation.setup == translation_record().setup
 
 
 def test_missing_provenance_is_refused() -> None:
     """Bez provenance generování není co doplňovat."""
     corpus = _Corpus(_texts(), provenance=None)
 
-    assert isinstance(_run(corpus, _source()), ProvenanceRefused)
+    assert _run(corpus, _source()) == ProvenanceRefused(
+        "Korpus nemá provenance generování, nejdřív ji zapiš."
+    )
+    assert corpus.saved == []
+
+
+def test_flat_record_is_refused_with_schema_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Neplatný záznam provenance vrátí důvod chyby schématu a nic nezapíše."""
+    corpus = _Corpus(_texts())
+
+    def invalid_record() -> ProvenanceRecord:
+        raise InvalidProvenanceRecordError
+
+    monkeypatch.setattr(corpus, "provenance_record", invalid_record)
+
+    assert _run(corpus, _source()) == ProvenanceRefused(
+        "Záznam provenance neodpovídá schématu."
+    )
     assert corpus.saved == []
 
 
@@ -143,7 +163,9 @@ def test_corpus_not_matching_audit_is_refused() -> None:
     """Korpus změněný po auditu provenance nedostane."""
     corpus = _Corpus(_texts(), sha256="d" * 64)
 
-    assert isinstance(_run(corpus, _source()), ProvenanceRefused)
+    assert _run(corpus, _source()) == ProvenanceRefused(
+        "Korpus se od auditovaného liší, po změně je nutný nový audit."
+    )
     assert corpus.saved == []
 
 
@@ -151,22 +173,45 @@ def test_corpus_without_czech_is_refused() -> None:
     """Bez cs.parquet není co k čemu vázat."""
     corpus = _Corpus({Language.EN: {"n1": "one ___"}})
 
-    assert isinstance(_run(corpus, _source()), ProvenanceRefused)
+    assert _run(corpus, _source()) == ProvenanceRefused("Korpus nemá český překlad.")
     assert corpus.saved == []
 
 
 @pytest.mark.parametrize(
-    "change",
+    ("change", "reason"),
     [
-        lambda texts: _replace(texts, Language.EN, n1="changed ___"),
-        lambda texts: _replace(texts, Language.CS, n3="tři\n"),
-        lambda texts: _replace(texts, Language.CS, n2=None),
-        lambda texts: _replace(texts, Language.CS, n1="upraveno ___\n"),
+        (
+            lambda texts: _replace(texts, Language.EN, n1="changed ___"),
+            "originál se od požadavku změnil",
+        ),
+        (
+            lambda texts: _replace(texts, Language.CS, n3="tři\n"),
+            "překlad nemá anglický originál",
+        ),
+        (
+            lambda texts: _replace(texts, Language.CS, n2=None),
+            "chybí překlad anglické zprávy",
+        ),
+        (
+            lambda texts: _replace(texts, Language.CS, n1="upraveno ___\n"),
+            "poměr délky 1.86 leží mimo 0.8 až 1.6",
+        ),
+        (
+            lambda texts: _replace(texts, Language.CS, n1="jiná ___\n"),
+            "text není složením výstupů překladu",
+        ),
     ],
-    ids=["changed-original", "extra-note", "missing-note", "edited-czech"],
+    ids=[
+        "changed-original",
+        "extra-note",
+        "missing-note",
+        "edited-czech",
+        "edited-czech-binding",
+    ],
 )
 def test_corpus_not_bound_to_workdir_is_refused(
     change: Callable[[dict[Language, dict[str, str]]], dict[Language, dict[str, str]]],
+    reason: str,
 ) -> None:
     """Změněný originál, jiná množina note_id i ručně upravený překlad zápis zablokují."""
     corpus = _Corpus(change(_texts()))
@@ -174,6 +219,7 @@ def test_corpus_not_bound_to_workdir_is_refused(
     outcome = _run(corpus, _source())
 
     assert isinstance(outcome, ProvenanceRefused)
+    assert reason in outcome.reason
     assert corpus.saved == []
 
 
@@ -197,7 +243,7 @@ def test_masked_translation_binds_to_restored_czech() -> None:
             TranslatedNote("n1", sha256_text("one ___"), ("jedna [[1]]",)),
             TranslatedNote("n2", sha256_text("two ___ ___"), ("dva [[1]]", "x [[2]]")),
         ),
-        translation_record(masking="[[n]]"),
+        translation_record(),
     )
     texts = _replace(_texts(), Language.CS, n2="dva ___\n\nx ___\n")
     corpus = _Corpus(texts)
@@ -206,15 +252,7 @@ def test_masked_translation_binds_to_restored_czech() -> None:
 
     (saved,) = corpus.saved
     assert saved.translation is not None
-    assert saved.translation.masking == "[[n]]"
-
-
-def test_old_provenance_without_masking_loads() -> None:
-    """Dnešní provenance bez pole masking se načte s None."""
-    fields = translation_record().model_dump(mode="json")
-    del fields["masking"]
-
-    assert Translation.model_validate_json(json.dumps(fields)).masking is None
+    assert saved.translation.setup.masking == "[[n]]"
 
 
 def test_provenance_records_plan_and_run_settings(tmp_path: Path) -> None:
@@ -237,27 +275,6 @@ def test_provenance_records_plan_and_run_settings(tmp_path: Path) -> None:
     record = ProvenanceRecord.model_validate_json(corpus.saved[0].model_dump_json())
 
     assert record.translation is not None
-    assert record.translation.max_model_len == 8192
+    assert record.translation.setup.max_model_len == 8192
     assert record.translation.runs[0].batch == 256
     assert record.translation.runs[0].filling == "continuous"
-
-
-def test_provenance_reads_record_without_new_fields() -> None:
-    """Starší záznam lze načíst pro obnovení provenance překladu."""
-    record = ProvenanceRecord(
-        generation=generation_record(),
-        audit_sha256=NEW_AUDIT_FILE,
-        translation=translation_record(),
-    )
-    fields = json.loads(record.model_dump_json())
-    del fields["translation"]["max_model_len"]
-    for run in fields["translation"]["runs"]:
-        del run["batch"]
-        del run["filling"]
-
-    loaded = ProvenanceRecord.model_validate_json(json.dumps(fields))
-
-    assert loaded.translation is not None
-    assert loaded.translation.max_model_len is None
-    assert loaded.translation.runs[0].batch is None
-    assert loaded.translation.runs[0].filling is None

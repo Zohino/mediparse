@@ -15,7 +15,7 @@ from pydantic import (
 )
 
 from mediparse.domain.digest import CommitSha, Sha256, fingerprint
-from mediparse.domain.translation_plan import Decoding, Filling, Masking
+from mediparse.domain.translation_plan import Filling, PlanHeader
 from mediparse.synthetic.domain.verbalization import render_prompt
 
 if TYPE_CHECKING:
@@ -87,25 +87,19 @@ class TranslationRun(BaseModel):
     gpu: str
     cuda: str
     packages: dict[str, str]
-    batch: PositiveInt | None = None
-    filling: Filling | None = None
+    batch: PositiveInt
+    filling: Filling
 
 
 class Translation(BaseModel):
-    """Vstupy překladu: model, revize, okno, délka modelu, dekódování, otisk požadavků, použité běhy, nesoulady značek ___ a maskování."""
+    """Provenance překladu: nastavení plánu, otisk požadavků, použité běhy a nesoulady značek ___."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
-    model: str
-    revision: CommitSha
-    dtype: str
-    window: PositiveInt
-    max_model_len: PositiveInt | None = None
-    decoding: Decoding
+    setup: PlanHeader
     requests_sha256: Sha256
     runs: tuple[TranslationRun, ...]
     marker_mismatches: tuple[str, ...]
-    masking: Masking | None = None
 
 
 class ProvenanceRecord(BaseModel):
@@ -147,7 +141,7 @@ def provenance_violations(
 
     Returns:
         Popis záznamu, který ukazuje na jiný audit, nebo českého
-        korpusu bez provenance překladu nebo bez jejího max_model_len.
+        korpusu bez provenance překladu.
     """
     if record.audit_sha256 != audit_sha256:
         return (
@@ -155,10 +149,4 @@ def provenance_violations(
         )
     if translated and record.translation is None:
         return ("Český korpus nemá provenance překladu.",)
-    if (
-        translated
-        and record.translation is not None
-        and record.translation.max_model_len is None
-    ):
-        return ("Provenance překladu nemá max_model_len, zapiš ji znovu.",)
     return ()
