@@ -58,8 +58,11 @@ def note_defects(
         Nenulové počty tokenů podle druhu, kontextu a výsledku.
 
     Raises:
-        InvalidInputError: Počet značek v plánu neodpovídá zdroji.
+        InvalidInputError: Počet značek nesouhlasí nebo zdroj obsahuje číslovanou značku.
     """
+    if NUMBERED.search(source):
+        msg = "Zdroj obsahuje číslovanou značku, kterou diagnostika neodliší."
+        raise InvalidInputError(msg)
     if sum(part["markers"] for part in parts) != len(MARKER.findall(source)):
         msg = "Počet značek plánu neodpovídá zdroji."
         raise InvalidInputError(msg)

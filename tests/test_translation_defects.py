@@ -166,18 +166,21 @@ def test_note_defects_examples(  # ruff: ignore[too-many-arguments, too-many-pos
     assert defects.note_defects(outputs, source, parts) == Counter(expected)
 
 
+@pytest.mark.parametrize(("source", "markers"), [("___", 2), ("[[1]] ___", 1)])
 def test_note_defects_refuses_plan_inconsistent_with_source(
     monkeypatch: pytest.MonkeyPatch,
+    source: str,
+    markers: int,
 ) -> None:
     """Nesoulad plánu odmítne bez zveřejnění zdroje."""
     defects = load_script(REPOSITORY / "translation/defects.py", monkeypatch)
     with pytest.raises(InvalidInputError) as error:
         defects.note_defects(
             [{"text": "Překlad.", "finish_reason": "stop"}],
-            "___",
-            [{"markers": 2, "content_chars": 10}],
+            source,
+            [{"markers": markers, "content_chars": 10}],
         )
-    assert "___" not in str(error.value)
+    assert source not in str(error.value)
 
 
 @given(
