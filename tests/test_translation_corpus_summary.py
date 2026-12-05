@@ -232,19 +232,22 @@ def test_corpus_summary_example() -> None:
                 **d,
                 "planned": [d["planned"][1], d["planned"][0], d["planned"][2]],
             },
-            corpus.UNSORTED_STREAM,
+            f"{corpus.UNSORTED_STREAM}: plán",
         ),
         (
             lambda d: {
                 **d,
                 "english": [d["english"][1], d["english"][0], d["english"][2]],
             },
-            corpus.UNSORTED_STREAM,
+            f"{corpus.UNSORTED_STREAM}: anglická kohorta",
         ),
-        (lambda d: {**d, "czech": list(reversed(d["czech"]))}, corpus.UNSORTED_STREAM),
+        (
+            lambda d: {**d, "czech": list(reversed(d["czech"]))},
+            f"{corpus.UNSORTED_STREAM}: český korpus",
+        ),
         (
             lambda d: {**d, "czech": [d["czech"][0], *d["czech"]]},
-            corpus.UNSORTED_STREAM,
+            f"{corpus.UNSORTED_STREAM}: český korpus",
         ),
         (
             lambda d: {**d, "planned": []},

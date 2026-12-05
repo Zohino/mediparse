@@ -139,11 +139,14 @@ def translation_usage(
     )
 
 
-def _ordered[N: (PlannedNote, InputNote)](notes: Iterable[N]) -> Iterator[N]:
+def _ordered[N: (PlannedNote, InputNote)](
+    notes: Iterable[N], stream: str
+) -> Iterator[N]:
     previous: str | None = None
     for note in notes:
         if previous is not None and note.note_id <= previous:
-            raise InvalidInputError(UNSORTED_STREAM)
+            msg = f"{UNSORTED_STREAM}: {stream}"
+            raise InvalidInputError(msg)
         previous = note.note_id
         yield note
 
@@ -210,9 +213,9 @@ def corpus_summary(  # ruff: ignore[too-many-arguments, too-many-positional-argu
         InvalidInputError: Porušení vazby nebo pořadí; hláška nese jen pravidla a počty.
     """
     plans, originals, translations = (
-        _ordered(planned),
-        _ordered(english),
-        _ordered(czech),
+        _ordered(planned, "plán"),
+        _ordered(english, "anglická kohorta"),
+        _ordered(czech, "český korpus"),
     )
     next_planned, next_english, next_czech = (
         next(plans, None),
