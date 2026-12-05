@@ -15,6 +15,7 @@ from mediparse.synthetic.application.corpus_provenance import (
 )
 from mediparse.synthetic.application.translation_provenance import TranslationProvenance
 from mediparse.synthetic.domain.corpus_provenance import (
+    InvalidProvenanceRecordError,
     ProvenanceRecord,
     Translation,
 )
@@ -137,6 +138,23 @@ def test_missing_provenance_is_refused() -> None:
 
     assert _run(corpus, _source()) == ProvenanceRefused(
         "Korpus nemá provenance generování, nejdřív ji zapiš."
+    )
+    assert corpus.saved == []
+
+
+def test_flat_record_is_refused_with_schema_reason(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Neplatný záznam provenance vrátí důvod chyby schématu a nic nezapíše."""
+    corpus = _Corpus(_texts())
+
+    def invalid_record() -> ProvenanceRecord:
+        raise InvalidProvenanceRecordError
+
+    monkeypatch.setattr(corpus, "provenance_record", invalid_record)
+
+    assert _run(corpus, _source()) == ProvenanceRefused(
+        "Záznam provenance neodpovídá schématu."
     )
     assert corpus.saved == []
 
