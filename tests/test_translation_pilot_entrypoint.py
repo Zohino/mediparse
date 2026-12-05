@@ -412,14 +412,19 @@ def test_pilot_mid_section_parts_sum_request_flags(tmp_path: Path) -> None:
     assert workdir.mid_section_parts == 2
 
 
-def test_pilot_writes_defects_table_consistent_with_pilot(tmp_path: Path) -> None:
-    """Ruční počty dvou adresářů odpovídají hlavní tabulce i otisku manifestu."""
+@pytest.mark.parametrize(("count", "expected_rows"), [(1, 3), (2, 5)])
+def test_pilot_writes_defects_table_consistent_with_pilot(
+    tmp_path: Path,
+    count: int,
+    expected_rows: int,
+) -> None:
+    """Ruční počty jednoho i dvou adresářů odpovídají tabulkám a manifestu."""
     source = "Dr. ___ ___ 5"
     source_path = tmp_path / "source/en.parquet"
     NoteTextTable(source_path).write([("n1", source)])
     mark_synthetic(source_path.parent)
-    roots = [tmp_path / "first", tmp_path / "second"]
-    for root, text in zip(roots, ("[[1]] 5", "[[1]] [[2]]"), strict=True):
+    roots = [tmp_path / "first", tmp_path / "second"][:count]
+    for root, text in zip(roots, ("[[1]] 5", "[[1]] [[2]]")[:count], strict=True):
         digest = write_workdir(
             root,
             [request("n1", "k", source)],
@@ -452,8 +457,9 @@ def test_pilot_writes_defects_table_consistent_with_pilot(tmp_path: Path) -> Non
         (0, "number", "small_integer", "kept", 1, 1),
         (1, "marker", "adjacent", "kept", 2, 1),
         (1, "number", "small_integer", "dropped", 1, 1),
-    ]
+    ][:expected_rows]
     missing = pq.read_table(out)["missing_markers"].to_pylist()
-    assert missing == [1, 0]
+    assert missing == [1, 0][:count]
     saved = json.loads(manifest.read_text(encoding="utf-8"))
+    assert len(saved["requests_sha256"]) == count
     assert saved["defects_sha256"] == hashlib.sha256(defects.read_bytes()).hexdigest()
