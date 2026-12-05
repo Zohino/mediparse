@@ -131,7 +131,8 @@ def test_container_allowlist_matches_copy_sources() -> None:
     "required",
     [
         f"translation/{path.name}"
-        for path in sorted((REPOSITORY / "translation").glob("*.py"))
+        for path in sorted((REPOSITORY / "translation").iterdir())
+        if path.suffix in {".py", ".sh"}
     ],
 )
 def test_translation_scripts_are_available_to_container_tests(required: str) -> None:
