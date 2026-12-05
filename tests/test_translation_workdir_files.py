@@ -65,18 +65,21 @@ def test_note_parts_keep_plan_order_and_latest_key(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "content",
+    ("content", "reason"),
     [
-        '{"key":"private-key","run":"2026-10-07T17:21:12+00:00","private":"private-text"}',
-        "",
+        (
+            '{"key":"private-key","run":"2026-10-07T17:21:12+00:00","private":"private-text"}',
+            r"outputs\.jsonl",
+        ),
+        ("", "Chybí výstup překladu pro požadavek"),
     ],
 )
 def test_note_parts_refuse_missing_text_or_key_without_contents(
-    tmp_path: Path, content: str
+    tmp_path: Path, content: str, reason: str
 ) -> None:
     """Chyba neobsahuje identifikátor ani obsah chybného řádku."""
     (tmp_path / "outputs.jsonl").write_text(content, encoding="utf-8")
-    with pytest.raises(InvalidInputError) as error:
+    with pytest.raises(InvalidInputError, match=reason) as error:
         list(
             note_parts(
                 tmp_path,
@@ -103,7 +106,7 @@ def test_note_parts_accept_consistent_hashes(tmp_path: Path) -> None:
     )
     groups = list(note_parts(tmp_path, requests))
     assert len(groups) == 1
-    assert {part.source_sha256 for part in groups[0][0]} == {"a" * 64}
+    assert [part.text for part in groups[0][1]] == ["x", "x"]
 
 
 def test_note_parts_refuse_inconsistent_hashes_without_note_id(tmp_path: Path) -> None:
@@ -124,7 +127,7 @@ def test_note_parts_rejects_note_split_in_plan(tmp_path: Path) -> None:
     """Zpráva smí tvořit jen jednu souvislou skupinu."""
     rows = [request(n, n, "x") for n in ("b", "a", "b")]
     write_workdir(tmp_path, rows, [], [output(n, "x", LAST_START) for n in ("a", "b")])
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match="rozdělena do více skupin"):
         list(note_parts(tmp_path, map(TranslationRequest.model_validate, rows)))
 
 

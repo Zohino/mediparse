@@ -185,6 +185,6 @@ def test_quarantine_refuses_missing_or_invalid_without_note_id(
     quarantine.mkdir()
     if content is not None:
         (quarantine / "defects.json").write_text(content, encoding="utf-8")
-    with pytest.raises(InvalidInputError) as error:
+    with pytest.raises(InvalidInputError, match=r"defects\.json") as error:
         CollectedTranslationWorkdir(tmp_path).quarantine()
     assert "private" not in str(error.value)
