@@ -176,10 +176,20 @@ def test_corpus_without_czech_is_refused() -> None:
         ),
         (
             lambda texts: _replace(texts, Language.CS, n1="upraveno ___\n"),
+            "poměr délky 1.86 leží mimo 0.8 až 1.6",
+        ),
+        (
+            lambda texts: _replace(texts, Language.CS, n1="jiná ___\n"),
             "text není složením výstupů překladu",
         ),
     ],
-    ids=["changed-original", "extra-note", "missing-note", "edited-czech"],
+    ids=[
+        "changed-original",
+        "extra-note",
+        "missing-note",
+        "edited-czech",
+        "edited-czech-binding",
+    ],
 )
 def test_corpus_not_bound_to_workdir_is_refused(
     change: Callable[[dict[Language, dict[str, str]]], dict[Language, dict[str, str]]],
