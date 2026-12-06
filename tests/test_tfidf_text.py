@@ -24,6 +24,7 @@ from mediparse.infrastructure.tfidf_text import (
     tfidf_preprocessor,
     tfidf_vectorizer,
 )
+from tests.clinical_text_support import REWRITE_VARIANTS
 from tests.section_support import REPOSITORY_LEXICON, mimic_shaped_notes
 from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES
 
@@ -43,16 +44,7 @@ def test_sublinear_tf_weight_ratio_matches_definition() -> None:
 
 
 _NORMALIZATION: Final = TextNormalization(
-    variants={
-        "T2DM": "diabetes",
-        "NIDDM": "diabetes",
-        "IDDM": "diabetes",
-        "PNA": "pneumonia",
-        "afib": "atrial fibrillation",
-        "a-fib": "atrial fibrillation",
-        "a fib": "atrial fibrillation",
-        "kindey": "kidney",
-    },
+    variants=REWRITE_VARIANTS,
     acronyms={
         "COPD": "chronic obstructive pulmonary disease",
         "AF": "atrial fibrillation",

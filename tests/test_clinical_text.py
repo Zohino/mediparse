@@ -26,6 +26,7 @@ from mediparse.domain.clinical_text import (
 )
 from mediparse.domain.note_text import deid_markers
 from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
+from tests.clinical_text_support import REWRITE_VARIANTS
 from tests.support import AGE_MARKER_CASES, REPOSITORY_DIAGNOSIS_CANDIDATES
 
 _ANALYZER: Final = TfidfVectorizer().build_analyzer()
@@ -405,18 +406,6 @@ def test_variants_empty_dictionary_and_ascii_matching() -> None:
     assert find_diagnosis_variants("E\u017fKD ESKD", ["ESKD"]) == ["ESKD"]
 
 
-_REWRITE_VARIANTS: Final = {
-    "T2DM": "diabetes",
-    "NIDDM": "diabetes",
-    "IDDM": "diabetes",
-    "PNA": "pneumonia",
-    "afib": "atrial fibrillation",
-    "a-fib": "atrial fibrillation",
-    "a fib": "atrial fibrillation",
-    "kindey": "kidney",
-}
-
-
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
@@ -433,7 +422,7 @@ _REWRITE_VARIANTS: Final = {
 )
 def test_rewrite_variants_matches_manual_examples(text: str, expected: str) -> None:
     """Přepis odpovídá ručnímu orákulu pro hranice, velikost a překlep slova."""
-    assert rewrite_diagnosis_variants(text, _REWRITE_VARIANTS) == expected
+    assert rewrite_diagnosis_variants(text, REWRITE_VARIANTS) == expected
 
 
 @given(_TEXT)
@@ -442,15 +431,13 @@ def test_empty_variants_keep_any_text(text: str) -> None:
     assert rewrite_diagnosis_variants(text, {}) == text
 
 
-@given(_TEXT | st.lists(st.sampled_from(list(_REWRITE_VARIANTS))).map(" ".join))
+@given(_TEXT | st.lists(st.sampled_from(list(REWRITE_VARIANTS))).map(" ".join))
 def test_rewrite_is_idempotent_and_independent_of_dictionary_order(text: str) -> None:
     """Přepis nemění vlastní výstup a nezávisí na pořadí položek."""
-    once = rewrite_diagnosis_variants(text, _REWRITE_VARIANTS)
-    assert rewrite_diagnosis_variants(once, _REWRITE_VARIANTS) == once
+    once = rewrite_diagnosis_variants(text, REWRITE_VARIANTS)
+    assert rewrite_diagnosis_variants(once, REWRITE_VARIANTS) == once
     assert (
-        rewrite_diagnosis_variants(
-            text, dict(reversed(list(_REWRITE_VARIANTS.items())))
-        )
+        rewrite_diagnosis_variants(text, dict(reversed(list(REWRITE_VARIANTS.items()))))
         == once
     )
 
@@ -458,7 +445,7 @@ def test_rewrite_is_idempotent_and_independent_of_dictionary_order(text: str) ->
 @given(st.text(alphabet="xyzXYZ012 _.,\n", max_size=80))
 def test_text_without_variant_stays(text: str) -> None:
     """Abeceda bez tvarů slovníku se přepisem nemění."""
-    assert rewrite_diagnosis_variants(text, _REWRITE_VARIANTS) == text
+    assert rewrite_diagnosis_variants(text, REWRITE_VARIANTS) == text
 
 
 @pytest.mark.parametrize(
