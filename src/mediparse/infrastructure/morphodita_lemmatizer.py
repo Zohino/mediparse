@@ -51,6 +51,7 @@ class MorphoditaLemmatizer:
         if "\x00" in text:
             msg = "Text pro lemmatizaci nesmí obsahovat znak NUL."
             raise InvalidInputError(msg)
+        # Anglický tagger nelemmatizuje slova s velkým písmenem; TF-IDF stejně používá malá.
         if self.lowercase:
             text = text.lower()
         tokenizer = self.tagger.newTokenizer()

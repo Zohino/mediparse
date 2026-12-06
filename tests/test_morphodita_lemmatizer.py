@@ -73,6 +73,7 @@ def multilingual_lemmatizer(request: pytest.FixtureRequest) -> MorphoditaLemmati
             "the patient be admit with pneumonia.",
         ),
         ("Denies fevers.", "deny fever."),
+        ("History of Pneumonia.", "history of pneumonia."),
         ("Medications: unremarkable", "medication: unremarkable"),
         ("non-smoker, nontender", "non-smoker, nontender"),
         ("COPD ___ 120/80", "copd ___ 120/80"),
