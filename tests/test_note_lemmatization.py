@@ -76,15 +76,16 @@ def assemble(
     tagger = root / "model.tagger"
     tagger.write_bytes(b"test tagger")
     return LemmaAssembly(
-        Language.EN,
-        cohort,
-        parts[:-1] if missing else parts,
-        ParquetNoteTable(root / "lemmas.parquet"),
-        FileArtifact(cohort.path),
-        FileArtifact(root / "lemmas.parquet"),
-        FileArtifact(tagger),
-        InstalledEnvironment(("python",), fixed_revision),
-        JsonModelFile(root / "manifest.json"),
+        language=Language.EN,
+        cohort=cohort,
+        parts=parts[:-1] if missing else parts,
+        sink=ParquetNoteTable(root / "lemmas.parquet"),
+        source_file=FileArtifact(cohort.path),
+        corpus_file=FileArtifact(root / "lemmas.parquet"),
+        tagger=FileArtifact(tagger),
+        tagger_name="pinned.tagger",
+        environment=InstalledEnvironment(("python",), fixed_revision),
+        manifest=JsonModelFile(root / "manifest.json"),
     )
 
 
@@ -127,6 +128,7 @@ def test_manifest_records_hashes_and_counts(
         == hashlib.sha256((tmp_path / "lemmas.parquet").read_bytes()).hexdigest()
     )
     assert manifest.tagger_sha256 == hashlib.sha256(b"test tagger").hexdigest()
+    assert manifest.tagger == "pinned.tagger"
     assert manifest.notes == 5
     assert manifest.shards == 3
     assert caplog.messages == [

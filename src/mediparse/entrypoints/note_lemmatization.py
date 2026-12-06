@@ -141,6 +141,7 @@ def run_assembly(
         source_file=FileArtifact(paths.cohort),
         corpus_file=FileArtifact(paths.lemmas),
         tagger=FileArtifact(paths.tagger),
+        tagger_name=paths.tagger.name,
         environment=InstalledEnvironment(PACKAGES, revision),
         manifest=JsonModelFile(paths.manifest),
     ).run()
