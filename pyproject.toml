@@ -29,6 +29,7 @@ dependencies = [
     "threadpoolctl>=3.8.0",
     "typer>=0.29.3",
     "lingua-language-detector==2.2.0",
+    "ufal-morphodita==1.11.3.3",
 ]
 
 [project.scripts]
