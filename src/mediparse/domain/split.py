@@ -21,6 +21,11 @@ if TYPE_CHECKING:
     from mediparse.domain.input_note import InputNote
 
 
+type PatientPartition = Callable[
+    [Sequence[SubjectId], Sequence[int], int, Seed], tuple[frozenset[SubjectId], ...]
+]
+
+
 RESIDUAL_STRATUM: Final = -1
 
 
@@ -309,10 +314,7 @@ def patient_parts(
     notes: Sequence[InputNote],
     parts: int,
     seed: Seed,
-    partition: Callable[
-        [Sequence[SubjectId], Sequence[int], int, Seed],
-        tuple[frozenset[SubjectId], ...],
-    ],
+    partition: PatientPartition,
 ) -> tuple[frozenset[SubjectId], ...]:
     """Rozdělí celé pacienty podle společné stratifikace diagnóz.
 
@@ -328,10 +330,7 @@ def held_out_patients(
     notes: Sequence[InputNote],
     parts: int,
     seed: Seed,
-    partition: Callable[
-        [Sequence[SubjectId], Sequence[int], int, Seed],
-        tuple[frozenset[SubjectId], ...],
-    ],
+    partition: PatientPartition,
 ) -> frozenset[SubjectId]:
     """Vybere první stratifikovanou část celých pacientů.
 
