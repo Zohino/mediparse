@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from mediparse.entrypoints import morphodita_model as entrypoint
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.morphodita_model import MorphoditaModel
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     import pytest
+
+    from mediparse.infrastructure.morphodita_model import MorphoditaModel
 
 
 def test_run_refuses_checksum_mismatch(
@@ -21,6 +23,6 @@ def test_run_refuses_checksum_mismatch(
     monkeypatch.setattr(
         entrypoint,
         "CZECH_TAGGER",
-        MorphoditaModel(morphodita_model.url, morphodita_model.member, "0" * 64),
+        replace(morphodita_model, sha256="0" * 64),
     )
     assert entrypoint.run(tmp_path / "x.tagger") == ExitCode.REFUSED
