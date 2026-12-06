@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Annotated, Literal, Self
+from typing import TYPE_CHECKING, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
-from mediparse.domain.identity import RowId
+from mediparse.domain.identity import Fold, RowId, ValidationParts
 from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.representation import Device
 from mediparse.domain.seed import Seed
@@ -25,7 +25,7 @@ class TrainingSettings(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     seed: Seed
-    validation_parts: Annotated[int, Field(ge=2)]
+    validation_parts: ValidationParts
     network_device: Device
     refinement_data: Literal["same", "foreign"]
 
@@ -37,9 +37,9 @@ class TrainingConfig(BaseModel):
 
     row_id: RowId
     seed: Seed
-    fold: Annotated[int, Field(ge=0)]
+    fold: Fold
     parameters: dict[str, ParamValue]
-    validation_parts: Annotated[int, Field(ge=2)]
+    validation_parts: ValidationParts
     input: ModelInput
 
     @classmethod
@@ -47,7 +47,7 @@ class TrainingConfig(BaseModel):
         cls,
         row: MatrixRow,
         *,
-        fold: int,
+        fold: Fold,
         settings: TrainingSettings,
         parameters: dict[str, ParamValue],
         tuned: TextPreprocessing,

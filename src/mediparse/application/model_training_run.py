@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     )
     from mediparse.domain.clinical_text import TextNormalization
     from mediparse.domain.environment import Environment
-    from mediparse.domain.identity import RowId
+    from mediparse.domain.identity import Fold, RowId
     from mediparse.domain.matrix import ExperimentMatrix
     from mediparse.domain.run_manifest import StageRefinementManifest
     from mediparse.domain.stage_tuning import Branch, StageNetwork, StageTuningConfig
@@ -63,7 +63,7 @@ class ModelTrainingRun[C: ScoringModel]:
     """Příprava korpusu a trénink klasifikátoru se záznamem běhu."""
 
     row_id: RowId
-    fold: int
+    fold: Fold
     settings: LoadedInput[TrainingSettings]
     matrix: LoadedInput[ExperimentMatrix]
     refinement: LoadedInput[StageRefinementManifest]

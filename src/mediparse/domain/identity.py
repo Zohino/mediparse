@@ -10,6 +10,8 @@ from mediparse.domain.inputs import InvalidInputError
 
 # Omezení validuje jen pydantic model; na dataclassech je anotace dokumentací pojmu.
 SubjectId = Annotated[int, Field(gt=0)]
+Fold = Annotated[int, Field(ge=0)]
+ValidationParts = Annotated[int, Field(ge=2)]
 RowId = Annotated[str, Field(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
 
 StageName = Annotated[str, Field(pattern=r"^[a-z0-9_]+$")]

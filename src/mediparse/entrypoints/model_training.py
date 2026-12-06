@@ -38,7 +38,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from mediparse.domain.environment import SourceRevision
-    from mediparse.domain.identity import RowId
+    from mediparse.domain.identity import Fold, RowId
 
 PACKAGES: Final = (
     "python",
@@ -96,7 +96,7 @@ class TrainingPaths:
         )
 
 
-def main(*, paths: TrainingPaths, row_id: RowId, fold: int, log: Path) -> ExitCode:
+def main(*, paths: TrainingPaths, row_id: RowId, fold: Fold, log: Path) -> ExitCode:
     """Krok pravidla: diagnostika do souboru logu pravidla.
 
     Returns:
@@ -121,7 +121,7 @@ def run(  # ruff: ignore[too-many-arguments]
     environ: Mapping[str, str],
     paths: TrainingPaths,
     row_id: RowId,
-    fold: int,
+    fold: Fold,
     revision: Callable[[], SourceRevision],
     cuda_visible_devices: str | None,
     cuda_device_order: str | None,

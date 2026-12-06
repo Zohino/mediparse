@@ -17,7 +17,7 @@ from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import PerDiagnosis
 from mediparse.domain.digest import CommitSha, Sha256
 from mediparse.domain.environment import Environment, Hardware
-from mediparse.domain.identity import RowId, StageName
+from mediparse.domain.identity import Fold, RowId, StageName, ValidationParts
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import ModelInput, TextPreprocessing
@@ -98,7 +98,7 @@ class RunManifest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     row_id: RowId
-    fold: Annotated[int, Field(ge=0)]
+    fold: Fold
     stage: StageName
     ablation: Ablation | None
     tuning_trials: PositiveInt
@@ -108,7 +108,7 @@ class RunManifest(BaseModel):
     config_sha256: Sha256
     parameters: dict[str, ParamValue]
     thresholds: PerDiagnosis[Annotated[float, Field(allow_inf_nan=False)]]
-    validation_parts: Annotated[int, Field(ge=2)]
+    validation_parts: ValidationParts
     stage_config_sha256: Sha256
     best_epoch: PositiveInt | None
     converged: bool
