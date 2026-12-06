@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import shutil
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from typing import Final
 from urllib.request import urlopen
@@ -59,6 +59,6 @@ CZECH_TAGGER: Final = MorphoditaModel(
     member="czech-morfflex2.1-pdtc2.0-250909/czech-morfflex2.1-pdtc2.0-250909.tagger",
     sha256="173ea80a38d4ebb53a3e85a74f91ad02827738472809f155d965ce225d27cc3e",
 )
-TAGGER_PATH: Final = Path(
-    "resources/morphodita/czech-morfflex2.1-pdtc2.0-250909.tagger"
+TAGGER_PATH: Final = (
+    Path("resources/morphodita") / PurePosixPath(CZECH_TAGGER.member).name
 )
