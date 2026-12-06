@@ -14,8 +14,6 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from mediparse.domain.language import Language
-from mediparse.domain.lemmatization import Shard
 from mediparse.entrypoints import (
     cohort,
     mimic_parquet,
@@ -93,8 +91,8 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 tagger=REPOSITORY / ENGLISH_TAGGER.path,
                 lemmas=root / "lemma-part.parquet",
             ),
-            language=Language.EN,
-            shard=Shard(index=1, count=1),
+            language="en",
+            scatteritem="1-of-1",
             environ=environ,
         ),
         "gather_lemmas": partial(
@@ -106,7 +104,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 lemmas=root / "lemmas-en.parquet",
                 manifest=root / "lemmatization.json",
             ),
-            language=Language.EN,
+            language="en",
             revision=fixed_revision,
             environ=environ,
         ),

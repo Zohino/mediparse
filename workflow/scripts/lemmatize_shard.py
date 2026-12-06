@@ -5,7 +5,6 @@ from pathlib import Path
 from mediparse.entrypoints.note_lemmatization import (
     ShardPaths,
     main_shard,
-    shard_of,
 )
 
 paths = ShardPaths(
@@ -17,7 +16,7 @@ raise SystemExit(
     main_shard(
         paths=paths,
         language=snakemake.wildcards.language,
-        shard=shard_of(snakemake.wildcards.scatteritem),
+        scatteritem=snakemake.wildcards.scatteritem,
         log=Path(snakemake.log[0]),
     )
 )

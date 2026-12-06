@@ -70,8 +70,16 @@ def shard_of(scatteritem: str) -> Shard:
     raise InvalidInputError(msg)
 
 
+def _language_of(value: str) -> Language:
+    try:
+        return Language(value)
+    except ValueError:
+        msg = "Jazyk lemmatizace musí být en nebo cs."
+        raise InvalidInputError(msg) from None
+
+
 def main_shard(
-    *, paths: ShardPaths, language: str, shard: Shard, log: Path
+    *, paths: ShardPaths, language: str, scatteritem: str, log: Path
 ) -> ExitCode:
     """Nastaví log dílu a spustí lemmatizaci.
 
@@ -80,25 +88,27 @@ def main_shard(
     """
     configure_logging(log)
     return run_shard(
-        environ=os.environ, paths=paths, language=Language(language), shard=shard
+        environ=os.environ, paths=paths, language=language, scatteritem=scatteritem
     )
 
 
 @refusing_invalid_input
 def run_shard(
-    *, environ: Mapping[str, str], paths: ShardPaths, language: Language, shard: Shard
+    *, environ: Mapping[str, str], paths: ShardPaths, language: str, scatteritem: str
 ) -> ExitCode:
     """Ověří přístup ke kohortě a zlemmatizuje její díl.
 
     Returns:
         OK po zápisu, REFUSED při neplatném nebo nepovoleném vstupu.
     """
+    selected = _language_of(language)
+    shard = shard_of(scatteritem)
     check_inputs_access(environ, (paths.cohort,))
     ShardLemmatization(
-        language=language,
+        language=selected,
         shard=shard,
         source=ParquetNoteTable(paths.cohort),
-        lemmatizer=MorphoditaLemmatizer.load(MORPHODITA_MODELS[language], paths.tagger),
+        lemmatizer=MorphoditaLemmatizer.load(MORPHODITA_MODELS[selected], paths.tagger),
         sink=ParquetNoteTable(paths.lemmas),
     ).run()
     return ExitCode.OK
@@ -114,7 +124,7 @@ def main_assembly(*, paths: AssemblyPaths, language: str, log: Path) -> ExitCode
     return run_assembly(
         environ=os.environ,
         paths=paths,
-        language=Language(language),
+        language=language,
         revision=revision_source(os.environ, Path.cwd()),
     )
 
@@ -124,7 +134,7 @@ def run_assembly(
     *,
     environ: Mapping[str, str],
     paths: AssemblyPaths,
-    language: Language,
+    language: str,
     revision: Callable[[], SourceRevision],
 ) -> ExitCode:
     """Ověří přístup ke všem datům a složí kohortu s manifestem.
@@ -132,9 +142,10 @@ def run_assembly(
     Returns:
         OK po zápisu, REFUSED při neplatném nebo nepovoleném vstupu.
     """
+    selected = _language_of(language)
     check_inputs_access(environ, (paths.cohort, *paths.parts))
     LemmaAssembly(
-        language=language,
+        language=selected,
         cohort=ParquetNoteTable(paths.cohort),
         parts=tuple(ParquetNoteTable(part) for part in paths.parts),
         sink=ParquetNoteTable(paths.lemmas),

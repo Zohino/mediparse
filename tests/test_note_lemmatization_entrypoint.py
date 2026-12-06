@@ -48,8 +48,8 @@ def test_lemmatizes_and_assembles_both_languages(
             run_shard(
                 environ={"CODEX_THREAD_ID": "test"},
                 paths=ShardPaths(cohort=cohort, tagger=tagger, lemmas=part),
-                language=language,
-                shard=Shard(index=i, count=2),
+                language=language.value,
+                scatteritem=f"{i}-of-2",
             )
             == ExitCode.OK
         )
@@ -64,7 +64,7 @@ def test_lemmatizes_and_assembles_both_languages(
         run_assembly(
             environ={"CODEX_THREAD_ID": "test"},
             paths=paths,
-            language=language,
+            language=language.value,
             revision=fixed_revision,
         )
         == ExitCode.OK
@@ -88,3 +88,47 @@ def test_shard_of_parses_scatteritem() -> None:
     assert shard_of("2-of-5") == Shard(index=2, count=5)
     with pytest.raises(InvalidInputError):
         shard_of("2of5")
+
+
+@pytest.mark.parametrize(
+    ("language", "scatteritem", "message"),
+    [("en", "2of5", "Díl musí mít platný tvar"), ("de", "1-of-1", "Jazyk lemmatizace")],
+)
+def test_shard_refuses_invalid_arguments(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    language: str,
+    scatteritem: str,
+    message: str,
+) -> None:
+    """Neplatné argumenty dílu jsou odmítnutí bez otevření dat."""
+    paths = ShardPaths(
+        cohort=tmp_path / "missing.parquet",
+        tagger=tmp_path / "model.tagger",
+        lemmas=tmp_path / "out.parquet",
+    )
+    assert (
+        run_shard(environ={}, paths=paths, language=language, scatteritem=scatteritem)
+        is ExitCode.REFUSED
+    )
+    assert message in caplog.text
+    assert not paths.lemmas.exists()
+
+
+def test_assembly_refuses_invalid_language(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Nepodporovaný jazyk složení je doménové odmítnutí."""
+    paths = AssemblyPaths(
+        cohort=tmp_path / "missing.parquet",
+        tagger=tmp_path / "model.tagger",
+        parts=(),
+        lemmas=tmp_path / "out.parquet",
+        manifest=tmp_path / "manifest.json",
+    )
+    assert (
+        run_assembly(environ={}, paths=paths, language="de", revision=fixed_revision)
+        is ExitCode.REFUSED
+    )
+    assert "Jazyk lemmatizace" in caplog.text
+    assert not paths.manifest.exists()
