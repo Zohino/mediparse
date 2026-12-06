@@ -13,13 +13,11 @@ from pydantic import (
     model_validator,
 )
 
-from mediparse.domain.language import Language
 from mediparse.domain.note_text import AGE_MARKER, STANDALONE_DEID, alternation
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
-NORMALIZATION_LANGUAGE: Final = Language.EN
 AGE_PLACEHOLDER: Final = "__age__"
 DEID_PLACEHOLDER: Final = "__deid__"
 NUMBER_PLACEHOLDER: Final = "__num__"

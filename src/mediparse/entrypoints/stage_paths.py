@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Self
@@ -10,7 +9,7 @@ from typing import Annotated, Self
 import typer
 
 from mediparse.domain.diagnosis import Diagnosis
-from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.identity import ensure_stage_name
 from mediparse.entrypoints.cli import check_private_paths
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 
@@ -49,6 +48,15 @@ def stage_config_path(stage: str) -> Path:
     return Path(f"config/stage_{stage}.json")
 
 
+def refinement_manifest_path(stage: str, results: Path) -> Path:
+    """Odvodí cestu veřejného manifestu doladění.
+
+    Returns:
+        Cesta manifestu stupně pod výsledky.
+    """
+    return results / f"refinement/{stage}_manifest.json"
+
+
 @dataclass(frozen=True, kw_only=True)
 class StageTuningPaths:
     """Společná konvence vstupů a výstupů ladění."""
@@ -74,9 +82,7 @@ class StageTuningPaths:
         Raises:
             InvalidInputError: Jméno stupně je neplatné nebo soukromá cesta leží pod výsledky.
         """
-        if re.fullmatch(r"[a-z0-9_]+", stage) is None:
-            msg = f"Neplatné jméno stupně: {stage}"
-            raise InvalidInputError(msg)
+        ensure_stage_name(stage)
         scratch = scratch if scratch is not None else data / "screening/scratch"
         paths = cls(
             corpus=ModelCorpusPaths.by_convention(data=data),
@@ -142,7 +148,7 @@ class StageRefinementPaths:
             out=results / f"refinement/{stage}_trials.parquet",
             predictions=data / f"refinement/{stage}_trial_predictions.parquet",
             checkpoint=data / f"refinement/{stage}_checkpoint",
-            manifest=results / f"refinement/{stage}_manifest.json",
+            manifest=refinement_manifest_path(stage, results),
             embeddings=paths.embeddings,
             scratch=paths.scratch,
         )

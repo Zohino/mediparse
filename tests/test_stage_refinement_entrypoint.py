@@ -159,8 +159,7 @@ def test_refinement_refuses_invalid_study_before_scoring(
     paths = refinement_paths(tmp_path)
     if case == "budget":
         data = json.loads(paths.matrix.read_text(encoding="utf-8"))
-        for row in data["rows"]:
-            row["tuning_trials"] = 1
+        data["tuning_trials"] = 1
         paths.matrix.write_text(json.dumps(data), encoding="utf-8")
     else:
         data = json.loads(paths.refinement.read_text(encoding="utf-8"))

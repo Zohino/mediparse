@@ -1,48 +1,32 @@
 {
+  "tuning_trials": 20,
   "rows": [
     {
-      "id": "en-svm",
-      "language": "en",
-      "model": "svm",
-      "tuning_trials": 20,
-      "input": {
-        "lemmatized": false,
-        "strip_diagnostic_sections": false,
-        "text_preprocessing": "dictionary"
-      }
+      "id": "en-classical",
+      "stage": "classical"
     },
     {
-      "id": "en-svm-strip",
-      "language": "en",
-      "model": "svm",
-      "tuning_trials": 20,
-      "input": {
-        "lemmatized": false,
-        "strip_diagnostic_sections": true,
-        "text_preprocessing": "dictionary"
-      }
+      "id": "en-classical-strip",
+      "stage": "classical",
+      "ablation": "strip"
     },
     {
-      "id": "en-svm-nonorm",
-      "language": "en",
-      "model": "svm",
-      "tuning_trials": 20,
-      "input": {
-        "lemmatized": false,
-        "strip_diagnostic_sections": false,
-        "text_preprocessing": "none"
-      }
+      "id": "en-classical-nonorm",
+      "stage": "classical",
+      "ablation": "nonorm"
     },
     {
-      "id": "en-svm-novariants",
-      "language": "en",
-      "model": "svm",
-      "tuning_trials": 20,
-      "input": {
-        "lemmatized": false,
-        "strip_diagnostic_sections": false,
-        "text_preprocessing": "normalized"
-      }
+      "id": "en-classical-novariants",
+      "stage": "classical",
+      "ablation": "novariants"
+    },
+    {
+      "id": "en-embeddings",
+      "stage": "embeddings"
+    },
+    {
+      "id": "en-networks",
+      "stage": "networks"
     }
   ]
 }

@@ -95,8 +95,7 @@ def refinement_paths(
     )
     matrix = root / "matrix.json"
     matrix_data = json.loads(REPOSITORY_MATRIX.read_text(encoding="utf-8"))
-    for row in matrix_data["rows"]:
-        row["tuning_trials"] = 6
+    matrix_data["tuning_trials"] = 6
     matrix.write_text(json.dumps(matrix_data), encoding="utf-8")
     return stage_refinement.StageRefinementPaths(
         corpus=corpus,

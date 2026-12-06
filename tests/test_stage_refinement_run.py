@@ -56,9 +56,7 @@ def screening_inputs(
     matrix = load_matrix(REPOSITORY_MATRIX)
     matrix = matrix.model_copy(
         update={
-            "rows": tuple(
-                row.model_copy(update={"tuning_trials": 3}) for row in matrix.rows
-            )
+            "tuning_trials": 3,
         }
     )
     return RefinementInputs(
