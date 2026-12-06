@@ -95,11 +95,11 @@ def run_shard(
     """
     check_inputs_access(environ, (paths.cohort,))
     ShardLemmatization(
-        language,
-        shard,
-        ParquetNoteTable(paths.cohort),
-        MorphoditaLemmatizer.load(MORPHODITA_MODELS[language], paths.tagger),
-        ParquetNoteTable(paths.lemmas),
+        language=language,
+        shard=shard,
+        source=ParquetNoteTable(paths.cohort),
+        lemmatizer=MorphoditaLemmatizer.load(MORPHODITA_MODELS[language], paths.tagger),
+        sink=ParquetNoteTable(paths.lemmas),
     ).run()
     return ExitCode.OK
 
@@ -134,14 +134,14 @@ def run_assembly(
     """
     check_inputs_access(environ, (paths.cohort, *paths.parts))
     LemmaAssembly(
-        language,
-        ParquetNoteTable(paths.cohort),
-        tuple(ParquetNoteTable(part) for part in paths.parts),
-        ParquetNoteTable(paths.lemmas),
-        FileArtifact(paths.cohort),
-        FileArtifact(paths.lemmas),
-        FileArtifact(paths.tagger),
-        InstalledEnvironment(PACKAGES, revision),
-        JsonModelFile(paths.manifest),
+        language=language,
+        cohort=ParquetNoteTable(paths.cohort),
+        parts=tuple(ParquetNoteTable(part) for part in paths.parts),
+        sink=ParquetNoteTable(paths.lemmas),
+        source_file=FileArtifact(paths.cohort),
+        corpus_file=FileArtifact(paths.lemmas),
+        tagger=FileArtifact(paths.tagger),
+        environment=InstalledEnvironment(PACKAGES, revision),
+        manifest=JsonModelFile(paths.manifest),
     ).run()
     return ExitCode.OK

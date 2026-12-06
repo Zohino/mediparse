@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 from typing import TYPE_CHECKING
 
@@ -70,6 +71,11 @@ def test_lemmatizes_and_assembles_both_languages(
     )
     assert ParquetNoteTable(paths.lemmas).count() == ParquetNoteTable(cohort).count()
     manifest = LemmatizationManifest.model_validate_json(paths.manifest.read_bytes())
+    assert manifest.source_sha256 == hashlib.sha256(cohort.read_bytes()).hexdigest()
+    assert (
+        manifest.corpus_sha256 == hashlib.sha256(paths.lemmas.read_bytes()).hexdigest()
+    )
+    assert manifest.tagger_sha256 == hashlib.sha256(tagger.read_bytes()).hexdigest()
     assert manifest.tagger == (
         "czech-morfflex2.1-pdtc2.0-250909.tagger"
         if language is Language.CS
