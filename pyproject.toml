@@ -110,7 +110,7 @@ only_mutate = [
 pytest_add_cli_args_test_selection = ["--ignore=tests/test_architecture.py"]
 also_copy = [
     "workflow", "config", "translation", "scripts",
-    "resources/synthetic", "resources/icd", "results/mimic",
+    "resources/synthetic", "resources/icd", "results/mimic", "results/refinement",
     "pixi.lock", "README.md", "LICENSE",
 ]
 
