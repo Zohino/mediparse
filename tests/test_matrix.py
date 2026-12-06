@@ -95,3 +95,10 @@ def test_repository_manifest_is_valid() -> None:
     assert matrix.row("en-classical") == matrix.rows[0]
     with pytest.raises(InvalidInputError):
         matrix.row("missing")
+
+
+def test_lemmatized_winner_without_normalization_is_valid() -> None:
+    """Lemmata mění vstup i vítězi, který už normalizaci nepoužíval."""
+    value = _row(Ablation.LEMMATIZED).input(TextPreprocessing.NONE)
+    assert value.lemmatized is True
+    assert value.text_preprocessing is TextPreprocessing.NONE

@@ -67,11 +67,12 @@ class MatrixRow(BaseModel):
         ):
             msg = f"Řádek {self.id}: ablace {self.ablation} nemění vstup vítěze."
             raise InvalidInputError(msg)
-        reference = MatrixRow(
-            id=self.id, stage=self.stage, ablation=self.ablation.reference
-        ).input(tuned)
-        field, value = _ABLATION_CHANGES[self.ablation]
-        return ModelInput.model_validate(reference.model_dump() | {field: value})
+        values = main.model_dump()
+        for ablation in (self.ablation.reference, self.ablation):
+            if ablation is not None:
+                field, value = _ABLATION_CHANGES[ablation]
+                values[field] = value
+        return ModelInput.model_validate(values)
 
 
 class ExperimentMatrix(BaseModel):
