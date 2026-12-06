@@ -238,8 +238,9 @@ class StageTuningConfig(BaseModel):
         """
         if self.network is None:
             return self
-        return self.model_copy(
-            update={"network": self.network.model_copy(update={"device": device})}
+        return type(self).model_validate(
+            self.model_dump()
+            | {"network": self.network.model_dump() | {"device": device}}
         )
 
     def fixed_branch(self, params: Mapping[str, ParamValue]) -> Branch:
