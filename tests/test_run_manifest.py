@@ -561,33 +561,35 @@ def test_manifest_rejects_invalid_lemma_digest() -> None:
             )
         },
         {"dataset_sha256": "c" * 64},
-        {"split_sha256": "c" * 64},
+        {"split_sha256": "d" * 64},
         {"stage_config_sha256": "c" * 64, "dataset_sha256": "c" * 64},
     ],
 )
 def test_refinement_lineage_rejects_mismatch(changes: dict) -> None:
     """Kontrola původu jmenuje všechna rozdílná pole."""
-    manifest = refinement_manifest(tuning_trials=20, completed_trials=21).model_copy(
-        update=changes
-    )
+    manifest = refinement_manifest(
+        tuning_trials=20, completed_trials=21, split_sha256="c" * 64
+    ).model_copy(update=changes)
     with pytest.raises(InvalidInputError) as error:
         ensure_refinement_lineage(
             manifest,
             stage_config_sha256="b" * 64,
             tuning_trials=20,
-            data=("a" * 64, "a" * 64),
+            data=("a" * 64, "c" * 64),
         )
     assert all(field in str(error.value) for field in changes)
 
 
 def test_refinement_lineage_accepts_matching_and_foreign_data() -> None:
     """Shodný původ projde, foreign nekontroluje dataset ani split."""
-    manifest = refinement_manifest(tuning_trials=20, completed_trials=21)
+    manifest = refinement_manifest(
+        tuning_trials=20, completed_trials=21, split_sha256="c" * 64
+    )
     ensure_refinement_lineage(
         manifest,
         stage_config_sha256="b" * 64,
         tuning_trials=20,
-        data=("a" * 64, "a" * 64),
+        data=("a" * 64, "c" * 64),
     )
     ensure_refinement_lineage(
         manifest.model_copy(update={"dataset_sha256": "c" * 64}),

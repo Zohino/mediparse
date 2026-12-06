@@ -363,15 +363,15 @@ def ensure_refinement_lineage(
     Raises:
         InvalidInputError: Manifest má jiný původ; hláška jmenuje všechna rozdílná pole.
     """
-    actual = {
+    expected = {
         "stage_config_sha256": stage_config_sha256,
         "tuning_trials": tuning_trials,
         "diagnostic_strip": None,
     }
     if data is not None:
-        actual.update(dataset_sha256=data[0], split_sha256=data[1])
+        expected.update(dataset_sha256=data[0], split_sha256=data[1])
     mismatched = [
-        field for field, value in actual.items() if getattr(manifest, field) != value
+        field for field, value in expected.items() if getattr(manifest, field) != value
     ]
     if mismatched:
         msg = f"Manifest doladění neodpovídá tréninku: {', '.join(mismatched)}."
