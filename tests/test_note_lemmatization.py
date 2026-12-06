@@ -207,3 +207,14 @@ def test_assembly_rejects_empty_cohort(tmp_path: Path) -> None:
     ):
         assembly.run()
     assert not (tmp_path / "manifest.json").exists()
+
+
+def test_assembly_accepts_single_note(
+    tmp_path: Path, notes: tuple[InputNote, ...]
+) -> None:
+    """Dolní hranice neprázdné kohorty dovoluje jedinou zprávu v jednom dílu."""
+    assemble(tmp_path, notes[:1], 1).run()
+    manifest = LemmatizationManifest.model_validate_json(
+        (tmp_path / "manifest.json").read_bytes()
+    )
+    assert manifest.notes == 1
