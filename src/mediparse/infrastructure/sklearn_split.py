@@ -9,7 +9,7 @@ import numpy as np
 from sklearn.model_selection import StratifiedGroupKFold
 
 from mediparse.domain.diagnosis import Diagnosis
-from mediparse.domain.split import ensure_enough_patients, strata
+from mediparse.domain.split import held_out_patients
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -86,10 +86,7 @@ def holdout_mask(notes: Sequence[InputNote], parts: int, seed: Seed) -> ndarray:
         InvalidInputError: Pacientů je méně než částí dělení.
     """
     subjects = [note.subject_id for note in notes]
-    ensure_enough_patients(subjects, parts)
-    held = StratifiedGroupFolds.partition(subjects, strata(notes, parts), parts, seed)[
-        0
-    ]
+    held = held_out_patients(notes, parts, seed, StratifiedGroupFolds.partition)
     return np.array([subject in held for subject in subjects], dtype=bool)
 
 

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.evaluation import ensure_min_cell
-from mediparse.domain.split import Split, ensure_patients_per_class, strata
+from mediparse.domain.split import Split, ensure_patients_per_class, patient_parts
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -37,7 +37,7 @@ def patient_holdouts(
         ensure_patients_per_class(
             [note.has_label(diagnosis) for note in notes], subjects, diagnosis, folds
         )
-    parts = partitioner.partition(subjects, strata(notes, folds), folds, seed)
+    parts = patient_parts(notes, folds, seed, partitioner.partition)
     split = Split(parts, development=frozenset())
     holdouts = tuple(split.holdout(notes, fold) for fold in range(folds))
     for holdout in holdouts:

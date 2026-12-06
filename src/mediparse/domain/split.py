@@ -15,7 +15,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.seed import Seed
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Sequence
+    from collections.abc import Callable, Collection, Sequence
 
     from mediparse.domain.identity import SubjectId
     from mediparse.domain.input_note import InputNote
@@ -303,3 +303,39 @@ def patient_fraction(
     )
     selected = set(subjects[: math.ceil(fraction * len(subjects))])
     return tuple(note for note in notes if note.subject_id in selected)
+
+
+def patient_parts(
+    notes: Sequence[InputNote],
+    parts: int,
+    seed: Seed,
+    partition: Callable[
+        [Sequence[SubjectId], Sequence[int], int, Seed],
+        tuple[frozenset[SubjectId], ...],
+    ],
+) -> tuple[frozenset[SubjectId], ...]:
+    """Rozdělí celé pacienty podle společné stratifikace diagnóz.
+
+    Returns:
+        Části pacientů v pořadí dodaného dělení.
+    """
+    subjects = [note.subject_id for note in notes]
+    ensure_enough_patients(subjects, parts)
+    return partition(subjects, strata(notes, parts), parts, seed)
+
+
+def held_out_patients(
+    notes: Sequence[InputNote],
+    parts: int,
+    seed: Seed,
+    partition: Callable[
+        [Sequence[SubjectId], Sequence[int], int, Seed],
+        tuple[frozenset[SubjectId], ...],
+    ],
+) -> frozenset[SubjectId]:
+    """Vybere první stratifikovanou část celých pacientů.
+
+    Returns:
+        Pacienti odložené části.
+    """
+    return patient_parts(notes, parts, seed, partition)[0]
