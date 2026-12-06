@@ -15,7 +15,7 @@ from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.tuning import MaxF1
-from mediparse.infrastructure.branch_model import TfidfModel
+from mediparse.infrastructure.branch_model import MultiResCnnModel, TfidfModel
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from tests.branch_support import branch_training
 
@@ -38,11 +38,13 @@ def saved_branch(request: pytest.FixtureRequest, tmp_path: Path) -> SavedBranch:
     kind = request.param
     if kind == "multirescnn":
         pytest.importorskip("torch")
-    normalization = TextNormalization(acronyms={"T2DM": "diabetes"}, variants={})
+    normalization = TextNormalization(
+        acronyms={"T2DM": "diabetes"}, variants={"fractur": "fracture"}
+    )
     model, _, _, _, _ = branch_training(kind, tmp_path, normalization)
     store = BranchModelDirectory(tmp_path / "nested" / "model")
     store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
-    return store, model, ["T2DM insulin", "fracture cast", "diabetes clinic"]
+    return store, model, ["T2DM insulin", "fractur cast", "diabetes clinic"]
 
 
 def test_saved_branch_classifies_like_trained(saved_branch: SavedBranch) -> None:
@@ -81,7 +83,8 @@ def test_load_refuses_invalid_metadata(saved_branch: SavedBranch) -> None:
     store, _, _ = saved_branch
     path = store.path / "model.json"
     data = json.loads(path.read_text(encoding="utf-8"))
-    del data["thresholds"]
+    required = {"tfidf": "normalization", "word2vec": "words", "multirescnn": "params"}
+    del data[required[data["kind"]]]
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError):
         store.load()
@@ -102,6 +105,10 @@ def test_load_refuses_wrong_weights(saved_branch: SavedBranch) -> None:
             },
             store.path / "sklearn.skops",
         )
+    elif isinstance(model, MultiResCnnModel):
+        state = model.model.export_state()
+        state["output.weight"] = np.zeros((1, 1), dtype=np.float32)
+        save_file(state, store.path / "weights.safetensors")
     else:
         save_file({"vectors": np.zeros((1, 1))}, store.path / "weights.safetensors")
     with pytest.raises(InvalidInputError):
@@ -118,7 +125,7 @@ def test_load_refuses_damaged_or_untrusted_sklearn(tmp_path: Path, damage: str) 
     if damage == "zip":
         path.write_bytes(b"not a zip")
     elif damage == "type":
-        sio.dump(TextNormalization(acronyms={}, variants={}), path)
+        sio.dump(TextNormalization(acronyms={}, variants={"fractur": "fracture"}), path)
     elif damage == "partial":
         sio.dump(functools.partial(strange_preprocessor), path)
     else:

@@ -184,6 +184,7 @@ class BranchModelDirectory:
         ) as error:
             msg = f"Model {self.path} nelze bezpečně načíst: {error}"
             raise InvalidInputError(msg) from error
+        # JSON ukládá jen prahy; hodnota F1 se při inferenci nepoužívá ani nereportuje.
         return ThresholdedClassifier(
             model,
             {d: MaxF1(0.0, threshold) for d, threshold in metadata.thresholds.items()},

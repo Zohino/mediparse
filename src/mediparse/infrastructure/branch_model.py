@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 
@@ -16,6 +16,7 @@ from mediparse.domain.representation import (
     Word2VecRepresentation,
 )
 from mediparse.infrastructure.sklearn_families import (
+    diagnosis_columns,
     family_estimator,
     fit_family,
     positive_scores,
@@ -47,10 +48,12 @@ if TYPE_CHECKING:
 def _family_scores(
     classifiers: Mapping[Diagnosis, BaseEstimator], matrix: object
 ) -> dict[Diagnosis, tuple[float, ...]]:
-    return {
-        d: tuple(float(v) for v in positive_scores(model, matrix))
-        for d, model in classifiers.items()
-    }
+    scores = {}
+    for diagnosis, model in classifiers.items():
+        scores[diagnosis] = tuple(
+            float(value) for value in positive_scores(model, matrix)
+        )
+    return scores
 
 
 @dataclass(frozen=True)
@@ -113,9 +116,7 @@ class MultiResCnnModel:
         """
         prepare = joined_tokens(self.normalization)
         matrix = self.model.decision_function([prepare(text) for text in texts])
-        return {
-            d: tuple(float(v) for v in matrix[:, i]) for i, d in enumerate(Diagnosis)
-        }
+        return diagnosis_columns(matrix)
 
 
 type BranchModel = TfidfModel | Word2VecModel | MultiResCnnModel
@@ -242,11 +243,9 @@ class SklearnBranchTrainer:
         prepare = joined_tokens(self.normalization)
         documents = [prepare(text) for text in train]
         require_tokens(document.split() for document in documents)
-        if self.network is None:
-            msg = "Chybí technické podmínky sítě."
-            raise InvalidInputError(msg)
+        network = cast("StageNetwork", self.network)
         model = MultiResCnnClassifier(random_state=self.seed).set_params(
-            **params, **self.network.estimator_params(self.network.device)
+            **params, **network.estimator_params(network.device)
         )
         model.fit(
             documents,

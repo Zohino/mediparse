@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 
 class ClassifierTrainers[C: ScoringModel](Protocol):
-    """Továrna trenérů a jméno jejich estimátoru."""
+    """Továrna trenérů podle pevných parametrů a configu stupně."""
 
     def create(
         self,

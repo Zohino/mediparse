@@ -208,10 +208,12 @@ def classify_scores(
     Returns:
         Klasifikace v pořadí zpráv.
     """
-    return tuple(
-        {
-            d: Classification(thresholds[d].predicts(score), score)
-            for d, score in zip(scores, row, strict=True)
-        }
-        for row in zip(*scores.values(), strict=True)
-    )
+    classifications = []
+    for row in zip(*scores.values(), strict=True):
+        classified = {}
+        for diagnosis, score in zip(scores, row, strict=True):
+            classified[diagnosis] = Classification(
+                thresholds[diagnosis].predicts(score), score
+            )
+        classifications.append(classified)
+    return tuple(classifications)

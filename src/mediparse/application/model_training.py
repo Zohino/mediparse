@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from mediparse.domain.training import TrainingConfig
 
 
-def _labels(
+def _checked_labels(
     notes: Sequence[InputNote], patients_per_class: int
 ) -> dict[Diagnosis, list[bool]]:
     labels = {d: [note.has_label(d) for note in notes] for d in Diagnosis}
@@ -59,7 +59,7 @@ class ModelTraining[M: ScoringModel]:
         notes = self.table.read()
         shared = self.split.read()
         holdout = shared.split.holdout(notes, config.fold)
-        _labels(holdout.train + holdout.test, shared.config.folds)
+        _checked_labels(holdout.train + holdout.test, shared.config.folds)
         held = held_out_patients(
             holdout.train,
             config.validation_parts,
@@ -68,7 +68,10 @@ class ModelTraining[M: ScoringModel]:
         )
         fit = tuple(note for note in holdout.train if note.subject_id not in held)
         validation = tuple(note for note in holdout.train if note.subject_id in held)
-        fit_labels, validation_labels = _labels(fit, 1), _labels(validation, 1)
+        fit_labels, validation_labels = (
+            _checked_labels(fit, 1),
+            _checked_labels(validation, 1),
+        )
         model = self.trainer.fit(
             [note.text for note in fit],
             fit_labels,

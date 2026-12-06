@@ -9,6 +9,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
 from threadpoolctl import threadpool_limits
 
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.representation import ClassifierFamily
 from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
 from mediparse.infrastructure.fasttext_classifier import FastTextClassifier
@@ -121,3 +122,15 @@ def fit_family(model: BaseEstimator, features: object, labels: Sequence[bool]) -
 
 class _TrainableModel(Protocol):
     def fit(self, features: object, labels: Sequence[bool]) -> object: ...
+
+
+def diagnosis_columns(scores: np.ndarray) -> dict[Diagnosis, tuple[float, ...]]:
+    """Převede sloupce multi-label skóre na doménovou pětici.
+
+    Returns:
+        Skóre diagnóz v pořadí zpráv.
+    """
+    columns = {}
+    for j, d in enumerate(Diagnosis):
+        columns[d] = tuple(float(v) for v in scores[:, j])
+    return columns

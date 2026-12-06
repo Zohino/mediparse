@@ -29,6 +29,7 @@ from mediparse.domain.tuning import ValidationScores
 from mediparse.infrastructure.hf_classifier import HfWindowClassifier
 from mediparse.infrastructure.sklearn_families import (
     classifier_estimator,
+    diagnosis_columns,
     family_estimator,
     fit_family,
     positive_scores,
@@ -484,7 +485,7 @@ def _network_scores(  # ruff: ignore[too-many-arguments]
     fitted.fit(train, labels, stop, stop_labels)
     scores = fitted.decision_function(validation)
     return ValidationScores(
-        _diagnosis_columns(scores),
+        diagnosis_columns(scores),
         fitted.converged_,
         n_features,
     )
@@ -508,14 +509,10 @@ def _transformer_scores(  # ruff: ignore[too-many-arguments]
     model.fit(train, labels, stop, stop_labels)
     # DUA: vracíme jen Python floaty, model a tensory by torch sdílel přes /dev/shm.
     return ValidationScores(
-        _diagnosis_columns(model.decision_function(validation)),
+        diagnosis_columns(model.decision_function(validation)),
         model.converged_,
         model.model_.config.hidden_size,
     )
-
-
-def _diagnosis_columns(scores: ndarray) -> dict[Diagnosis, tuple[float, ...]]:
-    return {d: tuple(float(v) for v in scores[:, j]) for j, d in enumerate(Diagnosis)}
 
 
 class _NetworkModel(Protocol):
