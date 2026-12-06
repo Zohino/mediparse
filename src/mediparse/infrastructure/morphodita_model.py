@@ -1,4 +1,4 @@
-"""Stažení a ověření připnutého českého modelu MorphoDiTa."""
+"""Stažení a ověření připnutých modelů MorphoDiTa."""
 
 from __future__ import annotations
 
@@ -6,12 +6,16 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
-from typing import Final
+from typing import TYPE_CHECKING, Final
 from urllib.request import urlopen
 from zipfile import BadZipFile, ZipFile
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.infrastructure.file_digest import file_sha256
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 
 @dataclass(frozen=True)
@@ -21,6 +25,13 @@ class MorphoditaModel:
     url: str
     member: str
     sha256: str
+    lowercase: bool
+    tag_negation: bool
+
+    @property
+    def path(self) -> Path:
+        """Konvenční cesta připnutého taggeru."""
+        return Path("resources/morphodita") / PurePosixPath(self.member).name
 
     def install(self, target: Path) -> bool:
         """Nainstaluje ověřený model atomickou náhradou cíle.
@@ -58,7 +69,17 @@ CZECH_TAGGER: Final = MorphoditaModel(
     url="https://lindat.mff.cuni.cz/repository/server/api/core/bitstreams/a5d20e52-fc3d-4bc4-9df9-5b4c36839dcc/content",
     member="czech-morfflex2.1-pdtc2.0-250909/czech-morfflex2.1-pdtc2.0-250909.tagger",
     sha256="173ea80a38d4ebb53a3e85a74f91ad02827738472809f155d965ce225d27cc3e",
+    lowercase=False,
+    tag_negation=True,
 )
-TAGGER_PATH: Final = (
-    Path("resources/morphodita") / PurePosixPath(CZECH_TAGGER.member).name
+ENGLISH_TAGGER: Final = MorphoditaModel(
+    url="https://lindat.mff.cuni.cz/repository/server/api/core/bitstreams/46fe97c1-1ea9-4121-a46c-f1ed27c57a50/content",
+    member="english-morphium-wsj-140407/english-morphium-wsj-140407-no_negation.tagger",
+    sha256="213408f62b67da1cc48e6ce8d6f7f9ad4db747fe8b5312c04354bff5c087f264",
+    lowercase=True,
+    tag_negation=False,
 )
+MORPHODITA_MODELS: Final[Mapping[Language, MorphoditaModel]] = {
+    Language.CS: CZECH_TAGGER,
+    Language.EN: ENGLISH_TAGGER,
+}

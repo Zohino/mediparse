@@ -23,7 +23,13 @@ def _dry_run(
     Returns:
         Výsledek procesu včetně výstupů a návratového kódu.
     """
-    for relative in ("workflow", "config", "resources/synthetic", "results/mimic"):
+    for relative in (
+        "workflow",
+        "config",
+        "resources/synthetic",
+        "resources/morphodita",
+        "results/mimic",
+    ):
         link = tmp_path / relative
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(REPOSITORY / relative, target_is_directory=True)
