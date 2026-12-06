@@ -34,7 +34,12 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.entrypoints.model_inference import InferencePaths
 from mediparse.entrypoints.model_training import TrainingPaths
-from mediparse.infrastructure import branch_model, nvml_gpu, sklearn_families
+from mediparse.infrastructure import (
+    branch_model,
+    nvml_gpu,
+    package_versions,
+    sklearn_families,
+)
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
 from mediparse.infrastructure.file_digest import file_sha256
@@ -995,3 +1000,32 @@ def test_unsupported_branch_is_refused_before_corpus_and_hardware(
     ]
     read.assert_not_called()
     observe.assert_not_called()
+
+
+def test_word2vec_does_not_require_unused_encoder_devices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Word2vec z produkčního stupně neověřuje CUDA nepoužitých encoderů."""
+    stage_path = REPOSITORY / "config/stage_embeddings.json"
+    stage = load_stage_config(stage_path)
+    branch = next(b for b in stage.branches if b.name == "word2vec/linear_svm")
+    params = branch.default_params() | {"word2vec.epochs": 1, "word2vec.vector_size": 7}
+    paths = replace(_inputs(tmp_path, parameters=params), stage=stage_path)
+    require = Mock(side_effect=AssertionError("Word2vec nepotřebuje CUDA ani torch."))
+    monkeypatch.setattr(package_versions, "require_device", require)
+    assert _run(paths) is ExitCode.OK
+    packages = _manifest(paths).environment.packages
+    assert "gensim" in packages
+    assert (
+        not {
+            "torch",
+            "transformers",
+            "tokenizers",
+            "optuna",
+            "lightgbm",
+            "fasttext",
+            "joblib",
+        }
+        & packages.keys()
+    )
+    require.assert_not_called()

@@ -23,8 +23,7 @@ from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
 from mediparse.infrastructure.package_versions import (
-    InstalledEnvironment,
-    model_packages,
+    InstalledModelEnvironment,
 )
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
@@ -102,16 +101,13 @@ def run(
     """
     check_inputs_access(environ, paths.corpus.data)
     stage = LoadedFile(paths.stage, load_stage_config)
-    stage_config = stage.read().value
     # DUA: fastText a joblib nesmí zapisovat dočasná data mimo chráněné resources.
     scratch = paths.model.parent / "scratch"
     ModelTrainingRun(
         stage=stage,
         partitioner=StratifiedGroupFolds(),
         config=LoadedFile(paths.config, load_training_config),
-        environment=InstalledEnvironment(
-            tuple(dict.fromkeys((*PACKAGES, *model_packages(stage_config)))), revision
-        ),
+        environment=InstalledModelEnvironment(PACKAGES, revision),
         corpora=FileModelCorpora(paths.corpus),
         normalizations=CandidatesNormalizations(paths.corpus.candidates),
         trainers=BranchTrainers(scratch),

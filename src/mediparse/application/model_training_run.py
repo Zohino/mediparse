@@ -23,15 +23,22 @@ if TYPE_CHECKING:
     )
     from mediparse.application.ports.provenance import (
         Artifact,
-        EnvironmentSource,
         LoadedInput,
         ManifestSink,
     )
     from mediparse.domain.clinical_text import TextNormalization
+    from mediparse.domain.environment import Environment
     from mediparse.domain.stage_tuning import Branch, StageNetwork, StageTuningConfig
     from mediparse.domain.training import TrainingConfig
 
 logger = logging.getLogger(__name__)
+
+
+class TrainingEnvironment(Protocol):
+    """Provenance knihoven a zařízení skutečně vybrané větve."""
+
+    def capture(self, stage: StageTuningConfig, branch: Branch) -> Environment:
+        """Ověří prostředí vybrané větve a vrátí jeho provenance."""
 
 
 class ClassifierTrainers[C: ScoringModel](Protocol):
@@ -54,7 +61,7 @@ class ModelTrainingRun[C: ScoringModel]:
     config: LoadedInput[TrainingConfig]
     stage: LoadedInput[StageTuningConfig]
     partitioner: PatientPartitioner
-    environment: EnvironmentSource
+    environment: TrainingEnvironment
     corpora: ModelCorpora
     normalizations: TextNormalizations
     trainers: ClassifierTrainers[C]
@@ -76,7 +83,7 @@ class ModelTrainingRun[C: ScoringModel]:
         trainer = self.trainers.create(
             training, branch, normalization, stage.value.network
         )
-        environment = self.environment.capture()
+        environment = self.environment.capture(stage.value, branch)
         corpus = self.corpora.load(
             lemmatized=training.input.lemmatized,
             strip_diagnostic_sections=training.input.strip_diagnostic_sections,
