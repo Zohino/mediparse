@@ -1,0 +1,60 @@
+"""Česká lemmatizace s plnou morfologickou značkou PDT."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Self
+
+from ufal.morphodita import Forms, TaggedLemmas, Tagger, TokenRanges
+
+from mediparse.domain.inputs import InvalidInputError
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+@dataclass(frozen=True)
+class MorphoditaLemmatizer:
+    """Načtený tagger používaný opakovaně bez sdílení stavu tokenizéru."""
+
+    tagger: Tagger
+
+    @classmethod
+    def load(cls, path: Path) -> Self:
+        """Načte binární model z lokálního souboru.
+
+        Returns:
+            Lemmatizátor s načteným taggerem.
+
+        Raises:
+            InvalidInputError: Model nelze načíst.
+        """
+        tagger = Tagger.load(str(path))
+        if tagger is None:
+            msg = "Model MorphoDiTa nelze načíst; nainstalujte jej příkazem pixi run --frozen mediparse-morphodita-model."
+            raise InvalidInputError(msg)
+        return cls(tagger)
+
+    def lemmatize(self, text: str) -> str:
+        """Nahradí tokeny surovými lemmaty se zachovaným záporem.
+
+        Returns:
+            Text se základními tvary a původními oddělovači.
+        """
+        tokenizer = self.tagger.newTokenizer()
+        tokenizer.setText(text)
+        forms, lemmas, ranges = Forms(), TaggedLemmas(), TokenRanges()
+        morpho = self.tagger.getMorpho()
+        parts: list[str] = []
+        end = 0
+        while tokenizer.nextSentence(forms, ranges):
+            self.tagger.tag(forms, lemmas)
+            for lemma, span in zip(lemmas, ranges, strict=True):
+                # Rozsahy zachovají ___, čísla a hranice pro analyzátor char_wb.
+                parts.append(text[end : span.start])
+                # PDT nese zápor ve značce, nikoli v základním tvaru.
+                prefix = "ne" if lemma.tag[10] == "N" else ""
+                parts.append(prefix + morpho.rawLemma(lemma.lemma))
+                end = span.start + span.length
+        parts.append(text[end:])
+        return "".join(parts)
