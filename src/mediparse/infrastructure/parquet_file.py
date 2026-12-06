@@ -83,7 +83,7 @@ def _parquet_errors(path: Path) -> Generator[None]:
         raise InvalidInputError(msg) from error
     except InvalidInputError:
         raise
-    except (pa.ArrowInvalid, ValueError) as error:
+    except ValueError as error:
         msg = f"Soubor {path} neodpovídá schématu: {error}"
         raise InvalidInputError(msg) from error
 
