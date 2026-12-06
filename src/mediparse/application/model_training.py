@@ -72,17 +72,20 @@ class ModelTraining[M: ScoringModel]:
             _checked_labels(fit, 1),
             _checked_labels(validation, 1),
         )
-        model = self.trainer.fit(
+        fitted = self.trainer.fit(
             [note.text for note in fit],
             fit_labels,
             [note.text for note in validation],
             validation_labels,
         )
-        thresholds = diagnosis_max_f1(
-            validation_labels, model.scores([note.text for note in validation])
-        )
+        thresholds = {
+            d: value.threshold
+            for d, value in diagnosis_max_f1(
+                validation_labels, fitted.scores([note.text for note in validation])
+            ).items()
+        }
         classifications = classify_scores(
-            model.scores([note.text for note in holdout.test]), thresholds
+            fitted.scores([note.text for note in holdout.test]), thresholds
         )
         predictions = [
             Prediction(
@@ -97,7 +100,7 @@ class ModelTraining[M: ScoringModel]:
             for note, classification in zip(holdout.test, classifications, strict=True)
             for d in Diagnosis
         ]
-        self.store.save(model, thresholds)
+        self.store.save(fitted.model, thresholds)
         self.predictions.write(predictions)
         return TrainingReport(
             train_notes=len(fit),
@@ -105,7 +108,7 @@ class ModelTraining[M: ScoringModel]:
             test_notes=len(holdout.test),
             split_config=shared.config,
             split_sha256=shared.split.sha256(),
-            thresholds={d: value.threshold for d, value in thresholds.items()},
-            converged=model.converged,
-            best_epoch=model.best_epoch,
+            thresholds=thresholds,
+            converged=fitted.converged,
+            best_epoch=fitted.best_epoch,
         )

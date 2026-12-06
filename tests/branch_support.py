@@ -75,4 +75,4 @@ def branch_training(
         [n.text for n in validation],
         {d: [n.has_label(d) for n in validation] for d in Diagnosis},
     )
-    return model, trainer, config, params, fold
+    return model.model, trainer, config, params, fold

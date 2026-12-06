@@ -14,7 +14,6 @@ from safetensors.numpy import save_file
 from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.tuning import MaxF1
 from mediparse.infrastructure.branch_model import MultiResCnnModel, TfidfModel
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from tests.branch_support import branch_training
@@ -44,7 +43,7 @@ def saved_branch(request: pytest.FixtureRequest, tmp_path: Path) -> SavedBranch:
     )
     model, _, _, _, _ = branch_training(name, tmp_path, normalization)
     store = BranchModelDirectory(tmp_path / "nested" / "model")
-    store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
+    store.save(model, dict.fromkeys(Diagnosis, 0.3))
     return store, model, ["T2DM insulin", "fractur cast", "diabetes clinic"]
 
 
@@ -121,7 +120,7 @@ def test_load_refuses_damaged_or_untrusted_sklearn(tmp_path: Path, damage: str) 
     """Skops odmítne cizí typ i funkci uvnitř partialu nebo preprocessoru."""
     model, _, _, _, _ = branch_training("word/nb_svm", tmp_path)
     store = BranchModelDirectory(tmp_path / "model")
-    store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
+    store.save(model, dict.fromkeys(Diagnosis, 0.3))
     path = store.path / "sklearn.skops"
     if damage == "zip":
         path.write_bytes(b"not a zip")
@@ -132,7 +131,7 @@ def test_load_refuses_damaged_or_untrusted_sklearn(tmp_path: Path, damage: str) 
     else:
         assert isinstance(model, TfidfModel)
         model.vectorizer.preprocessor = strange_preprocessor
-        store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
+        store.save(model, dict.fromkeys(Diagnosis, 0.3))
     with pytest.raises(InvalidInputError):
         store.load()
 
@@ -165,7 +164,7 @@ def test_fit_and_inference_normalize_acronyms(
     texts = ["T2DM insulin", "diabetes insulin"]
     model = alias if normalizes else ablated
     store = BranchModelDirectory(tmp_path / str(normalizes))
-    store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
+    store.save(model, dict.fromkeys(Diagnosis, 0.3))
     for scored in (model, store.load().model):
         scores = scored.scores(texts)
         for diagnosis in Diagnosis:
@@ -174,3 +173,14 @@ def test_fit_and_inference_normalize_acronyms(
                 assert scores[diagnosis] == canonical.scores(texts)[diagnosis]
             else:
                 assert scores[diagnosis][0] != scores[diagnosis][1]
+
+
+def test_loaded_model_exposes_only_measured_inference_state(
+    saved_branch: SavedBranch,
+) -> None:
+    """Načtení poskytne skutečné prahy a nevytvoří diagnostiku neprovedeného tréninku."""
+    store, _, _ = saved_branch
+    loaded = store.load()
+    assert all(type(value) is float for value in loaded.thresholds.values())
+    assert not hasattr(loaded.model, "converged")
+    assert not hasattr(loaded.model, "best_epoch")

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.min_cell import MIN_CELL, below_min_cell
 from mediparse.domain.note import ensure_note_of_subject
+from mediparse.domain.tuning import predicts_at_threshold
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -17,7 +18,6 @@ if TYPE_CHECKING:
     from mediparse.domain.identity import RowId, SubjectId
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.split import Split
-    from mediparse.domain.tuning import MaxF1
 
 
 @dataclass(frozen=True)
@@ -201,7 +201,7 @@ def truth_of(
 
 
 def classify_scores(
-    scores: Mapping[Diagnosis, Sequence[float]], thresholds: Mapping[Diagnosis, MaxF1]
+    scores: Mapping[Diagnosis, Sequence[float]], thresholds: Mapping[Diagnosis, float]
 ) -> tuple[dict[Diagnosis, Classification], ...]:
     """Použije validační prahy pro každou diagnózu zprávy.
 
@@ -213,7 +213,7 @@ def classify_scores(
         classified = {}
         for diagnosis, score in zip(scores, row, strict=True):
             classified[diagnosis] = Classification(
-                thresholds[diagnosis].predicts(score), score
+                predicts_at_threshold(score, thresholds[diagnosis]), score
             )
         classifications.append(classified)
     return tuple(classifications)

@@ -12,6 +12,7 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
+from mediparse.domain.scoring_model import FittedBranch
 from mediparse.domain.split import SharedSplit, Split, held_out_patients
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from tests.model_support import diagnosis_notes, parsed_training_config, split_config
@@ -51,7 +52,7 @@ def _use_case(
         d: tuple(SCORES[d][i % 4] for i in range(len(texts))) for d in Diagnosis
     }
     trainer = Mock()
-    trainer.fit.return_value = model
+    trainer.fit.return_value = FittedBranch(model, converged=False, best_epoch=2)
     store, sink = Mock(), Mock()
     partitioner = Mock()
     partitioner.partition.return_value = (
@@ -92,8 +93,7 @@ def test_trains_on_fit_and_selects_manual_threshold_without_refit() -> None:
     assert report.split_config == SHARED.config
     assert report.split_sha256 == SHARED.split.sha256()
     thresholds = store.save.call_args.args[1]
-    assert {d: value.threshold for d, value in thresholds.items()} == CUTOFFS
-    assert thresholds[Diagnosis.CKD].value == pytest.approx(0.8)
+    assert thresholds == CUTOFFS
     predictions = sink.write.call_args.args[0]
     assert len(predictions) == 20
     assert {(p.note_id, p.diagnosis) for p in predictions} == {

@@ -189,10 +189,7 @@ def test_writes_model_and_predictions(
         written.parameters
         == json.loads(paths.config.read_text(encoding="utf-8"))["parameters"]
     )
-    assert written.thresholds == {
-        d: value.threshold
-        for d, value in BranchModelDirectory(outputs.model).load().thresholds.items()
-    }
+    assert written.thresholds == BranchModelDirectory(outputs.model).load().thresholds
     assert all(
         row.predicted == (row.score >= written.thresholds[row.diagnosis])
         for row in rows
@@ -949,7 +946,4 @@ def test_train_then_infer_embedding_and_network(
     assert InferenceCosts.model_validate_json(costs.read_bytes()).batch.notes == len({
         row.note_id for row in expected
     })
-    assert manifest.thresholds == {
-        d: value.threshold
-        for d, value in BranchModelDirectory(paths.model).load().thresholds.items()
-    }
+    assert manifest.thresholds == BranchModelDirectory(paths.model).load().thresholds

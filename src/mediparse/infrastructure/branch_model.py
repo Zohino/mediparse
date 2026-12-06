@@ -15,6 +15,7 @@ from mediparse.domain.representation import (
     TokensSpec,
     Word2VecRepresentation,
 )
+from mediparse.domain.scoring_model import FittedBranch
 from mediparse.infrastructure.sklearn_families import (
     diagnosis_columns,
     family_estimator,
@@ -63,8 +64,6 @@ class TfidfModel:
     branch: str
     vectorizer: TfidfVectorizer
     classifiers: Mapping[Diagnosis, BaseEstimator]
-    converged: bool
-    best_epoch: None = None
     normalization: TextNormalization | None = None
 
     def scores(self, texts: Sequence[str]) -> Mapping[Diagnosis, tuple[float, ...]]:
@@ -84,8 +83,6 @@ class Word2VecModel:
     features: Word2VecFeatures
     normalization: TextNormalization | None
     classifiers: Mapping[Diagnosis, BaseEstimator]
-    converged: bool
-    best_epoch: None = None
 
     def scores(self, texts: Sequence[str]) -> Mapping[Diagnosis, tuple[float, ...]]:
         """Vrátí skóre ze standardizovaných průměrů slov.
@@ -105,8 +102,6 @@ class MultiResCnnModel:
     branch: str
     model: MultiResCnnClassifier
     normalization: TextNormalization | None
-    converged: bool
-    best_epoch: int | None
 
     def scores(self, texts: Sequence[str]) -> Mapping[Diagnosis, tuple[float, ...]]:
         """Vrátí logity pěti výstupů sítě.
@@ -139,7 +134,7 @@ class SklearnBranchTrainer:
         labels: Mapping[Diagnosis, Sequence[bool]],
         validation: Sequence[str],
         validation_labels: Mapping[Diagnosis, Sequence[bool]],
-    ) -> BranchModel:
+    ) -> FittedBranch[BranchModel]:
         """Naučí reprezentaci i rodinu a síť převede na CPU před volbou prahů.
 
         Returns:
@@ -160,7 +155,7 @@ class SklearnBranchTrainer:
         labels: Mapping[Diagnosis, Sequence[bool]],
         validation: Sequence[str],
         validation_labels: Mapping[Diagnosis, Sequence[bool]],
-    ) -> BranchModel:
+    ) -> FittedBranch[BranchModel]:
         rep, family = self.branch.params_of(self.parameters)
         spec = self.branch.representation
         supported = self.branch.family.family in {
@@ -193,12 +188,15 @@ class SklearnBranchTrainer:
             ensure_tokens(vectorizer, train)
             matrix = vectorizer.fit_transform(train)
             classifiers, converged = self._families(matrix, labels, family)
-            return TfidfModel(
-                self.branch.name,
-                vectorizer,
-                classifiers,
+            return FittedBranch(
+                TfidfModel(
+                    self.branch.name,
+                    vectorizer,
+                    classifiers,
+                    normalization=self.normalization,
+                ),
                 converged,
-                normalization=self.normalization,
+                None,
             )
         prepare = joined_tokens(self.normalization)
         documents = [prepare(text).split() for text in train]
@@ -209,8 +207,10 @@ class SklearnBranchTrainer:
         classifiers, converged = self._families(
             features.transform(documents), labels, family
         )
-        return Word2VecModel(
-            self.branch.name, features, self.normalization, classifiers, converged
+        return FittedBranch(
+            Word2VecModel(self.branch.name, features, self.normalization, classifiers),
+            converged,
+            None,
         )
 
     def _families(
@@ -237,7 +237,7 @@ class SklearnBranchTrainer:
         validation: Sequence[str],
         validation_labels: Mapping[Diagnosis, Sequence[bool]],
         params: Mapping[str, ParamValue],
-    ) -> MultiResCnnModel:
+    ) -> FittedBranch[BranchModel]:
         from mediparse.infrastructure.multirescnn import MultiResCnnClassifier
 
         prepare = joined_tokens(self.normalization)
@@ -260,10 +260,8 @@ class SklearnBranchTrainer:
             model.export_state(),
             device="cpu",
         )
-        return MultiResCnnModel(
-            self.branch.name,
-            restored,
-            self.normalization,
+        return FittedBranch(
+            MultiResCnnModel(self.branch.name, restored, self.normalization),
             model.converged_,
             model.best_epoch_,
         )

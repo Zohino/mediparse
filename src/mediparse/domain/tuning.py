@@ -163,7 +163,16 @@ class MaxF1:
         Returns:
             Zda skóre dosahuje prahu.
         """
-        return score >= self.threshold
+        return predicts_at_threshold(score, self.threshold)
+
+
+def predicts_at_threshold(score: float, threshold: float) -> bool:
+    """Rozhodne pozitivitu jedním pravidlem pro ladění i inferenci.
+
+    Returns:
+        Zda skóre dosahuje prahu včetně rovnosti.
+    """
+    return score >= threshold
 
 
 def max_f1(labels: Sequence[bool], scores: Sequence[float]) -> MaxF1:

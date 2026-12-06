@@ -21,7 +21,7 @@ from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.evaluation import Classification, classify_scores
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.tuning import MaxF1, ParamValue
+from mediparse.domain.tuning import ParamValue
 from mediparse.infrastructure.branch_model import (
     BranchModel,
     MultiResCnnModel,
@@ -88,7 +88,7 @@ class ThresholdedClassifier:
     """Skórovací model s validačními prahy pěti diagnóz."""
 
     model: BranchModel
-    thresholds: Mapping[Diagnosis, MaxF1]
+    thresholds: Mapping[Diagnosis, float]
 
     def classify(
         self, texts: Sequence[str]
@@ -108,12 +108,12 @@ class BranchModelDirectory:
     path: Path
     device: str = "cpu"
 
-    def save(self, model: BranchModel, thresholds: Mapping[Diagnosis, MaxF1]) -> None:
+    def save(self, model: BranchModel, thresholds: Mapping[Diagnosis, float]) -> None:
         """Zapíše metadata, případné váhy a estimátory do adresáře."""
         self.path.mkdir(parents=True, exist_ok=True)
         common = {
             "branch": model.branch,
-            "thresholds": {d: value.threshold for d, value in thresholds.items()},
+            "thresholds": dict(thresholds),
             "normalization": model.normalization,
         }
         match model:
@@ -184,11 +184,7 @@ class BranchModelDirectory:
         ) as error:
             msg = f"Model {self.path} nelze bezpečně načíst: {error}"
             raise InvalidInputError(msg) from error
-        # JSON ukládá jen prahy; hodnota F1 se při inferenci nepoužívá ani nereportuje.
-        return ThresholdedClassifier(
-            model,
-            {d: MaxF1(0.0, threshold) for d, threshold in metadata.thresholds.items()},
-        )
+        return ThresholdedClassifier(model, metadata.thresholds)
 
     def _load_model(self, metadata: SavedBranchModel) -> BranchModel:
         if metadata.kind == "multirescnn":
@@ -205,8 +201,6 @@ class BranchModelDirectory:
                 metadata.branch,
                 model,
                 metadata.normalization,
-                converged=True,
-                best_epoch=None,
             )
         archive = sio.load(self.path / "sklearn.skops", trusted=list(TRUSTED_TYPES))
         classifiers = _classifiers(archive)
@@ -218,7 +212,6 @@ class BranchModelDirectory:
                 metadata.branch,
                 archive["vectorizer"],
                 classifiers,
-                converged=True,
                 normalization=metadata.normalization,
             )
         if not isinstance(archive.get("scaler"), StandardScaler):
@@ -240,7 +233,6 @@ class BranchModelDirectory:
             Word2VecFeatures(vectors, archive["scaler"]),
             metadata.normalization,
             classifiers,
-            converged=True,
         )
 
 

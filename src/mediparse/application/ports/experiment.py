@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from mediparse.domain.scoring_model import FittedBranch, ScoringModel
+
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
     from contextlib import AbstractContextManager
@@ -26,7 +28,6 @@ if TYPE_CHECKING:
         PilotRun,
         PilotTraining,
     )
-    from mediparse.domain.tuning import MaxF1
 
 
 class InputTable(Protocol):
@@ -169,21 +170,6 @@ class HardwareObserver(Protocol):
         """Otevře okno pozorování hardwaru."""
 
 
-class ScoringModel(Protocol):
-    """Naučený model rodiny se skóre pěti diagnóz."""
-
-    @property
-    def converged(self) -> bool:
-        """Zda konvergovaly všechny fity."""
-
-    @property
-    def best_epoch(self) -> int | None:
-        """Vybraná epocha sítě, jinak None."""
-
-    def scores(self, texts: Sequence[str]) -> Mapping[Diagnosis, tuple[float, ...]]:
-        """Vrátí skóre v pořadí textů pro každou diagnózu."""
-
-
 class BranchTrainer[M: ScoringModel](Protocol):
     """Trénink rodiny s oddělenou vnitřní validací."""
 
@@ -193,14 +179,14 @@ class BranchTrainer[M: ScoringModel](Protocol):
         labels: Mapping[Diagnosis, Sequence[bool]],
         validation: Sequence[str],
         validation_labels: Mapping[Diagnosis, Sequence[bool]],
-    ) -> M:
+    ) -> FittedBranch[M]:
         """Naučí model bez přístupu k testu foldu."""
 
 
 class ModelStore[M](Protocol):
     """Úložiště naučeného modelu a validačních prahů."""
 
-    def save(self, model: M, thresholds: Mapping[Diagnosis, MaxF1]) -> None:
+    def save(self, model: M, thresholds: Mapping[Diagnosis, float]) -> None:
         """Uloží model a prahy pěti diagnóz."""
 
 
