@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 import pytest
@@ -60,7 +60,7 @@ def assemble(
     Returns:
         Složený use case s připravenými vstupy.
     """
-    cohort = ParquetNoteTable(root / "cohort.parquet")
+    cohort = ParquetNoteTable(root / "cohort.parquet", batch_size=1024)
     cohort.write(notes)
     parts = tuple(
         ParquetNoteTable(root / f"part-{i}.parquet") for i in range(1, count + 1)
@@ -79,7 +79,7 @@ def assemble(
         language=Language.EN,
         cohort=cohort,
         parts=parts[:-1] if missing else parts,
-        sink=ParquetNoteTable(root / "lemmas.parquet"),
+        sink=ParquetNoteTable(root / "lemmas.parquet", batch_size=1024),
         source_file=FileArtifact(cohort.path),
         corpus_file=FileArtifact(root / "lemmas.parquet"),
         tagger=FileArtifact(tagger),
@@ -91,12 +91,19 @@ def assemble(
     )
 
 
+@pytest.mark.parametrize(("total", "counts"), [(5, (1, 3)), (2500, (1, 7))])
 def test_shards_then_assembly_equal_whole_table(
-    tmp_path: Path, notes: tuple[InputNote, ...]
+    tmp_path: Path, notes: tuple[InputNote, ...], total: int, counts: tuple[int, int]
 ) -> None:
-    """Jedno a třídílné složení má stejné zprávy i bajty souboru."""
+    """Složení přes pevné dávky má stejné zprávy i bajty při různém počtu dílů."""
+    notes = tuple(
+        replace(
+            notes[i % len(notes)], note_id=f"1-DS-{i}", subject_id=1, text=f"text {i}"
+        )
+        for i in range(total)
+    )
     hashes = []
-    for count in (1, 3):
+    for count in counts:
         assembly = assemble(tmp_path / str(count), notes, count)
         assembly.run()
         output = ParquetNoteTable(tmp_path / str(count) / "lemmas.parquet").read()
