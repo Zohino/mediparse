@@ -30,10 +30,10 @@ logger = logging.getLogger(__name__)
 
 
 class InputTables(Protocol):
-    """Vstupní tabulky podle volby odstranění sekcí."""
+    """Vstupní tabulky podle lemmatizace a odstranění sekcí."""
 
     def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputTable:
-        """Složí tabulku vstupu modelu."""
+        """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""
 
 
 @dataclass(frozen=True)

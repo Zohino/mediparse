@@ -27,7 +27,7 @@ if TYPE_CHECKING:
 def model_corpus(
     paths: ModelCorpusPaths, *, strip_diagnostic_sections: bool, lemmatized: bool
 ) -> ModelCorpus:
-    """Složí tabulku vstupu, strip, split a otisk kohorty.
+    """Složí tabulku vstupu, strip, split a otisky kohorty i případných lemmat.
 
     Returns:
         Sdílený korpus modelového kroku.
@@ -116,7 +116,7 @@ class FileModelCorpora:
     paths: ModelCorpusPaths
 
     def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> ModelCorpus:
-        """Složí korpus s požadovanou úpravou textu.
+        """Složí korpus podle přepínačů lemmatized a strip_diagnostic_sections.
 
         Returns:
             Korpus a jeho provenance.
@@ -130,14 +130,14 @@ class FileModelCorpora:
 
 @dataclass(frozen=True)
 class FileInputTables:
-    """Vstupní tabulky inference se společnou volbou stripu."""
+    """Vstupní tabulky inference se společnou volbou lemmatizace a stripu."""
 
     cohort: Path
     lemmas: Path
     lexicon: Path
 
     def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputTable:
-        """Složí tabulku se zvoleným odstraněním sekcí.
+        """Složí tabulku podle přepínačů lemmatized a strip_diagnostic_sections.
 
         Returns:
             Tabulka vstupního textu.

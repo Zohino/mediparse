@@ -47,7 +47,7 @@ def run(root: Path, *, archives: Mapping[Language, Path]) -> ExitCode:
 
 
 def main() -> ExitCode:
-    """Nainstaluje model do konvenční cesty relativně k pracovnímu adresáři.
+    """Nainstaluje oba modely do konvenčních cest relativně k pracovnímu adresáři.
 
     Returns:
         Návratový kód instalace.
@@ -66,7 +66,7 @@ def _command(
         Path | None, typer.Option(help="Lokální anglický archiv.")
     ] = None,
 ) -> ExitCode:
-    """Předá lokální archiv instalátoru modelu.
+    """Předá dostupné lokální archivy instalátoru obou modelů.
 
     Returns:
         Návratový kód instalace.
