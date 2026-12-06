@@ -165,9 +165,7 @@ class StageNetwork(BaseModel):
         Returns:
             Technické parametry s konkrétním zařízením.
         """
-        return self.model_dump(exclude={"stopping_parts", "device"}) | {
-            "device": device
-        }
+        return self.model_dump(exclude={"stopping_parts"}) | {"device": device}
 
 
 class StageTransformer(BaseModel):
