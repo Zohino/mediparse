@@ -72,20 +72,30 @@ def test_model_input_rejects_invalid_fields(
 
 
 @pytest.mark.parametrize(
-    ("level", "strip"),
-    [("none", False), ("normalized", False), ("dictionary", False), ("none", True)],
+    ("level", "strip", "accepted"),
+    [
+        ("none", False, True),
+        ("normalized", False, False),
+        ("dictionary", False, False),
+        ("none", True, False),
+    ],
 )
-def test_lemmatization_requires_unmodified_input(level: str, *, strip: bool) -> None:
+def test_lemmatization_requires_unmodified_input(
+    level: str, *, strip: bool, accepted: bool
+) -> None:
     """Lemmata dovoluje jen úroveň none bez stripu."""
     fields = {
         "text_preprocessing": level,
         "strip_diagnostic_sections": strip,
         "lemmatized": True,
     }
-    if level == "none" and not strip:
+    if accepted:
         assert ModelInput.model_validate_json(json.dumps(fields)).lemmatized
     else:
-        with pytest.raises(ValidationError):
+        with pytest.raises(
+            ValidationError,
+            match="Lemmatizovaný vstup vyžaduje text_preprocessing none a vypnutý strip",
+        ):
             ModelInput.model_validate_json(json.dumps(fields))
 
 

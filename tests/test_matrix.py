@@ -339,8 +339,17 @@ def test_shared_tuning_trials() -> None:
     assert load_matrix(REPOSITORY_MATRIX).tuning_trials == 20
 
 
-@pytest.mark.parametrize("model", list(ModelName))
-def test_lemmatized_is_classical_only(model: ModelName) -> None:
+@pytest.mark.parametrize(
+    ("model", "accepted"),
+    [
+        (ModelName.LOGREG, True),
+        (ModelName.SVM, True),
+        (ModelName.FASTTEXT, False),
+        (ModelName.XLM_R_BASE, False),
+        (ModelName.MDEBERTA_V3_BASE, False),
+    ],
+)
+def test_lemmatized_is_classical_only(model: ModelName, *, accepted: bool) -> None:
     """Lemmatizovanou kohortu přijímá jen klasické rameno."""
     row = _row(
         model=model.value,
@@ -350,7 +359,7 @@ def test_lemmatized_is_classical_only(model: ModelName) -> None:
             "lemmatized": True,
         },
     )
-    if model.tier is Tier.CLASSICAL:
+    if accepted:
         assert _validate(row).rows[0].input.lemmatized
     else:
         with pytest.raises(ValidationError, match=r"Řádek en-logreg:.*lemmatiz"):
