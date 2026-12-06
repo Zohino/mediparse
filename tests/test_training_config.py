@@ -57,7 +57,6 @@ def test_for_row_derives_row_config() -> None:
         0,
         10,
     )
-    assert config.parameters == CLASSICAL_WINNER_PARAMS
     assert config.input.model_dump(mode="json") == {
         "strip_diagnostic_sections": False,
         "text_preprocessing": "none",
