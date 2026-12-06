@@ -45,6 +45,6 @@ def test_subject_id_accepts_positive() -> None:
 
 def test_stage_name() -> None:
     """Konvenční jméno stupně projde, neplatné nese přesnou hlášku."""
-    ensure_stage_name("classical")
+    assert ensure_stage_name("classical") == "classical"
     with pytest.raises(InvalidInputError, match="Neplatné jméno stupně: Stage-1"):
         ensure_stage_name("Stage-1")
