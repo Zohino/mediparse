@@ -9,20 +9,10 @@ from typing import TYPE_CHECKING
 import pytest
 
 from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
-from tests.support import REPOSITORY
+from tests.support import MATRIX_ROWS, REPOSITORY
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-
-ROWS = [
-    "en-classical",
-    "en-classical-strip",
-    "en-classical-nonorm",
-    "en-classical-novariants",
-    "en-embeddings",
-    "en-networks",
-]
 
 
 def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
@@ -45,7 +35,7 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
         template.format(
             resources=resources, results=results, logs=logs, row=row, fold=fold
         )
-        for row in ROWS
+        for row in MATRIX_ROWS
         for fold in range(5)
         for template in templates
     }

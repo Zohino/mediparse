@@ -9,7 +9,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.matrix import Ablation, ExperimentMatrix, MatrixRow
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.infrastructure.matrix_manifest import load_matrix
-from tests.support import REPOSITORY_MATRIX
+from tests.support import MATRIX_ROWS, REPOSITORY_MATRIX
 
 
 def _row(ablation: Ablation | None = None) -> MatrixRow:
@@ -83,14 +83,7 @@ def test_invalid_matrix_is_rejected(rows: list) -> None:
 def test_repository_manifest_is_valid() -> None:
     """Pořadí řádků a společný rozpočet odpovídají briefu."""
     matrix = load_matrix(REPOSITORY_MATRIX)
-    assert [row.id for row in matrix.rows] == [
-        "en-classical",
-        "en-classical-strip",
-        "en-classical-nonorm",
-        "en-classical-novariants",
-        "en-embeddings",
-        "en-networks",
-    ]
+    assert [row.id for row in matrix.rows] == list(MATRIX_ROWS)
     assert matrix.tuning_trials == 20
     assert matrix.row("en-classical") == matrix.rows[0]
     with pytest.raises(InvalidInputError):

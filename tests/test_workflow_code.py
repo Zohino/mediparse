@@ -6,21 +6,14 @@ from mediparse.entrypoints.workflow_code import (
     row_declaration,
     row_stage_inputs,
 )
+from tests.support import MATRIX_ROWS
 
 
 def test_experiment_runs_and_folds() -> None:
     """Workflow zachová pořadí vítězů a všech pět foldů."""
-    expected = {
-        "en-classical": "classical",
-        "en-classical-strip": "classical",
-        "en-classical-nonorm": "classical",
-        "en-classical-novariants": "classical",
-        "en-embeddings": "embeddings",
-        "en-networks": "networks",
-    }
     actual = experiment_runs("config/matrix.json")
-    assert actual == expected
-    assert list(actual) == list(expected)
+    assert actual == MATRIX_ROWS
+    assert list(actual) == list(MATRIX_ROWS)
     assert experiment_folds("config/split.json") == [0, 1, 2, 3, 4]
 
 

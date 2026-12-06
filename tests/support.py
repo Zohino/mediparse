@@ -71,6 +71,14 @@ REPOSITORY_DIAGNOSIS_CANDIDATES: Final = (
     REPOSITORY / "config" / "diagnosis_candidates.json"
 )
 REPOSITORY_MATRIX: Final = REPOSITORY / "config" / "matrix.json"
+MATRIX_ROWS: Final = {
+    "en-classical": "classical",
+    "en-classical-strip": "classical",
+    "en-classical-nonorm": "classical",
+    "en-classical-novariants": "classical",
+    "en-embeddings": "embeddings",
+    "en-networks": "networks",
+}
 STRUCTURE_LABELS: Final = frozenset({"Name", "Unit No"})
 
 COMMIT: Final = "c" * 40
