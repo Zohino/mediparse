@@ -5,12 +5,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from mediparse.domain.scoring_model import FittedBranch, ScoringModel
+
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterator, Mapping, Sequence
     from contextlib import AbstractContextManager
 
     from mediparse.domain.clinical_text import TextNormalization
     from mediparse.domain.costs import GpuMeasurement
+    from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.environment import Hardware
     from mediparse.domain.evaluation import BinaryMetrics, Classification, Prediction
     from mediparse.domain.identity import SubjectId
@@ -52,9 +55,11 @@ class SplitSource(Protocol):
 
 
 class TextClassifier(Protocol):
-    """Natrénovaný binární klasifikátor textu."""
+    """Natrénovaný klasifikátor pětice diagnóz."""
 
-    def classify(self, texts: Sequence[str]) -> tuple[Classification, ...]:
+    def classify(
+        self, texts: Sequence[str]
+    ) -> tuple[Mapping[Diagnosis, Classification], ...]:
         """Určí label a rozhodovací skóre pro každý text."""
 
 
@@ -165,35 +170,24 @@ class HardwareObserver(Protocol):
         """Otevře okno pozorování hardwaru."""
 
 
-class TrainedClassifier(TextClassifier, Protocol):
-    """Výsledek tréninku s prahem a konvergencí pro provenance běhu."""
-
-    @property
-    def threshold(self) -> float:
-        """Konečný práh na stejné škále jako rozhodovací skóre."""
-
-    @property
-    def converged(self) -> bool:
-        """Zda konvergovaly všechny fity včetně vnitřní CV."""
-
-
-class ClassifierTrainer[C: TrainedClassifier](Protocol):
-    """Trénink klasifikátoru textu."""
+class BranchTrainer[M: ScoringModel](Protocol):
+    """Trénink rodiny s oddělenou vnitřní validací."""
 
     def fit(
         self,
-        texts: Sequence[str],
-        labels: Sequence[bool],
-        subjects: Sequence[SubjectId],
-    ) -> C:
-        """Natrénuje klasifikátor na textech a labelech."""
+        train: Sequence[str],
+        labels: Mapping[Diagnosis, Sequence[bool]],
+        validation: Sequence[str],
+        validation_labels: Mapping[Diagnosis, Sequence[bool]],
+    ) -> FittedBranch[M]:
+        """Naučí model bez přístupu k testu foldu."""
 
 
-class ModelStore[C: TextClassifier](Protocol):
-    """Úložiště modelu, které umí uložit klasifikátor typu ``C``."""
+class ModelStore[M](Protocol):
+    """Úložiště naučeného modelu a validačních prahů."""
 
-    def save(self, classifier: C) -> None:
-        """Uloží klasifikátor."""
+    def save(self, model: M, thresholds: Mapping[Diagnosis, float]) -> None:
+        """Uloží model a prahy pěti diagnóz."""
 
 
 class ModelSource(Protocol):

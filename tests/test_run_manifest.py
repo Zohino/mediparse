@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 
 from mediparse.domain.clinical_text import TextNormalization
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import (
     Environment,
     GpuDevice,
@@ -43,8 +44,10 @@ def _fields(**changes: object) -> dict[str, object]:
         "predictions_sha256": DIGEST,
         "config_sha256": DIGEST,
         "parameters": {"c": 1.0},
-        "threshold": 0.25,
-        "threshold_folds": 3,
+        "thresholds": dict.fromkeys(Diagnosis, 0.25),
+        "validation_parts": 3,
+        "stage_config_sha256": DIGEST,
+        "best_epoch": None,
         "converged": True,
         "seed": 0,
         "split_seed": 1,
@@ -413,8 +416,10 @@ def test_training_manifest_requires_prediction_digest() -> None:
     "field",
     [
         "parameters",
-        "threshold",
-        "threshold_folds",
+        "thresholds",
+        "stage_config_sha256",
+        "best_epoch",
+        "validation_parts",
         "converged",
     ],
 )
@@ -429,11 +434,14 @@ def test_training_manifest_requires_tuning_record(field: str) -> None:
 @pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("threshold", float("inf")),
-        ("threshold", float("-inf")),
-        ("threshold", float("nan")),
-        ("threshold_folds", 1),
-        ("threshold_folds", True),
+        ("thresholds", dict.fromkeys(Diagnosis, float("inf"))),
+        ("thresholds", dict.fromkeys(Diagnosis, float("-inf"))),
+        ("thresholds", dict.fromkeys(Diagnosis, float("nan"))),
+        ("validation_parts", 1),
+        ("thresholds", {Diagnosis.DIABETES: 0.3}),
+        ("thresholds", dict.fromkeys((*Diagnosis, "other"), 0.3)),
+        ("best_epoch", 0),
+        ("validation_parts", True),
         ("converged", 1),
     ],
 )

@@ -15,7 +15,6 @@ from joblib import Parallel, delayed
 from sklearn.decomposition import TruncatedSVD
 from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer
 from sklearn.preprocessing import StandardScaler
-from threadpoolctl import threadpool_limits
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
@@ -28,30 +27,32 @@ from mediparse.domain.representation import (
 )
 from mediparse.domain.tuning import ValidationScores
 from mediparse.infrastructure.hf_classifier import HfWindowClassifier
-from mediparse.infrastructure.sklearn_classifier import (
-    EMPTY_VOCABULARY,
-    TfidfParameters,
-    fit_converged,
-    require_tokens,
-    tfidf_vectorizer,
-)
 from mediparse.infrastructure.sklearn_families import (
     classifier_estimator,
+    diagnosis_columns,
+    family_estimator,
+    fit_family,
     positive_scores,
 )
 from mediparse.infrastructure.sklearn_split import holdout_mask, label_matrix
+from mediparse.infrastructure.tfidf_text import (
+    EMPTY_VOCABULARY,
+    TfidfParameters,
+    joined_tokens,
+    require_tokens,
+    tfidf_vectorizer,
+)
 from mediparse.infrastructure.torch_device import (
     DevicePool,
     cuda_device_count,
     fold_groups,
 )
-from mediparse.infrastructure.word2vec import trained_vectors
+from mediparse.infrastructure.word2vec import Word2VecFeatures
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping, Sequence
     from pathlib import Path
 
-    from gensim.models import KeyedVectors
     from numpy import ndarray
     from scipy.sparse import csr_matrix
     from sklearn.base import BaseEstimator
@@ -149,15 +150,10 @@ class SklearnStageScorer:
         branch = self.config.branch(params)
         rep, family = branch.params_of(params)
         train, validation, n_features = self._features(branch, rep, fold)
-        models = []
-        for _ in Diagnosis:
-            model = classifier_estimator(
-                branch.family.family, self.seed, self.scratch
-            ).set_params(**family)
-            if branch.family.family is ClassifierFamily.LOGREG:
-                # Rozpočet řešiče není hyperparametr a nesmí znevýhodnit rodinu.
-                model.set_params(max_iter=1000)
-            models.append(model)
+        models = [
+            family_estimator(branch.family.family, family, self.seed, self.scratch)
+            for _ in Diagnosis
+        ]
         # DUA: výchozí memmap v /dev/shm by ležel mimo chráněný scratch.
         results = Parallel(n_jobs=self.jobs, backend="loky", temp_folder=self.scratch)(
             delayed(_diagnosis_scores)(
@@ -200,8 +196,7 @@ class SklearnStageScorer:
                             ClassifierFamily.MULTIRESCNN, self.seed, self.scratch
                         ).set_params(
                             **family,
-                            **network.model_dump(exclude={"stopping_parts", "device"}),
-                            device=device,
+                            **network.estimator_params(device),
                         ),
                         train=cast("ndarray", train[~stop]),
                         labels=labels[~stop],
@@ -490,7 +485,7 @@ def _network_scores(  # ruff: ignore[too-many-arguments]
     fitted.fit(train, labels, stop, stop_labels)
     scores = fitted.decision_function(validation)
     return ValidationScores(
-        _diagnosis_columns(scores),
+        diagnosis_columns(scores),
         fitted.converged_,
         n_features,
     )
@@ -514,14 +509,10 @@ def _transformer_scores(  # ruff: ignore[too-many-arguments]
     model.fit(train, labels, stop, stop_labels)
     # DUA: vracíme jen Python floaty, model a tensory by torch sdílel přes /dev/shm.
     return ValidationScores(
-        _diagnosis_columns(model.decision_function(validation)),
+        diagnosis_columns(model.decision_function(validation)),
         model.converged_,
         model.model_.config.hidden_size,
     )
-
-
-def _diagnosis_columns(scores: ndarray) -> dict[Diagnosis, tuple[float, ...]]:
-    return {d: tuple(float(v) for v in scores[:, j]) for j, d in enumerate(Diagnosis)}
 
 
 class _NetworkModel(Protocol):
@@ -540,13 +531,9 @@ def _diagnosis_scores(
     labels: list[bool],
     validation: ndarray | csr_matrix,
 ) -> tuple[tuple[float, ...], bool]:
-    # Jedno vlákno BLAS zrychlí malé fity a odstraní vliv počtu procesů na skóre.
-    with threadpool_limits(limits=1, user_api="blas"):
-        converged = fit_converged(
-            partial(cast("_TrainableModel", model).fit, train, labels)
-        )
-        scores = tuple(float(value) for value in positive_scores(model, validation))
-        return scores, converged
+    converged = fit_family(model, train, labels)
+    scores = tuple(float(value) for value in positive_scores(model, validation))
+    return scores, converged
 
 
 def encoder_features(
@@ -585,16 +572,6 @@ def token_documents(
     )
 
 
-def joined_tokens(normalization: TextNormalization | None) -> Callable[[str], str]:
-    """Sestaví funkci spojující tokeny společného analyzátoru.
-
-    Returns:
-        Předzpracování textu na tokeny oddělené mezerou.
-    """
-    analyzer = tfidf_vectorizer(normalization).build_analyzer()
-    return lambda text: " ".join(analyzer(text))
-
-
 def _standardized(train: ndarray, validation: ndarray) -> tuple[ndarray, ndarray]:
     scaler = StandardScaler()
     return scaler.fit_transform(train), scaler.transform(validation)
@@ -613,24 +590,7 @@ def word2vec_features(
     Raises:
         InvalidInputError: Trénink neobsahuje tokeny nebo je slovník prázdný.
     """
-    documents = [text.split() for text in train]
-    require_tokens(documents)
-    vectors = trained_vectors(options, documents)
-    return _standardized(
-        _mean_vectors(vectors, documents),
-        _mean_vectors(vectors, [text.split() for text in validation]),
-    )
-
-
-def _mean_vectors(vectors: KeyedVectors, documents: Sequence[list[str]]) -> ndarray:
-    # Výchozí pre_normalize=True by průměrovalo jednotkové vektory místo vektorů slov.
-    return np.array([
-        vectors.get_mean_vector(tokens, pre_normalize=False)
-        if tokens
-        else np.zeros(vectors.vector_size, dtype=np.float32)
-        for tokens in documents
+    features = Word2VecFeatures.fit(options, [text.split() for text in train])
+    return features.transform([text.split() for text in train]), features.transform([
+        text.split() for text in validation
     ])
-
-
-class _TrainableModel(Protocol):
-    def fit(self, features: ndarray | csr_matrix, labels: list[bool]) -> object: ...

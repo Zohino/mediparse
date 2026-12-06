@@ -26,7 +26,7 @@ from mediparse.domain.stage_tuning import StageLsa, StageNetwork, StageTuningCon
 from mediparse.entrypoints import stage_composition, stage_tuning
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.stage_composition import StageProcess
-from mediparse.infrastructure import nvml_gpu, sklearn_stage
+from mediparse.infrastructure import nvml_gpu, sklearn_families, sklearn_stage
 from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
 from mediparse.infrastructure.hf_encoder import ENCODER_PACKAGES, HfMeanEncoder
 from mediparse.infrastructure.note_table import ParquetNoteTable
@@ -79,7 +79,7 @@ def test_end_to_end_metrics_predictions_manifest_and_repeat(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, jobs: int
 ) -> None:
     """F1 ze skutečných predikcí souhlasí s tabulkou i vítězem v manifestu."""
-    original = sklearn_stage.fit_converged
+    original = sklearn_families.fit_converged
     calls = 0
 
     def fit_once(fit: Callable[[], object]) -> bool:
@@ -87,7 +87,7 @@ def test_end_to_end_metrics_predictions_manifest_and_repeat(
         calls += 1
         return original(fit) and calls % 60 != 6
 
-    monkeypatch.setattr(sklearn_stage, "fit_converged", fit_once)
+    monkeypatch.setattr(sklearn_families, "fit_converged", fit_once)
     paths = _paths(tmp_path)
     assert _run(paths, jobs=jobs) is ExitCode.OK
     trials = pq.read_table(paths.out).to_pylist()

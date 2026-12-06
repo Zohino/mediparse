@@ -16,28 +16,47 @@ from unittest.mock import Mock
 import pynvml
 import pytest
 
-from mediparse.domain.costs import GpuMeasurement, GpuUsage, TrainingCosts
+from mediparse.domain.costs import (
+    GpuMeasurement,
+    GpuUsage,
+    InferenceCosts,
+    TrainingCosts,
+)
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import GpuDevice
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.run_manifest import RunManifest
-from mediparse.entrypoints import model_training
+from mediparse.domain.split import held_out_patients
+from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
+from mediparse.entrypoints.model_inference import InferencePaths
 from mediparse.entrypoints.model_training import TrainingPaths
-from mediparse.infrastructure import nvml_gpu, sklearn_classifier
+from mediparse.infrastructure import (
+    branch_model,
+    nvml_gpu,
+    package_versions,
+    sklearn_families,
+)
+from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
-from mediparse.infrastructure.sklearn_classifier import ESTIMATOR, SkopsModelFile
+from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.split_table import ParquetSplitTable
+from mediparse.infrastructure.stage_config import load_stage_config
+from mediparse.synthetic.domain.synthetic_mimic import input_notes
 from tests.model_support import (
     ACRONYM_VOCABULARY,
+    BEST_PARAMS,
     OVERLAPPING,
     SPELLING_VOCABULARY,
     VARIANT_VOCABULARY,
+    diagnosis_notes,
     model_input,
     sectioned_notes,
     separable_notes,
@@ -46,7 +65,9 @@ from tests.model_support import (
     write_raw_split,
     write_split,
 )
+from tests.stage_support import network_stage_config, word2vec_stage_config
 from tests.support import (
+    REPOSITORY,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_SECTION_HEADERS,
     REVISION,
@@ -55,35 +76,38 @@ from tests.support import (
     missing_revision,
     repository_corpus,
 )
+from tests.synthetic_support import repository_source
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator
+    from collections.abc import Callable, Generator, Sequence
     from pathlib import Path
 
     from mediparse.domain.environment import Hardware, SourceRevision
     from mediparse.domain.input_note import InputNote
+    from mediparse.domain.stage_tuning import StageTuningConfig
 
 PATIENTS: Final = 48
 
 
 def _inputs(
-    root: Path, corpus: list[InputNote] | None = None, **config_fields: object
+    root: Path, corpus: Sequence[InputNote] | None = None, **config_fields: object
 ) -> TrainingPaths:
     corpus = corpus or separable_notes(PATIENTS, OVERLAPPING)
+    corpus = diagnosis_notes(corpus)
     notes = root / "notes.parquet"
     ParquetNoteTable(notes).write(corpus)
     config_body = training_config(**config_fields)
     if config_body["row_id"] is None:
         del config_body["row_id"]
-    name = "-".join(f"{key}{value}" for key, value in sorted(config_fields.items()))
-    config = root / f"config-{name}.json"
+    config = root / "config.json"
     config.write_text(json.dumps(config_body), encoding="utf-8")
     split = root / "splits.parquet"
     write_split(split, corpus)
     return TrainingPaths(
+        stage=REPOSITORY / "config/stage_classical.json",
         corpus=repository_corpus(notes, split),
         config=config,
-        model=root / "out/model.skops",
+        model=root / "out/model",
         predictions=root / "out/predictions.parquet",
         manifest=root / "out/run_manifest.json",
         costs=root / "out/training_costs.json",
@@ -97,7 +121,7 @@ def _corpus(paths: TrainingPaths, **changes: Path) -> TrainingPaths:
 def _under(paths: TrainingPaths, directory: Path) -> TrainingPaths:
     return replace(
         paths,
-        model=directory / "model.skops",
+        model=directory / "model",
         predictions=directory / "predictions.parquet",
         manifest=directory / "run_manifest.json",
         costs=directory / "training_costs.json",
@@ -124,6 +148,14 @@ def _run(
     )
 
 
+def _expected_training_log(paths: TrainingPaths, best_epoch: int | None) -> str:
+    shared = ParquetSplitTable(paths.corpus.split).read()
+    holdout = shared.split.holdout(ParquetNoteTable(paths.corpus.cohort).read(), 0)
+    held = held_out_patients(holdout.train, 3, 0, StratifiedGroupFolds.partition)
+    validation = sum(note.subject_id in held for note in holdout.train)
+    return f"Model: {len(holdout.train) - validation} fit, {validation} validačních a {len(holdout.test)} testovacích zpráv, best_epoch {best_epoch}, uložen do {paths.model}."
+
+
 def test_writes_model_and_predictions(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -136,13 +168,16 @@ def test_writes_model_and_predictions(
 
     rows = ParquetPredictionTable(outputs.predictions).read()
     assert logged(caplog, "mediparse.application.model_training_run") == [
-        f"Model diagnózy diabetes: 48 trénovacích a 48 testovacích zpráv, uložen do {outputs.model}."
+        _expected_training_log(outputs, None)
     ]
     assert code is ExitCode.OK
     assert rows
     assert {(row.row_id, row.fold) for row in rows} == {("row", 0)}
     assert (
-        SkopsModelFile(outputs.model).load().classify(["diabetes insulin"])[0].predicted
+        BranchModelDirectory(outputs.model)
+        .load()
+        .classify([OVERLAPPING[0] + " visit 0"])[0][Diagnosis.DIABETES]
+        .predicted
     )
     written = RunManifest.model_validate_json(
         outputs.manifest.read_text(encoding="utf-8")
@@ -170,8 +205,14 @@ def test_writes_model_and_predictions(
         written.parameters
         == json.loads(paths.config.read_text(encoding="utf-8"))["parameters"]
     )
-    assert written.threshold == SkopsModelFile(outputs.model).load().threshold
-    assert written.threshold_folds == 3
+    assert written.thresholds == BranchModelDirectory(outputs.model).load().thresholds
+    assert all(
+        row.predicted == (row.score >= written.thresholds[row.diagnosis])
+        for row in rows
+    )
+    assert written.stage_config_sha256 == file_sha256(paths.stage)
+    assert len(rows) == 5 * len({row.note_id for row in rows})
+    assert written.validation_parts == 3
     assert written.converged is True
     assert written.seed == 0
     assert written.split_seed == 0
@@ -188,8 +229,12 @@ def test_writes_model_and_predictions(
     assert written.hardware.gpus == ()
     assert written.model_revision is None
     assert written.tokenizer_revision is None
-    assert written.model == ESTIMATOR
-    assert tuple(written.environment.packages) == model_training.PACKAGES
+    assert written.model == "word/nb_svm"
+    assert set(model_training.PACKAGES) <= written.environment.packages.keys()
+    assert (
+        not {"optuna", "lightgbm", "fasttext", "joblib"}
+        & written.environment.packages.keys()
+    )
 
 
 @pytest.mark.parametrize(
@@ -221,7 +266,11 @@ def test_diagnosis_without_positives_is_refused(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Diagnóza bez pozitivních pacientů krok odmítne a nic nevznikne."""
-    paths = _inputs(tmp_path, diagnosis="pneumonia")
+    paths = _inputs(tmp_path)
+    table = ParquetNoteTable(paths.corpus.cohort)
+    table.write(
+        replace(n, labels=n.labels - {Diagnosis.PNEUMONIA}) for n in table.read()
+    )
 
     code = _run(paths)
 
@@ -339,7 +388,7 @@ def test_unknown_hardware_is_refused_before_training(
         pytest.fail("Trénink nesmí začít před úspěšným zjištěním HW.")
 
     monkeypatch.setattr(nvml_gpu, "machine_hardware", unavailable_hardware)
-    monkeypatch.setattr(sklearn_classifier.LinearSvmTrainer, "fit", unexpected_fit)
+    monkeypatch.setattr(branch_model.SklearnBranchTrainer, "fit", unexpected_fit)
 
     code = _run(paths)
 
@@ -552,9 +601,10 @@ def test_normalization_merges_abbreviation_and_full_name(tmp_path: Path) -> None
         candidates = root / "candidates.json"
         shutil.copy(REPOSITORY_DIAGNOSIS_CANDIDATES, candidates)
         assert _run(_corpus(paths, candidates=candidates)) is ExitCode.OK
-        classifier = SkopsModelFile(paths.model).load()
+        classifier = BranchModelDirectory(paths.model).load()
         scores[normalize] = {
-            item.score for item in classifier.classify(list(ACRONYM_VOCABULARY))
+            item[Diagnosis.DIABETES].score
+            for item in classifier.classify(list(ACRONYM_VOCABULARY))
         }
 
     assert len(scores[False]) > 1
@@ -578,8 +628,10 @@ def test_normalization_changes_scores_on_spelling_variants(tmp_path: Path) -> No
         )
         assert _run(paths) is ExitCode.OK
         scores[normalize] = {
-            item.score
-            for item in SkopsModelFile(paths.model).load().classify(SPELLING_VOCABULARY)
+            item[Diagnosis.DIABETES].score
+            for item in BranchModelDirectory(paths.model)
+            .load()
+            .classify(SPELLING_VOCABULARY)
         }
 
     assert len(scores[False]) > 1
@@ -610,9 +662,10 @@ def test_variant_switch_controls_model_and_manifest(tmp_path: Path) -> None:
             assert normalization.variants["kindey"] == "kidney"
         else:
             assert normalization.variants == {}
-        classifier = SkopsModelFile(paths.model).load()
+        classifier = BranchModelDirectory(paths.model).load()
         scores[enabled] = {
-            item.score for item in classifier.classify(VARIANT_VOCABULARY)
+            item[Diagnosis.DIABETES].score
+            for item in classifier.classify(VARIANT_VOCABULARY)
         }
     assert len(scores[False]) > 1
     assert len(scores[True]) == 1
@@ -672,7 +725,7 @@ def test_nvml_error_refuses_training_before_fit(
         Mock(side_effect=pynvml.NVMLError(pynvml.NVML_ERROR_NO_PERMISSION)),
     )
     fit = Mock(side_effect=AssertionError("Trénink po chybě NVML nesmí začít."))
-    monkeypatch.setattr(sklearn_classifier.LinearSvmTrainer, "fit", fit)
+    monkeypatch.setattr(branch_model.SklearnBranchTrainer, "fit", fit)
 
     code = model_training.run(
         paths=paths,
@@ -698,6 +751,7 @@ def test_training_main_forwards_cuda_environment(
     monkeypatch.setattr(model_training, "configure_logging", Mock())
     code = model_training.main(
         paths=TrainingPaths(
+            stage=REPOSITORY / "config/stage_classical.json",
             corpus=ModelCorpusPaths(
                 lemmas=tmp_path / "lemmas-en.parquet",
                 cohort=tmp_path / "notes.parquet",
@@ -706,7 +760,7 @@ def test_training_main_forwards_cuda_environment(
                 split=tmp_path / "splits.parquet",
             ),
             config=tmp_path / "config.json",
-            model=tmp_path / "model.skops",
+            model=tmp_path / "model",
             predictions=tmp_path / "predictions.parquet",
             manifest=tmp_path / "manifest.json",
             costs=tmp_path / "costs.json",
@@ -751,13 +805,20 @@ def test_training_manifest_records_nonconvergence(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Nekonvergence skutečného fitu se propíše do jediného trvalého záznamu v manifestu."""
-    original = sklearn_classifier.svm_estimator
+    original = sklearn_families.classifier_estimator
     monkeypatch.setattr(
-        sklearn_classifier,
-        "svm_estimator",
-        lambda params, seed: original(params, seed).set_params(max_iter=1),
+        sklearn_families,
+        "classifier_estimator",
+        lambda family, seed, scratch: original(family, seed, scratch).set_params(
+            max_iter=1
+        ),
     )
-    paths = _inputs(tmp_path)
+    params = {k: v for k, v in BEST_PARAMS.items() if not k.startswith("nb_svm.")} | {
+        "branch": "word/linear_svm",
+        "linear_svm.C": 1.0,
+        "linear_svm.class_weight": None,
+    }
+    paths = _inputs(tmp_path, parameters=params)
 
     assert _run(paths) is ExitCode.OK
     assert _manifest(paths).converged is False
@@ -781,7 +842,12 @@ def test_lemmatized_training_reads_lemma_table(
     paths = _inputs(tmp_path, input=model_input(lemmatized=lemmatized))
     notes = ParquetNoteTable(paths.corpus.cohort).read()
     ParquetNoteTable(paths.corpus.lemmas).write(
-        replace(note, text="positivelemma" if note.labels else "negativelemma")
+        replace(
+            note,
+            text="positivelemma"
+            if note.has_label(Diagnosis.DIABETES)
+            else "negativelemma",
+        )
         for note in notes
     )
     assert _run(paths) is ExitCode.OK
@@ -797,8 +863,169 @@ def test_lemmatized_training_reads_lemma_table(
     )
     if lemmatized:
         classified = (
-            SkopsModelFile(paths.model)
+            BranchModelDirectory(paths.model)
             .load()
             .classify(["positivelemma", "negativelemma"])
         )
-        assert [row.predicted for row in classified] == [True, False]
+        assert [row[Diagnosis.DIABETES].predicted for row in classified] == [
+            True,
+            False,
+        ]
+
+
+@pytest.mark.parametrize(
+    "problem", ["unknown", "missing_branch", "missing_param", "extra", "min_df"]
+)
+def test_invalid_fixed_parameters_are_refused(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, problem: str
+) -> None:
+    """Chybná identita, neúplné klíče a prázdný slovník se odmítnou jako vstup."""
+    params = BEST_PARAMS.copy()
+    if problem == "unknown":
+        params["branch"] = "foreign/nb_svm"
+    elif problem == "missing_branch":
+        del params["branch"]
+    elif problem == "missing_param":
+        del params["nb_svm.C"]
+    elif problem == "extra":
+        params["extra"] = 1
+    else:
+        params["word.min_df"] = 10000
+    paths = _inputs(tmp_path, parameters=params)
+    assert _run(paths) is ExitCode.REFUSED
+    message = {
+        "unknown": "Pevné parametry musí určit známou větev.",
+        "missing_branch": "Pevné parametry musí určit známou větev.",
+        "missing_param": "Pevné parametry musí obsahovat právě klíče větve.",
+        "extra": "Pevné parametry musí obsahovat právě klíče větve.",
+        "min_df": "Parametry nebo trénovací slovník větve nejsou platné:",
+    }[problem]
+    assert message in caplog.text
+    assert _existing(paths) == []
+
+
+def test_repository_training_config_over_synthetic_corpus(tmp_path: Path) -> None:
+    """Pevné best_params z repa natrénují skutečný syntetický korpus pěti diagnóz."""
+    plans, tables = repository_source()
+    notes = input_notes(
+        plans, {row["note_id"]: row["text"] for row in tables["discharge"]}, Language.EN
+    )
+    paths = _inputs(tmp_path)
+    ParquetNoteTable(paths.corpus.cohort).write(notes)
+    write_split(paths.corpus.split, notes, folds=5, seed=0)
+    paths = replace(paths, config=REPOSITORY / "config/training.json")
+    assert _run(paths) is ExitCode.OK
+    manifest = _manifest(paths)
+    rows = ParquetPredictionTable(paths.predictions).read()
+    test = ParquetSplitTable(paths.corpus.split).read().split.holdout(notes, 0).test
+    assert len(rows) == 5 * len(test)
+    assert (
+        manifest.parameters
+        == json.loads(paths.config.read_text(encoding="utf-8"))["parameters"]
+    )
+    assert manifest.validation_parts == 3
+    assert manifest.best_epoch is None
+    assert manifest.stage_config_sha256 == file_sha256(paths.stage)
+
+
+@pytest.mark.parametrize("stage", [word2vec_stage_config(), network_stage_config()])
+def test_train_then_infer_embedding_and_network(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, stage: StageTuningConfig
+) -> None:
+    """Obě rodiny se uloží, inferují jednou na zprávu a zaznamenají své knihovny."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.model_training_run")
+    if stage.network is not None:
+        pytest.importorskip("torch")
+    paths = _inputs(
+        tmp_path,
+        parameters=stage.branches[0].default_params(),
+        input=model_input(preprocessing="dictionary"),
+    )
+    stage_path = tmp_path / "stage.json"
+    stage_path.write_text(stage.model_dump_json(), encoding="utf-8")
+    paths = replace(paths, stage=stage_path)
+    assert _run(paths) is ExitCode.OK
+    manifest = _manifest(paths)
+    assert logged(caplog, "mediparse.application.model_training_run") == [
+        _expected_training_log(paths, manifest.best_epoch)
+    ]
+    if stage.network is None:
+        assert "gensim" in manifest.environment.packages
+        assert manifest.best_epoch is None
+    else:
+        assert {"torch", "transformers"} <= manifest.environment.packages.keys()
+        assert manifest.best_epoch in range(1, stage.network.epochs + 1)
+    inference = paths.predictions.with_name("inference.parquet")
+    costs = tmp_path / "inference.json"
+    assert (
+        model_inference.run(
+            paths=InferencePaths(
+                cohort=paths.corpus.cohort,
+                lemmas=paths.corpus.lemmas,
+                config=paths.config,
+                lexicon=paths.corpus.lexicon,
+                model=paths.model,
+                predictions=paths.predictions,
+                inference=inference,
+                costs=costs,
+            ),
+            environ={},
+            cuda_visible_devices="",
+            cuda_device_order=None,
+        )
+        is ExitCode.OK
+    )
+    expected = ParquetPredictionTable(paths.predictions).read()
+    assert ParquetPredictionTable(inference).read() == expected
+    assert InferenceCosts.model_validate_json(costs.read_bytes()).batch.notes == len({
+        row.note_id for row in expected
+    })
+    assert manifest.thresholds == BranchModelDirectory(paths.model).load().thresholds
+
+
+def test_unsupported_branch_is_refused_before_corpus_and_hardware(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Nepodporovaná větev se odmítne přesnou hláškou ještě před drahým I/O."""
+    stage = load_stage_config(REPOSITORY / "config/stage_classical.json")
+    branch = next(b for b in stage.branches if b.name == "word/lightgbm_lsa")
+    paths = _inputs(tmp_path, parameters=branch.default_params())
+    read = Mock(side_effect=AssertionError("Korpus se nesmí načítat."))
+    observe = Mock(side_effect=AssertionError("HW okno se nesmí otevřít."))
+    monkeypatch.setattr(model_training.FileModelCorpora, "load", read)
+    monkeypatch.setattr(model_training.MonitoredHardware, "observe", observe)
+    assert _run(paths) is ExitCode.REFUSED
+    assert logged(caplog, "mediparse.entrypoints.cli") == [
+        "Větev word/lightgbm_lsa zatím nemá trénink evaluace."
+    ]
+    read.assert_not_called()
+    observe.assert_not_called()
+
+
+def test_word2vec_does_not_require_unused_encoder_devices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Word2vec z produkčního stupně neověřuje CUDA nepoužitých encoderů."""
+    stage_path = REPOSITORY / "config/stage_embeddings.json"
+    stage = load_stage_config(stage_path)
+    branch = next(b for b in stage.branches if b.name == "word2vec/linear_svm")
+    params = branch.default_params() | {"word2vec.epochs": 1, "word2vec.vector_size": 7}
+    paths = replace(_inputs(tmp_path, parameters=params), stage=stage_path)
+    require = Mock(side_effect=AssertionError("Word2vec nepotřebuje CUDA ani torch."))
+    monkeypatch.setattr(package_versions, "require_device", require)
+    assert _run(paths) is ExitCode.OK
+    packages = _manifest(paths).environment.packages
+    assert "gensim" in packages
+    assert (
+        not {
+            "torch",
+            "transformers",
+            "tokenizers",
+            "optuna",
+            "lightgbm",
+            "fasttext",
+            "joblib",
+        }
+        & packages.keys()
+    )
+    require.assert_not_called()

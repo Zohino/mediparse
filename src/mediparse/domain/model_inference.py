@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING, Final
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
+    from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.evaluation import Classification, Prediction
 
 TOLERANCE: Final = 1e-9
@@ -35,7 +36,8 @@ def ensure_predictions_present(expected: Sequence[Prediction]) -> None:
 
 
 def ensure_same_predictions(
-    expected: Sequence[Prediction], actual: Sequence[Classification]
+    expected: Sequence[Prediction],
+    actual: Mapping[tuple[str, Diagnosis], Classification],
 ) -> None:
     """Ověří, že znovu načtený model dává stejné predikce jako při tréninku.
 
@@ -44,16 +46,16 @@ def ensure_same_predictions(
 
     Args:
         expected: Predikce zapsané při tréninku.
-        actual: Klasifikace stejných zpráv uloženým modelem ve stejném pořadí.
+        actual: Klasifikace podle klíče zprávy a diagnózy.
 
     Raises:
-        ModelMismatchError: Počty se liší, nebo se u některé zprávy liší label
-            či skóre.
+        ModelMismatchError: Chybí klasifikace očekávaného klíče, nebo se liší label či skóre.
     """
-    if len(expected) != len(actual):
-        msg = f"Nesoulad: počet predikcí {len(expected)}, klasifikací {len(actual)}."
-        raise ModelMismatchError(msg)
-    for position, (item, result) in enumerate(zip(expected, actual, strict=True), 1):
+    for position, item in enumerate(expected, 1):
+        result = actual.get((item.note_id, item.diagnosis))
+        if result is None:
+            msg = f"Nesoulad: chybí klasifikace {position}. predikce z {len(expected)}."
+            raise ModelMismatchError(msg)
         same_score = math.isclose(
             item.score, result.score, rel_tol=TOLERANCE, abs_tol=TOLERANCE
         )

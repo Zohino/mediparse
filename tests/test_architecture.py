@@ -932,7 +932,7 @@ def test_eda_stop_words_match_sklearn() -> None:
 
 CORPUS_LOADER: Final = "mediparse.entrypoints.model_corpus"
 DATA_ADAPTER = re.compile(
-    r"(?:Parquet\w+|DuckDb\w+|SkopsModelFile|CsvParquetConversion|read_pilot_workdir|FilePilotWorkdirs|CollectedTranslationWorkdir)"
+    r"(?:Parquet\w+|DuckDb\w+|BranchModelDirectory|CsvParquetConversion|read_pilot_workdir|FilePilotWorkdirs|CollectedTranslationWorkdir)"
 )
 DATA_ACCESS_IMPORTS = frozenset({
     ("mediparse.infrastructure.data_access_guard", "check_inputs_access"),
@@ -1060,7 +1060,7 @@ def test_shell_guard_check_detects_only_active_guard(
         ("mediparse.infrastructure.note_table", "ParquetNoteTable"),
         ("mediparse.infrastructure.note_texts_parquet", "ParquetNoteTexts"),
         ("mediparse.infrastructure.duckdb_cohort", "DuckDbCohort"),
-        ("mediparse.infrastructure.sklearn_classifier", "SkopsModelFile"),
+        ("mediparse.infrastructure.branch_model_file", "BranchModelDirectory"),
         ("mediparse.infrastructure.csv_parquet", "CsvParquetConversion"),
         ("mediparse.infrastructure.translation_pilot_workdir", "FilePilotWorkdirs"),
         ("mediparse.entrypoints.model_corpus", "ModelCorpusPaths"),

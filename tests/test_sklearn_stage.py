@@ -38,8 +38,9 @@ from mediparse.domain.tuning import ValidationScores
 from mediparse.entrypoints.stage_composition import SklearnStageWorkspace
 from mediparse.infrastructure import (
     hf_classifier,
-    sklearn_classifier,
+    sklearn_families,
     sklearn_stage,
+    tfidf_text,
     torch_device,
     word2vec,
 )
@@ -48,10 +49,6 @@ from mediparse.infrastructure.diagnosis_candidates_file import (
     load_text_normalization,
 )
 from mediparse.infrastructure.fasttext_classifier import FastTextClassifier
-from mediparse.infrastructure.sklearn_classifier import (
-    TfidfParameters,
-    tfidf_vectorizer,
-)
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.sklearn_stage import (
     GroupScores,
@@ -65,6 +62,10 @@ from mediparse.infrastructure.sklearn_stage import (
     word2vec_features,
 )
 from mediparse.infrastructure.stage_config import load_stage_config
+from mediparse.infrastructure.tfidf_text import (
+    TfidfParameters,
+    tfidf_vectorizer,
+)
 from mediparse.infrastructure.torch_device import DevicePool
 from tests.hf_encoder_support import SPEC, VERSIONS, encoder_parts
 from tests.screening_support import notes
@@ -127,7 +128,7 @@ def test_lightgbm_receives_lsa_components(
     """Estimator LightGBM vidí právě tři komponenty místo řídkého TF-IDF."""
     config = _lsa_config(lsa={"components": 3, "max_features": 1000})
     observed = []
-    original = sklearn_stage.classifier_estimator
+    original = sklearn_families.classifier_estimator
 
     def estimator(family: ClassifierFamily, seed: int, scratch: Path) -> BaseEstimator:
         model = original(family, seed, scratch).set_params()
@@ -140,7 +141,7 @@ def test_lightgbm_receives_lsa_components(
         monkeypatch.setattr(model, "fit", recording_fit)
         return model
 
-    monkeypatch.setattr(sklearn_stage, "classifier_estimator", estimator)
+    monkeypatch.setattr(sklearn_families, "classifier_estimator", estimator)
     scorer = SklearnStageScorer(
         config, dict.fromkeys(config.text_preprocessing), 7, tmp_path, Mock()
     )
@@ -296,7 +297,7 @@ def test_convergence_accumulates_all_diagnoses(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, failed_call: int | None
 ) -> None:
     """Jediná nekonvergující diagnóza zneplatní konvergenci celého foldu."""
-    original = sklearn_stage.fit_converged
+    original = sklearn_families.fit_converged
     calls = 0
 
     def fit_once(fit: Callable[[], object]) -> bool:
@@ -304,7 +305,7 @@ def test_convergence_accumulates_all_diagnoses(
         calls += 1
         return original(fit) and calls != failed_call
 
-    monkeypatch.setattr(sklearn_stage, "fit_converged", fit_once)
+    monkeypatch.setattr(sklearn_families, "fit_converged", fit_once)
     config = stage_config()
     scorer = SklearnStageScorer(
         config, dict.fromkeys(config.text_preprocessing), 7, tmp_path, Mock()
@@ -354,7 +355,7 @@ def test_encoder_branch_scores_cached_embeddings(
         ],
     )
     observed = []
-    original = sklearn_stage.classifier_estimator
+    original = sklearn_families.classifier_estimator
 
     def estimator(family: ClassifierFamily, seed: int, scratch: Path) -> BaseEstimator:
         model = original(family, seed, scratch).set_params()
@@ -367,7 +368,7 @@ def test_encoder_branch_scores_cached_embeddings(
         monkeypatch.setattr(model, "fit", recording_fit)
         return model
 
-    monkeypatch.setattr(sklearn_stage, "classifier_estimator", estimator)
+    monkeypatch.setattr(sklearn_families, "classifier_estimator", estimator)
     fold = _clinical_fold()
     vectors = {
         n.text: [float(i % 3), float(i % 5), float(i % 7), float(i % 11)]
@@ -430,7 +431,7 @@ def test_fasttext_family_params_reach_estimator(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Každý fit dostane hyperparametry aktivního pokusu."""
-    original = sklearn_stage.classifier_estimator
+    original = sklearn_families.classifier_estimator
     observed = []
 
     def estimator(family: ClassifierFamily, seed: int, scratch: Path) -> BaseEstimator:
@@ -448,7 +449,7 @@ def test_fasttext_family_params_reach_estimator(
         monkeypatch.setattr(model, "fit", recording_fit)
         return model
 
-    monkeypatch.setattr(sklearn_stage, "classifier_estimator", estimator)
+    monkeypatch.setattr(sklearn_families, "classifier_estimator", estimator)
     config = token_stage_config()
     SklearnStageScorer(
         config, dict.fromkeys(config.text_preprocessing), 7, tmp_path, Mock()
@@ -835,8 +836,8 @@ def test_preprocessing_runs_once_per_text_and_representation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Každý text normalizuje právě jednou napříč foldy a rodinami."""
-    preprocess = Mock(wraps=sklearn_classifier.tfidf_preprocessor)
-    monkeypatch.setattr(sklearn_classifier, "tfidf_preprocessor", preprocess)
+    preprocess = Mock(wraps=tfidf_text.tfidf_preprocessor)
+    monkeypatch.setattr(tfidf_text, "tfidf_preprocessor", preprocess)
     config = load_stage_config(REPOSITORY / "config/stage_classical.json").model_copy(
         update={"lsa": StageLsa(components=3, max_features=100_000)}
     )

@@ -1,5 +1,6 @@
 """Pevná syntetická provenance pro testy manifestů a jejich kontraktu s R."""
 
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import Environment, Hardware
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.run_manifest import (
@@ -7,7 +8,7 @@ from mediparse.domain.run_manifest import (
     RunManifest,
     StageRefinementManifest,
 )
-from tests.model_support import FIXED_SVM_PARAMS
+from tests.model_support import BEST_PARAMS
 from tests.support import REVISION
 
 
@@ -29,9 +30,11 @@ def training_manifest(
         dataset_sha256=dataset_sha256,
         split_sha256=split_sha256,
         config_sha256="d" * 64,
-        parameters=FIXED_SVM_PARAMS,
-        threshold=0.25,
-        threshold_folds=3,
+        parameters=BEST_PARAMS,
+        thresholds=dict.fromkeys(Diagnosis, 0.25),
+        validation_parts=3,
+        stage_config_sha256="e" * 64,
+        best_epoch=None,
         converged=True,
         seed=0,
         split_seed=0,

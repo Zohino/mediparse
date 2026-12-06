@@ -8,11 +8,15 @@ from importlib.metadata import version
 from typing import TYPE_CHECKING
 
 from mediparse.domain.environment import Environment
+from mediparse.domain.representation import ClassifierFamily, Word2VecRepresentation
+from mediparse.infrastructure.hf_encoder import ENCODER_PACKAGES
+from mediparse.infrastructure.torch_device import NETWORK_PACKAGES, require_device
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from mediparse.domain.environment import SourceRevision
+    from mediparse.domain.stage_tuning import Branch, StageTuningConfig
 
 
 def installed_versions(names: Iterable[str]) -> dict[str, str]:
@@ -45,3 +49,56 @@ class InstalledEnvironment:
         return Environment(
             packages=installed_versions(self.packages), source=self.revision()
         )
+
+
+def model_packages(
+    config: StageTuningConfig, branch: Branch | None = None
+) -> tuple[str, ...]:
+    """Ověří zařízení a určí knihovny reprezentací a sítí bez balíčků ladění.
+
+    Returns:
+        Specifické balíčky modelu v pořadí bez opakování.
+    """
+    encoders = (
+        config.encoders
+        if branch is None
+        else tuple(spec for spec in config.encoders if spec == branch.representation)
+    )
+    representations = (
+        config.representations if branch is None else (branch.representation,)
+    )
+    network = (
+        config.network
+        if branch is None or branch.family.family is ClassifierFamily.MULTIRESCNN
+        else None
+    )
+    for spec in encoders:
+        require_device(spec.device)
+    packages = ENCODER_PACKAGES if encoders else ()
+    if network is not None:
+        require_device(network.device)
+        packages += NETWORK_PACKAGES
+    if network is not None or any(
+        isinstance(rep, Word2VecRepresentation) for rep in representations
+    ):
+        packages += ("gensim",)
+    return tuple(dict.fromkeys(packages))
+
+
+@dataclass(frozen=True)
+class InstalledModelEnvironment:
+    """Knihovny a revize tréninku se zařízením pouze vybrané větve."""
+
+    packages: tuple[str, ...]
+    revision: Callable[[], SourceRevision]
+
+    def capture(self, stage: StageTuningConfig, branch: Branch) -> Environment:
+        """Ověří vybraný model a zachytí jeho skutečné knihovny.
+
+        Returns:
+            Prostředí bez závislostí nepoužitých větví stupně.
+        """
+        return InstalledEnvironment(
+            tuple(dict.fromkeys((*self.packages, *model_packages(stage, branch)))),
+            self.revision,
+        ).capture()

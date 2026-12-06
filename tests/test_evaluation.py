@@ -9,6 +9,7 @@ from hypothesis import strategies as st
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.evaluation import (
     Prediction,
+    classify_scores,
     ensure_both_classes,
     ensure_complete_folds,
     ensure_min_cell,
@@ -195,3 +196,31 @@ def test_note_of_subject_outside_split_is_rejected() -> None:
 
     with pytest.raises(InvalidInputError, match="mimo split"):
         ensure_complete_folds(_fold(FOLD_0), (*NOTES, stranger), SPLIT)
+
+
+def test_classify_scores_includes_threshold_boundary() -> None:
+    """Práh 0,3 zahrnuje rovnost a odmítá 0,29."""
+    thresholds = {d: 0.3 + i for i, d in enumerate(Diagnosis)}
+    actual = classify_scores(
+        {d: [value, value - 0.01] for d, value in thresholds.items()},
+        thresholds,
+    )
+    assert all(actual[0][d].predicted and not actual[1][d].predicted for d in Diagnosis)
+
+
+@pytest.mark.parametrize(
+    ("incomplete", "error", "message"),
+    [("scores", ValueError, "shorter"), ("thresholds", KeyError, "ckd")],
+)
+def test_classify_scores_rejects_incomplete_inputs(
+    incomplete: str, error: type[Exception], message: str
+) -> None:
+    """Kratší sloupec i chybějící práh diagnózy zabrání klasifikaci dávky."""
+    scores = {diagnosis: [0.3, 0.29] for diagnosis in Diagnosis}
+    thresholds = dict.fromkeys(Diagnosis, 0.3)
+    if incomplete == "scores":
+        scores[Diagnosis.CKD] = [0.3]
+    else:
+        del thresholds[Diagnosis.CKD]
+    with pytest.raises(error, match=message):
+        classify_scores(scores, thresholds)

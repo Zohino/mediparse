@@ -12,11 +12,10 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.domain.split import strata
+from mediparse.domain.split import held_out_patients, patient_parts, strata
 from mediparse.infrastructure.sklearn_split import (
     StratifiedGroupFolds,
     holdout_mask,
-    threshold_splits,
 )
 from tests.model_support import separable_notes
 
@@ -131,22 +130,6 @@ def _patient_labels(draw: st.DrawFn) -> tuple[list[int], list[bool], int]:
     return [subject for subject, _ in rows], [label for _, label in rows], folds
 
 
-@given(_patient_labels())
-def test_threshold_splits_separate_patients_and_cover_every_index_once(
-    corpus: tuple[list[int], list[bool], int],
-) -> None:
-    """Žádný pacient nepřekročí hranici a každý index je právě jednou v testu."""
-    subjects, labels, folds = corpus
-    splits = threshold_splits(labels, subjects, folds, 7)
-    tested = []
-    for train, test in splits:
-        assert {subjects[i] for i in train}.isdisjoint(subjects[i] for i in test)
-        assert sorted([*train, *test]) == list(range(len(subjects)))
-        tested.extend(test)
-    assert len(splits) == folds
-    assert sorted(tested) == list(range(len(subjects)))
-
-
 def test_holdout_mask_separates_patients() -> None:
     """Dvě zprávy pacienta zůstávají spolu a odloží se třetina pacientů."""
     patients = {note.subject_id: note for note in separable_notes(30)}
@@ -184,3 +167,46 @@ def test_holdout_mask_changes_with_seed() -> None:
     notes = separable_notes(30)
     first = holdout_mask(notes, 3, 0)
     assert any((first != holdout_mask(notes, 3, seed)).any() for seed in range(1, 10))
+
+
+@pytest.mark.parametrize(("seed", "expected"), [(7, {2, 7, 10, 11}), (19, {2, 7, 11})])
+def test_held_out_patients_golden(seed: int, expected: set[int]) -> None:
+    """Odložená část zachovává zlaté výsledky před refaktorem."""
+    notes = separable_notes(12)
+    assert held_out_patients(notes, 3, seed, StratifiedGroupFolds.partition) == expected
+
+
+@given(corpus=_patient_labels(), seed=st.integers(0, 2**32 - 1))
+def test_patient_parts_preserve_whole_patients(
+    corpus: tuple[list[int], list[bool], int], seed: int
+) -> None:
+    """Části pokryjí pacienty právě jednou a maska drží všechny jejich zprávy."""
+    raw_subjects, labels, count = corpus
+    subjects = [subject + 1 for subject in raw_subjects]
+    notes = [
+        InputNote(
+            f"{subject}-DS-{i}",
+            subject,
+            Language.EN,
+            "text",
+            frozenset({Diagnosis.DIABETES} if label else ()),
+        )
+        for i, (subject, label) in enumerate(zip(subjects, labels, strict=True))
+    ]
+    parts = patient_parts(notes, count, seed, StratifiedGroupFolds.partition)
+    assert len(parts) == count
+    assert all(parts)
+    assert set().union(*parts) == set(subjects)
+    assert sum(map(len, parts)) == len(set(subjects))
+    assert patient_parts(notes, count, seed, StratifiedGroupFolds.partition) == parts
+    held = held_out_patients(notes, count, seed, StratifiedGroupFolds.partition)
+    assert held == parts[0]
+    assert holdout_mask(notes, count, seed).tolist() == [
+        subject in held for subject in subjects
+    ]
+
+
+def test_held_out_patients_rejects_fewer_patients_than_parts() -> None:
+    """Dělení potřebuje alespoň jednoho pacienta na část."""
+    with pytest.raises(InvalidInputError, match="Pacientů je 2"):
+        held_out_patients(separable_notes(2), 3, 7, StratifiedGroupFolds.partition)

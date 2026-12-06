@@ -11,7 +11,7 @@ from mediparse.infrastructure.diagnosis_candidates_file import (
     load_text_normalization,
 )
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
-from mediparse.infrastructure.sklearn_classifier import tfidf_vectorizer
+from mediparse.infrastructure.tfidf_text import tfidf_vectorizer
 from tests.support import (
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_SECTION_HEADERS,

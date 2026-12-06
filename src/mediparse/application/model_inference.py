@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from mediparse.domain.costs import BatchThroughput, latency
+from mediparse.domain.evaluation import ensure_unique_keys
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.model_inference import (
     ensure_predictions_present,
@@ -60,6 +61,7 @@ class ModelInference:
         """
         expected = self.predictions.read()
         ensure_predictions_present(expected)
+        ensure_unique_keys(expected)
         texts = {note.note_id: note.text for note in self.table.read()}
         missing = sum(item.note_id not in texts for item in expected)
         if missing:
@@ -67,18 +69,28 @@ class ModelInference:
             msg = f"Počet odložených zpráv bez textu ve vstupní tabulce: {missing}."
             raise InvalidInputError(msg)
         classifier = self.model.load()
-        ordered_texts = [texts[item.note_id] for item in expected]
+        note_ids = tuple(dict.fromkeys(item.note_id for item in expected))
+        ordered_texts = [texts[note_id] for note_id in note_ids]
         # Dávka i jednotlivé zprávy mají měřit ustálený provoz bez prvních alokací a cache.
         for index in range(self.plan.warmup):
             classifier.classify([ordered_texts[index % len(ordered_texts)]])
         started = self.clock.now()
         actual = classifier.classify(ordered_texts)
         finished = self.clock.now()
-        batch = BatchThroughput(notes=len(expected), seconds=finished - started)
-        ensure_same_predictions(expected, actual)
+        batch = BatchThroughput(notes=len(note_ids), seconds=finished - started)
+        keyed = {
+            (note_id, d): value
+            for note_id, row in zip(note_ids, actual, strict=True)
+            for d, value in row.items()
+        }
+        ensure_same_predictions(expected, keyed)
         predictions = tuple(
-            replace(item, predicted=result.predicted, score=result.score)
-            for item, result in zip(expected, actual, strict=True)
+            replace(
+                item,
+                predicted=keyed[item.note_id, item.diagnosis].predicted,
+                score=keyed[item.note_id, item.diagnosis].score,
+            )
+            for item in expected
         )
         self.inference.write(predictions)
         return InferenceResult(

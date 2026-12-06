@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import os
 from itertools import batched
-from typing import TYPE_CHECKING, Final, Self
+from typing import TYPE_CHECKING, Final, Self, cast
 
 import numpy as np
 import torch
@@ -16,7 +16,9 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.word2vec import trained_vectors
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
+
+    from mediparse.domain.tuning import ParamValue
 
 # Loky mění OMP_NUM_THREADS podle jobs; pevné vlákno drží stejné skóre CPU fitů.
 TORCH_THREADS: Final = 1
@@ -156,7 +158,8 @@ class MultiResCnnClassifier(BaseEstimator):
             [document.split() for document in documents],
         )
         self.vocabulary_ = {
-            word: index + 2 for index, word in enumerate(vectors.index_to_key)
+            word: index + 2
+            for index, word in enumerate(cast("list[str]", vectors.index_to_key))
         }
         embeddings = torch.from_numpy(
             np.vstack([
@@ -209,6 +212,53 @@ class MultiResCnnClassifier(BaseEstimator):
         if best_state is not None:
             self.model_.load_state_dict(best_state)
         return self
+
+    def export_state(self) -> dict[str, np.ndarray]:
+        """Převede naučené váhy na samostatná numpy pole.
+
+        Returns:
+            Stav sítě nezávislý na zařízení.
+        """
+        return {
+            name: tensor.detach().cpu().numpy().copy()
+            for name, tensor in self.model_.state_dict().items()
+        }
+
+    @classmethod
+    def restore(
+        cls,
+        params: Mapping[str, ParamValue],
+        vocabulary: Mapping[str, int],
+        state: Mapping[str, np.ndarray],
+        device: str,
+    ) -> Self:
+        """Obnoví síť pro inferenci bez dalšího tréninku.
+
+        Returns:
+            Estimator s obnoveným slovníkem a vahami.
+
+        Raises:
+            InvalidInputError: Stav neodpovídá síti.
+        """
+        try:
+            # Jedno vlákno drží CPU skóre bitově stejná jako při tréninku před volbou prahů (K1).
+            torch.set_num_threads(TORCH_THREADS)
+            restored = cls().set_params(**params, device=device)
+            restored.vocabulary_ = dict(vocabulary)
+            restored.model_ = _MultiResCnn(
+                torch.from_numpy(state["embedding.weight"].copy()),
+                len(state["output.bias"]),
+                restored.filter_maps,
+                restored.dropout,
+            ).to(device)
+            restored.model_.load_state_dict(
+                {name: torch.from_numpy(value.copy()) for name, value in state.items()},
+                strict=True,
+            )
+        except (KeyError, ValueError, RuntimeError, TypeError) as error:
+            msg = "Uložený stav MultiResCNN neodpovídá síti."
+            raise InvalidInputError(msg) from error
+        return restored
 
     def _epoch_batches(
         self, train: list[torch.Tensor], generator: torch.Generator

@@ -6,7 +6,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from mediparse.domain.split import SharedSplit, Split, ensure_enough_patients, strata
+from mediparse.domain.split import SharedSplit, Split, patient_parts
 
 if TYPE_CHECKING:
     from mediparse.application.ports.experiment import InputTable, PatientPartitioner
@@ -41,11 +41,8 @@ class SplitMaterialization:
         """
         config = self.config.read().value
         notes = self.table.read()
-        subjects = [note.subject_id for note in notes]
-        parts = config.folds + 1
-        ensure_enough_patients(subjects, parts)
-        partition = self.partitioner.partition(
-            subjects, strata(notes, parts), parts, config.seed
+        partition = patient_parts(
+            notes, config.folds + 1, config.seed, self.partitioner.partition
         )
         shared = SharedSplit(config, Split.from_parts(partition))
         self.sink.write(shared)

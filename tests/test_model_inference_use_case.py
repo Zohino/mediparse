@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 from itertools import repeat
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 import pytest
 
@@ -19,7 +20,7 @@ from mediparse.domain.model_inference import ModelMismatchError
 from tests.model_support import prediction
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterator, Mapping, Sequence
 
     from mediparse.application.ports.experiment import TextClassifier
 
@@ -61,12 +62,16 @@ class _FakeClassifier:
     answer: tuple[Classification, ...]
     calls: list[tuple[str, ...]] = field(default_factory=list)
 
-    def classify(self, texts: Sequence[str]) -> tuple[Classification, ...]:
+    def classify(
+        self, texts: Sequence[str]
+    ) -> tuple[Mapping[Diagnosis, Classification], ...]:
         if not texts:
             msg = "Found array with 0 sample(s)"
             raise ValueError(msg)
         self.calls.append(tuple(texts))
-        return self.answer[: len(texts)]
+        return tuple(
+            dict.fromkeys(Diagnosis, item) for item in self.answer[: len(texts)]
+        )
 
 
 @dataclass
@@ -232,3 +237,45 @@ def test_warmup_cycles_and_samples_stop_at_note_count() -> None:
         ("text c",),
         ("text a",),
     ]
+
+
+def test_five_diagnoses_are_paired_by_key_and_each_text_measured_once() -> None:
+    """Promíchané diagnózy opakované zprávy nevynásobí dávku ani latence."""
+    items = tuple(
+        prediction(note_id, score=score, diagnosis=d)
+        for d in reversed(Diagnosis)
+        for note_id, score in (("3-DS-1", 1.5), ("1-DS-1", -0.5))
+    )
+    use_case, classifier, sink = _use_case(
+        items=items, plan=LatencyPlan(warmup=2, samples=100)
+    )
+    result = use_case.run()
+    assert result.predictions == items
+    assert sink.written == [items]
+    assert result.batch.notes == result.latency.samples == 2
+    assert classifier.calls == [
+        ("text c",),
+        ("text a",),
+        ("text c", "text a"),
+        ("text c",),
+        ("text a",),
+    ]
+
+
+def test_duplicate_prediction_key_is_refused() -> None:
+    """Duplicita nesmí být při párování potichu přepsána."""
+    use_case, classifier, sink = _use_case(items=(HELD_OUT[0], HELD_OUT[0]))
+    with pytest.raises(InvalidInputError, match="Opakovaná predikce"):
+        use_case.run()
+    assert classifier.calls == []
+    assert sink.written == []
+
+
+def test_missing_diagnosis_is_model_mismatch() -> None:
+    """Chybějící diagnóza načteného modelu je nesoulad modelu, nikoli KeyError."""
+    use_case, _, sink = _use_case()
+    model = Mock()
+    model.load.return_value.classify.return_value = ({}, {})
+    with pytest.raises(ModelMismatchError, match="chybí klasifikace"):
+        replace(use_case, model=model).run()
+    assert sink.written == []

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from typing import cast
 from unittest.mock import patch
 
 import numpy as np
@@ -292,7 +293,7 @@ def test_embeddings_start_from_word2vec(corpus: tuple[list[str], np.ndarray]) ->
         [text.split() for text in documents[:60]],
     )
     weights = model.model_.embedding.weight.detach().cpu().numpy()
-    for word in vectors.index_to_key:
+    for word in cast("list[str]", vectors.index_to_key):
         np.testing.assert_array_equal(weights[model.vocabulary_[word]], vectors[word])
     np.testing.assert_array_equal(weights[:2], np.zeros((2, 8), dtype=np.float32))
 
@@ -309,3 +310,19 @@ def test_out_of_memory_becomes_domain_error(
         small_model(epochs=1).fit(
             documents[:60], labels[:60], documents[60:80], labels[60:80]
         )
+
+
+def test_restored_state_gives_same_decision_function(
+    trained: MultiResCnnClassifier, corpus: tuple[list[str], np.ndarray]
+) -> None:
+    """Obnova numpy vah zachová logity bitově bez dalšího fitu."""
+    restored = MultiResCnnClassifier.restore(
+        {k: v for k, v in trained.get_params().items() if k != "device"},
+        trained.vocabulary_,
+        trained.export_state(),
+        "cpu",
+    )
+    assert np.array_equal(
+        trained.decision_function(corpus[0][80:]),
+        restored.decision_function(corpus[0][80:]),
+    )

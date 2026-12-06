@@ -17,11 +17,12 @@ rule train_model:
         lemmas="<resources>/lemmas-en.parquet",
         cohort="<resources>/cohort.parquet",
         config="config/training.json",
+        stage="config/stage_classical.json",
         candidates="config/diagnosis_candidates.json",
         lexicon="config/section_headers.json",
         split="<resources>/splits.parquet",
     output:
-        model="<resources>/model.skops",
+        model=directory("<resources>/model"),
         predictions="<resources>/predictions.parquet",
         manifest="<results>/experiment/run_manifest.json",
         costs="<results>/experiment/training_costs.json",
@@ -59,7 +60,7 @@ rule infer_model:
         cohort="<resources>/cohort.parquet",
         config="config/training.json",
         lexicon="config/section_headers.json",
-        model="<resources>/model.skops",
+        model="<resources>/model",
         predictions="<resources>/predictions.parquet",
     output:
         inference="<resources>/inference.parquet",

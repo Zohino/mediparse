@@ -27,14 +27,16 @@ if TYPE_CHECKING:
 
     from mediparse.domain.tuning import ParamValue
 
-FIXED_SVM_PARAMS: Final[dict[str, ParamValue]] = {
-    "analyzer": "word",
-    "ngram_max": 1,
-    "c": 1.0,
-    "class_weight": None,
-    "min_df": 1,
-    "max_df": 1.0,
-    "sublinear_tf": True,
+BEST_PARAMS: Final[dict[str, ParamValue]] = {
+    "branch": "word/nb_svm",
+    "word.ngram_min": 1,
+    "word.ngram_max": 1,
+    "word.min_df": 1,
+    "word.max_df": 1.0,
+    "word.sublinear_tf": True,
+    "nb_svm.C": 1.0,
+    "nb_svm.alpha": 1.0,
+    "nb_svm.beta": 1.0,
 }
 
 
@@ -184,16 +186,15 @@ def training_config(**overrides: object) -> dict[str, object]:
     """Platný config tréninku ve tvaru JSON; test změní jen pole, o kterém je.
 
     Returns:
-        Slovník s klíči ``row_id``, ``diagnosis``, ``seed``, ``fold``,
-        ``parameters``, ``threshold_folds`` a ``input``, přepsanými hodnotami z ``overrides``.
+        Slovník s klíči ``row_id``, ``seed``, ``fold``,
+        ``parameters``, ``validation_parts`` a ``input``, přepsanými hodnotami z ``overrides``.
     """
     return {
         "row_id": "row",
-        "diagnosis": "diabetes",
         "seed": 0,
         "fold": 0,
-        "parameters": FIXED_SVM_PARAMS.copy(),
-        "threshold_folds": 3,
+        "parameters": BEST_PARAMS.copy(),
+        "validation_parts": 3,
         "input": model_input(),
     } | overrides
 
@@ -276,3 +277,24 @@ def write_raw_split(
         "fold": [fold for _, fold in rows],
     }
     pq.write_table(pa.Table.from_pydict(columns, schema=schema), path)
+
+
+def diagnosis_notes(notes: Sequence[InputNote]) -> tuple[InputNote, ...]:
+    """Odliší pět labelů podle veřejných syntetických pacientských vzorů.
+
+    Returns:
+        Zprávy se zachovaným diabetem a čtyřmi odlišnými vzory dalších diagnóz.
+    """
+    varied = []
+    for note in notes:
+        present = {
+            Diagnosis.DIABETES: note.has_label(Diagnosis.DIABETES),
+            Diagnosis.COPD: note.subject_id % 4 < 2,
+            Diagnosis.CKD: not note.has_label(Diagnosis.DIABETES),
+            Diagnosis.PNEUMONIA: note.subject_id % 4 in {0, 3},
+            Diagnosis.ATRIAL_FIBRILLATION: note.subject_id % 3 == 0,
+        }
+        varied.append(
+            replace(note, labels=frozenset(d for d, label in present.items() if label))
+        )
+    return tuple(varied)

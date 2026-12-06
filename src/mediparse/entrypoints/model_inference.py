@@ -15,13 +15,13 @@ from mediparse.domain.costs import LatencyPlan
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus import FileInputTables
+from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
-from mediparse.infrastructure.sklearn_classifier import SkopsModelFile
 from mediparse.infrastructure.training_config import load_training_config
 
 if TYPE_CHECKING:
@@ -82,7 +82,7 @@ def run(
         config=LoadedFile(paths.config, load_training_config),
         tables=FileInputTables(paths.cohort, paths.lemmas, paths.lexicon),
         predictions=ParquetPredictionTable(paths.predictions),
-        model=SkopsModelFile(paths.model),
+        model=BranchModelDirectory(paths.model),
         inference=ParquetPredictionTable(paths.inference),
         clock=PerfCounterClock(),
         plan=LATENCY_PLAN,

@@ -15,18 +15,20 @@ from mediparse.application.model_training_run import ModelTrainingRun
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus import FileModelCorpora
+from mediparse.infrastructure.branch_model import BranchTrainers
+from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.diagnosis_candidates_file import CandidatesNormalizations
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
-from mediparse.infrastructure.package_versions import InstalledEnvironment
-from mediparse.infrastructure.prediction_table import ParquetPredictionTable
-from mediparse.infrastructure.sklearn_classifier import (
-    LinearSvmTrainers,
-    SkopsModelFile,
+from mediparse.infrastructure.package_versions import (
+    InstalledModelEnvironment,
 )
+from mediparse.infrastructure.prediction_table import ParquetPredictionTable
+from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.source_revision import revision_source
+from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.training_config import load_training_config
 
 if TYPE_CHECKING:
@@ -40,7 +42,9 @@ PACKAGES: Final = (
     "numpy",
     "scipy",
     "scikit-learn",
+    "threadpoolctl",
     "skops",
+    "safetensors",
     "pyarrow",
     "pydantic",
     "snakemake",
@@ -53,6 +57,7 @@ class TrainingPaths:
 
     corpus: ModelCorpusPaths
     config: Path
+    stage: Path
     model: Path
     predictions: Path
     manifest: Path
@@ -84,7 +89,7 @@ def run(
     cuda_visible_devices: str | None,
     cuda_device_order: str | None,
 ) -> ExitCode:
-    """Složí use case z tabulky, configu, souboru splitu a adaptérů scikit-learn a spustí trénink.
+    """Složí trénink pěti diagnóz z configů, korpusu a adaptérů zvolené rodiny.
 
     Returns:
         OK po uložení modelu, predikcí, manifestu a nákladů; REFUSED pro chybějící nebo
@@ -95,13 +100,18 @@ def run(
 
     """
     check_inputs_access(environ, paths.corpus.data)
+    stage = LoadedFile(paths.stage, load_stage_config)
+    # DUA: fastText a joblib nesmí zapisovat dočasná data mimo chráněné resources.
+    scratch = paths.model.parent / "scratch"
     ModelTrainingRun(
+        stage=stage,
+        partitioner=StratifiedGroupFolds(),
         config=LoadedFile(paths.config, load_training_config),
-        environment=InstalledEnvironment(PACKAGES, revision),
+        environment=InstalledModelEnvironment(PACKAGES, revision),
         corpora=FileModelCorpora(paths.corpus),
         normalizations=CandidatesNormalizations(paths.corpus.candidates),
-        trainers=LinearSvmTrainers(),
-        store=SkopsModelFile(paths.model),
+        trainers=BranchTrainers(scratch),
+        store=BranchModelDirectory(paths.model),
         predictions=ParquetPredictionTable(paths.predictions),
         hardware=MonitoredHardware(cuda_visible_devices, cuda_device_order),
         predictions_file=FileArtifact(paths.predictions),

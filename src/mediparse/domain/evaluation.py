@@ -9,9 +9,10 @@ from typing import TYPE_CHECKING
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.min_cell import MIN_CELL, below_min_cell
 from mediparse.domain.note import ensure_note_of_subject
+from mediparse.domain.tuning import predicts_at_threshold
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.identity import RowId, SubjectId
@@ -197,3 +198,22 @@ def truth_of(
     return tuple(
         notes_by_id[item.note_id].has_label(item.diagnosis) for item in predictions
     )
+
+
+def classify_scores(
+    scores: Mapping[Diagnosis, Sequence[float]], thresholds: Mapping[Diagnosis, float]
+) -> tuple[dict[Diagnosis, Classification], ...]:
+    """Použije validační prahy pro každou diagnózu zprávy.
+
+    Returns:
+        Klasifikace v pořadí zpráv.
+    """
+    classifications = []
+    for row in zip(*scores.values(), strict=True):
+        classified = {}
+        for diagnosis, score in zip(scores, row, strict=True):
+            classified[diagnosis] = Classification(
+                predicts_at_threshold(score, thresholds[diagnosis]), score
+            )
+        classifications.append(classified)
+    return tuple(classifications)

@@ -16,13 +16,11 @@ from mediparse.infrastructure.hf_encoder import (
 from mediparse.infrastructure.note_embeddings import NoteEmbeddings
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
 from mediparse.infrastructure.optuna_search import OptunaStageSearch
-from mediparse.infrastructure.package_versions import installed_versions
+from mediparse.infrastructure.package_versions import installed_versions, model_packages
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.sklearn_stage import SklearnStageScorer
 from mediparse.infrastructure.torch_device import (
-    NETWORK_PACKAGES,
     DevicePool,
-    require_device,
 )
 
 if TYPE_CHECKING:
@@ -76,15 +74,9 @@ def stage_packages(config: StageTuningConfig) -> dict[str, str]:
     Returns:
         Balíčky pro manifest a klíč checkpointu.
     """
-    for spec in config.encoders:
-        require_device(spec.device)
-    if config.network is not None:
-        require_device(config.network.device)
-    versions = installed_versions(ENCODER_PACKAGES) if config.encoders else {}
-    packages = installed_versions(PACKAGES) | versions
-    if config.network is not None:
-        packages |= installed_versions(NETWORK_PACKAGES)
-    return packages
+    return installed_versions(
+        tuple(dict.fromkeys((*PACKAGES, *model_packages(config))))
+    )
 
 
 @dataclass(frozen=True, kw_only=True)

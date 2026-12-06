@@ -7,19 +7,18 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.training import TrainingConfig
 from tests.model_support import training_config
 
-VALID = training_config(row_id="smoke", diagnosis="diabetes")
+VALID = training_config(row_id="smoke")
 
 
 def test_valid_config_is_parsed() -> None:
-    """Platný JSON dá config s výčtem diagnózy."""
+    """Platný JSON dá config s počtem vnitřních částí."""
     config = TrainingConfig.model_validate_json(json.dumps(VALID))
 
     assert config.row_id == "smoke"
-    assert config.diagnosis is Diagnosis.DIABETES
+    assert config.validation_parts == 3
 
 
 def test_fold_is_taken_from_config() -> None:
@@ -53,9 +52,10 @@ def test_config_without_row_id_is_rejected() -> None:
         {"seed": -1},
         {"seed": 2**32},
         {"regularization": 1.0},
-        {"threshold_folds": 1},
-        {"threshold_folds": True},
-        {"threshold_folds": "3"},
+        {"validation_parts": 1},
+        {"threshold_folds": 3},
+        {"validation_parts": True},
+        {"validation_parts": "3"},
         {"diagnosis": "asthma"},
         {"unexpected": 1},
         {"row_id": ""},
@@ -64,6 +64,6 @@ def test_config_without_row_id_is_rejected() -> None:
     ],
 )
 def test_invalid_config_is_rejected(override: dict[str, object]) -> None:
-    """Pole folds (patří splitu), neplatné vnitřní CV, neznámá diagnóza, extra klíč i neplatný row_id config odmítnou."""
+    """Pole folds (patří splitu), neplatné dělení, zaniklá diagnóza, extra klíč i neplatný row_id config odmítnou."""
     with pytest.raises(ValidationError):
         TrainingConfig.model_validate_json(json.dumps({**VALID, **override}))

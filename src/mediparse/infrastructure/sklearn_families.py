@@ -2,24 +2,30 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import TYPE_CHECKING, Final, Protocol, assert_never, cast
 
 from lightgbm import LGBMClassifier
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
+from threadpoolctl import threadpool_limits
 
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.representation import ClassifierFamily
 from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
 from mediparse.infrastructure.fasttext_classifier import FastTextClassifier
 from mediparse.infrastructure.nb_svm import NbSvmClassifier
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
     import numpy as np
     from sklearn.base import BaseEstimator
 
     from mediparse.domain.seed import Seed
+    from mediparse.domain.tuning import ParamValue
 
 
 # Pevný počet vláken zachovává výsledky mezi stroji i počty procesů.
@@ -82,3 +88,68 @@ def positive_scores(model: BaseEstimator, matrix: object) -> np.ndarray:
 
 class _DecisionModel(Protocol):
     def decision_function(self, matrix: object) -> np.ndarray: ...
+
+
+def family_estimator(
+    family: ClassifierFamily,
+    params: Mapping[str, ParamValue],
+    seed: Seed,
+    scratch: Path,
+) -> BaseEstimator:
+    """Složí rodinu s pevnými parametry a společným rozpočtem řešiče.
+
+    Returns:
+        Nenatrénovaný estimator.
+    """
+    model = classifier_estimator(family, seed, scratch).set_params(**params)
+    if family is ClassifierFamily.LOGREG:
+        # Rozpočet řešiče není hyperparametr a nesmí znevýhodnit rodinu.
+        model.set_params(max_iter=1000)
+    return model
+
+
+def fit_family(model: BaseEstimator, features: object, labels: Sequence[bool]) -> bool:
+    """Naučí rodinu se společným počtem vláken BLAS.
+
+    Returns:
+        Zda fit konvergoval.
+    """
+    # Jedno vlákno BLAS zrychlí malé fity a odstraní vliv počtu procesů na skóre.
+    with threadpool_limits(limits=1, user_api="blas"):
+        return fit_converged(
+            lambda: cast("_TrainableModel", model).fit(features, labels)
+        )
+
+
+class _TrainableModel(Protocol):
+    def fit(self, features: object, labels: Sequence[bool]) -> object: ...
+
+
+def diagnosis_columns(scores: np.ndarray) -> dict[Diagnosis, tuple[float, ...]]:
+    """Převede sloupce multi-label skóre na doménovou pětici.
+
+    Returns:
+        Skóre diagnóz v pořadí zpráv.
+    """
+    columns = {}
+    for j, d in enumerate(Diagnosis):
+        columns[d] = tuple(float(v) for v in scores[:, j])
+    return columns
+
+
+def fit_converged(fit: Callable[[], object]) -> bool:
+    """Fitne estimator a zachová ostatní varování jako diagnostiku volajícího.
+
+    Returns:
+        Zda všechny fity estimatoru konvergovaly.
+    """
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ConvergenceWarning)
+        fit()
+    # record=True zachytí i jiné kategorie; jejich diagnostika nesmí zmizet.
+    for item in caught:
+        if not issubclass(item.category, ConvergenceWarning):
+            warnings.warn_explicit(
+                item.message, item.category, item.filename, item.lineno
+            )
+    return not any(issubclass(item.category, ConvergenceWarning) for item in caught)

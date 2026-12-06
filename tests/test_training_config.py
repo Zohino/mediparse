@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING
 import pytest
 from pydantic import ValidationError
 
-from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.training import TrainingConfig
@@ -24,12 +23,11 @@ def test_repository_config_loads() -> None:
     """Config z repa projde schématem."""
     config = load_training_config(REPOSITORY_TRAINING_CONFIG)
 
-    assert config.row_id == "en-svm-strip-fixed"
-    assert config.input.strip_diagnostic_sections is True
-    assert config.diagnosis is Diagnosis.DIABETES
+    assert config.row_id == "en-nbsvm-fixed"
+    assert config.input.strip_diagnostic_sections is False
     assert config.parameters is not None
-    assert config.parameters["c"] == pytest.approx(1.0)
-    assert config.threshold_folds == 3
+    assert config.parameters["branch"] == "word/nb_svm"
+    assert config.validation_parts == 3
     assert config.input.text_preprocessing is TextPreprocessing.DICTIONARY
 
 
