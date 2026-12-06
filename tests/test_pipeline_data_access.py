@@ -255,20 +255,15 @@ def test_entrypoint_refuses_before_opening_input(
     case = GUARD_CASES[entrypoint]
     paths = step.keywords.get("paths")
     data_paths = paths.corpus if paths is not None and case.corpus else paths
-    inputs = {
-        name: tmp_path
-        / name
-        / (
-            (
-                getattr(data_paths, name)[0]
-                if name == "parts"
-                else getattr(data_paths, name)
-            )
-            if paths is not None
-            else step.keywords[name]
-        ).name
-        for name in case.inputs
-    }
+    inputs: dict[str, Path] = {}
+    for name in case.inputs:
+        if data_paths is None:
+            path = step.keywords[name]
+        elif name == "parts":
+            path = data_paths.parts[0]
+        else:
+            path = getattr(data_paths, name)
+        inputs[name] = tmp_path / name / path.name
     for name, path in inputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"not parquet")
@@ -278,22 +273,15 @@ def test_entrypoint_refuses_before_opening_input(
         case.prepare(tmp_path, inputs)
     before = set(tmp_path.rglob("*"))
 
-    if paths is not None and case.corpus:
+    if paths is None:
+        arguments = inputs
+    elif case.corpus:
         arguments = {"paths": replace(paths, corpus=replace(paths.corpus, **inputs))}
     else:
-        arguments = (
-            {
-                "paths": replace(
-                    paths,
-                    **{
-                        name: (path,) if name == "parts" else path
-                        for name, path in inputs.items()
-                    },
-                )
-            }
-            if paths is not None
-            else inputs
-        )
+        replacements: dict[str, Path | tuple[Path, ...]] = dict(inputs)
+        if "parts" in inputs:
+            replacements["parts"] = (inputs["parts"],)
+        arguments = {"paths": replace(paths, **replacements)}
     assert step(**arguments) is ExitCode.REFUSED
 
     assert "Agent Codex nesmí číst data MIMIC" in caplog.text
