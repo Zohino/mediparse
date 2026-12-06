@@ -1,4 +1,4 @@
-"""Česká lemmatizace s plnou morfologickou značkou PDT."""
+"""Lemmatizace s převodem velikosti písmen a záporem podle připnutého modelu."""
 
 from __future__ import annotations
 
