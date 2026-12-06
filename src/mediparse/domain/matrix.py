@@ -106,7 +106,7 @@ class MatrixRow(BaseModel):
     @model_validator(mode="after")
     def _lemmatization_is_classical_only(self) -> Self:
         if self.input.lemmatized and self.model.tier is not Tier.CLASSICAL:
-            msg = "Neklasický model nepodporuje lemmatizovaný vstup."
+            msg = f"Řádek {self.id}: neklasický model nepodporuje lemmatizovaný vstup."
             raise ValueError(msg)
         return self
 

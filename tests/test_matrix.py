@@ -353,5 +353,5 @@ def test_lemmatized_is_classical_only(model: ModelName) -> None:
     if model.tier is Tier.CLASSICAL:
         assert _validate(row).rows[0].input.lemmatized
     else:
-        with pytest.raises(ValidationError, match="lemmatiz"):
+        with pytest.raises(ValidationError, match=r"Řádek en-logreg:.*lemmatiz"):
             _validate(row)
