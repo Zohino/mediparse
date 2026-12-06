@@ -5,11 +5,16 @@ WORKDIR /app
 COPY pyproject.toml pixi.lock README.md LICENSE ./
 RUN pixi install --locked -e test --skip mediparse
 
+# Vrstva s otiskem archivu se cachuje nezávisle na změnách src/.
+ADD --checksum=sha256:4dcc33862cd4a2919c1079cd843d0e68b8ebbe01ea8895bb02179805e03774e7 https://lindat.mff.cuni.cz/repository/server/api/core/bitstreams/a5d20e52-fc3d-4bc4-9df9-5b4c36839dcc/content /tmp/morphodita.zip
+
 COPY src/ src/
 
 RUN pixi install --locked -e test \
     && pixi shell-hook -e test -s bash > /shell-hook \
     && echo 'exec "$@"' >> /shell-hook
+
+RUN pixi run --locked -e test mediparse-morphodita-model --archive /tmp/morphodita.zip
 
 FROM docker.io/library/debian:trixie-slim@sha256:918311b7b6c4c6f68b232ba516584925f6c78ad82b6fd534b98979df6438e483 AS runtime
 
@@ -18,6 +23,7 @@ WORKDIR /app
 COPY --from=builder /app/.pixi/envs/test /app/.pixi/envs/test
 COPY --from=builder /shell-hook /shell-hook
 COPY --from=builder /app/src/ src/
+COPY --from=builder /app/resources/morphodita/ resources/morphodita/
 COPY pyproject.toml ./
 COPY config/transformer_pilot.json config/refinement.json config/stage_classical.json config/stage_embeddings.json config/stage_networks.json config/stage_transformers.json config/matrix.json config/training.json config/split.json config/decision_rule.json config/section_headers.json config/synthetic_plan.json config/mimic_tables.json config/diagnosis_candidates.json config/input_corpus.json config/verbalization_template.md config/
 COPY resources/synthetic/ resources/synthetic/

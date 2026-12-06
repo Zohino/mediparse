@@ -1,0 +1,102 @@
+"""Slovníkové tvary, zápor a zachování hranic textu se skutečným modelem."""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING
+
+import pytest
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.morphodita_lemmatizer import MorphoditaLemmatizer
+from mediparse.infrastructure.morphodita_model import TAGGER_PATH
+from tests.support import REPOSITORY
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+
+@pytest.fixture(scope="module")
+def lemmatizer() -> MorphoditaLemmatizer:
+    """Načte skutečný model jednou pro všechny příklady.
+
+    Returns:
+        Lemmatizátor s ověřeným modelem.
+    """
+    return MorphoditaLemmatizer.load(REPOSITORY / TAGGER_PATH)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Pacient s pneumonií a chronickou obstrukční plicní nemocí byl přijat pro fibrilaci síní.",
+            "pacient s pneumonie a chronický obstrukční plicní nemoc být přijmout pro fibrilace síň.",
+        ),
+        (
+            "Pacient neužívá léky, nekouří, břicho nebolestivé.",
+            "pacient neužívat lék, nekouřit, břicho nebolestivý.",
+        ),
+        (
+            "Bez nevolnosti, neurologický nález negativní.",
+            "bez nevolnost, neurologický nález negativní.",
+        ),
+        ("Pacientka ___ přijata.", "pacientka ___ přijmout."),
+        (" Pacient přijat.", " pacient přijmout."),
+        ("", ""),
+    ],
+)
+def test_lemmatize_returns_dictionary_forms(
+    lemmatizer: MorphoditaLemmatizer, text: str, expected: str
+) -> None:
+    """PDT základní tvary zachovají klinický zápor i značku anonymizace."""
+    assert lemmatizer.lemmatize(text) == expected
+
+
+@settings(deadline=None)
+@given(
+    text=st.one_of(
+        # NUL odmítá samostatný regresní test.
+        st.text(alphabet=st.characters(blacklist_characters="\x00")),
+        st.lists(
+            st.sampled_from([
+                "pacient",
+                "pneumonií",
+                "nevolnosti",
+                "nekouří",
+                "___",
+                "ne",
+                "123",
+                "3.5",
+                ",",
+                ".",
+                " ",
+                "\n",
+                "😀",
+                "ß",
+                "ﬁ",
+            ])
+        ).map("".join),
+    )
+)
+def test_lemmatize_keeps_non_word_characters(
+    lemmatizer: MorphoditaLemmatizer, text: str
+) -> None:
+    """Nahrazení tokenů zachová všechny neslovní znaky v původním pořadí."""
+    assert re.sub(r"\w+", "", lemmatizer.lemmatize(text)) == re.sub(r"\w+", "", text)
+
+
+def test_load_rejects_missing_model(tmp_path: Path) -> None:
+    """Chybějící model se odmítne s návodem k instalaci."""
+    path = tmp_path / "missing.tagger"
+    with pytest.raises(InvalidInputError, match="mediparse-morphodita-model") as error:
+        MorphoditaLemmatizer.load(path)
+    assert str(path) in str(error.value)
+
+
+def test_lemmatize_rejects_nul(lemmatizer: MorphoditaLemmatizer) -> None:
+    """NUL nesmí tiše ukončit lemmatizaci v C++ rozhraní."""
+    with pytest.raises(InvalidInputError, match="NUL"):
+        lemmatizer.lemmatize("a\x00 nemocí")

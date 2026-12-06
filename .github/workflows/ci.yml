@@ -47,6 +47,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-pixi-env
+      - name: cache modelu MorphoDiTa
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: resources/morphodita
+          key: morphodita-${{ hashFiles('src/mediparse/infrastructure/morphodita_model.py') }}
+      - name: model MorphoDiTa
+        run: pixi run --frozen mediparse-morphodita-model
       - name: pytest
         run: pixi run --frozen bash scripts/pytest-parallel.sh
       - name: snakemake dry-run MIMIC

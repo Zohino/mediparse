@@ -2,6 +2,7 @@
 
 import pytest
 
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from tests.support import REPOSITORY
 
 BUILD_CONTEXT_PRESENT = pytest.mark.skipif(
@@ -150,3 +151,15 @@ def test_translation_scripts_are_available_to_container_tests(required: str) -> 
     )
     assert required in included
     assert required in copied
+
+
+@BUILD_CONTEXT_PRESENT
+def test_containerfile_downloads_pinned_morphodita_archive() -> None:
+    """Samostatná vrstva stahuje stejný zdroj jako instalátor modelu."""
+    containerfile = (REPOSITORY / "Containerfile").read_text(encoding="utf-8")
+    downloads = [
+        line.split()[2]
+        for line in containerfile.splitlines()
+        if line.startswith("ADD --checksum=")
+    ]
+    assert downloads == [CZECH_TAGGER.url]
