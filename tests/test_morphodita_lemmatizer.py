@@ -57,7 +57,8 @@ def test_lemmatize_returns_dictionary_forms(
 @settings(deadline=None)
 @given(
     text=st.one_of(
-        st.text(),
+        # NUL odmítá samostatný regresní test.
+        st.text(alphabet=st.characters(blacklist_characters="\x00")),
         st.lists(
             st.sampled_from([
                 "pacient",
@@ -90,3 +91,9 @@ def test_load_rejects_missing_model(tmp_path: Path) -> None:
     """Chybějící model se odmítne s návodem k instalaci."""
     with pytest.raises(InvalidInputError, match="mediparse-morphodita-model"):
         MorphoditaLemmatizer.load(tmp_path / "missing.tagger")
+
+
+def test_lemmatize_rejects_nul(lemmatizer: MorphoditaLemmatizer) -> None:
+    """NUL nesmí tiše ukončit lemmatizaci v C++ rozhraní."""
+    with pytest.raises(InvalidInputError, match="NUL"):
+        lemmatizer.lemmatize("a\x00 nemocí")

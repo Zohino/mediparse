@@ -40,7 +40,13 @@ class MorphoditaLemmatizer:
 
         Returns:
             Text se základními tvary a původními oddělovači.
+
+        Raises:
+            InvalidInputError: Text obsahuje znak NUL.
         """
+        if "\x00" in text:
+            msg = "Text pro lemmatizaci nesmí obsahovat znak NUL."
+            raise InvalidInputError(msg)
         tokenizer = self.tagger.newTokenizer()
         tokenizer.setText(text)
         forms, lemmas, ranges = Forms(), TaggedLemmas(), TokenRanges()
