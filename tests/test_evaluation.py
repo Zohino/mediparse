@@ -206,3 +206,21 @@ def test_classify_scores_includes_threshold_boundary() -> None:
         thresholds,
     )
     assert all(actual[0][d].predicted and not actual[1][d].predicted for d in Diagnosis)
+
+
+@pytest.mark.parametrize(
+    ("incomplete", "error", "message"),
+    [("scores", ValueError, "shorter"), ("thresholds", KeyError, "ckd")],
+)
+def test_classify_scores_rejects_incomplete_inputs(
+    incomplete: str, error: type[Exception], message: str
+) -> None:
+    """Kratší sloupec i chybějící práh diagnózy zabrání klasifikaci dávky."""
+    scores = {diagnosis: [0.3, 0.29] for diagnosis in Diagnosis}
+    thresholds = dict.fromkeys(Diagnosis, 0.3)
+    if incomplete == "scores":
+        scores[Diagnosis.CKD] = [0.3]
+    else:
+        del thresholds[Diagnosis.CKD]
+    with pytest.raises(error, match=message):
+        classify_scores(scores, thresholds)
