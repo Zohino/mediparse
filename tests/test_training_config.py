@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -71,8 +72,25 @@ def test_missing_file_is_invalid_input(tmp_path: Path) -> None:
 
 
 def test_wrong_schema_is_invalid_input(tmp_path: Path) -> None:
-    """Nastavení odmítne starý config i pole navíc."""
+    """Nastavení odmítne chybějící povinná pole."""
     path = tmp_path / "config.json"
     path.write_text('{"row_id": "row"}', encoding="utf-8")
+    with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
+        load_training_settings(path)
+
+
+def test_extra_setting_is_invalid_input(tmp_path: Path) -> None:
+    """Úplné platné nastavení s polem navíc nesmí pole tiše ignorovat."""
+    path = tmp_path / "settings.json"
+    path.write_text(
+        json.dumps({
+            "seed": 0,
+            "validation_parts": 3,
+            "network_device": "cpu",
+            "refinement_data": "foreign",
+            "parameters": {},
+        }),
+        encoding="utf-8",
+    )
     with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
         load_training_settings(path)
