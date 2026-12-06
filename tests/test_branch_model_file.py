@@ -278,3 +278,21 @@ def test_load_refuses_word2vec_without_scaler(tmp_path: Path) -> None:
     )
     with pytest.raises(InvalidInputError, match="standardizaci word2vec"):
         store.load()
+
+
+def test_tfidf_keeps_normalization_only_in_vectorizer(tmp_path: Path) -> None:
+    """TF-IDF metadata nemají druhou kopii normalizace z partialu vectorizeru."""
+    normalization = TextNormalization(acronyms={"T2DM": "diabetes"}, variants={})
+    model, *_ = branch_training("word/nb_svm", tmp_path, normalization)
+    store = BranchModelDirectory(tmp_path / "model")
+    store.save(model, dict.fromkeys(Diagnosis, 0.3))
+    path = store.path / "model.json"
+    metadata = json.loads(path.read_text(encoding="utf-8"))
+    assert metadata["normalization"] is None
+    assert store.load().model.scores(["T2DM insulin"]) == model.scores([
+        "diabetes insulin"
+    ])
+    metadata["normalization"] = normalization.model_dump(mode="json")
+    path.write_text(json.dumps(metadata), encoding="utf-8")
+    with pytest.raises(InvalidInputError, match="TF-IDF"):
+        store.load()

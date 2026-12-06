@@ -64,6 +64,9 @@ class SavedBranchModel(BaseModel):
 
     @model_validator(mode="after")
     def _kind_fields(self) -> Self:
+        if self.kind == "tfidf" and self.normalization is not None:
+            msg = "TF-IDF ukládá normalizaci pouze ve vectorizeru."
+            raise ValueError(msg)
         present = {
             name
             for name in ("params", "vocabulary", "words")
@@ -111,7 +114,9 @@ class BranchModelDirectory:
         common = {
             "branch": model.branch,
             "thresholds": dict(thresholds),
-            "normalization": model.normalization,
+            "normalization": None
+            if isinstance(model, TfidfModel)
+            else model.normalization,
         }
         match model:
             case TfidfModel():
@@ -209,7 +214,6 @@ class BranchModelDirectory:
                 metadata.branch,
                 archive["vectorizer"],
                 classifiers,
-                normalization=metadata.normalization,
             )
         if not isinstance(archive.get("scaler"), StandardScaler):
             msg = "Model neobsahuje standardizaci word2vec."

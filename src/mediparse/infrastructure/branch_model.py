@@ -64,7 +64,6 @@ class TfidfModel:
     branch: str
     vectorizer: TfidfVectorizer
     classifiers: Mapping[Diagnosis, BaseEstimator]
-    normalization: TextNormalization | None = None
 
     def scores(self, texts: Sequence[str]) -> Mapping[Diagnosis, tuple[float, ...]]:
         """Vrátí skóre pěti diagnóz.
@@ -178,7 +177,6 @@ class SklearnBranchTrainer:
                     self.branch.name,
                     vectorizer,
                     classifiers,
-                    normalization=self.normalization,
                 ),
                 converged,
                 None,
