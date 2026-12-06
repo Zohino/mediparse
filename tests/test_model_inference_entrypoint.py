@@ -54,6 +54,7 @@ class Trained(NamedTuple):
     """Cesty k výstupům tréninku."""
 
     notes: Path
+    lemmas: Path
     config: Path
     model: Path
     predictions: Path
@@ -81,7 +82,8 @@ def _train(  # ruff: ignore[too-many-arguments]
     if sections or normalize:
         corpus = with_negative_controls(corpus)
     ParquetNoteTable(notes).write(corpus)
-    ParquetNoteTable(root / "lemmas-en.parquet").write(
+    lemmas = root / "lemmas-en.parquet"
+    ParquetNoteTable(lemmas).write(
         replace(note, text="positivelemma" if note.labels else "negativelemma")
         for note in corpus
     )
@@ -104,10 +106,16 @@ def _train(  # ruff: ignore[too-many-arguments]
     write_split(split, corpus)
     candidates = root / "candidates.json"
     shutil.copy(REPOSITORY_DIAGNOSIS_CANDIDATES, candidates)
-    trained = Trained(notes, config, root / "model.skops", root / "predictions.parquet")
+    trained = Trained(
+        notes, lemmas, config, root / "model.skops", root / "predictions.parquet"
+    )
     code = model_training.run(
         paths=model_training.TrainingPaths(
-            corpus=replace(repository_corpus(notes, split), candidates=candidates),
+            corpus=replace(
+                repository_corpus(notes, split),
+                candidates=candidates,
+                lemmas=trained.lemmas,
+            ),
             config=config,
             model=trained.model,
             predictions=trained.predictions,
@@ -132,7 +140,7 @@ def _infer(
 ) -> ExitCode:
     inference = changes.get("inference", tmp_path / "inference.parquet")
     paths = model_inference.InferencePaths(
-        lemmas=tmp_path / "lemmas-en.parquet",
+        lemmas=trained.lemmas,
         cohort=trained.notes,
         config=trained.config,
         lexicon=REPOSITORY_SECTION_HEADERS,
@@ -407,7 +415,7 @@ def test_inference_main_forwards_cuda_environment(
 
 def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
     """Inference reprodukuje lemmatizovaný trénink a odmítne záměnu za povrchový text."""
-    trained = _train(tmp_path, lemmatized=True)
-    assert _infer(trained, tmp_path) is ExitCode.OK
-    shutil.copyfile(trained.notes, tmp_path / "lemmas-en.parquet")
-    assert _infer(trained, tmp_path) is ExitCode.REFUSED
+    trained = _train(tmp_path / "training", lemmatized=True)
+    assert _infer(trained, tmp_path / "inference") is ExitCode.OK
+    shutil.copyfile(trained.notes, trained.lemmas)
+    assert _infer(trained, tmp_path / "inference") is ExitCode.REFUSED
