@@ -38,6 +38,17 @@ HARDWARE: Final = {
 }
 
 
+def _input(
+    level: TextPreprocessing = TextPreprocessing.NONE,
+    *,
+    strip: bool = False,
+    lemmatized: bool = False,
+) -> ModelInput:
+    return ModelInput(
+        strip_diagnostic_sections=strip, text_preprocessing=level, lemmatized=lemmatized
+    )
+
+
 def _fields(**changes: object) -> dict[str, object]:
     fields: dict[str, object] = {
         "row_id": "row",
@@ -60,11 +71,7 @@ def _fields(**changes: object) -> dict[str, object]:
         "split_folds": 5,
         "split_sha256": DIGEST,
         "diagnostic_strip": None,
-        "input": ModelInput(
-            strip_diagnostic_sections=False,
-            text_preprocessing=TextPreprocessing.NONE,
-            lemmatized=False,
-        ),
+        "input": _input(),
         "lemmas_sha256": None,
         "text_normalization": None,
         "model": "sklearn TfidfVectorizer+LinearSVC",
@@ -190,11 +197,7 @@ def test_strip_serializes_sections_as_sorted_list() -> None:
     manifest = RunManifest.model_validate(
         _fields(
             diagnostic_strip=strip,
-            input=ModelInput(
-                strip_diagnostic_sections=True,
-                text_preprocessing=TextPreprocessing.NONE,
-                lemmatized=False,
-            ),
+            input=_input(strip=True),
         )
     )
 
@@ -236,11 +239,7 @@ def test_manifest_records_normalization_as_sorted_pairs() -> None:
     """Záznam normalizace se zapíše jako objekt se seřazenými dvojicemi zkratka a tvar."""
     dumped = RunManifest.model_validate(
         _fields(
-            input=ModelInput(
-                strip_diagnostic_sections=False,
-                text_preprocessing=TextPreprocessing.DICTIONARY,
-                lemmatized=False,
-            ),
+            input=_input(TextPreprocessing.DICTIONARY),
             text_normalization=TextNormalization(
                 variants={"kindey": "kidney", "afib": "atrial fibrillation"},
                 acronyms={"DM2": "diabetes", "AF": "atrial fibrillation"},
@@ -297,11 +296,7 @@ def test_manifest_rejects_inconsistent_preprocessing(
     with pytest.raises(ValidationError, match="předzpracování"):
         RunManifest.model_validate(
             _fields(
-                input=ModelInput(
-                    strip_diagnostic_sections=False,
-                    text_preprocessing=level,
-                    lemmatized=False,
-                ),
+                input=_input(level),
                 text_normalization=normalization,
             )
         )
@@ -328,11 +323,7 @@ def test_manifest_accepts_consistent_preprocessing(
     """Úroveň je explicitní i pro slovníkový režim bez definovaných variant."""
     dumped = RunManifest.model_validate(
         _fields(
-            input=ModelInput(
-                strip_diagnostic_sections=False,
-                text_preprocessing=level,
-                lemmatized=False,
-            ),
+            input=_input(level),
             text_normalization=normalization,
         )
     ).model_dump(mode="json")
@@ -533,11 +524,7 @@ def test_manifest_records_lemma_digest(digest: str | None) -> None:
         RunManifest.model_validate(
             _fields(
                 lemmas_sha256=digest,
-                input=ModelInput(
-                    strip_diagnostic_sections=False,
-                    text_preprocessing=TextPreprocessing.NONE,
-                    lemmatized=digest is not None,
-                ),
+                input=_input(lemmatized=digest is not None),
             )
         ).lemmas_sha256
         == digest
