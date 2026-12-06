@@ -40,6 +40,8 @@ BEST_PARAMS: Final[dict[str, ParamValue]] = {
 }
 
 
+# Opsáno ručně z best_params v results/refinement/classical_manifest.json;
+# po novém doladění přepsat ručně, ne načítat, aby zůstalo nezávislé orákulum.
 CLASSICAL_WINNER_PARAMS: Final[dict[str, ParamValue]] = {
     "branch": "word/nb_svm",
     "nb_svm.C": 0.0010449945400770916,
