@@ -1,4 +1,4 @@
-"""Načtení configu tréninku modelu z JSON souboru."""
+"""Načtení nastavení tréninku modelu z JSON souboru."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ if TYPE_CHECKING:
 
 
 def load_training_settings(path: Path) -> TrainingSettings:
-    """Přečte JSON config a předá ho validaci.
+    """Přečte JSON nastavení a předá ho validaci.
 
     Returns:
-        Config, který prošel schématem.
+        Nastavení, které prošlo schématem.
     """
     return parse_file(path, TrainingSettings.model_validate_json)

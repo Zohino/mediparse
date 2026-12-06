@@ -133,7 +133,7 @@ def run(  # ruff: ignore[too-many-arguments]
         neplatnou tabulku, config, kandidáty (při zapnuté normalizaci), lexikon a soubor splitu,
         pro nečitelnou revizi zdroje, nezjistitelný HW stroje, selhání měření GPU
         a pro neoznačená data v prostředí, které nesmí číst MIMIC. Odmítne také chybějící
-        zdroj parametrů.
+        zdroj parametrů, neznámý řádek a cizí původ doladění.
 
     """
     check_inputs_access(environ, paths.corpus.data)

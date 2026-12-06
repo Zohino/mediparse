@@ -82,7 +82,11 @@ class ModelTrainingRun[C: ScoringModel]:
     costs: ManifestSink[TrainingCosts]
 
     def run(self) -> None:
-        """Načte config a korpus, natrénuje model v okně HW a zapíše manifest i náklady."""
+        """Načte vstupy, ověří původ doladění, natrénuje model a zapíše provenance.
+
+        Raises:
+            InvalidInputError: Řádek nebo vstupy tréninku neodpovídají doladění.
+        """
         settings = self.settings.read()
         matrix = self.matrix.read()
         refinement = self.refinement.read()

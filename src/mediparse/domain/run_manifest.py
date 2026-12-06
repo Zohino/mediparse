@@ -81,7 +81,10 @@ def _ensure_stage_text(
 class RunManifest(BaseModel):
     """Provenance tréninku; funkce vstupů a prostředí, bez času běhu.
 
-    ``config_sha256`` je hash configu tréninku, ``seed`` seed modelu. Split
+    ``config_sha256`` je otisk nastavení tréninku podle režimu,
+    ``refinement_sha256`` otisk manifestu doladění a ``seed`` seed modelu.
+    Řádek popisují ``stage``, ``ablation`` a rozpočet ``tuning_trials``;
+    ``fold`` určuje testovací fold tohoto běhu. Split
     nese ``split_seed``, ``split_folds`` a ``split_sha256``, otisk přiřazení pacientů
     do foldů a vývojové části.
     ``diagnostic_strip`` je ``None``, když se zprávy nestripovaly.
