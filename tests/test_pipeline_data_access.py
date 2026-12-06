@@ -37,7 +37,7 @@ from tests.support import (
     REPOSITORY_INPUT_CORPUS,
     REPOSITORY_SECTION_HEADERS,
     REPOSITORY_SPLIT_CONFIG,
-    REPOSITORY_TRAINING_CONFIG,
+    REPOSITORY_TRAINING_SETTINGS,
     fixed_revision,
     mark_synthetic,
     repository_corpus,
@@ -119,10 +119,14 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         ),
         "model_training": partial(
             model_training.run,
+            row_id="en-classical",
+            fold=0,
             paths=model_training.TrainingPaths(
                 stage=REPOSITORY / "config/stage_classical.json",
                 corpus=repository_corpus(notes, split),
-                config=REPOSITORY_TRAINING_CONFIG,
+                settings=REPOSITORY_TRAINING_SETTINGS,
+                matrix=REPOSITORY / "config/matrix.json",
+                refinement=REPOSITORY / "results/refinement/classical_manifest.json",
                 model=model,
                 predictions=predictions,
                 manifest=root / "run_manifest.json",
@@ -187,7 +191,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             paths=model_inference.InferencePaths(
                 lemmas=root / "lemmas-en.parquet",
                 cohort=notes,
-                config=REPOSITORY_TRAINING_CONFIG,
+                manifest=root / "run_manifest.json",
                 lexicon=REPOSITORY_SECTION_HEADERS,
                 model=model,
                 predictions=predictions,

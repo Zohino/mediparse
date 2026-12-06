@@ -1,71 +1,78 @@
-"""Načtení configu tréninku modelu."""
+"""Nastavení tréninku a odvození configu z vítěze matice."""
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING
-
-import pytest
-from pydantic import ValidationError
-
-from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.model_input import TextPreprocessing
-from mediparse.domain.training import TrainingConfig
-from mediparse.infrastructure.training_config import load_training_config
-from tests.model_support import training_config
-from tests.support import REPOSITORY_TRAINING_CONFIG
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+import pytest
 
-def test_repository_config_loads() -> None:
-    """Config z repa projde schématem."""
-    config = load_training_config(REPOSITORY_TRAINING_CONFIG)
-
-    assert config.row_id == "en-nbsvm-fixed"
-    assert config.input.strip_diagnostic_sections is False
-    assert config.parameters is not None
-    assert config.parameters["branch"] == "word/nb_svm"
-    assert config.validation_parts == 3
-    assert config.input.text_preprocessing is TextPreprocessing.DICTIONARY
-
-
-def test_missing_file_is_invalid_input(tmp_path: Path) -> None:
-    """Chybějící soubor je InvalidInputError."""
-    with pytest.raises(InvalidInputError, match="neexistuje"):
-        load_training_config(tmp_path / "missing.json")
-
-
-def test_wrong_schema_is_invalid_input(tmp_path: Path) -> None:
-    """Config se špatným schématem je InvalidInputError."""
-    path = tmp_path / "config.json"
-    path.write_text('{"diagnosis": "diabetes"}', encoding="utf-8")
-
-    with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
-        load_training_config(path)
-
-
-def test_input_is_required() -> None:
-    """Config musí výslovně deklarovat vstup modelu."""
-    fields = training_config()
-    del fields["input"]
-
-    with pytest.raises(ValidationError, match="input"):
-        TrainingConfig.model_validate_json(json.dumps(fields))
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.matrix import Ablation, MatrixRow
+from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.training import TrainingConfig
+from mediparse.infrastructure.training_config import load_training_settings
+from tests.model_support import CLASSICAL_WINNER_PARAMS
+from tests.support import REPOSITORY
 
 
 @pytest.mark.parametrize(
-    "field",
+    ("filename", "parts", "device", "data"),
     [
-        "normalize_clinical_text",
-        "strip_diagnostic_sections",
-        "normalize_diagnosis_variants",
+        ("training.json", 10, "cuda", "same"),
+        ("training_synthetic.json", 3, "cpu", "foreign"),
     ],
 )
-def test_legacy_top_level_switches_are_rejected(field: str) -> None:
-    """Staré přepínače na nejvyšší úrovni jsou pole navíc."""
-    with pytest.raises(ValidationError, match=field):
-        TrainingConfig.model_validate_json(
-            json.dumps(training_config(**{field: False}))
-        )
+def test_repository_settings_load(
+    filename: str, parts: int, device: str, data: str
+) -> None:
+    """MIMIC validuje na desetině, syntetika na třetině bez GPU."""
+    settings = load_training_settings(REPOSITORY / "config" / filename)
+    assert settings.model_dump() == {
+        "seed": 0,
+        "validation_parts": parts,
+        "network_device": device,
+        "refinement_data": data,
+    }
+
+
+def test_for_row_derives_row_config() -> None:
+    """Ablace přebírá parametry vítěze i provozní nastavení a mění jen vstup."""
+    settings = load_training_settings(REPOSITORY / "config/training.json")
+    config = TrainingConfig.for_row(
+        MatrixRow(
+            id="en-classical-nonorm", stage="classical", ablation=Ablation.NONORM
+        ),
+        fold=2,
+        settings=settings,
+        parameters=CLASSICAL_WINNER_PARAMS,
+        tuned=TextPreprocessing.DICTIONARY,
+    )
+    assert (config.row_id, config.fold, config.seed, config.validation_parts) == (
+        "en-classical-nonorm",
+        2,
+        0,
+        10,
+    )
+    assert config.parameters == CLASSICAL_WINNER_PARAMS
+    assert config.input.model_dump(mode="json") == {
+        "strip_diagnostic_sections": False,
+        "text_preprocessing": "none",
+        "lemmatized": False,
+    }
+
+
+def test_missing_file_is_invalid_input(tmp_path: Path) -> None:
+    """Chybějící nastavení je doménová chyba."""
+    with pytest.raises(InvalidInputError, match="neexistuje"):
+        load_training_settings(tmp_path / "missing.json")
+
+
+def test_wrong_schema_is_invalid_input(tmp_path: Path) -> None:
+    """Nastavení odmítne starý config i pole navíc."""
+    path = tmp_path / "config.json"
+    path.write_text('{"row_id": "row"}', encoding="utf-8")
+    with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
+        load_training_settings(path)

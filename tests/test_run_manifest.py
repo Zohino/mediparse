@@ -16,12 +16,13 @@ from mediparse.domain.environment import (
     SourceRevision,
 )
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.run_manifest import (
     DiagnosticStrip,
     EvaluationManifest,
     RefinementCandidate,
     RunManifest,
+    ensure_refinement_lineage,
     ensure_training_lineage,
 )
 from tests.manifest_support import refinement_manifest
@@ -40,6 +41,11 @@ HARDWARE: Final = {
 def _fields(**changes: object) -> dict[str, object]:
     fields: dict[str, object] = {
         "row_id": "row",
+        "fold": 0,
+        "stage": "classical",
+        "ablation": None,
+        "tuning_trials": 20,
+        "refinement_sha256": DIGEST,
         "dataset_sha256": DIGEST,
         "predictions_sha256": DIGEST,
         "config_sha256": DIGEST,
@@ -54,7 +60,11 @@ def _fields(**changes: object) -> dict[str, object]:
         "split_folds": 5,
         "split_sha256": DIGEST,
         "diagnostic_strip": None,
-        "text_preprocessing": TextPreprocessing.NONE,
+        "input": ModelInput(
+            strip_diagnostic_sections=False,
+            text_preprocessing=TextPreprocessing.NONE,
+            lemmatized=False,
+        ),
         "lemmas_sha256": None,
         "text_normalization": None,
         "model": "sklearn TfidfVectorizer+LinearSVC",
@@ -177,7 +187,16 @@ def test_strip_without_sections_is_rejected() -> None:
 def test_strip_serializes_sections_as_sorted_list() -> None:
     """Sekce zadané v jiném pořadí jdou do JSON jako seřazený seznam."""
     strip = DiagnosticStrip(sections=("b_section", "a_section"), lexicon_sha256=DIGEST)
-    manifest = RunManifest.model_validate(_fields(diagnostic_strip=strip))
+    manifest = RunManifest.model_validate(
+        _fields(
+            diagnostic_strip=strip,
+            input=ModelInput(
+                strip_diagnostic_sections=True,
+                text_preprocessing=TextPreprocessing.NONE,
+                lemmatized=False,
+            ),
+        )
+    )
 
     dumped = manifest.model_dump(mode="json")
 
@@ -217,7 +236,11 @@ def test_manifest_records_normalization_as_sorted_pairs() -> None:
     """Záznam normalizace se zapíše jako objekt se seřazenými dvojicemi zkratka a tvar."""
     dumped = RunManifest.model_validate(
         _fields(
-            text_preprocessing=TextPreprocessing.DICTIONARY,
+            input=ModelInput(
+                strip_diagnostic_sections=False,
+                text_preprocessing=TextPreprocessing.DICTIONARY,
+                lemmatized=False,
+            ),
             text_normalization=TextNormalization(
                 variants={"kindey": "kidney", "afib": "atrial fibrillation"},
                 acronyms={"DM2": "diabetes", "AF": "atrial fibrillation"},
@@ -242,7 +265,7 @@ def test_manifest_without_normalization_is_none() -> None:
     assert dumped["text_normalization"] is None
 
 
-@pytest.mark.parametrize("field", ["text_preprocessing", "text_normalization"])
+@pytest.mark.parametrize("field", ["input", "text_normalization"])
 def test_manifest_requires_preprocessing_fields(field: str) -> None:
     """Úroveň i záznam slovníků jsou povinné bez výchozí hodnoty."""
     fields = _fields()
@@ -273,7 +296,14 @@ def test_manifest_rejects_inconsistent_preprocessing(
     """Provenance odmítne rozpor mezi úrovní předzpracování a slovníky."""
     with pytest.raises(ValidationError, match="předzpracování"):
         RunManifest.model_validate(
-            _fields(text_preprocessing=level, text_normalization=normalization)
+            _fields(
+                input=ModelInput(
+                    strip_diagnostic_sections=False,
+                    text_preprocessing=level,
+                    lemmatized=False,
+                ),
+                text_normalization=normalization,
+            )
         )
 
 
@@ -297,9 +327,16 @@ def test_manifest_accepts_consistent_preprocessing(
 ) -> None:
     """Úroveň je explicitní i pro slovníkový režim bez definovaných variant."""
     dumped = RunManifest.model_validate(
-        _fields(text_preprocessing=level, text_normalization=normalization)
+        _fields(
+            input=ModelInput(
+                strip_diagnostic_sections=False,
+                text_preprocessing=level,
+                lemmatized=False,
+            ),
+            text_normalization=normalization,
+        )
     ).model_dump(mode="json")
-    assert dumped["text_preprocessing"] == level.value
+    assert dumped["input"]["text_preprocessing"] == level.value
     assert dumped["text_normalization"] == (
         normalization.model_dump(mode="json") if normalization is not None else None
     )
@@ -493,7 +530,16 @@ def test_refinement_candidate_requires_matching_branch() -> None:
 def test_manifest_records_lemma_digest(digest: str | None) -> None:
     """Otisk lemmat je explicitní i u běhu bez lemmatizace."""
     assert (
-        RunManifest.model_validate(_fields(lemmas_sha256=digest)).lemmas_sha256
+        RunManifest.model_validate(
+            _fields(
+                lemmas_sha256=digest,
+                input=ModelInput(
+                    strip_diagnostic_sections=False,
+                    text_preprocessing=TextPreprocessing.NONE,
+                    lemmatized=digest is not None,
+                ),
+            )
+        ).lemmas_sha256
         == digest
     )
 
@@ -502,3 +548,66 @@ def test_manifest_rejects_invalid_lemma_digest() -> None:
     """Otisk lemmat musí být platný SHA-256."""
     with pytest.raises(ValidationError, match="lemmas_sha256"):
         RunManifest.model_validate(_fields(lemmas_sha256="invalid"))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"stage_config_sha256": "c" * 64},
+        {"tuning_trials": 6},
+        {
+            "diagnostic_strip": DiagnosticStrip(
+                sections=("diagnosis",), lexicon_sha256="d" * 64
+            )
+        },
+        {"dataset_sha256": "c" * 64},
+        {"split_sha256": "c" * 64},
+        {"stage_config_sha256": "c" * 64, "dataset_sha256": "c" * 64},
+    ],
+)
+def test_refinement_lineage_rejects_mismatch(changes: dict) -> None:
+    """Kontrola původu jmenuje všechna rozdílná pole."""
+    manifest = refinement_manifest(tuning_trials=20, completed_trials=21).model_copy(
+        update=changes
+    )
+    with pytest.raises(InvalidInputError) as error:
+        ensure_refinement_lineage(
+            manifest,
+            stage_config_sha256="b" * 64,
+            tuning_trials=20,
+            data=("a" * 64, "a" * 64),
+        )
+    assert all(field in str(error.value) for field in changes)
+
+
+def test_refinement_lineage_accepts_matching_and_foreign_data() -> None:
+    """Shodný původ projde, foreign nekontroluje dataset ani split."""
+    manifest = refinement_manifest(tuning_trials=20, completed_trials=21)
+    ensure_refinement_lineage(
+        manifest,
+        stage_config_sha256="b" * 64,
+        tuning_trials=20,
+        data=("a" * 64, "a" * 64),
+    )
+    ensure_refinement_lineage(
+        manifest.model_copy(update={"dataset_sha256": "c" * 64}),
+        stage_config_sha256="b" * 64,
+        tuning_trials=20,
+        data=None,
+    )
+
+
+@pytest.mark.parametrize("field", ["strip_diagnostic_sections", "lemmatized"])
+def test_manifest_input_requires_matching_provenance(field: str) -> None:
+    """Zapnutá úprava vstupu vyžaduje odpovídající provenance."""
+    fields = _fields()
+    fields["input"] = ModelInput.model_validate(
+        {
+            "strip_diagnostic_sections": False,
+            "text_preprocessing": TextPreprocessing.NONE,
+            "lemmatized": False,
+        }
+        | {field: True}
+    )
+    with pytest.raises(ValidationError):
+        RunManifest.model_validate(fields)

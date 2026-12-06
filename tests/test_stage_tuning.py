@@ -17,6 +17,7 @@ from mediparse.domain.tuning import MaxF1, Trial, ValidationScores
 from mediparse.infrastructure.optuna_search import OptunaStageSearch
 from mediparse.infrastructure.parquet_file import read_table
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
+from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.stage_trials_table import (
     TRIALS_SCHEMA,
     ParquetStageCheckpoint,
@@ -30,6 +31,7 @@ from tests.stage_support import (
     stage_config,
     transformer_stage_config,
 )
+from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -480,3 +482,18 @@ def test_concurrent_errors_raise_first_started_and_log_only_types(
         )
     assert search.asked == 2
     assert caplog.messages == ["Pokus 1 selhal: ValueError"]
+
+
+@pytest.mark.parametrize("stage", ["networks", "classical"])
+def test_with_network_device(stage: str) -> None:
+    """Zařízení tréninku přepíše pouze zařízení sítě."""
+    config = load_stage_config(REPOSITORY / f"config/stage_{stage}.json")
+    changed = config.with_network_device("cpu")
+    if config.network is None:
+        assert changed == config
+    else:
+        assert changed.network is not None
+        assert changed.network.device == "cpu"
+        assert changed.network.model_dump(
+            exclude={"device"}
+        ) == config.network.model_dump(exclude={"device"})

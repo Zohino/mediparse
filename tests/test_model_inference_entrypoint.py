@@ -21,6 +21,7 @@ from mediparse.domain.environment import GpuDevice
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import nvml_gpu
+from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
@@ -28,22 +29,18 @@ from tests.model_support import (
     ACRONYM_VOCABULARY,
     SEPARABLE_VOCABULARY,
     SPELLING_VOCABULARY,
-    diagnosis_notes,
     model_input,
     sectioned_notes,
     separable_notes,
-    training_config,
     with_negative_controls,
-    write_split,
 )
 from tests.support import (
-    REPOSITORY,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_SECTION_HEADERS,
     fixed_revision,
     logged,
-    repository_corpus,
 )
+from tests.training_support import training_inputs
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -58,7 +55,7 @@ class Trained(NamedTuple):
 
     notes: Path
     lemmas: Path
-    config: Path
+    manifest: Path
     model: Path
     predictions: Path
 
@@ -73,7 +70,6 @@ def _train(  # ruff: ignore[too-many-arguments]
     normalize: bool = False,
     vocabulary: tuple[str, str] | None = None,
 ) -> Trained:
-    notes = root / "notes.parquet"
     corpus = (
         sectioned_notes(PATIENTS)
         if sections
@@ -84,10 +80,17 @@ def _train(  # ruff: ignore[too-many-arguments]
     )
     if sections or normalize:
         corpus = with_negative_controls(corpus)
-    corpus = diagnosis_notes(corpus)
-    ParquetNoteTable(notes).write(corpus)
-    lemmas = root / "lemmas-en.parquet"
-    ParquetNoteTable(lemmas).write(
+    paths = training_inputs(
+        root,
+        corpus,
+        input=model_input(
+            strip=strip,
+            preprocessing="normalized" if normalize else "none",
+            lemmatized=lemmatized,
+        ),
+    )
+    corpus = ParquetNoteTable(paths.corpus.cohort).read()
+    ParquetNoteTable(paths.corpus.lemmas).write(
         replace(
             note,
             text="positivelemma"
@@ -96,41 +99,20 @@ def _train(  # ruff: ignore[too-many-arguments]
         )
         for note in corpus
     )
-    config = root / "config.json"
-    config.write_text(
-        json.dumps(
-            training_config(
-                row_id="row",
-                input=model_input(
-                    strip=strip,
-                    preprocessing="normalized" if normalize else "none",
-                    lemmatized=lemmatized,
-                ),
-            )
-        ),
-        encoding="utf-8",
-    )
-    split = root / "splits.parquet"
-    write_split(split, corpus)
     candidates = root / "candidates.json"
     shutil.copy(REPOSITORY_DIAGNOSIS_CANDIDATES, candidates)
+    paths = replace(paths, corpus=replace(paths.corpus, candidates=candidates))
     trained = Trained(
-        notes, lemmas, config, root / "model", root / "predictions.parquet"
+        paths.corpus.cohort,
+        paths.corpus.lemmas,
+        paths.manifest,
+        paths.model,
+        paths.predictions,
     )
     code = model_training.run(
-        paths=model_training.TrainingPaths(
-            stage=REPOSITORY / "config/stage_classical.json",
-            corpus=replace(
-                repository_corpus(notes, split),
-                candidates=candidates,
-                lemmas=trained.lemmas,
-            ),
-            config=config,
-            model=trained.model,
-            predictions=trained.predictions,
-            manifest=root / "run_manifest.json",
-            costs=root / "training_costs.json",
-        ),
+        paths=paths,
+        row_id="row",
+        fold=0,
         environ={},
         revision=fixed_revision,
         cuda_visible_devices="",
@@ -151,7 +133,7 @@ def _infer(
     paths = model_inference.InferencePaths(
         lemmas=trained.lemmas,
         cohort=trained.notes,
-        config=trained.config,
+        manifest=trained.manifest,
         lexicon=REPOSITORY_SECTION_HEADERS,
         model=trained.model,
         predictions=trained.predictions,
@@ -235,6 +217,9 @@ def test_tampered_predictions_are_refused(
     table = ParquetPredictionTable(trained.predictions)
     first, *rest = table.read()
     table.write([replace(first, predicted=not first.predicted), *rest])
+    manifest = json.loads(trained.manifest.read_bytes())
+    manifest["predictions_sha256"] = file_sha256(trained.predictions)
+    trained.manifest.write_text(json.dumps(manifest), encoding="utf-8")
     inference = tmp_path / "inference.parquet"
 
     code = _infer(trained, tmp_path)
@@ -263,18 +248,16 @@ def test_model_trained_without_strip_mismatches_stripped_inference(
     """Inference čte přepínač: naučené slovo leží jen v odstraněné sekci, skóre se změní."""
     trained = _train(tmp_path, strip=False, sections=True)
     stripping = tmp_path / "strip.json"
-    stripping.write_text(
-        json.dumps(
-            training_config(
-                row_id="row",
-                input=model_input(strip=True),
-            )
-        ),
-        encoding="utf-8",
-    )
+    manifest = json.loads(trained.manifest.read_bytes())
+    manifest["input"]["strip_diagnostic_sections"] = True
+    manifest["diagnostic_strip"] = {
+        "sections": ["diagnosis"],
+        "lexicon_sha256": "a" * 64,
+    }
+    stripping.write_text(json.dumps(manifest), encoding="utf-8")
     inference = tmp_path / "inference.parquet"
 
-    code = _infer(trained, tmp_path, config=stripping)
+    code = _infer(trained, tmp_path, manifest=stripping)
 
     assert code is ExitCode.REFUSED
     assert not inference.exists()
@@ -286,10 +269,10 @@ def test_normalized_model_infers_from_raw_notes(tmp_path: Path) -> None:
     """Model s normalizací se načte a klasifikuje syrové zprávy; config inference ji nečte."""
     trained = _train(tmp_path, normalize=True)
     plain = tmp_path / "plain.json"
-    plain.write_text(json.dumps(training_config(row_id="row")), encoding="utf-8")
+    plain.write_bytes(trained.manifest.read_bytes())
     inference = tmp_path / "inference.parquet"
 
-    code = _infer(trained, tmp_path, config=plain)
+    code = _infer(trained, tmp_path, manifest=plain)
 
     assert code is ExitCode.OK
     assert inference.exists()
@@ -408,7 +391,7 @@ def test_inference_main_forwards_cuda_environment(
         paths=model_inference.InferencePaths(
             lemmas=tmp_path / "lemmas-en.parquet",
             cohort=tmp_path / "notes.parquet",
-            config=tmp_path / "config.json",
+            manifest=tmp_path / "manifest.json",
             lexicon=tmp_path / "lexicon.json",
             model=tmp_path / "model",
             predictions=tmp_path / "predictions.parquet",
@@ -428,3 +411,18 @@ def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
     assert _infer(trained, tmp_path / "inference") is ExitCode.OK
     shutil.copyfile(trained.notes, trained.lemmas)
     assert _infer(trained, tmp_path / "inference") is ExitCode.REFUSED
+
+
+def test_foreign_fold_manifest_refuses_before_loading_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Manifest cizího foldu odmítne inference před načtením modelu."""
+    trained = _train(tmp_path)
+    manifest = json.loads(trained.manifest.read_bytes())
+    manifest["fold"] = 1
+    manifest["predictions_sha256"] = "f" * 64
+    trained.manifest.write_text(json.dumps(manifest), encoding="utf-8")
+    load = Mock(side_effect=AssertionError("Cizí manifest nesmí načíst model."))
+    monkeypatch.setattr(model_inference.BranchModelDirectory, "load", load)
+    assert _infer(trained, tmp_path) is ExitCode.REFUSED
+    load.assert_not_called()

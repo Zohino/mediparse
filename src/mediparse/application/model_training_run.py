@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING, Protocol
 from mediparse.application.model_training import ModelTraining
 from mediparse.application.ports.experiment import ScoringModel
 from mediparse.domain.costs import TrainingCosts
-from mediparse.domain.run_manifest import RunManifest
+from mediparse.domain.run_manifest import RunManifest, ensure_refinement_lineage
+from mediparse.domain.training import TrainingConfig
 
 if TYPE_CHECKING:
     from mediparse.application.ports.experiment import (
@@ -28,8 +29,11 @@ if TYPE_CHECKING:
     )
     from mediparse.domain.clinical_text import TextNormalization
     from mediparse.domain.environment import Environment
+    from mediparse.domain.identity import RowId
+    from mediparse.domain.matrix import ExperimentMatrix
+    from mediparse.domain.run_manifest import StageRefinementManifest
     from mediparse.domain.stage_tuning import Branch, StageNetwork, StageTuningConfig
-    from mediparse.domain.training import TrainingConfig
+    from mediparse.domain.training import TrainingSettings
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +62,11 @@ class ClassifierTrainers[C: ScoringModel](Protocol):
 class ModelTrainingRun[C: ScoringModel]:
     """Příprava korpusu a trénink klasifikátoru se záznamem běhu."""
 
-    config: LoadedInput[TrainingConfig]
+    row_id: RowId
+    fold: int
+    settings: LoadedInput[TrainingSettings]
+    matrix: LoadedInput[ExperimentMatrix]
+    refinement: LoadedInput[StageRefinementManifest]
     stage: LoadedInput[StageTuningConfig]
     partitioner: PatientPartitioner
     environment: TrainingEnvironment
@@ -75,18 +83,34 @@ class ModelTrainingRun[C: ScoringModel]:
 
     def run(self) -> None:
         """Načte config a korpus, natrénuje model v okně HW a zapíše manifest i náklady."""
-        loaded = self.config.read()
-        training = loaded.value
+        settings = self.settings.read()
+        matrix = self.matrix.read()
+        refinement = self.refinement.read()
         stage = self.stage.read()
-        branch = stage.value.fixed_branch(training.parameters)
-        normalization = self.normalizations.load(training.input.text_preprocessing)
-        trainer = self.trainers.create(
-            training, branch, normalization, stage.value.network
+        config = stage.value.with_network_device(settings.value.network_device)
+        branch = config.fixed_branch(refinement.value.best_params)
+        row = matrix.value.row(self.row_id)
+        training = TrainingConfig.for_row(
+            row,
+            fold=self.fold,
+            settings=settings.value,
+            parameters=refinement.value.best_params,
+            tuned=branch.representation.text_preprocessing,
         )
-        environment = self.environment.capture(stage.value, branch)
+        normalization = self.normalizations.load(training.input.text_preprocessing)
+        trainer = self.trainers.create(training, branch, normalization, config.network)
+        environment = self.environment.capture(config, branch)
         corpus = self.corpora.load(
             lemmatized=training.input.lemmatized,
             strip_diagnostic_sections=training.input.strip_diagnostic_sections,
+        )
+        ensure_refinement_lineage(
+            refinement.value,
+            stage_config_sha256=stage.sha256,
+            tuning_trials=matrix.value.tuning_trials,
+            data=(corpus.dataset_sha256, corpus.split.read().split.sha256())
+            if settings.value.refinement_data == "same"
+            else None,
         )
         step = ModelTraining(
             table=corpus.table,
@@ -101,9 +125,14 @@ class ModelTrainingRun[C: ScoringModel]:
         self.manifest.write(
             RunManifest(
                 row_id=training.row_id,
+                fold=training.fold,
+                stage=row.stage,
+                ablation=row.ablation,
+                tuning_trials=matrix.value.tuning_trials,
+                refinement_sha256=refinement.sha256,
                 dataset_sha256=corpus.dataset_sha256,
                 predictions_sha256=self.predictions_file.sha256(),
-                config_sha256=loaded.sha256,
+                config_sha256=settings.sha256,
                 parameters=training.parameters,
                 thresholds=report.thresholds,
                 validation_parts=training.validation_parts,
@@ -115,7 +144,7 @@ class ModelTrainingRun[C: ScoringModel]:
                 split_folds=report.split_config.folds,
                 split_sha256=report.split_sha256,
                 diagnostic_strip=corpus.strip,
-                text_preprocessing=training.input.text_preprocessing,
+                input=training.input,
                 lemmas_sha256=corpus.lemmas_sha256,
                 text_normalization=normalization,
                 model=branch.name,

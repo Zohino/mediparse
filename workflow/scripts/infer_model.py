@@ -7,7 +7,7 @@ from mediparse.entrypoints.model_inference import InferencePaths, main
 paths = InferencePaths(
     cohort=Path(snakemake.input.cohort),
     lemmas=Path(snakemake.input.lemmas),
-    config=Path(snakemake.input.config),
+    manifest=Path(snakemake.input.manifest),
     lexicon=Path(snakemake.input.lexicon),
     model=Path(snakemake.input.model),
     predictions=Path(snakemake.input.predictions),

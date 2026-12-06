@@ -17,9 +17,10 @@ from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import PerDiagnosis
 from mediparse.domain.digest import CommitSha, Sha256
 from mediparse.domain.environment import Environment, Hardware
-from mediparse.domain.identity import RowId
+from mediparse.domain.identity import RowId, StageName
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.matrix import Ablation
+from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.representation import EncoderSpec, RepresentationName
 from mediparse.domain.seed import Seed
 from mediparse.domain.stage_tuning import BRANCH_KEY
@@ -86,7 +87,7 @@ class RunManifest(BaseModel):
     ``diagnostic_strip`` je ``None``, když se zprávy nestripovaly.
     ``lemmas_sha256`` je otisk čtené tabulky lemmat, ``None`` bez lemmatizace;
     ``dataset_sha256`` zůstává otiskem kohorty.
-    ``text_preprocessing`` zaznamenává úroveň předzpracování vstupu TF-IDF.
+    ``input`` zaznamenává úpravy vstupu modelu.
     ``text_normalization`` nese slovníky předané trenérovi, při úrovni ``none`` je ``None``.
     Úroveň ``normalized`` používá jen zkratky, s prázdným slovníkem variant.
     """
@@ -94,6 +95,11 @@ class RunManifest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     row_id: RowId
+    fold: Annotated[int, Field(ge=0)]
+    stage: StageName
+    ablation: Ablation | None
+    tuning_trials: PositiveInt
+    refinement_sha256: Sha256
     dataset_sha256: Sha256
     predictions_sha256: Sha256
     config_sha256: Sha256
@@ -108,7 +114,7 @@ class RunManifest(BaseModel):
     split_folds: Annotated[int, Field(ge=2)]
     split_sha256: Sha256
     diagnostic_strip: DiagnosticStrip | None
-    text_preprocessing: TextPreprocessing
+    input: ModelInput
     lemmas_sha256: Sha256 | None
     text_normalization: TextNormalization | None
     model: str
@@ -120,8 +126,14 @@ class RunManifest(BaseModel):
     @model_validator(mode="after")
     def _normalization_matches_preprocessing(self) -> Self:
         _ensure_normalization_matches_preprocessing(
-            self.text_preprocessing, self.text_normalization
+            self.input.text_preprocessing, self.text_normalization
         )
+        if self.input.strip_diagnostic_sections != (self.diagnostic_strip is not None):
+            msg = "input.strip_diagnostic_sections musí odpovídat diagnostic_strip."
+            raise ValueError(msg)
+        if self.input.lemmatized != (self.lemmas_sha256 is not None):
+            msg = "input.lemmatized musí odpovídat lemmas_sha256."
+            raise ValueError(msg)
         return self
 
 
@@ -337,6 +349,33 @@ class StageRefinementManifest(BaseModel):
             raise ValueError(msg)
         _ensure_stage_text(self.text_preprocessing, self.text_normalization)
         return self
+
+
+def ensure_refinement_lineage(
+    manifest: StageRefinementManifest,
+    *,
+    stage_config_sha256: str,
+    tuning_trials: int,
+    data: tuple[str, str] | None,
+) -> None:
+    """Ověří původ parametrů před tréninkem evaluačního foldu.
+
+    Raises:
+        InvalidInputError: Manifest má jiný původ; hláška jmenuje všechna rozdílná pole.
+    """
+    actual = {
+        "stage_config_sha256": stage_config_sha256,
+        "tuning_trials": tuning_trials,
+        "diagnostic_strip": None,
+    }
+    if data is not None:
+        actual.update(dataset_sha256=data[0], split_sha256=data[1])
+    mismatched = [
+        field for field, value in actual.items() if getattr(manifest, field) != value
+    ]
+    if mismatched:
+        msg = f"Manifest doladění neodpovídá tréninku: {', '.join(mismatched)}."
+        raise InvalidInputError(msg)
 
 
 class TransformerPilotManifest(BaseModel):

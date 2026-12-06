@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.model_inference import ModelInference
 from mediparse.domain.costs import InferenceCosts
+from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
     from mediparse.application.ports.experiment import (
@@ -24,7 +25,7 @@ if TYPE_CHECKING:
         ManifestSink,
     )
     from mediparse.domain.costs import LatencyPlan
-    from mediparse.domain.training import TrainingConfig
+    from mediparse.domain.run_manifest import RunManifest
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +41,8 @@ class InputTables(Protocol):
 class ModelInferenceRun:
     """Příprava vstupů a ověření inference proti predikcím tréninku."""
 
-    config: LoadedInput[TrainingConfig]
+    manifest: LoadedInput[RunManifest]
+    predictions_file: Artifact
     tables: InputTables
     predictions: PredictionSource
     model: ModelSource
@@ -52,11 +54,18 @@ class ModelInferenceRun:
     costs: ManifestSink[InferenceCosts]
 
     def run(self) -> None:
-        """Ověří soulad predikcí uloženého modelu s tréninkem a zapíše náklady."""
-        config = self.config.read().value
+        """Ověří soulad predikcí uloženého modelu s tréninkem a zapíše náklady.
+
+        Raises:
+            InvalidInputError: Otisk predikcí neodpovídá manifestu tréninku.
+        """
+        manifest = self.manifest.read().value
+        if manifest.predictions_sha256 != self.predictions_file.sha256():
+            msg = "Manifest tréninku neodpovídá predictions_sha256 inference."
+            raise InvalidInputError(msg)
         table = self.tables.load(
-            lemmatized=config.input.lemmatized,
-            strip_diagnostic_sections=config.input.strip_diagnostic_sections,
+            lemmatized=manifest.input.lemmatized,
+            strip_diagnostic_sections=manifest.input.strip_diagnostic_sections,
         )
         step = ModelInference(
             table=table,

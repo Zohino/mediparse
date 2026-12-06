@@ -22,7 +22,7 @@ from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
-from mediparse.infrastructure.training_config import load_training_config
+from mediparse.infrastructure.run_manifest_file import load_run_manifest
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -37,7 +37,7 @@ class InferencePaths:
 
     cohort: Path
     lemmas: Path
-    config: Path
+    manifest: Path
     lexicon: Path
     model: Path
     predictions: Path
@@ -79,7 +79,8 @@ def run(
         environ, (paths.cohort, paths.lemmas, paths.model, paths.predictions)
     )
     ModelInferenceRun(
-        config=LoadedFile(paths.config, load_training_config),
+        manifest=LoadedFile(paths.manifest, load_run_manifest),
+        predictions_file=FileArtifact(paths.predictions),
         tables=FileInputTables(paths.cohort, paths.lemmas, paths.lexicon),
         predictions=ParquetPredictionTable(paths.predictions),
         model=BranchModelDirectory(paths.model),
