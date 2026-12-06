@@ -11,6 +11,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.matrix import Ablation
 from mediparse.domain.run_manifest import EvaluationManifest
 from mediparse.domain.split import SharedSplit, Split
 from mediparse.entrypoints import model_evaluation, model_training
@@ -22,7 +23,6 @@ from mediparse.infrastructure.split_table import ParquetSplitTable
 from tests.manifest_support import training_manifest
 from tests.model_support import (
     diagnosis_notes,
-    model_input,
     prediction,
     separable_notes,
     split_config,
@@ -357,7 +357,7 @@ def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
     ParquetNoteTable(cohort).write(notes)
     split = tmp_path / "splits.parquet"
     write_split(split, notes)
-    paths = training_inputs(tmp_path, notes, input=model_input(lemmatized=True))
+    paths = training_inputs(tmp_path, notes, ablation=Ablation.LEMMATIZED)
     ParquetNoteTable(paths.corpus.lemmas).write(
         replace(note, text=note.text.upper()) for note in notes
     )

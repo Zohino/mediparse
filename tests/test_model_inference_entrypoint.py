@@ -18,6 +18,8 @@ import pytest
 from mediparse.domain.costs import GpuMeasurement, GpuUsage, InferenceCosts, LatencyPlan
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import GpuDevice
+from mediparse.domain.matrix import Ablation
+from mediparse.domain.model_input import TextPreprocessing
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import nvml_gpu
@@ -29,7 +31,6 @@ from tests.model_support import (
     ACRONYM_VOCABULARY,
     SEPARABLE_VOCABULARY,
     SPELLING_VOCABULARY,
-    model_input,
     sectioned_notes,
     separable_notes,
     with_negative_controls,
@@ -80,14 +81,14 @@ def _train(  # ruff: ignore[too-many-arguments]
     )
     if sections or normalize:
         corpus = with_negative_controls(corpus)
+    ablation = Ablation.STRIP if strip else None
+    if lemmatized:
+        ablation = Ablation.LEMMATIZED
     paths = training_inputs(
         root,
         corpus,
-        input=model_input(
-            strip=strip,
-            preprocessing="normalized" if normalize else "none",
-            lemmatized=lemmatized,
-        ),
+        tuned=TextPreprocessing.NORMALIZED if normalize else TextPreprocessing.NONE,
+        ablation=ablation,
     )
     corpus = ParquetNoteTable(paths.corpus.cohort).read()
     ParquetNoteTable(paths.corpus.lemmas).write(

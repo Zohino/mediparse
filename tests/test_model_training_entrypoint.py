@@ -58,7 +58,6 @@ from tests.model_support import (
     OVERLAPPING,
     SPELLING_VOCABULARY,
     VARIANT_VOCABULARY,
-    model_input,
     sectioned_notes,
     separable_notes,
     with_negative_controls,
@@ -117,11 +116,13 @@ def _existing(paths: TrainingPaths) -> list[Path]:
 
 
 def _run(
-    paths: TrainingPaths, revision: Callable[[], SourceRevision] = fixed_revision
+    paths: TrainingPaths,
+    row_id: str = "row",
+    revision: Callable[[], SourceRevision] = fixed_revision,
 ) -> ExitCode:
     return model_training.run(
         paths=paths,
-        row_id=(json.loads(paths.matrix.read_bytes())["rows"][0]["id"] or "row"),
+        row_id=row_id,
         fold=0,
         environ={},
         revision=revision,
@@ -261,16 +262,6 @@ def test_diagnosis_without_positives_is_refused(
     assert "pneumonia" in caplog.text
 
 
-def test_invalid_config_is_refused(tmp_path: Path) -> None:
-    """Config bez row_id krok odmítne a nic nevznikne."""
-    paths = training_inputs(tmp_path, row_id=None)
-
-    code = _run(paths)
-
-    assert code is ExitCode.REFUSED
-    assert _existing(paths) == []
-
-
 def test_split_with_subject_in_two_folds_is_refused(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -387,7 +378,7 @@ def test_manifest_records_strip_sections_and_lexicon_digest(tmp_path: Path) -> N
     """Se stripem nese manifest klíče diagnostických sekcí a otisk lexikonu."""
     paths = training_inputs(
         tmp_path,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
 
     code = _run(paths)
@@ -427,7 +418,7 @@ def test_manifest_lists_diagnostic_sections_sorted(tmp_path: Path) -> None:
     lexicon = _lexicon(tmp_path / "lexicon.json", extra_diagnostic=True)
     paths = training_inputs(
         tmp_path,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
 
     code = _run(_corpus(paths, lexicon=lexicon))
@@ -442,7 +433,7 @@ def test_synonym_change_changes_lexicon_digest(tmp_path: Path) -> None:
     """Změna synonyma při stejném datasetu a configu změní otisk lexikonu."""
     paths = training_inputs(
         tmp_path,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
     digests = []
     for name, synonym in (("a", None), ("b", "Allergy list")):
@@ -462,7 +453,7 @@ def test_missing_lexicon_is_refused(tmp_path: Path) -> None:
     """Chybějící lexikon při zapnutém stripu krok odmítne a nic nevznikne."""
     paths = training_inputs(
         tmp_path,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
 
     code = _run(_corpus(paths, lexicon=tmp_path / "none.json"))
@@ -481,7 +472,7 @@ def test_strip_changes_scores_on_sectioned_notes(tmp_path: Path) -> None:
         paths = training_inputs(
             root,
             corpus,
-            input=model_input(strip=strip),
+            ablation=Ablation.STRIP if strip else None,
         )
         assert _run(paths) is ExitCode.OK
         scores.append([
@@ -502,7 +493,7 @@ def test_strip_removing_all_text_is_refused(
     paths = training_inputs(
         tmp_path,
         corpus,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
 
     code = _run(paths)
@@ -522,7 +513,7 @@ def test_manifest_records_normalization_with_acronyms(tmp_path: Path) -> None:
         root.mkdir()
         paths = training_inputs(
             root,
-            input=model_input(preprocessing="normalized" if normalize else "none"),
+            tuned=TextPreprocessing.NORMALIZED if normalize else TextPreprocessing.NONE,
         )
         assert _run(paths) is ExitCode.OK
         manifest = _manifest(paths)
@@ -543,7 +534,7 @@ def test_normalization_without_candidates_file_is_refused(
     """Zapnutá normalizace bez souboru kandidátů krok odmítne a nic nezapíše."""
     paths = training_inputs(
         tmp_path,
-        input=model_input(preprocessing="normalized"),
+        tuned=TextPreprocessing.NORMALIZED,
     )
 
     code = _run(_corpus(paths, candidates=tmp_path / "none.json"))
@@ -557,7 +548,7 @@ def test_candidates_file_is_not_read_without_normalization(tmp_path: Path) -> No
     """Při vypnuté normalizaci se soubor kandidátů nečte, neexistující cesta projde."""
     paths = training_inputs(
         tmp_path,
-        input=model_input(),
+        tuned=TextPreprocessing.NONE,
     )
 
     code = _run(_corpus(paths, candidates=tmp_path / "none.json"))
@@ -578,7 +569,7 @@ def test_normalization_merges_abbreviation_and_full_name(tmp_path: Path) -> None
         paths = training_inputs(
             root,
             corpus,
-            input=model_input(preprocessing="normalized" if normalize else "none"),
+            tuned=TextPreprocessing.NORMALIZED if normalize else TextPreprocessing.NONE,
         )
         candidates = root / "candidates.json"
         shutil.copy(REPOSITORY_DIAGNOSIS_CANDIDATES, candidates)
@@ -606,7 +597,7 @@ def test_normalization_changes_scores_on_spelling_variants(tmp_path: Path) -> No
         paths = training_inputs(
             root,
             corpus,
-            input=model_input(preprocessing="normalized" if normalize else "none"),
+            tuned=TextPreprocessing.NORMALIZED if normalize else TextPreprocessing.NONE,
         )
         assert _run(paths) is ExitCode.OK
         scores[normalize] = {
@@ -630,7 +621,9 @@ def test_variant_switch_controls_model_and_manifest(tmp_path: Path) -> None:
         paths = training_inputs(
             root,
             corpus,
-            input=model_input(preprocessing="dictionary" if enabled else "normalized"),
+            tuned=TextPreprocessing.DICTIONARY
+            if enabled
+            else TextPreprocessing.NORMALIZED,
         )
         assert _run(paths) is ExitCode.OK
         manifest = _manifest(paths)
@@ -768,10 +761,10 @@ def test_invalid_preparation_is_refused_before_gpu_monitor(
     """Chybný lexikon i slovník normalizace se odmítnou před otevřením GPU okna."""
     inputs = training_inputs(
         tmp_path,
-        input=model_input(
-            strip=phase == "input",
-            preprocessing="normalized" if phase == "normalization" else "none",
-        ),
+        tuned=TextPreprocessing.NORMALIZED
+        if phase == "normalization"
+        else TextPreprocessing.NONE,
+        ablation=Ablation.STRIP if phase == "input" else None,
     )
     monitor = Mock(
         side_effect=AssertionError("Neplatná příprava nesmí otevřít GPU okno.")
@@ -806,7 +799,7 @@ def test_training_manifest_records_nonconvergence(
         "linear_svm.C": 1.0,
         "linear_svm.class_weight": None,
     }
-    paths = training_inputs(tmp_path, parameters=params)
+    paths = training_inputs(tmp_path, params=params)
 
     assert _run(paths) is ExitCode.OK
     assert _manifest(paths).converged is False
@@ -827,7 +820,9 @@ def test_lemmatized_training_reads_lemma_table(
     tmp_path: Path, *, lemmatized: bool
 ) -> None:
     """Manifest oddělí otisk kohorty a čtených lemmat; model se učí zvolený text."""
-    paths = training_inputs(tmp_path, input=model_input(lemmatized=lemmatized))
+    paths = training_inputs(
+        tmp_path, ablation=Ablation.LEMMATIZED if lemmatized else None
+    )
     notes = ParquetNoteTable(paths.corpus.cohort).read()
     ParquetNoteTable(paths.corpus.lemmas).write(
         replace(
@@ -879,7 +874,7 @@ def test_invalid_fixed_parameters_are_refused(
         params["extra"] = 1
     else:
         params["word.min_df"] = 10000
-    paths = training_inputs(tmp_path, parameters=params)
+    paths = training_inputs(tmp_path, params=params)
     assert _run(paths) is ExitCode.REFUSED
     message = {
         "unknown": "Pevné parametry musí určit známou větev.",
@@ -916,18 +911,7 @@ def test_repository_training_config_over_synthetic_corpus(
         refinement=REPOSITORY / f"results/refinement/{stage}_manifest.json",
         stage=REPOSITORY / f"config/stage_{stage}.json",
     )
-    assert (
-        model_training.run(
-            paths=paths,
-            row_id=row_id,
-            fold=0,
-            environ={},
-            revision=fixed_revision,
-            cuda_visible_devices="",
-            cuda_device_order=None,
-        )
-        is ExitCode.OK
-    )
+    assert _run(paths, row_id=row_id) is ExitCode.OK
     manifest = _manifest(paths)
     rows = ParquetPredictionTable(paths.predictions).read()
     test = ParquetSplitTable(paths.corpus.split).read().split.holdout(notes, 0).test
@@ -973,9 +957,10 @@ def test_train_then_infer_embedding_and_network(
         pytest.importorskip("torch")
     paths = training_inputs(
         tmp_path,
-        parameters=stage.branches[0].default_params(),
-        input=model_input(preprocessing="dictionary"),
+        params=stage.branches[0].default_params(),
+        tuned=TextPreprocessing.DICTIONARY,
         stage=_write_stage(tmp_path, stage),
+        stage_name="embeddings" if stage.network is None else "networks",
     )
     assert _run(paths) is ExitCode.OK
     manifest = _manifest(paths)
@@ -1022,7 +1007,7 @@ def test_unsupported_branch_is_refused_before_corpus_and_hardware(
     """Nepodporovaná větev se odmítne přesnou hláškou ještě před drahým I/O."""
     stage = load_stage_config(REPOSITORY / "config/stage_classical.json")
     branch = next(b for b in stage.branches if b.name == "word/lightgbm_lsa")
-    paths = training_inputs(tmp_path, parameters=branch.default_params())
+    paths = training_inputs(tmp_path, params=branch.default_params())
     read = Mock(side_effect=AssertionError("Korpus se nesmí načítat."))
     observe = Mock(side_effect=AssertionError("HW okno se nesmí otevřít."))
     monkeypatch.setattr(model_training.FileModelCorpora, "load", read)
@@ -1043,7 +1028,9 @@ def test_word2vec_does_not_require_unused_encoder_devices(
     stage = load_stage_config(stage_path)
     branch = next(b for b in stage.branches if b.name == "word2vec/linear_svm")
     params = branch.default_params() | {"word2vec.epochs": 1, "word2vec.vector_size": 7}
-    paths = training_inputs(tmp_path, parameters=params, stage=stage_path)
+    paths = training_inputs(
+        tmp_path, params=params, stage=stage_path, stage_name="embeddings"
+    )
     require = Mock(side_effect=AssertionError("Word2vec nepotřebuje CUDA ani torch."))
     monkeypatch.setattr(package_versions, "require_device", require)
     assert _run(paths) is ExitCode.OK
@@ -1075,16 +1062,7 @@ def test_training_refuses_foreign_refinement_or_unknown_row(
         manifest["stage_config_sha256"] = "f" * 64
         paths.refinement.write_text(json.dumps(manifest), encoding="utf-8")
     assert (
-        model_training.run(
-            paths=paths,
-            row_id="missing" if problem == "row" else "row",
-            fold=0,
-            environ={},
-            revision=fixed_revision,
-            cuda_visible_devices="",
-            cuda_device_order=None,
-        )
-        is ExitCode.REFUSED
+        _run(paths, row_id="missing" if problem == "row" else "row") is ExitCode.REFUSED
     )
     assert _existing(paths) == []
 

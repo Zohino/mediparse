@@ -4,18 +4,18 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import TYPE_CHECKING, Literal, cast
+from typing import TYPE_CHECKING, Literal
 
-from mediparse.domain.model_input import ModelInput
+from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.run_manifest import RefinementCandidate
 from mediparse.entrypoints.model_training import TrainingPaths
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from tests.manifest_support import refinement_manifest
 from tests.model_support import (
+    BEST_PARAMS,
     OVERLAPPING,
     diagnosis_notes,
     separable_notes,
-    training_config,
     write_split,
 )
 from tests.support import REPOSITORY, repository_corpus
@@ -25,16 +25,23 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from mediparse.domain.input_note import InputNote
+    from mediparse.domain.matrix import Ablation
     from mediparse.domain.tuning import ParamValue
 
 
-def training_inputs(
+# Parametry oddělují osy syntetických vstupů a provozní nastavení testovaného běhu.
+def training_inputs(  # ruff: ignore[too-many-arguments]
     root: Path,
     corpus: Sequence[InputNote] | None = None,
     *,
     stage: Path | None = None,
+    params: dict[str, ParamValue] | None = None,
+    ablation: Ablation | None = None,
+    tuned: TextPreprocessing = TextPreprocessing.NONE,
+    seed: int = 0,
+    validation_parts: int = 3,
     refinement_data: Literal["same", "foreign"] = "foreign",
-    **config_fields: object,
+    stage_name: str = "classical",
 ) -> TrainingPaths:
     """Zapíše syntetický korpus a skutečné vstupy skládání tréninku.
 
@@ -45,24 +52,13 @@ def training_inputs(
     notes, split = root / "notes.parquet", root / "splits.parquet"
     ParquetNoteTable(notes).write(corpus)
     write_split(split, corpus)
-    fields = training_config(**config_fields)
-    stage = stage or REPOSITORY / "config/stage_classical.json"
+    stage = stage or REPOSITORY / f"config/stage_{stage_name}.json"
     body = json.loads(stage.read_bytes())
-    value = ModelInput.model_validate_json(json.dumps(fields["input"]))
     for representation in body["representations"]:
-        representation["text_preprocessing"] = (
-            "dictionary" if value.lemmatized else value.text_preprocessing
-        )
+        representation["text_preprocessing"] = tuned
     stage = root / "stage.json"
     stage.write_text(json.dumps(body), encoding="utf-8")
-    ablation = (
-        "lemmatized"
-        if value.lemmatized
-        else "strip"
-        if value.strip_diagnostic_sections
-        else None
-    )
-    row = {"id": fields["row_id"], "stage": "classical", "ablation": ablation}
+    row = {"id": "row", "stage": stage_name, "ablation": ablation}
     matrix = root / "matrix.json"
     matrix.write_text(
         json.dumps({"tuning_trials": 20, "rows": [row]}), encoding="utf-8"
@@ -70,14 +66,14 @@ def training_inputs(
     settings = root / "settings.json"
     settings.write_text(
         json.dumps({
-            "seed": fields["seed"],
-            "validation_parts": fields["validation_parts"],
+            "seed": seed,
+            "validation_parts": validation_parts,
             "network_device": "cpu",
             "refinement_data": refinement_data,
         }),
         encoding="utf-8",
     )
-    params = cast("dict[str, ParamValue]", fields["parameters"])
+    params = BEST_PARAMS if params is None else params
     branch = str(params.get("branch", "word/nb_svm"))
     manifest = refinement_manifest(
         stage_config_sha256=hashlib.sha256(stage.read_bytes()).hexdigest(),
@@ -94,7 +90,9 @@ def training_inputs(
         ),
         tuning_trials=20,
         completed_trials=21,
-    ).model_copy(update={"best_params": params})
+    )
+    # Neplatné best_params musí odmítnout až loader tréninku, ne příprava testu.
+    manifest = manifest.model_copy(update={"best_params": params})
     refinement = root / "refinement.json"
     refinement.write_text(manifest.model_dump_json(), encoding="utf-8")
     return TrainingPaths(
