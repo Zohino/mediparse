@@ -28,6 +28,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.run_manifest import RunManifest
+from mediparse.domain.split import held_out_patients
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
@@ -40,6 +41,7 @@ from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
+from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.split_table import ParquetSplitTable
 from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.synthetic.domain.synthetic_mimic import input_notes
@@ -141,6 +143,14 @@ def _run(
     )
 
 
+def _expected_training_log(paths: TrainingPaths, best_epoch: int | None) -> str:
+    shared = ParquetSplitTable(paths.corpus.split).read()
+    holdout = shared.split.holdout(ParquetNoteTable(paths.corpus.cohort).read(), 0)
+    held = held_out_patients(holdout.train, 3, 0, StratifiedGroupFolds.partition)
+    validation = sum(note.subject_id in held for note in holdout.train)
+    return f"Model: {len(holdout.train) - validation} fit, {validation} validačních a {len(holdout.test)} testovacích zpráv, best_epoch {best_epoch}, uložen do {paths.model}."
+
+
 def test_writes_model_and_predictions(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -152,9 +162,9 @@ def test_writes_model_and_predictions(
     code = _run(outputs)
 
     rows = ParquetPredictionTable(outputs.predictions).read()
-    assert "validačních" in " ".join(
-        logged(caplog, "mediparse.application.model_training_run")
-    )
+    assert logged(caplog, "mediparse.application.model_training_run") == [
+        _expected_training_log(outputs, None)
+    ]
     assert code is ExitCode.OK
     assert rows
     assert {(row.row_id, row.fold) for row in rows} == {("row", 0)}
@@ -915,9 +925,10 @@ def test_repository_training_config_over_synthetic_corpus(tmp_path: Path) -> Non
 
 @pytest.mark.parametrize("stage", [word2vec_stage_config(), network_stage_config()])
 def test_train_then_infer_embedding_and_network(
-    tmp_path: Path, stage: StageTuningConfig
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, stage: StageTuningConfig
 ) -> None:
     """Obě rodiny se uloží, inferují jednou na zprávu a zaznamenají své knihovny."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.model_training_run")
     if stage.network is not None:
         pytest.importorskip("torch")
     paths = _inputs(
@@ -930,6 +941,9 @@ def test_train_then_infer_embedding_and_network(
     paths = replace(paths, stage=stage_path)
     assert _run(paths) is ExitCode.OK
     manifest = _manifest(paths)
+    assert logged(caplog, "mediparse.application.model_training_run") == [
+        _expected_training_log(paths, manifest.best_epoch)
+    ]
     if stage.network is None:
         assert "gensim" in manifest.environment.packages
         assert manifest.best_epoch is None
