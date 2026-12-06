@@ -144,6 +144,7 @@ def run_assembly(
     """
     selected = _language_of(language)
     check_inputs_access(environ, (paths.cohort, *paths.parts))
+    model = MORPHODITA_MODELS[selected]
     LemmaAssembly(
         language=selected,
         cohort=ParquetNoteTable(paths.cohort),
@@ -153,6 +154,8 @@ def run_assembly(
         corpus_file=FileArtifact(paths.lemmas),
         tagger=FileArtifact(paths.tagger),
         tagger_name=paths.tagger.name,
+        lowercase=model.lowercase,
+        tag_negation=model.tag_negation,
         environment=InstalledEnvironment(PACKAGES, revision),
         manifest=JsonModelFile(paths.manifest),
     ).run()

@@ -45,6 +45,8 @@ class LemmatizationManifest(BaseModel):
     corpus_sha256: Sha256
     tagger: Annotated[str, Field(min_length=1)]
     tagger_sha256: Sha256
+    lowercase: bool
+    tag_negation: bool
     notes: Annotated[int, Field(ge=1)]
     shards: Annotated[int, Field(ge=1)]
     environment: Environment

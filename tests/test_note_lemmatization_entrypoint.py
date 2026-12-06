@@ -28,9 +28,12 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-@pytest.mark.parametrize("language", list(Language))
+@pytest.mark.parametrize(
+    ("language", "lowercase", "tag_negation"),
+    [(Language.EN, True, False), (Language.CS, False, True)],
+)
 def test_lemmatizes_and_assembles_both_languages(
-    tmp_path: Path, language: Language
+    tmp_path: Path, language: Language, *, lowercase: bool, tag_negation: bool
 ) -> None:
     """Dva díly skutečného modelu vytvoří úplný korpus a platný manifest."""
     mark_synthetic(tmp_path)
@@ -76,6 +79,8 @@ def test_lemmatizes_and_assembles_both_languages(
         manifest.corpus_sha256 == hashlib.sha256(paths.lemmas.read_bytes()).hexdigest()
     )
     assert manifest.tagger_sha256 == hashlib.sha256(tagger.read_bytes()).hexdigest()
+    assert manifest.lowercase is lowercase
+    assert manifest.tag_negation is tag_negation
     assert manifest.tagger == (
         "czech-morfflex2.1-pdtc2.0-250909.tagger"
         if language is Language.CS

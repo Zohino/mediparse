@@ -84,6 +84,8 @@ def assemble(
         corpus_file=FileArtifact(root / "lemmas.parquet"),
         tagger=FileArtifact(tagger),
         tagger_name="pinned.tagger",
+        lowercase=True,
+        tag_negation=False,
         environment=InstalledEnvironment(("python",), fixed_revision),
         manifest=JsonModelFile(root / "manifest.json"),
     )
@@ -129,6 +131,8 @@ def test_manifest_records_hashes_and_counts(
     )
     assert manifest.tagger_sha256 == hashlib.sha256(b"test tagger").hexdigest()
     assert manifest.tagger == "pinned.tagger"
+    assert manifest.lowercase is True
+    assert manifest.tag_negation is False
     assert manifest.notes == 5
     assert manifest.shards == 3
     assert caplog.messages == [

@@ -73,6 +73,8 @@ class LemmaAssembly:
     corpus_file: Artifact
     tagger: Artifact
     tagger_name: str
+    lowercase: bool
+    tag_negation: bool
     environment: EnvironmentSource
     manifest: ManifestSink[LemmatizationManifest]
 
@@ -101,6 +103,8 @@ class LemmaAssembly:
                 corpus_sha256=self.corpus_file.sha256(),
                 tagger=self.tagger_name,
                 tagger_sha256=self.tagger.sha256(),
+                lowercase=self.lowercase,
+                tag_negation=self.tag_negation,
                 notes=count,
                 shards=len(self.parts),
                 environment=self.environment.capture(),
