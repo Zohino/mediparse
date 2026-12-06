@@ -27,13 +27,23 @@ def test_install_extracts_verified_member(
 
 
 @pytest.mark.parametrize(
-    ("member", "match"),
-    [("m/x.tagger", "SHA-256"), ("missing.tagger", "missing.tagger")],
+    ("member", "match", "archive_content"),
+    [
+        ("m/x.tagger", "SHA-256", None),
+        ("missing.tagger", "missing.tagger", None),
+        ("m/x.tagger", "poškozený", b"not a zip"),
+    ],
 )
 def test_install_rejects_invalid_archive(
-    morphodita_model: MorphoditaModel, tmp_path: Path, member: str, match: str
+    morphodita_model: MorphoditaModel,
+    tmp_path: Path,
+    member: str,
+    match: str,
+    archive_content: bytes | None,
 ) -> None:
-    """Nesprávný otisk ani chybějící člen nezanechá cílový soubor."""
+    """Neplatný archiv nezanechá cílový soubor a chyba vysvětlí důvod."""
+    if archive_content is not None:
+        (tmp_path / "model.zip").write_bytes(archive_content)
     target = tmp_path / "resources" / "morphodita" / "x.tagger"
     invalid = replace(morphodita_model, member=member, sha256="0" * 64)
     with pytest.raises(InvalidInputError, match=match):

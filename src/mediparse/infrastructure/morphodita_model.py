@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Final
 from urllib.request import urlopen
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.file_digest import file_sha256
@@ -29,7 +29,7 @@ class MorphoditaModel:
             True po stažení, False pro již ověřený existující model.
 
         Raises:
-            InvalidInputError: Archiv neobsahuje člen nebo nesouhlasí jeho otisk.
+            InvalidInputError: Archiv je poškozený, neobsahuje člen nebo nesouhlasí jeho otisk.
         """
         if target.is_file() and file_sha256(target) == self.sha256:
             return False
@@ -40,12 +40,12 @@ class MorphoditaModel:
             with urlopen(self.url) as source, archive.open("wb") as destination:  # ruff: ignore[suspicious-url-open-usage]
                 shutil.copyfileobj(source, destination)
             extracted = Path(directory) / "model.tagger"
-            with ZipFile(archive) as stream:
-                try:
+            try:
+                with ZipFile(archive) as stream:
                     extracted.write_bytes(stream.read(self.member))
-                except KeyError as error:
-                    msg = f"Archiv modelu neobsahuje {self.member}."
-                    raise InvalidInputError(msg) from error
+            except (KeyError, BadZipFile) as error:
+                msg = f"Archiv modelu je poškozený nebo neobsahuje {self.member}."
+                raise InvalidInputError(msg) from error
             if file_sha256(extracted) != self.sha256:
                 msg = "SHA-256 staženého modelu MorphoDiTa nesouhlasí."
                 raise InvalidInputError(msg)
