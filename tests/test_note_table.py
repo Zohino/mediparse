@@ -341,3 +341,27 @@ def test_write_streams_iterable_in_batches(tmp_path: Path) -> None:
     table.write(note for note in notes)
     assert table.read() == notes
     assert pq.ParquetFile(table.path).metadata.num_row_groups == 3
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        range(1500, 1600),
+        range(2100, 2500),
+        range(1000, 2100),
+        range(0),
+        range(2500, 2500),
+    ],
+)
+def test_stream_rows_selects_groups_with_smaller_read_batches(
+    tmp_path: Path, rows: range
+) -> None:
+    """Výběr skupin a ořez po menších dávkách zachová přesné indexy zpráv."""
+    path = tmp_path / "notes.parquet"
+    ParquetNoteTable(path, batch_size=1024).write(
+        InputNote(f"1-DS-{i}", 1, Language.EN, str(i), frozenset()) for i in range(2500)
+    )
+    assert [
+        note.note_id
+        for note in ParquetNoteTable(path, batch_size=100).stream_rows(rows)
+    ] == [f"1-DS-{i}" for i in rows]
