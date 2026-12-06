@@ -10,11 +10,16 @@ import numpy as np
 import pytest
 import skops.io as sio
 from safetensors.numpy import save_file
+from sklearn.dummy import DummyClassifier
 
 from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.branch_model import MultiResCnnModel, TfidfModel
+from mediparse.infrastructure.branch_model import (
+    MultiResCnnModel,
+    TfidfModel,
+    Word2VecModel,
+)
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from tests.branch_support import branch_training
 from tests.model_support import SEPARABLE_VOCABULARY
@@ -110,7 +115,18 @@ def test_load_refuses_wrong_weights(saved_branch: SavedBranch) -> None:
         state["output.weight"] = np.zeros((1, 1), dtype=np.float32)
         save_file(state, store.path / "weights.safetensors")
     else:
-        save_file({"vectors": np.zeros((1, 1))}, store.path / "weights.safetensors")
+        save_file(
+            {
+                "vectors": np.zeros(
+                    (
+                        len(model.features.vectors.index_to_key) - 1,
+                        model.features.vectors.vector_size,
+                    ),
+                    dtype=np.float32,
+                )
+            },
+            store.path / "weights.safetensors",
+        )
     with pytest.raises(InvalidInputError):
         store.load()
 
@@ -132,7 +148,15 @@ def test_load_refuses_damaged_or_untrusted_sklearn(tmp_path: Path, damage: str) 
         assert isinstance(model, TfidfModel)
         model.vectorizer.preprocessor = strange_preprocessor
         store.save(model, dict.fromkeys(Diagnosis, 0.3))
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(
+        InvalidInputError,
+        match={
+            "zip": "not a zip file",
+            "type": "TextNormalization",
+            "partial": "strange_preprocessor",
+            "preprocessor": "strange_preprocessor",
+        }[damage],
+    ):
         store.load()
 
 
@@ -206,4 +230,51 @@ def test_metadata_requires_exact_thresholds_and_fields(
     with pytest.raises(
         InvalidInputError, match="foreign" if problem == "extra_field" else "thresholds"
     ):
+        store.load()
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [
+        "missing_diagnosis",
+        "foreign_estimator",
+        "not_dictionary",
+        "no_classifiers",
+        "wrong_classifiers_type",
+    ],
+)
+def test_load_refuses_invalid_classifier_archive(tmp_path: Path, damage: str) -> None:
+    """Důvěryhodný archiv musí mít právě pět podporovaných klasifikátorů."""
+    model, *_ = branch_training("word/nb_svm", tmp_path)
+    assert isinstance(model, TfidfModel)
+    store = BranchModelDirectory(tmp_path / "model")
+    store.save(model, dict.fromkeys(Diagnosis, 0.3))
+    classifiers = {d.value: value for d, value in model.classifiers.items()}
+    archive: object = {"vectorizer": model.vectorizer, "classifiers": classifiers}
+    if damage == "missing_diagnosis":
+        del classifiers["ckd"]
+    elif damage == "foreign_estimator":
+        classifiers["ckd"] = DummyClassifier()
+    elif damage == "not_dictionary":
+        archive = []
+    elif damage == "no_classifiers":
+        archive = {"vectorizer": model.vectorizer}
+    else:
+        archive = {"vectorizer": model.vectorizer, "classifiers": []}
+    sio.dump(archive, store.path / "sklearn.skops")
+    with pytest.raises(InvalidInputError, match="klasifikátor"):
+        store.load()
+
+
+def test_load_refuses_word2vec_without_scaler(tmp_path: Path) -> None:
+    """Word2vec vyžaduje uloženou standardizaci, nikoli jen naučené vektory."""
+    model, *_ = branch_training("w2v/linear_svm", tmp_path)
+    assert isinstance(model, Word2VecModel)
+    store = BranchModelDirectory(tmp_path / "model")
+    store.save(model, dict.fromkeys(Diagnosis, 0.3))
+    sio.dump(
+        {"classifiers": {d.value: value for d, value in model.classifiers.items()}},
+        store.path / "sklearn.skops",
+    )
+    with pytest.raises(InvalidInputError, match="standardizaci word2vec"):
         store.load()
