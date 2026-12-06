@@ -26,7 +26,7 @@ class MorphoditaModel:
         """Nainstaluje ověřený model atomickou náhradou cíle.
 
         Returns:
-            True po stažení, False při shodě existujícího modelu.
+            True po stažení, False pro již ověřený existující model.
 
         Raises:
             InvalidInputError: Archiv neobsahuje člen nebo nesouhlasí jeho otisk.
@@ -42,12 +42,10 @@ class MorphoditaModel:
             extracted = Path(directory) / "model.tagger"
             with ZipFile(archive) as stream:
                 try:
-                    member = stream.open(self.member)
+                    extracted.write_bytes(stream.read(self.member))
                 except KeyError as error:
                     msg = f"Archiv modelu neobsahuje {self.member}."
                     raise InvalidInputError(msg) from error
-                with member, extracted.open("wb") as destination:
-                    shutil.copyfileobj(member, destination)
             if file_sha256(extracted) != self.sha256:
                 msg = "SHA-256 staženého modelu MorphoDiTa nesouhlasí."
                 raise InvalidInputError(msg)
