@@ -34,6 +34,7 @@ class MorphoditaModel:
         if target.is_file() and file_sha256(target) == self.sha256:
             return False
         target.parent.mkdir(parents=True, exist_ok=True)
+        # Stejný souborový systém zajistí atomický replace bez EXDEV na tmpfs.
         with TemporaryDirectory(dir=target.parent) as directory:
             archive = Path(directory) / "model.zip"
             # URL je připnutý veřejný model nebo lokální archiv v testech.
