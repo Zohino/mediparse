@@ -58,7 +58,7 @@ class MorphoditaLemmatizer:
             for lemma, span in zip(lemmas, ranges, strict=True):
                 # Rozsahy zachovají ___, čísla a hranice pro analyzátor char_wb.
                 parts.append(text[end : span.start])
-                # PDT nese zápor ve značce, nikoli v základním tvaru.
+                # PDT nese zápor na 11. pozici značky (N), základní tvar je kladný.
                 prefix = "ne" if lemma.tag[10] == "N" else ""
                 parts.append(prefix + morpho.rawLemma(lemma.lemma))
                 end = span.start + span.length
