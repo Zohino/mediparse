@@ -54,7 +54,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
     tables = root / "mimic/parquet"
     notes = root / "cohort.parquet"
     split = root / "splits.parquet"
-    model = root / "model.skops"
+    model = root / "model"
     predictions = root / "predictions.parquet"
     return {
         "mimic_parquet": partial(
@@ -120,6 +120,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         "model_training": partial(
             model_training.run,
             paths=model_training.TrainingPaths(
+                stage=REPOSITORY / "config/stage_classical.json",
                 corpus=repository_corpus(notes, split),
                 config=REPOSITORY_TRAINING_CONFIG,
                 model=model,

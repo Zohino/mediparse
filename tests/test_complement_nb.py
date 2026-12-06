@@ -18,7 +18,6 @@ from mediparse.infrastructure.sklearn_families import (
     classifier_estimator,
     positive_scores,
 )
-from mediparse.infrastructure.sklearn_split import threshold_splits
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -93,8 +92,7 @@ def test_log_odds_resolves_constant_probability_regression(
             np.zeros((90, 5000)),
         ])
     )
-    subjects = list(range(90))
-    cv = threshold_splits(labels.tolist(), subjects, 3, 7)
+    cv = 3
 
     with pytest.raises(ValueError, match="constant predictions"):
         TunedThresholdClassifierCV(ComplementNB(), scoring="f1", cv=cv).fit(

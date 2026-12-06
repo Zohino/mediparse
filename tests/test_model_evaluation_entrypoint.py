@@ -30,6 +30,7 @@ from tests.model_support import (
     write_split,
 )
 from tests.support import (
+    REPOSITORY,
     REVISION,
     fixed_revision,
     logged,
@@ -353,7 +354,10 @@ def test_unreadable_revision_is_refused_before_evaluation(tmp_path: Path) -> Non
 
 def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
     """Evaluace lemmatizovaného modelu dál ověřuje původní kohortu."""
-    notes = separable_notes(48)
+    notes = [
+        replace(n, labels=frozenset(Diagnosis) if n.labels else frozenset())
+        for n in separable_notes(48)
+    ]
     cohort = tmp_path / "cohort.parquet"
     ParquetNoteTable(cohort).write(notes)
     split = tmp_path / "splits.parquet"
@@ -364,9 +368,10 @@ def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
         encoding="utf-8",
     )
     paths = model_training.TrainingPaths(
+        stage=REPOSITORY / "config/stage_classical.json",
         corpus=repository_corpus(cohort, split),
         config=config,
-        model=tmp_path / "model.skops",
+        model=tmp_path / "model",
         predictions=tmp_path / "predictions.parquet",
         manifest=tmp_path / "run_manifest.json",
         costs=tmp_path / "costs.json",

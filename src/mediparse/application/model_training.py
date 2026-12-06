@@ -1,102 +1,108 @@
-"""Use case tréninku modelu: klasifikátor jedné diagnózy na odložené části pacientů."""
+"""Trénink řádku a foldu pěti diagnóz s jednou vnitřní validační částí."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from mediparse.application.ports.experiment import TrainedClassifier
-from mediparse.domain.evaluation import Prediction
-from mediparse.domain.split import ensure_patients_per_class
+from mediparse.application.ports.experiment import ScoringModel
+from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.evaluation import Prediction, classify_scores
+from mediparse.domain.split import ensure_patients_per_class, held_out_patients
 from mediparse.domain.training import TrainingReport
+from mediparse.domain.tuning import diagnosis_max_f1
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from mediparse.application.ports.experiment import (
-        ClassifierTrainer,
+        BranchTrainer,
         InputTable,
         ModelStore,
+        PatientPartitioner,
         PredictionSink,
         SplitSource,
     )
-    from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.training import TrainingConfig
 
 
-def _labels(notes: Sequence[InputNote], diagnosis: Diagnosis) -> list[bool]:
-    return [note.has_label(diagnosis) for note in notes]
+def _labels(
+    notes: Sequence[InputNote], patients_per_class: int
+) -> dict[Diagnosis, list[bool]]:
+    labels = {d: [note.has_label(d) for note in notes] for d in Diagnosis}
+    subjects = [note.subject_id for note in notes]
+    for diagnosis in Diagnosis:
+        ensure_patients_per_class(
+            labels[diagnosis], subjects, diagnosis, patients_per_class
+        )
+    return labels
 
 
 @dataclass(frozen=True)
-class ModelTraining[C: TrainedClassifier]:
-    """Trénink na jedné diagnóze se zápisem predikcí odložených zpráv.
-
-    Trenér a úložiště sdílejí typ klasifikátoru, takže typová kontrola odmítne
-    úložiště, které by model z trenéra neumělo uložit.
-    """
+class ModelTraining[M: ScoringModel]:
+    """Učí všech pět diagnóz bez refitu a zapisuje pouze predikce testu."""
 
     table: InputTable
     split: SplitSource
-    trainer: ClassifierTrainer[C]
-    store: ModelStore[C]
+    partitioner: PatientPartitioner
+    trainer: BranchTrainer[M]
+    store: ModelStore[M]
     predictions: PredictionSink
 
     def run(self, config: TrainingConfig) -> TrainingReport:
-        """Natrénuje model na trénovacích pacientech, predikuje testovací a uloží.
-
-        Args:
-            config: Diagnóza a parametry tréninku.
+        """Oddělí fit a validaci po pacientech, zvolí prahy a predikuje test.
 
         Returns:
-            Velikosti částí, původ splitu, zvolený práh a konvergence.
+            Velikosti částí, provenance splitu, prahy a konvergence.
         """
         notes = self.table.read()
         shared = self.split.read()
         holdout = shared.split.holdout(notes, config.fold)
-        evaluation_notes = holdout.train + holdout.test
-        ensure_patients_per_class(
-            _labels(evaluation_notes, config.diagnosis),
-            [note.subject_id for note in evaluation_notes],
-            config.diagnosis,
-            shared.config.folds,
+        _labels(holdout.train + holdout.test, shared.config.folds)
+        held = held_out_patients(
+            holdout.train,
+            config.validation_parts,
+            config.seed,
+            self.partitioner.partition,
         )
-        train_labels = _labels(holdout.train, config.diagnosis)
-        train_subjects = [note.subject_id for note in holdout.train]
-        ensure_patients_per_class(
-            train_labels,
-            train_subjects,
-            config.diagnosis,
-            config.threshold_folds,
+        fit = tuple(note for note in holdout.train if note.subject_id not in held)
+        validation = tuple(note for note in holdout.train if note.subject_id in held)
+        fit_labels, validation_labels = _labels(fit, 1), _labels(validation, 1)
+        model = self.trainer.fit(
+            [note.text for note in fit],
+            fit_labels,
+            [note.text for note in validation],
+            validation_labels,
         )
-        classifier = self.trainer.fit(
-            [note.text for note in holdout.train],
-            train_labels,
-            train_subjects,
+        thresholds = diagnosis_max_f1(
+            validation_labels, model.scores([note.text for note in validation])
         )
-        classifications = classifier.classify([note.text for note in holdout.test])
+        classifications = classify_scores(
+            model.scores([note.text for note in holdout.test]), thresholds
+        )
         predictions = [
             Prediction(
                 config.row_id,
                 holdout.fold,
                 note.note_id,
                 note.subject_id,
-                config.diagnosis,
-                predicted=classification.predicted,
-                score=classification.score,
+                d,
+                predicted=classification[d].predicted,
+                score=classification[d].score,
             )
             for note, classification in zip(holdout.test, classifications, strict=True)
+            for d in Diagnosis
         ]
-        self.store.save(classifier)
+        self.store.save(model, thresholds)
         self.predictions.write(predictions)
         return TrainingReport(
-            diagnosis=config.diagnosis,
-            train_notes=len(holdout.train),
+            train_notes=len(fit),
+            validation_notes=len(validation),
             test_notes=len(holdout.test),
-            test_positives=sum(_labels(holdout.test, config.diagnosis)),
             split_config=shared.config,
             split_sha256=shared.split.sha256(),
-            threshold=classifier.threshold,
-            converged=classifier.converged,
+            thresholds={d: value.threshold for d, value in thresholds.items()},
+            converged=model.converged,
+            best_epoch=model.best_epoch,
         )

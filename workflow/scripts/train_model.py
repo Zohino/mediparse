@@ -14,6 +14,7 @@ paths = TrainingPaths(
         split=Path(snakemake.input.split),
     ),
     config=Path(snakemake.input.config),
+    stage=Path(snakemake.input.stage),
     model=Path(snakemake.output.model),
     predictions=Path(snakemake.output.predictions),
     manifest=Path(snakemake.output.manifest),

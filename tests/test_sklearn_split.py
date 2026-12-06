@@ -16,7 +16,6 @@ from mediparse.domain.split import held_out_patients, patient_parts, strata
 from mediparse.infrastructure.sklearn_split import (
     StratifiedGroupFolds,
     holdout_mask,
-    threshold_splits,
 )
 from tests.model_support import separable_notes
 
@@ -129,22 +128,6 @@ def _patient_labels(draw: st.DrawFn) -> tuple[list[int], list[bool], int]:
     ]
     rows = list(draw(st.permutations(rows)))
     return [subject for subject, _ in rows], [label for _, label in rows], folds
-
-
-@given(_patient_labels())
-def test_threshold_splits_separate_patients_and_cover_every_index_once(
-    corpus: tuple[list[int], list[bool], int],
-) -> None:
-    """Žádný pacient nepřekročí hranici a každý index je právě jednou v testu."""
-    subjects, labels, folds = corpus
-    splits = threshold_splits(labels, subjects, folds, 7)
-    tested = []
-    for train, test in splits:
-        assert {subjects[i] for i in train}.isdisjoint(subjects[i] for i in test)
-        assert sorted([*train, *test]) == list(range(len(subjects)))
-        tested.extend(test)
-    assert len(splits) == folds
-    assert sorted(tested) == list(range(len(subjects)))
 
 
 def test_holdout_mask_separates_patients() -> None:

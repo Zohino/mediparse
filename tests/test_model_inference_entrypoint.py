@@ -16,6 +16,7 @@ import pynvml
 import pytest
 
 from mediparse.domain.costs import GpuMeasurement, GpuUsage, InferenceCosts, LatencyPlan
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import GpuDevice
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
@@ -35,6 +36,7 @@ from tests.model_support import (
     write_split,
 )
 from tests.support import (
+    REPOSITORY,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_SECTION_HEADERS,
     fixed_revision,
@@ -81,6 +83,10 @@ def _train(  # ruff: ignore[too-many-arguments]
     )
     if sections or normalize:
         corpus = with_negative_controls(corpus)
+    corpus = [
+        replace(n, labels=frozenset(Diagnosis) if n.labels else frozenset())
+        for n in corpus
+    ]
     ParquetNoteTable(notes).write(corpus)
     lemmas = root / "lemmas-en.parquet"
     ParquetNoteTable(lemmas).write(
@@ -92,7 +98,6 @@ def _train(  # ruff: ignore[too-many-arguments]
         json.dumps(
             training_config(
                 row_id="row",
-                diagnosis="diabetes",
                 input=model_input(
                     strip=strip,
                     preprocessing="normalized" if normalize else "none",
@@ -107,10 +112,11 @@ def _train(  # ruff: ignore[too-many-arguments]
     candidates = root / "candidates.json"
     shutil.copy(REPOSITORY_DIAGNOSIS_CANDIDATES, candidates)
     trained = Trained(
-        notes, lemmas, config, root / "model.skops", root / "predictions.parquet"
+        notes, lemmas, config, root / "model", root / "predictions.parquet"
     )
     code = model_training.run(
         paths=model_training.TrainingPaths(
+            stage=REPOSITORY / "config/stage_classical.json",
             corpus=replace(
                 repository_corpus(notes, split),
                 candidates=candidates,
@@ -307,7 +313,7 @@ def test_writes_aggregate_costs_with_measurement_plan(tmp_path: Path) -> None:
     code = _infer(trained, tmp_path, costs=costs)
 
     written = InferenceCosts.model_validate_json(costs.read_text(encoding="utf-8"))
-    count = len(ParquetPredictionTable(inference).read())
+    count = len({row.note_id for row in ParquetPredictionTable(inference).read()})
     assert code is ExitCode.OK
     assert (
         written.plan
@@ -401,7 +407,7 @@ def test_inference_main_forwards_cuda_environment(
             cohort=tmp_path / "notes.parquet",
             config=tmp_path / "config.json",
             lexicon=tmp_path / "lexicon.json",
-            model=tmp_path / "model.skops",
+            model=tmp_path / "model",
             predictions=tmp_path / "predictions.parquet",
             inference=tmp_path / "inference.parquet",
             costs=tmp_path / "costs.json",

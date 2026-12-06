@@ -27,14 +27,16 @@ if TYPE_CHECKING:
 
     from mediparse.domain.tuning import ParamValue
 
-FIXED_SVM_PARAMS: Final[dict[str, ParamValue]] = {
-    "analyzer": "word",
-    "ngram_max": 1,
-    "c": 1.0,
-    "class_weight": None,
-    "min_df": 1,
-    "max_df": 1.0,
-    "sublinear_tf": True,
+BEST_PARAMS: Final[dict[str, ParamValue]] = {
+    "branch": "word/nb_svm",
+    "word.ngram_min": 1,
+    "word.ngram_max": 1,
+    "word.min_df": 1,
+    "word.max_df": 1.0,
+    "word.sublinear_tf": True,
+    "nb_svm.C": 1.0,
+    "nb_svm.alpha": 1.0,
+    "nb_svm.beta": 1.0,
 }
 
 
@@ -184,16 +186,15 @@ def training_config(**overrides: object) -> dict[str, object]:
     """Platný config tréninku ve tvaru JSON; test změní jen pole, o kterém je.
 
     Returns:
-        Slovník s klíči ``row_id``, ``diagnosis``, ``seed``, ``fold``,
-        ``parameters``, ``threshold_folds`` a ``input``, přepsanými hodnotami z ``overrides``.
+        Slovník s klíči ``row_id``, ``seed``, ``fold``,
+        ``parameters``, ``validation_parts`` a ``input``, přepsanými hodnotami z ``overrides``.
     """
     return {
         "row_id": "row",
-        "diagnosis": "diabetes",
         "seed": 0,
         "fold": 0,
-        "parameters": FIXED_SVM_PARAMS.copy(),
-        "threshold_folds": 3,
+        "parameters": BEST_PARAMS.copy(),
+        "validation_parts": 3,
         "input": model_input(),
     } | overrides
 

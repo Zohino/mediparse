@@ -1,4 +1,4 @@
-"""Trénink modelu: config a výsledek běhu pro jednu diagnózu."""
+"""Trénink modelu: config a výsledek běhu pro pět diagnóz."""
 
 from __future__ import annotations
 
@@ -7,33 +7,26 @@ from typing import TYPE_CHECKING, Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.identity import RowId
 from mediparse.domain.model_input import ModelInput
 from mediparse.domain.seed import Seed
 from mediparse.domain.tuning import ParamValue
 
 if TYPE_CHECKING:
+    from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.split import SplitConfig
 
 
 class TrainingConfig(BaseModel):
-    """Parametry tréninku: řádek matice, diagnóza, seed modelu, testovací fold a vnitřní CV.
-
-    ``input`` určuje ablaci diagnostických sekcí a úroveň předzpracování textu TF-IDF.
-    ``fold`` je číslo foldu, který slouží jako test; jeho horní mez zná až ``Split``.
-    ``parameters`` jsou povinné pevné parametry tréninku.
-    ``threshold_folds`` řídí vnitřní CV prahu po pacientech.
-    """
+    """Pevné parametry řádku, testovací fold a vnitřní část pro práh a stop."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     row_id: RowId
-    diagnosis: Diagnosis
     seed: Seed
     fold: Annotated[int, Field(ge=0)]
     parameters: dict[str, ParamValue]
-    threshold_folds: Annotated[int, Field(ge=2)]
+    validation_parts: Annotated[int, Field(ge=2)]
     input: ModelInput
 
 
@@ -41,11 +34,11 @@ class TrainingConfig(BaseModel):
 class TrainingReport:
     """Výsledek tréninku: velikosti částí, původ splitu, práh a konvergence."""
 
-    diagnosis: Diagnosis
     train_notes: int
+    validation_notes: int
     test_notes: int
-    test_positives: int
     split_config: SplitConfig
     split_sha256: str
-    threshold: float
+    thresholds: dict[Diagnosis, float]
     converged: bool
+    best_epoch: int | None

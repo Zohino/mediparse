@@ -19,7 +19,12 @@ def test_same_predictions_within_tolerance_pass() -> None:
     expected = [prediction("1-DS-1", score=0.5)]
 
     ensure_same_predictions(
-        expected, [Classification(predicted=True, score=0.5 + 1e-12)]
+        expected,
+        {
+            (expected[0].note_id, expected[0].diagnosis): Classification(
+                predicted=True, score=0.5 + 1e-12
+            )
+        },
     )
 
 
@@ -37,7 +42,13 @@ def test_different_label_reports_position_without_identifiers() -> None:
     ]
 
     with pytest.raises(ModelMismatchError) as raised:
-        ensure_same_predictions(expected, actual)
+        ensure_same_predictions(
+            expected,
+            {
+                (p.note_id, p.diagnosis): c
+                for p, c in zip(expected, actual, strict=True)
+            },
+        )
 
     message = str(raised.value)
     assert "2." in message
@@ -62,13 +73,19 @@ def test_score_outside_tolerance_reports_position() -> None:
     ]
 
     with pytest.raises(ModelMismatchError, match=r"2\. predikce z 2.*0\.5.*0\.6"):
-        ensure_same_predictions(expected, actual)
+        ensure_same_predictions(
+            expected,
+            {
+                (p.note_id, p.diagnosis): c
+                for p, c in zip(expected, actual, strict=True)
+            },
+        )
 
 
 def test_different_length_raises() -> None:
     """Různý počet predikcí a klasifikací je nesoulad."""
-    with pytest.raises(ModelMismatchError, match="počet"):
-        ensure_same_predictions([prediction("1-DS-1", score=0.5)], [])
+    with pytest.raises(ModelMismatchError, match="chybí"):
+        ensure_same_predictions([prediction("1-DS-1", score=0.5)], {})
 
 
 def test_empty_predictions_raise() -> None:

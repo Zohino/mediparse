@@ -80,13 +80,13 @@ def test_load_refuses_invalid_metadata(saved_branch: SavedBranch) -> None:
     """Neznámý druh ani chybějící pole metadata nepřijmou."""
     store, _, _ = saved_branch
     path = store.path / "model.json"
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8"))
     del data["thresholds"]
-    path.write_text(json.dumps(data))
+    path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError):
         store.load()
     data["kind"] = "foreign"
-    path.write_text(json.dumps(data))
+    path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError):
         store.load()
 

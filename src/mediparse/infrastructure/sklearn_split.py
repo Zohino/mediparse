@@ -50,32 +50,6 @@ class StratifiedGroupFolds:
         )
 
 
-def threshold_splits(
-    labels: Sequence[bool], subjects: Sequence[SubjectId], folds: int, seed: Seed
-) -> list[tuple[ndarray, ndarray]]:
-    """Převede stratifikované části pacientů na indexy zpráv pro vnitřní CV.
-
-    Returns:
-        Páry indexů tréninku a testu; každý pacient náleží jedinému testu.
-    """
-    # Předpočítané indexy nevyžadují globální enable_metadata_routing pro groups.
-    partitions = StratifiedGroupFolds.partition(
-        subjects, [int(label) for label in labels], folds, seed
-    )
-    return [
-        (
-            np.array(
-                [i for i, subject in enumerate(subjects) if subject not in part],
-                dtype=int,
-            ),
-            np.array(
-                [i for i, subject in enumerate(subjects) if subject in part], dtype=int
-            ),
-        )
-        for part in partitions
-    ]
-
-
 def holdout_mask(notes: Sequence[InputNote], parts: int, seed: Seed) -> ndarray:
     """Vybere stratifikovanou odloženou část celých pacientů.
 
