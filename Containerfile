@@ -11,6 +11,8 @@ RUN pixi install --locked -e test \
     && pixi shell-hook -e test -s bash > /shell-hook \
     && echo 'exec "$@"' >> /shell-hook
 
+RUN pixi run --locked -e test mediparse-morphodita-model
+
 FROM docker.io/library/debian:trixie-slim@sha256:918311b7b6c4c6f68b232ba516584925f6c78ad82b6fd534b98979df6438e483 AS runtime
 
 WORKDIR /app
@@ -18,6 +20,7 @@ WORKDIR /app
 COPY --from=builder /app/.pixi/envs/test /app/.pixi/envs/test
 COPY --from=builder /shell-hook /shell-hook
 COPY --from=builder /app/src/ src/
+COPY --from=builder /app/resources/morphodita/ resources/morphodita/
 COPY pyproject.toml ./
 COPY config/transformer_pilot.json config/refinement.json config/stage_classical.json config/stage_embeddings.json config/stage_networks.json config/stage_transformers.json config/matrix.json config/training.json config/split.json config/decision_rule.json config/section_headers.json config/synthetic_plan.json config/mimic_tables.json config/diagnosis_candidates.json config/input_corpus.json config/verbalization_template.md config/
 COPY resources/synthetic/ resources/synthetic/
