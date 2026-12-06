@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import hashlib
 import json
 import os
 import shutil
@@ -13,12 +14,14 @@ from importlib.machinery import ModuleSpec
 from multiprocessing import active_children
 from types import ModuleType, SimpleNamespace
 from typing import TYPE_CHECKING, Final
+from zipfile import ZipFile
 
 import pytest
 from joblib.externals.loky import get_reusable_executor
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure.morphodita_model import MorphoditaModel
 from mediparse.synthetic.domain.mentions import Mention, MentionStatus
 from mediparse.synthetic.domain.note_plan import NotePlan
 from mediparse.synthetic.domain.note_structure import Sex
@@ -450,3 +453,18 @@ def records(monkeypatch: pytest.MonkeyPatch) -> ModuleType:
         Modul záznamů.
     """
     return load_script(TRANSLATION / "records.py", monkeypatch)
+
+
+@pytest.fixture
+def morphodita_model(tmp_path: Path) -> MorphoditaModel:
+    """Připraví archiv se známým obsahem bez sítě.
+
+    Returns:
+        Model s URL lokálního ZIPu a správným otiskem.
+    """
+    archive = tmp_path / "model.zip"
+    with ZipFile(archive, "w") as stream:
+        stream.writestr("m/x.tagger", b"model")
+    return MorphoditaModel(
+        archive.as_uri(), "m/x.tagger", hashlib.sha256(b"model").hexdigest()
+    )
