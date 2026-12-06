@@ -1,8 +1,9 @@
 """Volby vstupu modelu: ablace diagnostických sekcí a úroveň předzpracování textu."""
 
 from enum import StrEnum
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 
 class TextPreprocessing(StrEnum):
@@ -30,3 +31,14 @@ class ModelInput(BaseModel):
 
     strip_diagnostic_sections: bool
     text_preprocessing: TextPreprocessing
+    lemmatized: bool
+
+    @model_validator(mode="after")
+    def _lemmatization_requires_plain_text(self) -> Self:
+        if self.lemmatized and (
+            self.text_preprocessing is not TextPreprocessing.NONE
+            or self.strip_diagnostic_sections
+        ):
+            msg = "Lemmatizovaný vstup vyžaduje text_preprocessing none a vypnutý strip diagnostických sekcí."
+            raise ValueError(msg)
+        return self

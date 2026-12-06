@@ -286,6 +286,7 @@ def test_matrix_accepts_exactly_23_of_60_input_combinations() -> None:
             language=language,
             model=model,
             input={
+                "lemmatized": False,
                 "strip_diagnostic_sections": strip,
                 "text_preprocessing": preprocessing,
             },
@@ -336,3 +337,21 @@ def test_row_lookup_returns_declared_row_and_refuses_unknown() -> None:
 def test_shared_tuning_trials() -> None:
     """Společný rozpočet matice je 20 pokusů."""
     assert load_matrix(REPOSITORY_MATRIX).tuning_trials == 20
+
+
+@pytest.mark.parametrize("model", list(ModelName))
+def test_lemmatized_is_classical_only(model: ModelName) -> None:
+    """Lemmatizovanou kohortu přijímá jen klasické rameno."""
+    row = _row(
+        model=model.value,
+        input={
+            "strip_diagnostic_sections": False,
+            "text_preprocessing": "none",
+            "lemmatized": True,
+        },
+    )
+    if model.tier is Tier.CLASSICAL:
+        assert _validate(row).rows[0].input.lemmatized
+    else:
+        with pytest.raises(ValidationError, match="lemmatiz"):
+            _validate(row)

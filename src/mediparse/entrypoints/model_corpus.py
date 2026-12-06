@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 
 def model_corpus(
-    paths: ModelCorpusPaths, *, strip_diagnostic_sections: bool
+    paths: ModelCorpusPaths, *, strip_diagnostic_sections: bool, lemmatized: bool
 ) -> ModelCorpus:
     """Složí tabulku vstupu, strip, split a otisk kohorty.
 
@@ -37,6 +37,8 @@ def model_corpus(
     """
     table, strip = model_input_table(
         cohort=paths.cohort,
+        lemmas=paths.lemmas,
+        lemmatized=lemmatized,
         strip_diagnostic_sections=strip_diagnostic_sections,
         lexicon=paths.lexicon,
     )
@@ -45,11 +47,17 @@ def model_corpus(
         strip=strip,
         split=ParquetSplitTable(paths.split),
         dataset_sha256=file_sha256(paths.cohort),
+        lemmas_sha256=file_sha256(paths.lemmas) if lemmatized else None,
     )
 
 
 def model_input_table(
-    *, cohort: Path, strip_diagnostic_sections: bool, lexicon: Path
+    *,
+    cohort: Path,
+    lemmas: Path,
+    lemmatized: bool,
+    strip_diagnostic_sections: bool,
+    lexicon: Path,
 ) -> tuple[PatientNoteTable, DiagnosticStrip | None]:
     """Složí tabulku zpráv pro trénink, inferenci i ladění a záznam stripu pro manifest.
 
@@ -58,6 +66,8 @@ def model_input_table(
 
     Args:
         cohort: Cesta k tabulce kohorty.
+        lemmas: Cesta k lemmatizované tabulce kohorty.
+        lemmatized: Přepínač čtení lemmat.
         strip_diagnostic_sections: Přepínač odstranění diagnostických sekcí.
         lexicon: Cesta k lexikonu diagnostických sekcí.
 
@@ -65,7 +75,7 @@ def model_input_table(
         Tabulka beze změny a ``None``, když přepínač stripu je vypnutý. Jinak tabulka bez
         diagnostických sekcí a záznam s jejich seřazenými klíči a otiskem lexikonu.
     """
-    table = ParquetNoteTable(cohort)
+    table = ParquetNoteTable(lemmas if lemmatized else cohort)
     if not strip_diagnostic_sections:
         return table, None
     sections = load_section_lexicon(lexicon)
@@ -105,14 +115,16 @@ class FileModelCorpora:
 
     paths: ModelCorpusPaths
 
-    def load(self, *, strip_diagnostic_sections: bool) -> ModelCorpus:
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> ModelCorpus:
         """Složí korpus s požadovanou úpravou textu.
 
         Returns:
             Korpus a jeho provenance.
         """
         return model_corpus(
-            self.paths, strip_diagnostic_sections=strip_diagnostic_sections
+            self.paths,
+            strip_diagnostic_sections=strip_diagnostic_sections,
+            lemmatized=lemmatized,
         )
 
 
@@ -121,9 +133,10 @@ class FileInputTables:
     """Vstupní tabulky inference se společnou volbou stripu."""
 
     cohort: Path
+    lemmas: Path
     lexicon: Path
 
-    def load(self, *, strip_diagnostic_sections: bool) -> InputTable:
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputTable:
         """Složí tabulku se zvoleným odstraněním sekcí.
 
         Returns:
@@ -131,6 +144,8 @@ class FileInputTables:
         """
         return model_input_table(
             cohort=self.cohort,
+            lemmas=self.lemmas,
+            lemmatized=lemmatized,
             lexicon=self.lexicon,
             strip_diagnostic_sections=strip_diagnostic_sections,
         )[0]

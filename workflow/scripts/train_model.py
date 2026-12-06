@@ -8,6 +8,7 @@ from mediparse.entrypoints.model_training import TrainingPaths, main
 paths = TrainingPaths(
     corpus=ModelCorpusPaths(
         cohort=Path(snakemake.input.cohort),
+        lemmas=Path(snakemake.input.lemmas),
         candidates=Path(snakemake.input.candidates),
         lexicon=Path(snakemake.input.lexicon),
         split=Path(snakemake.input.split),

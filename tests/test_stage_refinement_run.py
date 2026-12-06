@@ -113,7 +113,7 @@ def test_refinement_preserves_port_values_and_logs_summary(
     (manifest,) = manifests
     assert_run_provenance(manifest, workspace)
     cast("Mock", services.corpora.load).assert_called_once_with(
-        strip_diagnostic_sections=strip is not None
+        lemmatized=False, strip_diagnostic_sections=strip is not None
     )
     cast("Mock", services.environments.prepare).assert_called_once_with(expected_config)
     assert workspace.scorer.call_args.args[0] == expected_config

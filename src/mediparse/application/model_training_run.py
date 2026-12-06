@@ -68,7 +68,8 @@ class ModelTrainingRun[C: TrainedClassifier]:
         training = loaded.value
         environment = self.environment.capture()
         corpus = self.corpora.load(
-            strip_diagnostic_sections=training.input.strip_diagnostic_sections
+            lemmatized=training.input.lemmatized,
+            strip_diagnostic_sections=training.input.strip_diagnostic_sections,
         )
         normalization = self.normalizations.load(training.input.text_preprocessing)
         step = ModelTraining(
@@ -96,6 +97,7 @@ class ModelTrainingRun[C: TrainedClassifier]:
                 split_sha256=report.split_sha256,
                 diagnostic_strip=corpus.strip,
                 text_preprocessing=training.input.text_preprocessing,
+                lemmas_sha256=corpus.lemmas_sha256,
                 text_normalization=normalization,
                 model=self.trainers.estimator,
                 model_revision=None,

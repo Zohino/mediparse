@@ -50,7 +50,7 @@ class TransformerPilotRun:
         config = loaded.value
         environment = self.environments.prepare(config)
         corpus = self.corpora.load(
-            strip_diagnostic_sections=config.strip_diagnostic_sections
+            lemmatized=False, strip_diagnostic_sections=config.strip_diagnostic_sections
         )
         with self.hardware.observe() as observed:
             report = TransformerPilot(

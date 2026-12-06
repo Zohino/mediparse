@@ -6,6 +6,7 @@
       "model": "svm",
       "tuning_trials": 20,
       "input": {
+        "lemmatized": false,
         "strip_diagnostic_sections": false,
         "text_preprocessing": "dictionary"
       }
@@ -16,6 +17,7 @@
       "model": "svm",
       "tuning_trials": 20,
       "input": {
+        "lemmatized": false,
         "strip_diagnostic_sections": true,
         "text_preprocessing": "dictionary"
       }
@@ -26,6 +28,7 @@
       "model": "svm",
       "tuning_trials": 20,
       "input": {
+        "lemmatized": false,
         "strip_diagnostic_sections": false,
         "text_preprocessing": "none"
       }
@@ -36,6 +39,7 @@
       "model": "svm",
       "tuning_trials": 20,
       "input": {
+        "lemmatized": false,
         "strip_diagnostic_sections": false,
         "text_preprocessing": "normalized"
       }

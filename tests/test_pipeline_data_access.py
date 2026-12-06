@@ -177,6 +177,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         "model_inference": partial(
             model_inference.run,
             paths=model_inference.InferencePaths(
+                lemmas=root / "lemmas-en.parquet",
                 cohort=notes,
                 config=REPOSITORY_TRAINING_CONFIG,
                 lexicon=REPOSITORY_SECTION_HEADERS,
@@ -229,11 +230,15 @@ GUARD_CASES: Final = {
     "split_materialization": _GuardCase(("cohort",)),
     "lemmatize_shard": _GuardCase(("cohort",)),
     "gather_lemmas": _GuardCase(("cohort", "parts")),
-    "model_training": _GuardCase(("cohort", "split"), corpus=True),
-    "stage_refinement": _GuardCase(("cohort", "split"), corpus=True, native=False),
-    "stage_tuning": _GuardCase(("cohort", "split"), corpus=True, native=False),
+    "model_training": _GuardCase(("cohort", "lemmas", "split"), corpus=True),
+    "stage_refinement": _GuardCase(
+        ("cohort", "lemmas", "split"), corpus=True, native=False
+    ),
+    "stage_tuning": _GuardCase(
+        ("cohort", "lemmas", "split"), corpus=True, native=False
+    ),
     "model_evaluation": _GuardCase(("predictions", "cohort", "split")),
-    "model_inference": _GuardCase(("cohort", "model", "predictions")),
+    "model_inference": _GuardCase(("cohort", "lemmas", "model", "predictions")),
 }
 
 

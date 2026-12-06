@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 class InputTables(Protocol):
     """Vstupní tabulky podle volby odstranění sekcí."""
 
-    def load(self, *, strip_diagnostic_sections: bool) -> InputTable:
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputTable:
         """Složí tabulku vstupu modelu."""
 
 
@@ -55,7 +55,8 @@ class ModelInferenceRun:
         """Ověří soulad predikcí uloženého modelu s tréninkem a zapíše náklady."""
         config = self.config.read().value
         table = self.tables.load(
-            strip_diagnostic_sections=config.input.strip_diagnostic_sections
+            lemmatized=config.input.lemmatized,
+            strip_diagnostic_sections=config.input.strip_diagnostic_sections,
         )
         step = ModelInference(
             table=table,

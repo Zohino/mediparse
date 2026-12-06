@@ -166,14 +166,18 @@ def prediction(
 
 
 def model_input(
-    *, strip: bool = False, preprocessing: str = "none"
+    *, strip: bool = False, preprocessing: str = "none", lemmatized: bool = False
 ) -> dict[str, object]:
     """Volby vstupu ve tvaru JSON pro testy configů a entrypointů.
 
     Returns:
         Přepínač stripu a úroveň předzpracování s dodanými hodnotami.
     """
-    return {"strip_diagnostic_sections": strip, "text_preprocessing": preprocessing}
+    return {
+        "strip_diagnostic_sections": strip,
+        "text_preprocessing": preprocessing,
+        "lemmatized": lemmatized,
+    }
 
 
 def training_config(**overrides: object) -> dict[str, object]:

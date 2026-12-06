@@ -38,6 +38,7 @@ def training_manifest(
         split_folds=2,
         diagnostic_strip=None,
         text_preprocessing=TextPreprocessing.NONE,
+        lemmas_sha256=None,
         text_normalization=None,
         model="synthetic classifier",
         model_revision=None,

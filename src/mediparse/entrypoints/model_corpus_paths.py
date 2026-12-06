@@ -17,6 +17,7 @@ class ModelCorpusPaths:
     """Sdílené cesty korpusu; konfigurace jsou relativní ke kořeni repa."""
 
     cohort: Path
+    lemmas: Path
     candidates: Path
     lexicon: Path
     split: Path
@@ -30,15 +31,16 @@ class ModelCorpusPaths:
         """
         return cls(
             cohort=data / "cohort.parquet",
+            lemmas=data / "lemmas-en.parquet",
             split=data / "splits.parquet",
             candidates=CANDIDATES_PATH,
             lexicon=SECTION_LEXICON_PATH,
         )
 
     @property
-    def data(self) -> tuple[Path, Path]:
+    def data(self) -> tuple[Path, Path, Path]:
         """Vrátí vstupy pod DUA; stráž volá vstupní bod před načtením configu.
 
         Lexikon a kandidáti jsou konfigurace z repozitáře.
         """
-        return self.cohort, self.split
+        return self.cohort, self.lemmas, self.split

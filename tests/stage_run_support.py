@@ -84,6 +84,7 @@ def run_services(*, strip: DiagnosticStrip | None = None) -> tuple[StageServices
         strip=strip,
         split=Mock(read=Mock(return_value=SHARED)),
         dataset_sha256="a" * 64,
+        lemmas_sha256=None,
     )
     workspace = Mock(
         jobs=2,

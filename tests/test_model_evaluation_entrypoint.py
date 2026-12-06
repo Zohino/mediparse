@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
@@ -13,15 +14,28 @@ import pytest
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.run_manifest import EvaluationManifest
 from mediparse.domain.split import SharedSplit, Split
-from mediparse.entrypoints import model_evaluation
+from mediparse.entrypoints import model_evaluation, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.json_file import write_model
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.split_table import ParquetSplitTable
 from tests.manifest_support import training_manifest
-from tests.model_support import prediction, separable_notes, split_config, write_split
-from tests.support import REVISION, fixed_revision, logged, missing_revision
+from tests.model_support import (
+    model_input,
+    prediction,
+    separable_notes,
+    split_config,
+    training_config,
+    write_split,
+)
+from tests.support import (
+    REVISION,
+    fixed_revision,
+    logged,
+    missing_revision,
+    repository_corpus,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -335,3 +349,53 @@ def test_unreadable_revision_is_refused_before_evaluation(tmp_path: Path) -> Non
     assert code is ExitCode.REFUSED
     assert not inputs.metrics.exists()
     assert not inputs.manifest.exists()
+
+
+def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
+    """Evaluace lemmatizovaného modelu dál ověřuje původní kohortu."""
+    notes = separable_notes(48)
+    cohort = tmp_path / "cohort.parquet"
+    ParquetNoteTable(cohort).write(notes)
+    split = tmp_path / "splits.parquet"
+    write_split(split, notes)
+    config = tmp_path / "training.json"
+    config.write_text(
+        json.dumps(training_config(input=model_input(lemmatized=True))),
+        encoding="utf-8",
+    )
+    paths = model_training.TrainingPaths(
+        corpus=repository_corpus(cohort, split),
+        config=config,
+        model=tmp_path / "model.skops",
+        predictions=tmp_path / "predictions.parquet",
+        manifest=tmp_path / "run_manifest.json",
+        costs=tmp_path / "costs.json",
+    )
+    ParquetNoteTable(paths.corpus.lemmas).write(
+        replace(note, text=note.text.upper()) for note in notes
+    )
+    assert (
+        model_training.run(
+            paths=paths,
+            environ={},
+            revision=fixed_revision,
+            cuda_visible_devices="",
+            cuda_device_order=None,
+        )
+        is ExitCode.OK
+    )
+    assert (
+        model_evaluation.run(
+            paths=model_evaluation.EvaluationPaths(
+                predictions=paths.predictions,
+                cohort=paths.corpus.cohort,
+                split=paths.corpus.split,
+                metrics=tmp_path / "metrics.parquet",
+                training_manifest=paths.manifest,
+                manifest=tmp_path / "evaluation.json",
+            ),
+            environ={},
+            revision=fixed_revision,
+        )
+        is ExitCode.OK
+    )

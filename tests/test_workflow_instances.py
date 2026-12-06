@@ -79,6 +79,8 @@ def test_synthetic_mode_writes_only_its_paths(
         "synthetic_mimic",
         "build_cohort",
         "make_splits",
+        "lemmatize_shard",
+        "gather_lemmas",
         "train_model",
         "evaluate_model",
         "infer_model",
@@ -86,6 +88,15 @@ def test_synthetic_mode_writes_only_its_paths(
     }
 
     assert set().union(*jobs.values()) == {
+        "build/smoketest/lemmas-en.parquet",
+        "build/smoketest/lemmatization/en.json",
+        "logs/smoketest/lemmatization/en.log",
+        *(f"build/smoketest/lemmas-en-{i}-of-20.parquet" for i in range(1, 21)),
+        *(f"logs/smoketest/lemmatization/en-{i}-of-20.log" for i in range(1, 21)),
+        *(
+            f"build/smoketest/lemmatization/benchmarks/en-{i}-of-20.tsv"
+            for i in range(1, 21)
+        ),
         "build/smoketest/parquet/synthetic.json",
         "build/smoketest/synthetic.json",
         "build/smoketest/parquet/discharge.parquet",

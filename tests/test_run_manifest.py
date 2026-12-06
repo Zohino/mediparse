@@ -52,6 +52,7 @@ def _fields(**changes: object) -> dict[str, object]:
         "split_sha256": DIGEST,
         "diagnostic_strip": None,
         "text_preprocessing": TextPreprocessing.NONE,
+        "lemmas_sha256": None,
         "text_normalization": None,
         "model": "sklearn TfidfVectorizer+LinearSVC",
         "model_revision": None,
@@ -478,3 +479,18 @@ def test_refinement_candidate_requires_matching_branch() -> None:
         RefinementCandidate.model_validate(
             candidate.model_dump() | {"branch": "word/linear_svm"}
         )
+
+
+@pytest.mark.parametrize("digest", [None, "c" * 64])
+def test_manifest_records_lemma_digest(digest: str | None) -> None:
+    """Otisk lemmat je explicitní i u běhu bez lemmatizace."""
+    assert (
+        RunManifest.model_validate(_fields(lemmas_sha256=digest)).lemmas_sha256
+        == digest
+    )
+
+
+def test_manifest_rejects_invalid_lemma_digest() -> None:
+    """Otisk lemmat musí být platný SHA-256."""
+    with pytest.raises(ValidationError, match="lemmas_sha256"):
+        RunManifest.model_validate(_fields(lemmas_sha256="invalid"))
