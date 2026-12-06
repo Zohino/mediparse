@@ -4,6 +4,10 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mediparse.domain.digest import Sha256
+from mediparse.domain.environment import Environment
+from mediparse.domain.language import Language
+
 
 class Shard(BaseModel):
     """Pořadové číslo dílu v úplném rozkladu tabulky."""
@@ -29,3 +33,18 @@ class Shard(BaseModel):
         return range(
             (self.index - 1) * total // self.count, self.index * total // self.count
         )
+
+
+class LemmatizationManifest(BaseModel):
+    """Původ a otisky bezstavově lemmatizované kohorty."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    language: Language
+    source_sha256: Sha256
+    corpus_sha256: Sha256
+    tagger: Annotated[str, Field(min_length=1)]
+    tagger_sha256: Sha256
+    notes: Annotated[int, Field(ge=1)]
+    shards: Annotated[int, Field(ge=1)]
+    environment: Environment

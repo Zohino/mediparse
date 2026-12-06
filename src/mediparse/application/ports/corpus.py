@@ -5,11 +5,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Iterable, Iterator, Mapping, Sequence
     from contextlib import AbstractContextManager
 
     from mediparse.domain.cohort import CohortCounts, RawCode
     from mediparse.domain.diagnosis import Diagnosis
+    from mediparse.domain.input_note import InputNote
 
 
 class NoteTexts(Protocol):
@@ -41,3 +42,34 @@ class CohortSource(Protocol):
         self, labels: Mapping[RawCode, Diagnosis]
     ) -> AbstractContextManager[SelectedCohort]:
         """Vybere zprávy kohorty a označí je; výběr žije do opuštění kontextu."""
+
+
+class NoteStream(Protocol):
+    """Proud zpráv kohorty s labely."""
+
+    def stream(self) -> Iterator[InputNote]:
+        """Čte zprávy v pořadí souboru."""
+
+
+class NoteRows(NoteStream, Protocol):
+    """Tabulka podporující levný počet a čtení úseku."""
+
+    def count(self) -> int:
+        """Vrátí počet zpráv tabulky."""
+
+    def stream_rows(self, rows: range) -> Iterator[InputNote]:
+        """Čte souvislý úsek zpráv v pořadí tabulky."""
+
+
+class NoteSink(Protocol):
+    """Proudový výstup zpráv s labely."""
+
+    def write(self, notes: Iterable[InputNote]) -> None:
+        """Zapíše zprávy z proudu."""
+
+
+class Lemmatizer(Protocol):
+    """Bezstavový převod jedné zprávy na lemmata."""
+
+    def lemmatize(self, text: str) -> str:
+        """Vrátí text zprávy s lemmaty místo povrchových tvarů."""

@@ -14,22 +14,27 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from mediparse.domain.language import Language
+from mediparse.domain.lemmatization import Shard
 from mediparse.entrypoints import (
     cohort,
     mimic_parquet,
     model_evaluation,
     model_inference,
     model_training,
+    note_lemmatization,
     split_materialization,
     stage_refinement,
     stage_tuning,
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.stage_composition import StageProcess
+from mediparse.infrastructure.morphodita_model import ENGLISH_TAGGER
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.table_provenance import write_table_provenance
 from tests.support import (
+    REPOSITORY,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_INPUT_CORPUS,
     REPOSITORY_SECTION_HEADERS,
@@ -79,6 +84,30 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             cohort=notes,
             config=REPOSITORY_SPLIT_CONFIG,
             output=split,
+            environ=environ,
+        ),
+        "lemmatize_shard": partial(
+            note_lemmatization.run_shard,
+            paths=note_lemmatization.ShardPaths(
+                cohort=notes,
+                tagger=REPOSITORY / ENGLISH_TAGGER.path,
+                lemmas=root / "lemma-part.parquet",
+            ),
+            language=Language.EN,
+            shard=Shard(index=1, count=1),
+            environ=environ,
+        ),
+        "gather_lemmas": partial(
+            note_lemmatization.run_assembly,
+            paths=note_lemmatization.AssemblyPaths(
+                cohort=notes,
+                tagger=REPOSITORY / ENGLISH_TAGGER.path,
+                parts=(root / "lemma-part.parquet",),
+                lemmas=root / "lemmas-en.parquet",
+                manifest=root / "lemmatization.json",
+            ),
+            language=Language.EN,
+            revision=fixed_revision,
             environ=environ,
         ),
         "model_training": partial(
@@ -198,6 +227,8 @@ GUARD_CASES: Final = {
     "mimic_parquet": _GuardCase(("table",), prepare=_prepare_inventory),
     "cohort": _GuardCase(("discharge", "diagnoses"), prepare=_prepare_sources),
     "split_materialization": _GuardCase(("cohort",)),
+    "lemmatize_shard": _GuardCase(("cohort",)),
+    "gather_lemmas": _GuardCase(("cohort", "parts")),
     "model_training": _GuardCase(("cohort", "split"), corpus=True),
     "stage_refinement": _GuardCase(("cohort", "split"), corpus=True, native=False),
     "stage_tuning": _GuardCase(("cohort", "split"), corpus=True, native=False),
@@ -224,7 +255,15 @@ def test_entrypoint_refuses_before_opening_input(
     inputs = {
         name: tmp_path
         / name
-        / (getattr(data_paths, name) if paths is not None else step.keywords[name]).name
+        / (
+            (
+                getattr(data_paths, name)[0]
+                if name == "parts"
+                else getattr(data_paths, name)
+            )
+            if paths is not None
+            else step.keywords[name]
+        ).name
         for name in case.inputs
     }
     for name, path in inputs.items():
@@ -239,7 +278,19 @@ def test_entrypoint_refuses_before_opening_input(
     if paths is not None and case.corpus:
         arguments = {"paths": replace(paths, corpus=replace(paths.corpus, **inputs))}
     else:
-        arguments = {"paths": replace(paths, **inputs)} if paths is not None else inputs
+        arguments = (
+            {
+                "paths": replace(
+                    paths,
+                    **{
+                        name: (path,) if name == "parts" else path
+                        for name, path in inputs.items()
+                    },
+                )
+            }
+            if paths is not None
+            else inputs
+        )
     assert step(**arguments) is ExitCode.REFUSED
 
     assert "Agent Codex nesmí číst data MIMIC" in caplog.text
