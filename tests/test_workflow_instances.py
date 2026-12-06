@@ -15,6 +15,42 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+ROWS = [
+    "en-classical",
+    "en-classical-strip",
+    "en-classical-nonorm",
+    "en-classical-novariants",
+    "en-embeddings",
+    "en-networks",
+]
+
+
+def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
+    templates = (
+        "{resources}/model/{row}/fold-{fold}",
+        "{resources}/predictions/{row}/fold-{fold}.parquet",
+        "{resources}/inference/{row}/fold-{fold}.parquet",
+        "{results}/experiment/{row}/fold-{fold}/run_manifest.json",
+        "{results}/experiment/{row}/fold-{fold}/training_costs.json",
+        "{results}/experiment/{row}/fold-{fold}/metrics.parquet",
+        "{results}/experiment/{row}/fold-{fold}/evaluation_manifest.json",
+        "{results}/experiment/{row}/fold-{fold}/inference_costs.json",
+        "{results}/experiment/{row}/fold-{fold}/benchmarks/train_model.tsv",
+        "{results}/experiment/{row}/fold-{fold}/benchmarks/infer_model.tsv",
+        "{logs}/experiment/{row}/fold-{fold}/train_model.log",
+        "{logs}/experiment/{row}/fold-{fold}/evaluate_model.log",
+        "{logs}/experiment/{row}/fold-{fold}/infer_model.log",
+    )
+    return {
+        template.format(
+            resources=resources, results=results, logs=logs, row=row, fold=fold
+        )
+        for row in ROWS
+        for fold in range(5)
+        for template in templates
+    }
+
+
 def _dry_run(
     tmp_path: Path, targets: list[str], mode: str | None = None
 ) -> subprocess.CompletedProcess[str]:
@@ -29,6 +65,7 @@ def _dry_run(
         "resources/synthetic",
         "resources/morphodita",
         "results/mimic",
+        "results/refinement",
     ):
         link = tmp_path / relative
         link.parent.mkdir(parents=True, exist_ok=True)
@@ -50,7 +87,7 @@ def _dry_run(
 
 def _planned_paths(
     tmp_path: Path, targets: list[str], mode: str | None = None
-) -> dict[str, set[str]]:
+) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
     """Získá naplánované cesty úspěšného dry-runu.
 
     Returns:
@@ -59,13 +96,18 @@ def _planned_paths(
     result = _dry_run(tmp_path, targets, mode)
     assert result.returncode == 0, result.stderr + result.stdout
     jobs: dict[str, set[str]] = {}
+    inputs: dict[str, set[str]] = {}
     paths: set[str] = set()
+    rule = ""
     for line in result.stdout.splitlines():
         if match := re.fullmatch(r"(?:localrule|rule) (\w+):", line):
-            paths = jobs.setdefault(match[1], set())
+            rule = match[1]
+            paths = jobs.setdefault(rule, set())
         elif match := re.fullmatch(r"    (?:output|log|benchmark): (.+)", line):
             paths.update(match[1].split(", "))
-    return jobs
+        elif match := re.fullmatch(r"    input: (.+)", line):
+            inputs.setdefault(rule, set()).update(match[1].split(", "))
+    return jobs, inputs
 
 
 @pytest.mark.parametrize("targets", [["--forceall", "smoketest"], ["--forceall"]])
@@ -73,7 +115,7 @@ def test_synthetic_mode_writes_only_its_paths(
     tmp_path: Path, targets: list[str]
 ) -> None:
     """Syntetika zapisuje přesnou množinu artefaktů pod svými kořeny."""
-    jobs = _planned_paths(tmp_path, targets)
+    jobs, _ = _planned_paths(tmp_path, targets)
 
     assert set(jobs) == {
         "synthetic_mimic",
@@ -107,7 +149,9 @@ def test_synthetic_mode_writes_only_its_paths(
                 for i in range(1, 21)
             ),
         })
-    assert set().union(*jobs.values()) == lemma_paths | {
+    assert set().union(*jobs.values()) == lemma_paths | _experiment_paths(
+        "build/smoketest", "build/smoketest", "logs/smoketest"
+    ) | {
         "build/smoketest/cohort-cs.parquet",
         "logs/smoketest/synthetic_czech_cohort.log",
         "build/smoketest/parquet/synthetic.json",
@@ -122,61 +166,16 @@ def test_synthetic_mode_writes_only_its_paths(
         "logs/smoketest/cohort/build_cohort.log",
         "build/smoketest/splits.parquet",
         "logs/smoketest/experiment/make_splits.log",
-        "build/smoketest/model",
-        "build/smoketest/predictions.parquet",
-        "build/smoketest/experiment/run_manifest.json",
-        "build/smoketest/experiment/training_costs.json",
-        "logs/smoketest/experiment/train_model.log",
-        "build/smoketest/experiment/benchmarks/train_model.tsv",
-        "build/smoketest/experiment/metrics.parquet",
-        "build/smoketest/experiment/evaluation_manifest.json",
-        "logs/smoketest/experiment/evaluate_model.log",
-        "build/smoketest/inference.parquet",
-        "build/smoketest/experiment/inference_costs.json",
-        "logs/smoketest/experiment/infer_model.log",
-        "build/smoketest/experiment/benchmarks/infer_model.tsv",
     }
 
 
-def test_mimic_mode_keeps_todays_paths(tmp_path: Path) -> None:
-    """MIMIC zachovává původní cesty a žádný job nezapisuje do syntetiky."""
-    jobs = _planned_paths(
-        tmp_path,
-        ["results/experiment/metrics.parquet", "resources/mimic/inference.parquet"],
-        mode="mimic",
+def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
+    """MIMIC plánuje všech třicet běhů pod chráněnými a veřejnými kořeny."""
+    jobs, _ = _planned_paths(tmp_path, ["download_mimic", "experiment"], mode="mimic")
+    actual = set().union(
+        *(jobs[name] for name in ("train_model", "evaluate_model", "infer_model"))
     )
-
-    assert set().union(
-        *(
-            jobs[name]
-            for name in (
-                "build_cohort",
-                "make_splits",
-                "train_model",
-                "evaluate_model",
-                "infer_model",
-            )
-        )
-    ) == {
-        "resources/mimic/cohort.parquet",
-        "results/cohort/manifest.json",
-        "logs/cohort/build_cohort.log",
-        "resources/mimic/splits.parquet",
-        "logs/experiment/make_splits.log",
-        "resources/mimic/model",
-        "resources/mimic/predictions.parquet",
-        "results/experiment/run_manifest.json",
-        "results/experiment/training_costs.json",
-        "logs/experiment/train_model.log",
-        "results/experiment/benchmarks/train_model.tsv",
-        "results/experiment/metrics.parquet",
-        "results/experiment/evaluation_manifest.json",
-        "logs/experiment/evaluate_model.log",
-        "resources/mimic/inference.parquet",
-        "results/experiment/inference_costs.json",
-        "logs/experiment/infer_model.log",
-        "results/experiment/benchmarks/infer_model.tsv",
-    }
+    assert actual == _experiment_paths("resources/mimic", "results", "logs")
     assert all(
         not path.startswith(("build/", "logs/smoketest/"))
         for path in set().union(*jobs.values())
@@ -210,7 +209,7 @@ def test_smoketest_absent_in_mimic_mode(tmp_path: Path) -> None:
 
 def test_eda_source_is_synthetic_mimic_output(tmp_path: Path) -> None:
     """Pevný zdroj EDA odpovídá výstupům pravidla syntetického MIMIC."""
-    paths = _planned_paths(tmp_path, ["--forceall", "synthetic_mimic"])[
+    paths = _planned_paths(tmp_path, ["--forceall", "synthetic_mimic"])[0][
         "synthetic_mimic"
     ]
     assert {
@@ -221,9 +220,37 @@ def test_eda_source_is_synthetic_mimic_output(tmp_path: Path) -> None:
 
 def test_lemma_target_scatters_english_cohort(tmp_path: Path) -> None:
     """Samostatný cíl lemmat naplánuje dvacet souvislých dílů a složení."""
-    jobs = _planned_paths(tmp_path, ["build/smoketest/lemmas-en.parquet"])
+    jobs, _ = _planned_paths(tmp_path, ["build/smoketest/lemmas-en.parquet"])
     assert {"lemmatize_shard", "gather_lemmas"} <= jobs.keys()
     assert "build/smoketest/lemmatization/en.json" in jobs["gather_lemmas"]
     assert {
         f"build/smoketest/lemmas-en-{i}-of-20.parquet" for i in range(1, 21)
     } <= jobs["lemmatize_shard"]
+
+
+@pytest.mark.parametrize(
+    ("mode", "target", "settings"),
+    [
+        (
+            "synthetic",
+            "build/smoketest/experiment/en-networks/fold-3/run_manifest.json",
+            "config/training_synthetic.json",
+        ),
+        (
+            "mimic",
+            "results/experiment/en-networks/fold-3/run_manifest.json",
+            "config/training.json",
+        ),
+    ],
+)
+def test_train_model_reads_stage_of_row(
+    tmp_path: Path, mode: str, target: str, settings: str
+) -> None:
+    """Vstupy jobu patří stupni řádku; matice zůstává parametrem."""
+    _, inputs = _planned_paths(tmp_path, [target], mode)
+    assert {
+        "config/stage_networks.json",
+        "results/refinement/networks_manifest.json",
+        settings,
+    } <= inputs["train_model"]
+    assert "config/matrix.json" not in inputs["train_model"]
