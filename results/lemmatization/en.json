@@ -1,0 +1,24 @@
+{
+  "language": "en",
+  "source_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "corpus_sha256": "63c588c455e6385d0d6a79ca4941c4edc1fa81ce3fc9c7a660b87d1cff5717b5",
+  "model": "en_core_web_sm",
+  "model_revision": "3.8.0",
+  "notes": 331604,
+  "shards": 20,
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "ufal.morphodita": "1.11.3.3",
+      "spacy": "3.8.18",
+      "en-core-web-sm": "3.8.0",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0",
+      "snakemake": "9.27.0"
+    },
+    "source": {
+      "commit": "6e653f611e36dea7900bfb588aa8798c955ac6d3",
+      "dirty": false
+    }
+  }
+}
