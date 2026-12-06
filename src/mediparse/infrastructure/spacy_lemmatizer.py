@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Final, Self
 
 import spacy
 
@@ -11,6 +11,10 @@ from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
     from spacy.language import Language
+
+
+MODEL_NAME: Final = "en_core_web_sm"
+MODEL_PACKAGE: Final = "en-core-web-sm"
 
 
 @dataclass(frozen=True)
@@ -30,9 +34,9 @@ class SpacyLemmatizer:
             InvalidInputError: Model není nainstalovaný.
         """
         try:
-            return cls(spacy.load("en_core_web_sm", exclude=["parser", "ner"]))
+            return cls(spacy.load(MODEL_NAME, exclude=["parser", "ner"]))
         except OSError:
-            msg = "Model spaCy en_core_web_sm není dostupný v prostředí projektu."
+            msg = f"Model spaCy {MODEL_NAME} není dostupný v prostředí projektu."
             raise InvalidInputError(msg) from None
 
     def lemmatize(self, text: str) -> str:

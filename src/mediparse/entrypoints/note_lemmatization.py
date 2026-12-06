@@ -25,7 +25,11 @@ from mediparse.infrastructure.package_versions import (
     installed_versions,
 )
 from mediparse.infrastructure.source_revision import revision_source
-from mediparse.infrastructure.spacy_lemmatizer import SpacyLemmatizer
+from mediparse.infrastructure.spacy_lemmatizer import (
+    MODEL_NAME,
+    MODEL_PACKAGE,
+    SpacyLemmatizer,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -36,7 +40,7 @@ PACKAGES: Final = (
     "python",
     "ufal.morphodita",
     "spacy",
-    "en-core-web-sm",
+    MODEL_PACKAGE,
     "pyarrow",
     "pydantic",
     "snakemake",
@@ -174,10 +178,10 @@ def run_assembly(
         sink=ParquetNoteTable(paths.lemmas),
         source_file=FileArtifact(paths.cohort),
         corpus_file=FileArtifact(paths.lemmas),
-        model=CZECH_TAGGER.path.name if selected is Language.CS else "en_core_web_sm",
+        model=CZECH_TAGGER.path.name if selected is Language.CS else MODEL_NAME,
         model_revision=FileArtifact(root / CZECH_TAGGER.path).sha256()
         if selected is Language.CS
-        else installed_versions(("en-core-web-sm",))["en-core-web-sm"],
+        else installed_versions((MODEL_PACKAGE,))[MODEL_PACKAGE],
         environment=InstalledEnvironment(PACKAGES, revision),
         manifest=JsonModelFile(paths.manifest),
     ).run()
