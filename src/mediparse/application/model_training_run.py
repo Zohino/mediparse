@@ -28,7 +28,7 @@ if TYPE_CHECKING:
         ManifestSink,
     )
     from mediparse.domain.clinical_text import TextNormalization
-    from mediparse.domain.stage_tuning import StageTuningConfig
+    from mediparse.domain.stage_tuning import Branch, StageNetwork, StageTuningConfig
     from mediparse.domain.training import TrainingConfig
 
 logger = logging.getLogger(__name__)
@@ -40,8 +40,9 @@ class ClassifierTrainers[C: ScoringModel](Protocol):
     def create(
         self,
         config: TrainingConfig,
-        stage: StageTuningConfig,
+        branch: Branch,
         normalization: TextNormalization | None,
+        network: StageNetwork | None,
     ) -> BranchTrainer[C]:
         """Složí trenéra podle konfigurace a normalizace."""
 
@@ -71,17 +72,20 @@ class ModelTrainingRun[C: ScoringModel]:
         training = loaded.value
         stage = self.stage.read()
         branch = stage.value.fixed_branch(training.parameters)
+        normalization = self.normalizations.load(training.input.text_preprocessing)
+        trainer = self.trainers.create(
+            training, branch, normalization, stage.value.network
+        )
         environment = self.environment.capture()
         corpus = self.corpora.load(
             lemmatized=training.input.lemmatized,
             strip_diagnostic_sections=training.input.strip_diagnostic_sections,
         )
-        normalization = self.normalizations.load(training.input.text_preprocessing)
         step = ModelTraining(
             table=corpus.table,
             split=corpus.split,
             partitioner=self.partitioner,
-            trainer=self.trainers.create(training, stage.value, normalization),
+            trainer=trainer,
             store=self.store,
             predictions=self.predictions,
         )

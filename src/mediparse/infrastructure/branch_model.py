@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
     from mediparse.domain.clinical_text import TextNormalization
     from mediparse.domain.seed import Seed
-    from mediparse.domain.stage_tuning import Branch, StageNetwork, StageTuningConfig
+    from mediparse.domain.stage_tuning import Branch, StageNetwork
     from mediparse.domain.training import TrainingConfig
     from mediparse.domain.tuning import ParamValue
     from mediparse.infrastructure.multirescnn import MultiResCnnClassifier
@@ -141,7 +141,7 @@ class SklearnBranchTrainer:
             Naučený model pro skórování nových textů.
 
         Raises:
-            InvalidInputError: Větev není podporovaná nebo fit není platný.
+            InvalidInputError: Parametry nebo trénovací slovník nejsou platné.
         """
         try:
             return self._fit(train, labels, validation, validation_labels)
@@ -158,23 +158,8 @@ class SklearnBranchTrainer:
     ) -> FittedBranch[BranchModel]:
         rep, family = self.branch.params_of(self.parameters)
         spec = self.branch.representation
-        supported = self.branch.family.family in {
-            ClassifierFamily.COMPLEMENT_NB,
-            ClassifierFamily.LOGREG,
-            ClassifierFamily.LINEAR_SVM,
-            ClassifierFamily.NB_SVM,
-        }
-        if (
-            isinstance(spec, TokensSpec)
-            and self.branch.family.family is ClassifierFamily.MULTIRESCNN
-            and self.network is not None
-        ):
+        if isinstance(spec, TokensSpec):
             return self._network(train, labels, validation, validation_labels, family)
-        if not supported or not isinstance(
-            spec, (TfidfRepresentation, Word2VecRepresentation)
-        ):
-            msg = f"Větev {self.branch.name} zatím nemá trénink evaluace."
-            raise InvalidInputError(msg)
         if isinstance(spec, TfidfRepresentation):
             params = TfidfParameters.model_validate(rep)
             vectorizer = tfidf_vectorizer(
@@ -198,6 +183,7 @@ class SklearnBranchTrainer:
                 converged,
                 None,
             )
+        spec = cast("Word2VecRepresentation", spec)
         prepare = joined_tokens(self.normalization)
         documents = [prepare(text).split() for text in train]
         # Stejný počet vláken jako v ladění zrychluje fit za cenu nedeterminismu gensim.
@@ -276,19 +262,37 @@ class BranchTrainers:
     def create(
         self,
         config: TrainingConfig,
-        stage: StageTuningConfig,
+        branch: Branch,
         normalization: TextNormalization | None,
+        network: StageNetwork | None,
     ) -> SklearnBranchTrainer:
         """Složí trenéra s pevnými parametry.
 
         Returns:
             Trenér podporované větve.
+
+        Raises:
+            InvalidInputError: Větev zatím nemá trénink evaluace.
         """
+        supported = (
+            isinstance(
+                branch.representation, (TfidfRepresentation, Word2VecRepresentation)
+            )
+            and branch.family.family
+            in {
+                ClassifierFamily.COMPLEMENT_NB,
+                ClassifierFamily.LOGREG,
+                ClassifierFamily.LINEAR_SVM,
+                ClassifierFamily.NB_SVM,
+            }
+        ) or (
+            isinstance(branch.representation, TokensSpec)
+            and branch.family.family is ClassifierFamily.MULTIRESCNN
+            and network is not None
+        )
+        if not supported:
+            msg = f"Větev {branch.name} zatím nemá trénink evaluace."
+            raise InvalidInputError(msg)
         return SklearnBranchTrainer(
-            stage.fixed_branch(config.parameters),
-            config.parameters,
-            normalization,
-            config.seed,
-            self.scratch,
-            stage.network,
+            branch, config.parameters, normalization, config.seed, self.scratch, network
         )

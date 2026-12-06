@@ -41,6 +41,7 @@ from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.split_table import ParquetSplitTable
+from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.synthetic.domain.synthetic_mimic import input_notes
 from tests.model_support import (
     ACRONYM_VOCABULARY,
@@ -856,7 +857,9 @@ def test_lemmatized_training_reads_lemma_table(
 @pytest.mark.parametrize(
     "problem", ["unknown", "missing_branch", "missing_param", "extra", "min_df"]
 )
-def test_invalid_fixed_parameters_are_refused(tmp_path: Path, problem: str) -> None:
+def test_invalid_fixed_parameters_are_refused(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, problem: str
+) -> None:
     """Chybná identita, neúplné klíče a prázdný slovník se odmítnou jako vstup."""
     params = BEST_PARAMS.copy()
     if problem == "unknown":
@@ -871,6 +874,14 @@ def test_invalid_fixed_parameters_are_refused(tmp_path: Path, problem: str) -> N
         params["word.min_df"] = 10000
     paths = _inputs(tmp_path, parameters=params)
     assert _run(paths) is ExitCode.REFUSED
+    message = {
+        "unknown": "Pevné parametry musí určit známou větev.",
+        "missing_branch": "Pevné parametry musí určit známou větev.",
+        "missing_param": "Pevné parametry musí obsahovat právě klíče větve.",
+        "extra": "Pevné parametry musí obsahovat právě klíče větve.",
+        "min_df": "Parametry nebo trénovací slovník větve nejsou platné:",
+    }[problem]
+    assert message in caplog.text
     assert _existing(paths) == []
 
 
@@ -947,3 +958,22 @@ def test_train_then_infer_embedding_and_network(
         row.note_id for row in expected
     })
     assert manifest.thresholds == BranchModelDirectory(paths.model).load().thresholds
+
+
+def test_unsupported_branch_is_refused_before_corpus_and_hardware(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Nepodporovaná větev se odmítne přesnou hláškou ještě před drahým I/O."""
+    stage = load_stage_config(REPOSITORY / "config/stage_classical.json")
+    branch = next(b for b in stage.branches if b.name == "word/lightgbm_lsa")
+    paths = _inputs(tmp_path, parameters=branch.default_params())
+    read = Mock(side_effect=AssertionError("Korpus se nesmí načítat."))
+    observe = Mock(side_effect=AssertionError("HW okno se nesmí otevřít."))
+    monkeypatch.setattr(model_training.FileModelCorpora, "load", read)
+    monkeypatch.setattr(model_training.MonitoredHardware, "observe", observe)
+    assert _run(paths) is ExitCode.REFUSED
+    assert logged(caplog, "mediparse.entrypoints.cli") == [
+        "Větev word/lightgbm_lsa zatím nemá trénink evaluace."
+    ]
+    read.assert_not_called()
+    observe.assert_not_called()

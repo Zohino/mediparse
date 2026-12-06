@@ -241,17 +241,10 @@ class StageTuningConfig(BaseModel):
         Raises:
             InvalidInputError: Větev chybí, není známá nebo klíče nesouhlasí.
         """
-        branch = next(
-            (
-                branch
-                for branch in self.branches
-                if branch.name == params.get(BRANCH_KEY)
-            ),
-            None,
-        )
-        if branch is None:
+        if params.get(BRANCH_KEY) not in {branch.name for branch in self.branches}:
             msg = "Pevné parametry musí určit známou větev."
             raise InvalidInputError(msg)
+        branch = self.branch(params)
         if params.keys() != {BRANCH_KEY, *(p.name for p in branch.prefixed_space())}:
             msg = "Pevné parametry musí obsahovat právě klíče větve."
             raise InvalidInputError(msg)

@@ -87,15 +87,14 @@ def test_unsupported_branch_is_refused(tmp_path: Path) -> None:
         original.representation,
         original.family.model_copy(update={"family": ClassifierFamily.LIGHTGBM}),
     )
-    trainer = SklearnBranchTrainer(
-        branch, branch.default_params(), None, 7, tmp_path, None
-    )
-    with pytest.raises(InvalidInputError, match="word/lightgbm"):
-        trainer.fit(
-            ["text"],
-            {d: [True] for d in Diagnosis},
-            ["text"],
-            {d: [False] for d in Diagnosis},
+    with pytest.raises(
+        InvalidInputError, match=r"Větev word/lightgbm zatím nemá trénink evaluace\."
+    ):
+        BranchTrainers(tmp_path).create(
+            parsed_training_config(parameters=branch.default_params()),
+            branch,
+            None,
+            None,
         )
 
 
@@ -111,7 +110,9 @@ def test_factory_preserves_seed_in_word2vec_scores(tmp_path: Path) -> None:
     results = []
     for seed in (0, 0, 1):
         config = parsed_training_config(seed=seed, parameters=params)
-        fitted = factory.create(config, stage, None).fit(texts, labels, texts, labels)
+        fitted = factory.create(config, branch, None, stage.network).fit(
+            texts, labels, texts, labels
+        )
         direct = SklearnBranchTrainer(branch, params, None, seed, tmp_path, None).fit(
             texts, labels, texts, labels
         )
