@@ -14,18 +14,29 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.split import SharedSplit, Split, held_out_patients
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
-from tests.model_support import parsed_training_config, split_config
+from tests.model_support import diagnosis_notes, parsed_training_config, split_config
 
-NOTES = tuple(
-    InputNote(
-        f"{i}-DS-1",
-        i,
-        Language.EN,
-        f"syntetický text {i}",
-        frozenset(Diagnosis) if i % 2 else frozenset(),
+NOTES = diagnosis_notes(
+    tuple(
+        InputNote(
+            f"{i}-DS-1",
+            i,
+            Language.EN,
+            f"syntetický text {i}",
+            frozenset({Diagnosis.DIABETES}) if i % 2 else frozenset(),
+        )
+        for i in range(1, 13)
     )
-    for i in range(1, 13)
 )
+SCORES = {
+    Diagnosis.DIABETES: (0.9, 0.8, 0.3, 0.1),
+    Diagnosis.COPD: (0.7, 0.2, 0.1, 0.6),
+    Diagnosis.CKD: (0.1, 0.3, 0.8, 0.9),
+    Diagnosis.PNEUMONIA: (0.2, 0.1, 0.8, 0.7),
+    Diagnosis.ATRIAL_FIBRILLATION: (0.1, 0.5, 0.3, 0.2),
+}
+CUTOFFS = dict(zip(Diagnosis, (0.3, 0.6, 0.3, 0.7, 0.5), strict=True))
+
 SHARED = SharedSplit(
     split_config(),
     Split((frozenset(range(1, 5)), frozenset(range(5, 13))), development=frozenset()),
@@ -37,8 +48,7 @@ def _use_case(
 ) -> tuple[ModelTraining, Mock, Mock, Mock]:
     model = Mock(converged=False, best_epoch=2)
     model.scores.side_effect = lambda texts: {
-        d: tuple((0.9, 0.8, 0.3, 0.1)[i % 4] for i in range(len(texts)))
-        for d in Diagnosis
+        d: tuple(SCORES[d][i % 4] for i in range(len(texts))) for d in Diagnosis
     }
     trainer = Mock()
     trainer.fit.return_value = model
@@ -60,35 +70,39 @@ def _use_case(
 
 
 def test_trains_on_fit_and_selects_manual_threshold_without_refit() -> None:
-    """Dva TP ze tří predikcí dávají F1 0,8 a práh 0,3 pro každou diagnózu."""
+    """Diabetes i CKD mají F1 0,8 při 0,3; COPD, pneumonie a FS mají jiné prahy."""
     use_case, trainer, store, sink = _use_case()
     report = use_case.run(parsed_training_config(validation_parts=2))
     assert trainer.fit.call_count == 1
     fit, labels, validation, validation_labels = trainer.fit.call_args.args
     assert fit == [f"syntetický text {i}" for i in range(9, 13)]
     assert validation == [f"syntetický text {i}" for i in range(5, 9)]
-    assert (
-        labels
-        == validation_labels
-        == {d: [True, False, True, False] for d in Diagnosis}
-    )
-    assert report.thresholds == dict.fromkeys(Diagnosis, 0.3)
+    assert validation_labels == {
+        Diagnosis.DIABETES: [True, False, True, False],
+        Diagnosis.COPD: [True, False, False, True],
+        Diagnosis.CKD: [False, True, False, True],
+        Diagnosis.PNEUMONIA: [False, False, True, True],
+        Diagnosis.ATRIAL_FIBRILLATION: [False, True, False, False],
+    }
+    assert labels[Diagnosis.ATRIAL_FIBRILLATION] == [True, False, False, True]
+    assert report.thresholds == CUTOFFS
     assert (report.train_notes, report.validation_notes, report.test_notes) == (4, 4, 4)
     assert report.best_epoch == 2
     assert report.converged is False
     assert report.split_config == SHARED.config
     assert report.split_sha256 == SHARED.split.sha256()
     thresholds = store.save.call_args.args[1]
-    assert all(
-        value.value == pytest.approx(0.8) and value.threshold == pytest.approx(0.3)
-        for value in thresholds.values()
-    )
+    assert {d: value.threshold for d, value in thresholds.items()} == CUTOFFS
+    assert thresholds[Diagnosis.CKD].value == pytest.approx(0.8)
     predictions = sink.write.call_args.args[0]
     assert len(predictions) == 20
     assert {(p.note_id, p.diagnosis) for p in predictions} == {
         (n.note_id, d) for n in NOTES[:4] for d in Diagnosis
     }
-    assert all(p.predicted == (p.score >= 0.3) for p in predictions)
+    assert all(
+        p.score == SCORES[p.diagnosis][i // 5] for i, p in enumerate(predictions)
+    )
+    assert all(p.predicted == (p.score >= CUTOFFS[p.diagnosis]) for p in predictions)
 
 
 def test_inner_patients_match_shared_partition_and_exclude_development() -> None:

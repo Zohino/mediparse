@@ -22,6 +22,7 @@ from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.split_table import ParquetSplitTable
 from tests.manifest_support import training_manifest
 from tests.model_support import (
+    diagnosis_notes,
     model_input,
     prediction,
     separable_notes,
@@ -354,10 +355,7 @@ def test_unreadable_revision_is_refused_before_evaluation(tmp_path: Path) -> Non
 
 def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
     """Evaluace lemmatizovaného modelu dál ověřuje původní kohortu."""
-    notes = [
-        replace(n, labels=frozenset(Diagnosis) if n.labels else frozenset())
-        for n in separable_notes(48)
-    ]
+    notes = diagnosis_notes(separable_notes(48))
     cohort = tmp_path / "cohort.parquet"
     ParquetNoteTable(cohort).write(notes)
     split = tmp_path / "splits.parquet"

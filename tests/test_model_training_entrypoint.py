@@ -48,6 +48,7 @@ from tests.model_support import (
     OVERLAPPING,
     SPELLING_VOCABULARY,
     VARIANT_VOCABULARY,
+    diagnosis_notes,
     model_input,
     sectioned_notes,
     separable_notes,
@@ -70,7 +71,7 @@ from tests.support import (
 from tests.synthetic_support import repository_source
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator
+    from collections.abc import Callable, Generator, Sequence
     from pathlib import Path
 
     from mediparse.domain.environment import Hardware, SourceRevision
@@ -81,13 +82,10 @@ PATIENTS: Final = 48
 
 
 def _inputs(
-    root: Path, corpus: list[InputNote] | None = None, **config_fields: object
+    root: Path, corpus: Sequence[InputNote] | None = None, **config_fields: object
 ) -> TrainingPaths:
     corpus = corpus or separable_notes(PATIENTS, OVERLAPPING)
-    corpus = [
-        replace(n, labels=frozenset(Diagnosis) if n.labels else frozenset())
-        for n in corpus
-    ]
+    corpus = diagnosis_notes(corpus)
     notes = root / "notes.parquet"
     ParquetNoteTable(notes).write(corpus)
     config_body = training_config(**config_fields)
@@ -827,7 +825,12 @@ def test_lemmatized_training_reads_lemma_table(
     paths = _inputs(tmp_path, input=model_input(lemmatized=lemmatized))
     notes = ParquetNoteTable(paths.corpus.cohort).read()
     ParquetNoteTable(paths.corpus.lemmas).write(
-        replace(note, text="positivelemma" if note.labels else "negativelemma")
+        replace(
+            note,
+            text="positivelemma"
+            if note.has_label(Diagnosis.DIABETES)
+            else "negativelemma",
+        )
         for note in notes
     )
     assert _run(paths) is ExitCode.OK

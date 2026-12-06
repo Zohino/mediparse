@@ -201,7 +201,12 @@ def test_note_of_subject_outside_split_is_rejected() -> None:
 
 def test_classify_scores_includes_threshold_boundary() -> None:
     """Práh 0,3 zahrnuje rovnost a odmítá 0,29."""
+    thresholds = {d: MaxF1(0.8, 0.3 + i) for i, d in enumerate(Diagnosis)}
     actual = classify_scores(
-        {d: [0.3, 0.29] for d in Diagnosis}, {d: MaxF1(0.8, 0.3) for d in Diagnosis}
+        {
+            d: [value.threshold, value.threshold - 0.01]
+            for d, value in thresholds.items()
+        },
+        thresholds,
     )
     assert all(actual[0][d].predicted and not actual[1][d].predicted for d in Diagnosis)

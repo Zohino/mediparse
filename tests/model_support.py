@@ -277,3 +277,24 @@ def write_raw_split(
         "fold": [fold for _, fold in rows],
     }
     pq.write_table(pa.Table.from_pydict(columns, schema=schema), path)
+
+
+def diagnosis_notes(notes: Sequence[InputNote]) -> tuple[InputNote, ...]:
+    """Odliší pět labelů podle veřejných syntetických pacientských vzorů.
+
+    Returns:
+        Zprávy se zachovaným diabetem a čtyřmi odlišnými vzory dalších diagnóz.
+    """
+    varied = []
+    for note in notes:
+        present = {
+            Diagnosis.DIABETES: note.has_label(Diagnosis.DIABETES),
+            Diagnosis.COPD: note.subject_id % 4 < 2,
+            Diagnosis.CKD: not note.has_label(Diagnosis.DIABETES),
+            Diagnosis.PNEUMONIA: note.subject_id % 4 in {0, 3},
+            Diagnosis.ATRIAL_FIBRILLATION: note.subject_id % 3 == 0,
+        }
+        varied.append(
+            replace(note, labels=frozenset(d for d, label in present.items() if label))
+        )
+    return tuple(varied)

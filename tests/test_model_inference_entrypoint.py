@@ -28,6 +28,7 @@ from tests.model_support import (
     ACRONYM_VOCABULARY,
     SEPARABLE_VOCABULARY,
     SPELLING_VOCABULARY,
+    diagnosis_notes,
     model_input,
     sectioned_notes,
     separable_notes,
@@ -83,14 +84,16 @@ def _train(  # ruff: ignore[too-many-arguments]
     )
     if sections or normalize:
         corpus = with_negative_controls(corpus)
-    corpus = [
-        replace(n, labels=frozenset(Diagnosis) if n.labels else frozenset())
-        for n in corpus
-    ]
+    corpus = diagnosis_notes(corpus)
     ParquetNoteTable(notes).write(corpus)
     lemmas = root / "lemmas-en.parquet"
     ParquetNoteTable(lemmas).write(
-        replace(note, text="positivelemma" if note.labels else "negativelemma")
+        replace(
+            note,
+            text="positivelemma"
+            if note.has_label(Diagnosis.DIABETES)
+            else "negativelemma",
+        )
         for note in corpus
     )
     config = root / "config.json"
