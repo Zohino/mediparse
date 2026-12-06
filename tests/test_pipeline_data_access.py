@@ -27,7 +27,6 @@ from mediparse.entrypoints import (
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.stage_composition import StageProcess
-from mediparse.infrastructure.morphodita_model import ENGLISH_TAGGER
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.table_provenance import write_table_provenance
@@ -86,9 +85,9 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         ),
         "lemmatize_shard": partial(
             note_lemmatization.run_shard,
+            root=REPOSITORY,
             paths=note_lemmatization.ShardPaths(
                 cohort=notes,
-                tagger=REPOSITORY / ENGLISH_TAGGER.path,
                 lemmas=root / "lemma-part.parquet",
             ),
             language="en",
@@ -97,9 +96,9 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         ),
         "gather_lemmas": partial(
             note_lemmatization.run_assembly,
+            root=REPOSITORY,
             paths=note_lemmatization.AssemblyPaths(
                 cohort=notes,
-                tagger=REPOSITORY / ENGLISH_TAGGER.path,
                 parts=(root / "lemma-part.parquet",),
                 lemmas=root / "lemmas-en.parquet",
                 manifest=root / "lemmatization.json",

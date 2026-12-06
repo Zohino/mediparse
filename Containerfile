@@ -8,15 +8,13 @@ RUN pixi install --locked -e test --skip mediparse
 # Vrstva s otiskem archivu se cachuje nezávisle na změnách src/.
 ADD --checksum=sha256:4dcc33862cd4a2919c1079cd843d0e68b8ebbe01ea8895bb02179805e03774e7 https://lindat.mff.cuni.cz/repository/server/api/core/bitstreams/a5d20e52-fc3d-4bc4-9df9-5b4c36839dcc/content /tmp/morphodita.zip
 
-ADD --checksum=sha256:4b9f4be9ab7897155b9243e04c0b0ac31fda6863cf975882b395b429cc3a3dae https://lindat.mff.cuni.cz/repository/server/api/core/bitstreams/46fe97c1-1ea9-4121-a46c-f1ed27c57a50/content /tmp/morphodita-en.zip
-
 COPY src/ src/
 
 RUN pixi install --locked -e test \
     && pixi shell-hook -e test -s bash > /shell-hook \
     && echo 'exec "$@"' >> /shell-hook
 
-RUN pixi run --locked -e test mediparse-morphodita-model --czech-archive /tmp/morphodita.zip --english-archive /tmp/morphodita-en.zip
+RUN pixi run --locked -e test mediparse-morphodita-model --archive /tmp/morphodita.zip
 
 FROM docker.io/library/debian:trixie-slim@sha256:918311b7b6c4c6f68b232ba516584925f6c78ad82b6fd534b98979df6438e483 AS runtime
 

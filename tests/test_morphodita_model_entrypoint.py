@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from typing import TYPE_CHECKING
-from zipfile import ZipFile
 
-from mediparse.domain.language import Language
 from mediparse.entrypoints import morphodita_model as entrypoint
 from mediparse.entrypoints.exit_code import ExitCode
 
@@ -24,10 +22,10 @@ def test_run_refuses_checksum_mismatch(
     """Chybný otisk zastaví nástroj s kódem REFUSED."""
     monkeypatch.setattr(
         entrypoint,
-        "MORPHODITA_MODELS",
-        {Language.CS: replace(morphodita_model, sha256="0" * 64)},
+        "CZECH_TAGGER",
+        replace(morphodita_model, sha256="0" * 64),
     )
-    assert entrypoint.run(tmp_path, archives={}) == ExitCode.REFUSED
+    assert entrypoint.run(tmp_path / "x.tagger") == ExitCode.REFUSED
 
 
 def test_run_installs_from_local_archive(
@@ -36,26 +34,9 @@ def test_run_installs_from_local_archive(
     """Lokální archiv nahradí síťový zdroj a zachová ověření taggeru."""
     monkeypatch.setattr(
         entrypoint,
-        "MORPHODITA_MODELS",
-        {
-            language: replace(
-                morphodita_model,
-                url="https://invalid.invalid/model.zip",
-                member="m/x.tagger" if language is Language.CS else "en/english.tagger",
-            )
-            for language in Language
-        },
+        "CZECH_TAGGER",
+        replace(morphodita_model, url="https://invalid.invalid/model.zip"),
     )
-
-    english = tmp_path / "english.zip"
-    with ZipFile(english, "w") as stream:
-        stream.writestr("en/english.tagger", b"model")
-    assert (
-        entrypoint.run(
-            tmp_path,
-            archives={Language.CS: tmp_path / "model.zip", Language.EN: english},
-        )
-        == ExitCode.OK
-    )
-    assert (tmp_path / morphodita_model.path).read_bytes() == b"model"
-    assert (tmp_path / "resources/morphodita/english.tagger").read_bytes() == b"model"
+    target = tmp_path / "resources" / "morphodita" / "x.tagger"
+    assert entrypoint.run(target, archive=tmp_path / "model.zip") == ExitCode.OK
+    assert target.read_bytes() == b"model"

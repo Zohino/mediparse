@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.morphodita_lemmatizer import MorphoditaLemmatizer
-from mediparse.infrastructure.morphodita_model import CZECH_TAGGER, ENGLISH_TAGGER
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
@@ -25,7 +25,7 @@ def lemmatizer() -> MorphoditaLemmatizer:
     Returns:
         Lemmatizátor s ověřeným modelem.
     """
-    return MorphoditaLemmatizer.load(CZECH_TAGGER, REPOSITORY / CZECH_TAGGER.path)
+    return MorphoditaLemmatizer.load(REPOSITORY / CZECH_TAGGER.path)
 
 
 @pytest.mark.parametrize(
@@ -53,36 +53,6 @@ def test_lemmatize_returns_dictionary_forms(
 ) -> None:
     """PDT základní tvary zachovají klinický zápor i značku anonymizace."""
     assert lemmatizer.lemmatize(text) == expected
-
-
-@pytest.fixture(scope="module", params=[CZECH_TAGGER, ENGLISH_TAGGER])
-def multilingual_lemmatizer(request: pytest.FixtureRequest) -> MorphoditaLemmatizer:
-    """Načte model pro ověření obou tagsetů.
-
-    Returns:
-        Lemmatizátor zvoleného jazyka.
-    """
-    return MorphoditaLemmatizer.load(request.param, REPOSITORY / request.param.path)
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        (
-            "The patient was admitted with pneumonia.",
-            "the patient be admit with pneumonia.",
-        ),
-        ("Denies fevers.", "deny fever."),
-        ("History of Pneumonia.", "history of pneumonia."),
-        ("Medications: unremarkable", "medication: unremarkable"),
-        ("non-smoker, nontender", "non-smoker, nontender"),
-        ("COPD ___ 120/80", "copd ___ 120/80"),
-    ],
-)
-def test_english_lemmatize_returns_dictionary_forms(text: str, expected: str) -> None:
-    """Anglické základní tvary zachovají záporné předpony."""
-    model = MorphoditaLemmatizer.load(ENGLISH_TAGGER, REPOSITORY / ENGLISH_TAGGER.path)
-    assert model.lemmatize(text) == expected
 
 
 @settings(deadline=None)
@@ -116,20 +86,17 @@ def test_english_lemmatize_returns_dictionary_forms(text: str, expected: str) ->
     )
 )
 def test_lemmatize_keeps_non_word_characters(
-    multilingual_lemmatizer: MorphoditaLemmatizer, text: str
+    lemmatizer: MorphoditaLemmatizer, text: str
 ) -> None:
     """Nahrazení tokenů zachová všechny neslovní znaky v původním pořadí."""
-    model = multilingual_lemmatizer
-    assert re.sub(r"\w+", "", model.lemmatize(text)) == re.sub(
-        r"\w+", "", text.lower() if model.lowercase else text
-    )
+    assert re.sub(r"\w+", "", lemmatizer.lemmatize(text)) == re.sub(r"\w+", "", text)
 
 
 def test_load_rejects_missing_model(tmp_path: Path) -> None:
     """Chybějící model se odmítne s návodem k instalaci."""
     path = tmp_path / "missing.tagger"
     with pytest.raises(InvalidInputError, match="mediparse-morphodita-model") as error:
-        MorphoditaLemmatizer.load(CZECH_TAGGER, path)
+        MorphoditaLemmatizer.load(path)
     assert str(path) in str(error.value)
 
 

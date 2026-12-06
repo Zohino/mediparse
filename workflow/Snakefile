@@ -3,7 +3,7 @@ from pathlib import Path
 from mediparse.entrypoints.workflow_code import (
     code_fingerprint,
     file_fingerprint,
-    tagger_path,
+    lemmatizer_files,
 )
 
 MIMIC_MANIFEST = "results/mimic/manifest.json"

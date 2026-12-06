@@ -9,7 +9,6 @@ from mediparse.entrypoints.note_lemmatization import (
 
 paths = ShardPaths(
     cohort=Path(snakemake.input.cohort),
-    tagger=Path(snakemake.input.tagger),
     lemmas=Path(snakemake.output[0]),
 )
 raise SystemExit(

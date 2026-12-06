@@ -2,7 +2,7 @@
 
 import pytest
 
-from mediparse.infrastructure.morphodita_model import CZECH_TAGGER, ENGLISH_TAGGER
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from tests.support import REPOSITORY
 
 BUILD_CONTEXT_PRESENT = pytest.mark.skipif(
@@ -162,4 +162,4 @@ def test_containerfile_downloads_pinned_morphodita_archive() -> None:
         for line in containerfile.splitlines()
         if line.startswith("ADD --checksum=")
     ]
-    assert downloads == [CZECH_TAGGER.url, ENGLISH_TAGGER.url]
+    assert downloads == [CZECH_TAGGER.url]

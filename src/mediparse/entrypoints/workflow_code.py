@@ -8,7 +8,7 @@ import mediparse
 from mediparse.domain.language import Language
 from mediparse.infrastructure.code_fingerprint import code_fingerprint as fingerprint
 from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.morphodita_model import MORPHODITA_MODELS
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 
 
 def code_fingerprint(script: str) -> str:
@@ -32,10 +32,10 @@ def file_fingerprint(path: str) -> str:
     return file_sha256(Path(path))
 
 
-def tagger_path(language: str) -> str:
-    """Vrátí konvenční cestu připnutého modelu zvoleného jazyka.
+def lemmatizer_files(language: str) -> list[str]:
+    """Vrátí souborové vstupy modelu pro řízení přepočtu lemmatizace.
 
     Returns:
-        Cesta vstupu taggeru pro pravidla lemmatizace.
+        Český tagger; anglický model je balíček připnutý v pixi.lock.
     """
-    return str(MORPHODITA_MODELS[Language(language)].path)
+    return [str(CZECH_TAGGER.path)] if Language(language) is Language.CS else []

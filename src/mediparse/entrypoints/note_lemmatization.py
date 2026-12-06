@@ -18,25 +18,36 @@ from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.morphodita_lemmatizer import MorphoditaLemmatizer
-from mediparse.infrastructure.morphodita_model import MORPHODITA_MODELS
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from mediparse.infrastructure.note_table import ParquetNoteTable
-from mediparse.infrastructure.package_versions import InstalledEnvironment
+from mediparse.infrastructure.package_versions import (
+    InstalledEnvironment,
+    installed_versions,
+)
 from mediparse.infrastructure.source_revision import revision_source
+from mediparse.infrastructure.spacy_lemmatizer import SpacyLemmatizer
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from mediparse.domain.environment import SourceRevision
 
-PACKAGES: Final = ("python", "ufal.morphodita", "pyarrow", "pydantic", "snakemake")
+PACKAGES: Final = (
+    "python",
+    "ufal.morphodita",
+    "spacy",
+    "en-core-web-sm",
+    "pyarrow",
+    "pydantic",
+    "snakemake",
+)
 
 
 @dataclass(frozen=True, kw_only=True)
 class ShardPaths:
-    """Cesty kohorty, taggeru a výstupu jednoho dílu."""
+    """Cesty kohorty a výstupu jednoho dílu."""
 
     cohort: Path
-    tagger: Path
     lemmas: Path
 
 
@@ -45,7 +56,6 @@ class AssemblyPaths:
     """Vstupy a výstupy složení lemmatizované kohorty."""
 
     cohort: Path
-    tagger: Path
     parts: tuple[Path, ...]
     lemmas: Path
     manifest: Path
@@ -88,13 +98,22 @@ def main_shard(
     """
     configure_logging(log)
     return run_shard(
-        environ=os.environ, paths=paths, language=language, scatteritem=scatteritem
+        environ=os.environ,
+        root=Path.cwd(),
+        paths=paths,
+        language=language,
+        scatteritem=scatteritem,
     )
 
 
 @refusing_invalid_input
 def run_shard(
-    *, environ: Mapping[str, str], paths: ShardPaths, language: str, scatteritem: str
+    *,
+    environ: Mapping[str, str],
+    root: Path,
+    paths: ShardPaths,
+    language: str,
+    scatteritem: str,
 ) -> ExitCode:
     """Ověří přístup ke kohortě a zlemmatizuje její díl.
 
@@ -108,7 +127,9 @@ def run_shard(
         language=selected,
         shard=shard,
         source=ParquetNoteTable(paths.cohort),
-        lemmatizer=MorphoditaLemmatizer.load(MORPHODITA_MODELS[selected], paths.tagger),
+        lemmatizer=MorphoditaLemmatizer.load(root / CZECH_TAGGER.path)
+        if selected is Language.CS
+        else SpacyLemmatizer.load(),
         sink=ParquetNoteTable(paths.lemmas),
     ).run()
     return ExitCode.OK
@@ -123,6 +144,7 @@ def main_assembly(*, paths: AssemblyPaths, language: str, log: Path) -> ExitCode
     configure_logging(log)
     return run_assembly(
         environ=os.environ,
+        root=Path.cwd(),
         paths=paths,
         language=language,
         revision=revision_source(os.environ, Path.cwd()),
@@ -133,6 +155,7 @@ def main_assembly(*, paths: AssemblyPaths, language: str, log: Path) -> ExitCode
 def run_assembly(
     *,
     environ: Mapping[str, str],
+    root: Path,
     paths: AssemblyPaths,
     language: str,
     revision: Callable[[], SourceRevision],
@@ -144,7 +167,7 @@ def run_assembly(
     """
     selected = _language_of(language)
     check_inputs_access(environ, (paths.cohort, *paths.parts))
-    model = MORPHODITA_MODELS[selected]
+    tagger = root / CZECH_TAGGER.path
     LemmaAssembly(
         language=selected,
         cohort=ParquetNoteTable(paths.cohort),
@@ -152,10 +175,10 @@ def run_assembly(
         sink=ParquetNoteTable(paths.lemmas),
         source_file=FileArtifact(paths.cohort),
         corpus_file=FileArtifact(paths.lemmas),
-        tagger=FileArtifact(paths.tagger),
-        tagger_name=paths.tagger.name,
-        lowercase=model.lowercase,
-        tag_negation=model.tag_negation,
+        model=CZECH_TAGGER.path.name if selected is Language.CS else "en_core_web_sm",
+        model_revision=FileArtifact(tagger).sha256()
+        if selected is Language.CS
+        else installed_versions(("en-core-web-sm",))["en-core-web-sm"],
         environment=InstalledEnvironment(PACKAGES, revision),
         manifest=JsonModelFile(paths.manifest),
     ).run()

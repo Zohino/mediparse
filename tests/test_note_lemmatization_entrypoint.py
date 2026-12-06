@@ -20,7 +20,7 @@ from mediparse.entrypoints.note_lemmatization import (
     run_shard,
     shard_of,
 )
-from mediparse.infrastructure.morphodita_model import MORPHODITA_MODELS
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from tests.support import REPOSITORY, fixed_revision, mark_synthetic
 
@@ -29,11 +29,14 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.parametrize(
-    ("language", "lowercase", "tag_negation"),
-    [(Language.EN, True, False), (Language.CS, False, True)],
+    ("language", "model"),
+    [
+        (Language.EN, "en_core_web_sm"),
+        (Language.CS, "czech-morfflex2.1-pdtc2.0-250909.tagger"),
+    ],
 )
 def test_lemmatizes_and_assembles_both_languages(
-    tmp_path: Path, language: Language, *, lowercase: bool, tag_negation: bool
+    tmp_path: Path, language: Language, model: str
 ) -> None:
     """Dva díly skutečného modelu vytvoří úplný korpus a platný manifest."""
     mark_synthetic(tmp_path)
@@ -44,13 +47,13 @@ def test_lemmatizes_and_assembles_both_languages(
         ParquetNoteTable(cohort).write([
             InputNote("1-DS-1", 1, Language.EN, "Denies fevers.", frozenset())
         ])
-    tagger = REPOSITORY / MORPHODITA_MODELS[language].path
     parts = tuple(tmp_path / f"part-{i}.parquet" for i in (1, 2))
     for i, part in enumerate(parts, 1):
         assert (
             run_shard(
                 environ={"CODEX_THREAD_ID": "test"},
-                paths=ShardPaths(cohort=cohort, tagger=tagger, lemmas=part),
+                root=REPOSITORY,
+                paths=ShardPaths(cohort=cohort, lemmas=part),
                 language=language.value,
                 scatteritem=f"{i}-of-2",
             )
@@ -58,7 +61,6 @@ def test_lemmatizes_and_assembles_both_languages(
         )
     paths = AssemblyPaths(
         cohort=cohort,
-        tagger=tagger,
         parts=parts,
         lemmas=tmp_path / "lemmas.parquet",
         manifest=tmp_path / "manifest.json",
@@ -66,6 +68,7 @@ def test_lemmatizes_and_assembles_both_languages(
     assert (
         run_assembly(
             environ={"CODEX_THREAD_ID": "test"},
+            root=REPOSITORY,
             paths=paths,
             language=language.value,
             revision=fixed_revision,
@@ -78,14 +81,15 @@ def test_lemmatizes_and_assembles_both_languages(
     assert (
         manifest.corpus_sha256 == hashlib.sha256(paths.lemmas.read_bytes()).hexdigest()
     )
-    assert manifest.tagger_sha256 == hashlib.sha256(tagger.read_bytes()).hexdigest()
-    assert manifest.lowercase is lowercase
-    assert manifest.tag_negation is tag_negation
-    assert manifest.tagger == (
-        "czech-morfflex2.1-pdtc2.0-250909.tagger"
+    assert manifest.model == model
+    expected_revision = (
+        hashlib.sha256((REPOSITORY / CZECH_TAGGER.path).read_bytes()).hexdigest()
         if language is Language.CS
-        else "english-morphium-wsj-140407-no_negation.tagger"
+        else "3.8.0"
     )
+    assert manifest.model_revision == expected_revision
+    assert manifest.environment.packages["spacy"] == "3.8.18"
+    assert manifest.environment.packages["en-core-web-sm"] == "3.8.0"
 
 
 def test_shard_of_parses_scatteritem() -> None:
@@ -109,11 +113,16 @@ def test_shard_refuses_invalid_arguments(
     """Neplatné argumenty dílu jsou odmítnutí bez otevření dat."""
     paths = ShardPaths(
         cohort=tmp_path / "missing.parquet",
-        tagger=tmp_path / "model.tagger",
         lemmas=tmp_path / "out.parquet",
     )
     assert (
-        run_shard(environ={}, paths=paths, language=language, scatteritem=scatteritem)
+        run_shard(
+            environ={},
+            root=REPOSITORY,
+            paths=paths,
+            language=language,
+            scatteritem=scatteritem,
+        )
         is ExitCode.REFUSED
     )
     assert message in caplog.text
@@ -126,13 +135,18 @@ def test_assembly_refuses_invalid_language(
     """Nepodporovaný jazyk složení je doménové odmítnutí."""
     paths = AssemblyPaths(
         cohort=tmp_path / "missing.parquet",
-        tagger=tmp_path / "model.tagger",
         parts=(),
         lemmas=tmp_path / "out.parquet",
         manifest=tmp_path / "manifest.json",
     )
     assert (
-        run_assembly(environ={}, paths=paths, language="de", revision=fixed_revision)
+        run_assembly(
+            environ={},
+            root=REPOSITORY,
+            paths=paths,
+            language="de",
+            revision=fixed_revision,
+        )
         is ExitCode.REFUSED
     )
     assert "Jazyk lemmatizace" in caplog.text

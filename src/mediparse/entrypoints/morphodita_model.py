@@ -1,15 +1,14 @@
-"""Instalace modelů MorphoDiTa z příkazové řádky."""
+"""Instalace českého modelu MorphoDiTa z příkazové řádky."""
 
 from __future__ import annotations
 
 import logging
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated
+from typing import Annotated
 
 import typer
 
-from mediparse.domain.language import Language
 from mediparse.entrypoints.cli import (
     command,
     configure_logging,
@@ -17,37 +16,32 @@ from mediparse.entrypoints.cli import (
     refusing_invalid_input,
 )
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.morphodita_model import MORPHODITA_MODELS
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 
 logger = logging.getLogger(__name__)
 
 
 @refusing_invalid_input
-def run(root: Path, *, archives: Mapping[Language, Path]) -> ExitCode:
-    """Zajistí přítomnost obou ověřených modelů.
+def run(target: Path, *, archive: Path | None = None) -> ExitCode:
+    """Zajistí přítomnost ověřeného modelu.
 
     Returns:
         OK po instalaci nebo ověření, REFUSED při neplatném archivu.
     """
-    for language, pinned in MORPHODITA_MODELS.items():
-        model = (
-            replace(pinned, url=archives[language].resolve().as_uri())
-            if language in archives
-            else pinned
-        )
-        target = root / model.path
-        if model.install(target):
-            logger.info("Model MorphoDiTa byl stažen: %s", target)
-        else:
-            logger.info("Model MorphoDiTa už je nainstalovaný: %s", target)
+    model = (
+        CZECH_TAGGER
+        if archive is None
+        else replace(CZECH_TAGGER, url=archive.resolve().as_uri())
+    )
+    if model.install(target):
+        logger.info("Model MorphoDiTa byl stažen: %s", target)
+    else:
+        logger.info("Model MorphoDiTa už je nainstalovaný: %s", target)
     return ExitCode.OK
 
 
 def main() -> ExitCode:
-    """Nainstaluje oba modely do konvenčních cest relativně k pracovnímu adresáři.
+    """Nainstaluje model do konvenční cesty relativně k pracovnímu adresáři.
 
     Returns:
         Návratový kód instalace.
@@ -59,26 +53,11 @@ def main() -> ExitCode:
 @command
 def _command(
     *,
-    czech_archive: Annotated[
-        Path | None, typer.Option(help="Lokální český archiv.")
-    ] = None,
-    english_archive: Annotated[
-        Path | None, typer.Option(help="Lokální anglický archiv.")
-    ] = None,
+    archive: Annotated[Path | None, typer.Option(help="Lokální archiv modelu.")] = None,
 ) -> ExitCode:
-    """Předá dostupné lokální archivy instalátoru obou modelů.
+    """Předá lokální archiv instalátoru modelu.
 
     Returns:
         Návratový kód instalace.
     """
-    return run(
-        Path.cwd(),
-        archives={
-            language: archive
-            for language, archive in (
-                (Language.CS, czech_archive),
-                (Language.EN, english_archive),
-            )
-            if archive is not None
-        },
-    )
+    return run(CZECH_TAGGER.path, archive=archive)

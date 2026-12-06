@@ -71,10 +71,8 @@ class LemmaAssembly:
     sink: NoteSink
     source_file: Artifact
     corpus_file: Artifact
-    tagger: Artifact
-    tagger_name: str
-    lowercase: bool
-    tag_negation: bool
+    model: str
+    model_revision: str
     environment: EnvironmentSource
     manifest: ManifestSink[LemmatizationManifest]
 
@@ -101,10 +99,8 @@ class LemmaAssembly:
                 language=self.language,
                 source_sha256=self.source_file.sha256(),
                 corpus_sha256=self.corpus_file.sha256(),
-                tagger=self.tagger_name,
-                tagger_sha256=self.tagger.sha256(),
-                lowercase=self.lowercase,
-                tag_negation=self.tag_negation,
+                model=self.model,
+                model_revision=self.model_revision,
                 notes=count,
                 shards=len(self.parts),
                 environment=self.environment.capture(),

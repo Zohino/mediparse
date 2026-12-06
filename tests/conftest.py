@@ -469,6 +469,4 @@ def morphodita_model(tmp_path: Path) -> MorphoditaModel:
         archive.as_uri(),
         "m/x.tagger",
         hashlib.sha256(b"model").hexdigest(),
-        lowercase=False,
-        tag_negation=True,
     )
