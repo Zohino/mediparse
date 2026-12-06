@@ -32,8 +32,9 @@ TRAINING = {
     "synthetic": "config/training_synthetic.json",
 }
 MATRIX = "config/matrix.json"
+SPLIT = "config/split.json"
 RUNS = experiment_runs(MATRIX)
-FOLDS = experiment_folds("config/split.json")
+FOLDS = experiment_folds(SPLIT)
 MAIN_ROW = next(iter(RUNS))
 
 if "pathvars" in config:

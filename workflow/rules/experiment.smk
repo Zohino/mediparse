@@ -1,7 +1,7 @@
 rule make_splits:
     input:
         cohort="<resources>/cohort.parquet",
-        config="config/split.json",
+        config=SPLIT,
     output:
         "<resources>/splits.parquet",
     log:
