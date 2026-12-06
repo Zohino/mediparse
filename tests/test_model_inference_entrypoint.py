@@ -267,13 +267,11 @@ def test_model_trained_without_strip_mismatches_stripped_inference(
 
 
 def test_normalized_model_infers_from_raw_notes(tmp_path: Path) -> None:
-    """Model s normalizací se načte a klasifikuje syrové zprávy; config inference ji nečte."""
+    """Model s normalizací klasifikuje syrové zprávy."""
     trained = _train(tmp_path, normalize=True)
-    plain = tmp_path / "plain.json"
-    plain.write_bytes(trained.manifest.read_bytes())
     inference = tmp_path / "inference.parquet"
 
-    code = _infer(trained, tmp_path, manifest=plain)
+    code = _infer(trained, tmp_path)
 
     assert code is ExitCode.OK
     assert inference.exists()
@@ -415,7 +413,7 @@ def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
 
 
 def test_foreign_fold_manifest_refuses_before_loading_model(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Manifest cizího foldu odmítne inference před načtením modelu."""
     trained = _train(tmp_path)
@@ -427,3 +425,4 @@ def test_foreign_fold_manifest_refuses_before_loading_model(
     monkeypatch.setattr(model_inference.BranchModelDirectory, "load", load)
     assert _infer(trained, tmp_path) is ExitCode.REFUSED
     load.assert_not_called()
+    assert "neodpovídá predictions_sha256" in caplog.text
