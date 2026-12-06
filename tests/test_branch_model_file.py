@@ -184,3 +184,26 @@ def test_loaded_model_exposes_only_measured_inference_state(
     assert all(type(value) is float for value in loaded.thresholds.values())
     assert not hasattr(loaded.model, "converged")
     assert not hasattr(loaded.model, "best_epoch")
+
+
+@pytest.mark.parametrize(
+    "problem", ["missing_diagnosis", "unknown_diagnosis", "extra_field"]
+)
+def test_metadata_requires_exact_thresholds_and_fields(
+    saved_branch: SavedBranch, problem: str
+) -> None:
+    """JSON nepřijme chybějící či cizí diagnózu ani pole navíc."""
+    store, _, _ = saved_branch
+    path = store.path / "model.json"
+    metadata = json.loads(path.read_text(encoding="utf-8"))
+    if problem == "missing_diagnosis":
+        del metadata["thresholds"]["ckd"]
+    elif problem == "unknown_diagnosis":
+        metadata["thresholds"]["foreign"] = 0.3
+    else:
+        metadata["foreign"] = 0.3
+    path.write_text(json.dumps(metadata), encoding="utf-8")
+    with pytest.raises(
+        InvalidInputError, match="foreign" if problem == "extra_field" else "thresholds"
+    ):
+        store.load()

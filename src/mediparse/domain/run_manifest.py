@@ -14,7 +14,7 @@ from pydantic import (
 )
 
 from mediparse.domain.clinical_text import TextNormalization
-from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.diagnosis import PerDiagnosis
 from mediparse.domain.digest import CommitSha, Sha256
 from mediparse.domain.environment import Environment, Hardware
 from mediparse.domain.identity import RowId
@@ -98,7 +98,7 @@ class RunManifest(BaseModel):
     predictions_sha256: Sha256
     config_sha256: Sha256
     parameters: dict[str, ParamValue]
-    thresholds: dict[Diagnosis, Annotated[float, Field(allow_inf_nan=False)]]
+    thresholds: PerDiagnosis[Annotated[float, Field(allow_inf_nan=False)]]
     validation_parts: Annotated[int, Field(ge=2)]
     stage_config_sha256: Sha256
     best_epoch: PositiveInt | None
@@ -116,14 +116,6 @@ class RunManifest(BaseModel):
     tokenizer_revision: str | None
     environment: Environment
     hardware: Hardware
-
-    @field_validator("thresholds")
-    @classmethod
-    def _five_thresholds(cls, values: dict[Diagnosis, float]) -> dict[Diagnosis, float]:
-        if values.keys() != frozenset(Diagnosis):
-            msg = "Prahy musí obsahovat všech pět diagnóz."
-            raise ValueError(msg)
-        return values
 
     @model_validator(mode="after")
     def _normalization_matches_preprocessing(self) -> Self:

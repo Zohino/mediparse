@@ -18,7 +18,7 @@ from sklearn.svm import LinearSVC
 from skops.io.exceptions import UntrustedTypesFoundException
 
 from mediparse.domain.clinical_text import TextNormalization
-from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.diagnosis import Diagnosis, PerDiagnosis
 from mediparse.domain.evaluation import Classification, classify_scores
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.tuning import ParamValue
@@ -56,7 +56,7 @@ class SavedBranchModel(BaseModel):
 
     kind: Literal["tfidf", "word2vec", "multirescnn"]
     branch: str
-    thresholds: dict[Diagnosis, Annotated[float, Field(allow_inf_nan=False)]]
+    thresholds: PerDiagnosis[Annotated[float, Field(allow_inf_nan=False)]]
     normalization: TextNormalization | None
     params: dict[str, ParamValue] | None = None
     vocabulary: dict[str, int] | None = None
@@ -64,9 +64,6 @@ class SavedBranchModel(BaseModel):
 
     @model_validator(mode="after")
     def _kind_fields(self) -> Self:
-        if self.thresholds.keys() != frozenset(Diagnosis):
-            msg = "Uložené prahy musí obsahovat všech pět diagnóz."
-            raise ValueError(msg)
         present = {
             name
             for name in ("params", "vocabulary", "words")
