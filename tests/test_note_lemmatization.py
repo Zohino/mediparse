@@ -73,8 +73,6 @@ def assemble(
             UppercaseLemmatizer(),
             part,
         ).run()
-    tagger = root / "model.tagger"
-    tagger.write_bytes(b"test tagger")
     return LemmaAssembly(
         language=Language.EN,
         cohort=cohort,

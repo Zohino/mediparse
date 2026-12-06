@@ -167,7 +167,6 @@ def run_assembly(
     """
     selected = _language_of(language)
     check_inputs_access(environ, (paths.cohort, *paths.parts))
-    tagger = root / CZECH_TAGGER.path
     LemmaAssembly(
         language=selected,
         cohort=ParquetNoteTable(paths.cohort),
@@ -176,7 +175,7 @@ def run_assembly(
         source_file=FileArtifact(paths.cohort),
         corpus_file=FileArtifact(paths.lemmas),
         model=CZECH_TAGGER.path.name if selected is Language.CS else "en_core_web_sm",
-        model_revision=FileArtifact(tagger).sha256()
+        model_revision=FileArtifact(root / CZECH_TAGGER.path).sha256()
         if selected is Language.CS
         else installed_versions(("en-core-web-sm",))["en-core-web-sm"],
         environment=InstalledEnvironment(PACKAGES, revision),
