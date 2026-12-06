@@ -1,0 +1,138 @@
+"""Bezpečné načítání modelů evaluace a přesná reprodukce skóre."""
+
+from __future__ import annotations
+
+import functools
+import json
+from typing import TYPE_CHECKING
+
+import numpy as np
+import pytest
+import skops.io as sio
+from safetensors.numpy import save_file
+
+from mediparse.domain.clinical_text import TextNormalization
+from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.tuning import MaxF1
+from mediparse.infrastructure.branch_model import TfidfModel
+from mediparse.infrastructure.branch_model_file import BranchModelDirectory
+from tests.branch_support import branch_training
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from mediparse.infrastructure.branch_model import BranchModel
+
+
+type SavedBranch = tuple[BranchModelDirectory, BranchModel, list[str]]
+
+
+@pytest.fixture(params=["tfidf", "word2vec", "multirescnn"])
+def saved_branch(request: pytest.FixtureRequest, tmp_path: Path) -> SavedBranch:
+    """Uloží model s normalizací a vrátí jeho živou podobu.
+
+    Returns:
+        Úložiště, model a testovací texty.
+    """
+    kind = request.param
+    if kind == "multirescnn":
+        pytest.importorskip("torch")
+    normalization = TextNormalization(acronyms={"T2DM": "diabetes"}, variants={})
+    model, _, _, _, _ = branch_training(kind, tmp_path, normalization)
+    store = BranchModelDirectory(tmp_path / "nested" / "model")
+    store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
+    return store, model, ["T2DM insulin", "fracture cast", "diabetes clinic"]
+
+
+def test_saved_branch_classifies_like_trained(saved_branch: SavedBranch) -> None:
+    """Uložení včetně normalizace zachovává skóre bitově a prahy včetně rovnosti."""
+    store, model, texts = saved_branch
+    loaded = store.load()
+    expected = model.scores(texts)
+    actual = loaded.classify(texts)
+    for d in Diagnosis:
+        assert np.array_equal(expected[d], [item[d].score for item in actual])
+        assert [item[d].predicted for item in actual] == [
+            score >= 0.3 for score in expected[d]
+        ]
+
+
+def test_load_refuses_missing_directory(tmp_path: Path) -> None:
+    """Chybějící adresář je neplatný vstup."""
+    with pytest.raises(InvalidInputError):
+        BranchModelDirectory(tmp_path / "missing").load()
+
+
+@pytest.mark.parametrize("file", ["model.json", "weights.safetensors", "sklearn.skops"])
+def test_load_refuses_missing_file(saved_branch: SavedBranch, file: str) -> None:
+    """Každý druh vyžaduje své soubory."""
+    store, _, _ = saved_branch
+    path = store.path / file
+    if not path.exists():
+        pytest.skip("Druh soubor nepoužívá.")
+    path.unlink()
+    with pytest.raises(InvalidInputError):
+        store.load()
+
+
+def test_load_refuses_invalid_metadata(saved_branch: SavedBranch) -> None:
+    """Neznámý druh ani chybějící pole metadata nepřijmou."""
+    store, _, _ = saved_branch
+    path = store.path / "model.json"
+    data = json.loads(path.read_text())
+    del data["thresholds"]
+    path.write_text(json.dumps(data))
+    with pytest.raises(InvalidInputError):
+        store.load()
+    data["kind"] = "foreign"
+    path.write_text(json.dumps(data))
+    with pytest.raises(InvalidInputError):
+        store.load()
+
+
+def test_load_refuses_wrong_weights(saved_branch: SavedBranch) -> None:
+    """Chybná reprezentace nebo rozměry vah se odmítnou."""
+    store, model, _ = saved_branch
+    if isinstance(model, TfidfModel):
+        sio.dump(
+            {
+                "vectorizer": "foreign",
+                "classifiers": {d.value: m for d, m in model.classifiers.items()},
+            },
+            store.path / "sklearn.skops",
+        )
+    else:
+        save_file({"vectors": np.zeros((1, 1))}, store.path / "weights.safetensors")
+    with pytest.raises(InvalidInputError):
+        store.load()
+
+
+@pytest.mark.parametrize("damage", ["zip", "type", "partial", "preprocessor"])
+def test_load_refuses_damaged_or_untrusted_sklearn(tmp_path: Path, damage: str) -> None:
+    """Skops odmítne cizí typ i funkci uvnitř partialu nebo preprocessoru."""
+    model, _, _, _, _ = branch_training("tfidf", tmp_path)
+    store = BranchModelDirectory(tmp_path / "model")
+    store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
+    path = store.path / "sklearn.skops"
+    if damage == "zip":
+        path.write_bytes(b"not a zip")
+    elif damage == "type":
+        sio.dump(TextNormalization(acronyms={}, variants={}), path)
+    elif damage == "partial":
+        sio.dump(functools.partial(strange_preprocessor), path)
+    else:
+        assert isinstance(model, TfidfModel)
+        model.vectorizer.preprocessor = strange_preprocessor
+        store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
+    with pytest.raises(InvalidInputError):
+        store.load()
+
+
+def strange_preprocessor(text: str) -> str:
+    """Cizí funkce mimo seznam důvěryhodných typů.
+
+    Returns:
+        Nezměněný text.
+    """
+    return text

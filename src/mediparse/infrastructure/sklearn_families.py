@@ -7,19 +7,23 @@ from typing import TYPE_CHECKING, Final, Protocol, assert_never, cast
 from lightgbm import LGBMClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
+from threadpoolctl import threadpool_limits
 
 from mediparse.domain.representation import ClassifierFamily
 from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
 from mediparse.infrastructure.fasttext_classifier import FastTextClassifier
 from mediparse.infrastructure.nb_svm import NbSvmClassifier
+from mediparse.infrastructure.tfidf_text import fit_converged
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
     import numpy as np
     from sklearn.base import BaseEstimator
 
     from mediparse.domain.seed import Seed
+    from mediparse.domain.tuning import ParamValue
 
 
 # Pevný počet vláken zachovává výsledky mezi stroji i počty procesů.
@@ -82,3 +86,38 @@ def positive_scores(model: BaseEstimator, matrix: object) -> np.ndarray:
 
 class _DecisionModel(Protocol):
     def decision_function(self, matrix: object) -> np.ndarray: ...
+
+
+def family_estimator(
+    family: ClassifierFamily,
+    params: Mapping[str, ParamValue],
+    seed: Seed,
+    scratch: Path,
+) -> BaseEstimator:
+    """Složí rodinu s pevnými parametry a společným rozpočtem řešiče.
+
+    Returns:
+        Nenatrénovaný estimator.
+    """
+    model = classifier_estimator(family, seed, scratch).set_params(**params)
+    if family is ClassifierFamily.LOGREG:
+        # Rozpočet řešiče není hyperparametr a nesmí znevýhodnit rodinu.
+        model.set_params(max_iter=1000)
+    return model
+
+
+def fit_family(model: BaseEstimator, features: object, labels: Sequence[bool]) -> bool:
+    """Naučí rodinu se společným počtem vláken BLAS.
+
+    Returns:
+        Zda fit konvergoval.
+    """
+    # Jedno vlákno BLAS zrychlí malé fity a odstraní vliv počtu procesů na skóre.
+    with threadpool_limits(limits=1, user_api="blas"):
+        return fit_converged(
+            lambda: cast("_TrainableModel", model).fit(features, labels)
+        )
+
+
+class _TrainableModel(Protocol):
+    def fit(self, features: object, labels: Sequence[bool]) -> object: ...

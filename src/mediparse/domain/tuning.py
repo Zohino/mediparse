@@ -204,17 +204,28 @@ def fold_max_f1(
     Raises:
         InvalidInputError: Scorer nedodal přesně pět diagnóz nebo neplatná skóre.
     """
-    if scores.scores.keys() != frozenset(Diagnosis):
-        msg = "Scorer musí vrátit skóre pro všech pět diagnóz."
+    # Práh validace slouží k řazení konfigurací, nikoli odhadu výkonu.
+    return diagnosis_max_f1(
+        {d: [note.has_label(d) for note in notes] for d in Diagnosis}, scores.scores
+    )
+
+
+def diagnosis_max_f1(
+    labels: Mapping[Diagnosis, Sequence[bool]],
+    scores: Mapping[Diagnosis, Sequence[float]],
+) -> dict[Diagnosis, MaxF1]:
+    """Zvolí práh maximálního F1 společným pravidlem pěti diagnóz.
+
+    Returns:
+        Maxima F1 s prahy každé diagnózy.
+
+    Raises:
+        InvalidInputError: Chybí diagnóza nebo jsou neplatná skóre či labely.
+    """
+    if labels.keys() != frozenset(Diagnosis) or scores.keys() != frozenset(Diagnosis):
+        msg = "Labely i skóre musí obsahovat všech pět diagnóz."
         raise InvalidInputError(msg)
-    # Volba prahu na validaci je záměrně optimistická a společná všem ramenům;
-    # slouží k řazení konfigurací, nikoli k reportování výkonu.
-    return {
-        diagnosis: max_f1(
-            [note.has_label(diagnosis) for note in notes], scores.scores[diagnosis]
-        )
-        for diagnosis in Diagnosis
-    }
+    return {d: max_f1(labels[d], scores[d]) for d in Diagnosis}
 
 
 def macro_max_f1(f1: Mapping[Diagnosis, MaxF1]) -> float:

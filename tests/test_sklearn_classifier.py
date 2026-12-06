@@ -35,10 +35,10 @@ from mediparse.infrastructure.sklearn_classifier import (
     LinearSvmTrainer,
     LinearSvmTrainers,
     SkopsModelFile,
-    tfidf_preprocessor,
     tfidf_vectorizer,
 )
 from mediparse.infrastructure.sklearn_split import threshold_splits
+from mediparse.infrastructure.tfidf_text import tfidf_preprocessor
 from tests.model_support import (
     ACRONYM_VOCABULARY,
     FIXED_SVM_PARAMS,

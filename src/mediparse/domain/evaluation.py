@@ -11,12 +11,13 @@ from mediparse.domain.min_cell import MIN_CELL, below_min_cell
 from mediparse.domain.note import ensure_note_of_subject
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.identity import RowId, SubjectId
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.split import Split
+    from mediparse.domain.tuning import MaxF1
 
 
 @dataclass(frozen=True)
@@ -196,4 +197,21 @@ def truth_of(
         raise InvalidInputError(msg)
     return tuple(
         notes_by_id[item.note_id].has_label(item.diagnosis) for item in predictions
+    )
+
+
+def classify_scores(
+    scores: Mapping[Diagnosis, Sequence[float]], thresholds: Mapping[Diagnosis, MaxF1]
+) -> tuple[dict[Diagnosis, Classification], ...]:
+    """Použije validační prahy pro každou diagnózu zprávy.
+
+    Returns:
+        Klasifikace v pořadí zpráv.
+    """
+    return tuple(
+        {
+            d: Classification(thresholds[d].predicts(score), score)
+            for d, score in zip(scores, row, strict=True)
+        }
+        for row in zip(*scores.values(), strict=True)
     )

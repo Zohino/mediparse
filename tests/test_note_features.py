@@ -11,7 +11,7 @@ from mediparse.infrastructure.diagnosis_candidates_file import (
     load_diagnosis_variants,
     load_text_normalization,
 )
-from mediparse.infrastructure.sklearn_classifier import tfidf_vectorizer
+from mediparse.infrastructure.tfidf_text import tfidf_vectorizer
 from tests.note_features_support import MemoryFeatures, compute
 from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES
 

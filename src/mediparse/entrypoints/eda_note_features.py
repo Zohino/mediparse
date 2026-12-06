@@ -37,7 +37,7 @@ from mediparse.infrastructure.section_lexicon_config import (
     SECTION_LEXICON_PATH,
     load_section_lexicon,
 )
-from mediparse.infrastructure.sklearn_classifier import tfidf_vectorizer
+from mediparse.infrastructure.tfidf_text import tfidf_vectorizer
 
 if TYPE_CHECKING:
     from collections.abc import Mapping

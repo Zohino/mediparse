@@ -159,6 +159,16 @@ class StageNetwork(BaseModel):
     min_count: PositiveInt
     stopping_parts: Annotated[int, Field(ge=2)]
 
+    def estimator_params(self, device: str) -> dict[str, ParamValue]:
+        """Oddělí parametry estimátoru od dělení pacientů.
+
+        Returns:
+            Technické parametry s konkrétním zařízením.
+        """
+        return self.model_dump(exclude={"stopping_parts", "device"}) | {
+            "device": device
+        }
+
 
 class StageTransformer(BaseModel):
     """Technické podmínky dolaďování transformeru zahrnuté do hashe configu."""
@@ -221,6 +231,31 @@ class StageTuningConfig(BaseModel):
         return next(
             branch for branch in self.branches if branch.name == params[BRANCH_KEY]
         )
+
+    def fixed_branch(self, params: Mapping[str, ParamValue]) -> Branch:
+        """Ověří úplnost pevných parametrů a identitu větve.
+
+        Returns:
+            Deklarovaná větev s přesně odpovídajícími klíči parametrů.
+
+        Raises:
+            InvalidInputError: Větev chybí, není známá nebo klíče nesouhlasí.
+        """
+        branch = next(
+            (
+                branch
+                for branch in self.branches
+                if branch.name == params.get(BRANCH_KEY)
+            ),
+            None,
+        )
+        if branch is None:
+            msg = "Pevné parametry musí určit známou větev."
+            raise InvalidInputError(msg)
+        if params.keys() != {BRANCH_KEY, *(p.name for p in branch.prefixed_space())}:
+            msg = "Pevné parametry musí obsahovat právě klíče větve."
+            raise InvalidInputError(msg)
+        return branch
 
     @property
     def startup_trials(self) -> int:

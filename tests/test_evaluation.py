@@ -9,6 +9,7 @@ from hypothesis import strategies as st
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.evaluation import (
     Prediction,
+    classify_scores,
     ensure_both_classes,
     ensure_complete_folds,
     ensure_min_cell,
@@ -20,6 +21,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.note import NoteSubjectMismatchError, note_id
 from mediparse.domain.split import Split
+from mediparse.domain.tuning import MaxF1
 from tests.model_support import prediction
 
 LABELED_NOTES = (
@@ -195,3 +197,11 @@ def test_note_of_subject_outside_split_is_rejected() -> None:
 
     with pytest.raises(InvalidInputError, match="mimo split"):
         ensure_complete_folds(_fold(FOLD_0), (*NOTES, stranger), SPLIT)
+
+
+def test_classify_scores_includes_threshold_boundary() -> None:
+    """Práh 0,3 zahrnuje rovnost a odmítá 0,29."""
+    actual = classify_scores(
+        {d: [0.3, 0.29] for d in Diagnosis}, {d: MaxF1(0.8, 0.3) for d in Diagnosis}
+    )
+    assert all(actual[0][d].predicted and not actual[1][d].predicted for d in Diagnosis)
