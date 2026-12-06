@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 from mediparse.domain.model_input import ModelInput
 from mediparse.domain.run_manifest import RefinementCandidate
@@ -33,6 +33,7 @@ def training_inputs(
     corpus: Sequence[InputNote] | None = None,
     *,
     stage: Path | None = None,
+    refinement_data: Literal["same", "foreign"] = "foreign",
     **config_fields: object,
 ) -> TrainingPaths:
     """Zapíše syntetický korpus a skutečné vstupy skládání tréninku.
@@ -72,7 +73,7 @@ def training_inputs(
             "seed": fields["seed"],
             "validation_parts": fields["validation_parts"],
             "network_device": "cpu",
-            "refinement_data": "foreign",
+            "refinement_data": refinement_data,
         }),
         encoding="utf-8",
     )

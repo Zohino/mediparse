@@ -1083,3 +1083,23 @@ def test_training_refuses_foreign_refinement_or_unknown_row(
         is ExitCode.REFUSED
     )
     assert _existing(paths) == []
+
+
+@pytest.mark.parametrize("mismatch", [None, "dataset_sha256", "split_sha256"])
+def test_training_checks_same_refinement_data(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, mismatch: str | None
+) -> None:
+    """Doladění stejného korpusu a splitu projde; každý cizí otisk zastaví fit."""
+    paths = training_inputs(tmp_path, refinement_data="same")
+    manifest = json.loads(paths.refinement.read_bytes())
+    manifest.update(
+        dataset_sha256=file_sha256(paths.corpus.cohort),
+        split_sha256=ParquetSplitTable(paths.corpus.split).read().split.sha256(),
+    )
+    if mismatch is not None:
+        manifest[mismatch] = "f" * 64
+    paths.refinement.write_text(json.dumps(manifest), encoding="utf-8")
+    assert _run(paths) is (ExitCode.OK if mismatch is None else ExitCode.REFUSED)
+    if mismatch is not None:
+        assert _existing(paths) == []
+        assert mismatch in caplog.text
