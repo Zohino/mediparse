@@ -12,9 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from safetensors import SafetensorError
 from safetensors.numpy import load_file, save_file
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
-from sklearn.svm import LinearSVC
 from skops.io.exceptions import UntrustedTypesFoundException
 
 from mediparse.domain.clinical_text import TextNormalization
@@ -23,14 +21,13 @@ from mediparse.domain.evaluation import Classification, classify_scores
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.tuning import ParamValue
 from mediparse.infrastructure.branch_model import (
+    EVALUATION_FAMILIES,
     BranchModel,
     MultiResCnnModel,
     TfidfModel,
     Word2VecModel,
 )
-from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
 from mediparse.infrastructure.input_file import parse_file
-from mediparse.infrastructure.nb_svm import NbSvmClassifier
 from mediparse.infrastructure.tfidf_text import TRUSTED_FUNCTIONS
 from mediparse.infrastructure.word2vec import Word2VecFeatures
 
@@ -46,7 +43,6 @@ TRUSTED_TYPES = (
     "mediparse.infrastructure.nb_svm.NbSvmClassifier",
     "mediparse.infrastructure.complement_nb.ComplementNbLogOdds",
 )
-CLASSIFIERS = (ComplementNbLogOdds, LogisticRegression, LinearSVC, NbSvmClassifier)
 
 
 class SavedBranchModel(BaseModel):
@@ -245,7 +241,8 @@ def _classifiers(archive: object) -> dict[Diagnosis, BaseEstimator]:
         raise InvalidInputError(msg)
     models = archive["classifiers"]
     if models.keys() != {d.value for d in Diagnosis} or not all(
-        isinstance(model, CLASSIFIERS) for model in models.values()
+        isinstance(model, tuple(EVALUATION_FAMILIES.values()))
+        for model in models.values()
     ):
         msg = "Model musí obsahovat pět podporovaných klasifikátorů."
         raise InvalidInputError(msg)

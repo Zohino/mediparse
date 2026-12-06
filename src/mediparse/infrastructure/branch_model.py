@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Final, cast
 
 import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import LinearSVC
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
@@ -16,6 +18,8 @@ from mediparse.domain.representation import (
     Word2VecRepresentation,
 )
 from mediparse.domain.scoring_model import FittedBranch
+from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
+from mediparse.infrastructure.nb_svm import NbSvmClassifier
 from mediparse.infrastructure.sklearn_families import (
     diagnosis_columns,
     family_estimator,
@@ -44,6 +48,14 @@ if TYPE_CHECKING:
     from mediparse.domain.training import TrainingConfig
     from mediparse.domain.tuning import ParamValue
     from mediparse.infrastructure.multirescnn import MultiResCnnClassifier
+
+
+EVALUATION_FAMILIES: Final = {
+    ClassifierFamily.COMPLEMENT_NB: ComplementNbLogOdds,
+    ClassifierFamily.LOGREG: LogisticRegression,
+    ClassifierFamily.LINEAR_SVM: LinearSVC,
+    ClassifierFamily.NB_SVM: NbSvmClassifier,
+}
 
 
 def _family_scores(
@@ -276,13 +288,7 @@ class BranchTrainers:
             isinstance(
                 branch.representation, (TfidfRepresentation, Word2VecRepresentation)
             )
-            and branch.family.family
-            in {
-                ClassifierFamily.COMPLEMENT_NB,
-                ClassifierFamily.LOGREG,
-                ClassifierFamily.LINEAR_SVM,
-                ClassifierFamily.NB_SVM,
-            }
+            and branch.family.family in EVALUATION_FAMILIES
         ) or (
             isinstance(branch.representation, TokensSpec)
             and branch.family.family is ClassifierFamily.MULTIRESCNN
