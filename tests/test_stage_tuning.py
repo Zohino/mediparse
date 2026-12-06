@@ -484,16 +484,17 @@ def test_concurrent_errors_raise_first_started_and_log_only_types(
     assert caplog.messages == ["Pokus 1 selhal: ValueError"]
 
 
-@pytest.mark.parametrize("stage", ["networks", "classical"])
-def test_with_network_device(stage: str) -> None:
-    """Zařízení tréninku přepíše pouze zařízení sítě."""
-    config = load_stage_config(REPOSITORY / f"config/stage_{stage}.json")
+def test_with_network_device_changes_network() -> None:
+    """Síťový stupeň zachová síť se změněným zařízením."""
+    config = load_stage_config(REPOSITORY / "config/stage_networks.json")
+    assert config.network is not None
     changed = config.with_network_device("cpu")
-    if config.network is None:
-        assert changed == config
-    else:
-        assert changed.network is not None
-        assert changed.network.device == "cpu"
-        assert changed.network.model_dump(
-            exclude={"device"}
-        ) == config.network.model_dump(exclude={"device"})
+    assert changed.network == config.network.model_copy(update={"device": "cpu"})
+
+
+def test_with_network_device_preserves_classical_config() -> None:
+    """Klasický stupeň nemá síť a zůstane beze změny."""
+    config = load_stage_config(REPOSITORY / "config/stage_classical.json")
+    changed = config.with_network_device("cpu")
+    assert config.network is None
+    assert changed == config
