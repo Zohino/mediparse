@@ -9,7 +9,7 @@ from mediparse.domain.split import Holdout
 from mediparse.infrastructure.branch_model import SklearnBranchTrainer
 from mediparse.infrastructure.sklearn_split import holdout_mask
 from mediparse.infrastructure.stage_config import load_stage_config
-from tests.model_support import diagnosis_notes, separable_notes
+from tests.model_support import SEPARABLE_VOCABULARY, diagnosis_notes, separable_notes
 from tests.stage_support import network_stage_config, word2vec_stage_config
 from tests.support import REPOSITORY
 
@@ -41,7 +41,10 @@ def branch_config(kind: str) -> tuple[StageTuningConfig, str]:
 
 
 def branch_training(
-    kind: str, scratch: Path, normalization: TextNormalization | None = None
+    kind: str,
+    scratch: Path,
+    normalization: TextNormalization | None = None,
+    vocabulary: tuple[str, str] = SEPARABLE_VOCABULARY,
 ) -> tuple[
     BranchModel, SklearnBranchTrainer, StageTuningConfig, dict[str, ParamValue], Holdout
 ]:
@@ -53,7 +56,7 @@ def branch_training(
     config, name = branch_config(kind)
     branch = next(b for b in config.branches if b.name == name)
     params = branch.default_params()
-    train = diagnosis_notes(separable_notes(18))
+    train = diagnosis_notes(separable_notes(18, vocabulary))
     test = train[:7]
     fold = Holdout(0, train, test)
     fit, validation = train, test

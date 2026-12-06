@@ -18,6 +18,7 @@ from mediparse.domain.tuning import MaxF1
 from mediparse.infrastructure.branch_model import MultiResCnnModel, TfidfModel
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from tests.branch_support import branch_training
+from tests.model_support import SEPARABLE_VOCABULARY
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -143,3 +144,33 @@ def strange_preprocessor(text: str) -> str:
         Nezměněný text.
     """
     return text
+
+
+@pytest.mark.parametrize("kind", ["word2vec", "multirescnn"])
+@pytest.mark.parametrize("normalizes", [True, False])
+def test_fit_and_inference_normalize_acronyms(
+    kind: str, tmp_path: Path, *, normalizes: bool
+) -> None:
+    """Zkratka je ekvivalentní názvu při fitu i inferenci, ablace je odliší."""
+    if kind == "multirescnn":
+        pytest.importorskip("torch")
+    normalization = TextNormalization(acronyms={"T2DM": "diabetes"}, variants={})
+    alias_vocabulary = (
+        SEPARABLE_VOCABULARY[0].replace("diabetes", "T2DM"),
+        SEPARABLE_VOCABULARY[1],
+    )
+    canonical, *_ = branch_training(kind, tmp_path, normalization)
+    alias, *_ = branch_training(kind, tmp_path, normalization, alias_vocabulary)
+    ablated, *_ = branch_training(kind, tmp_path, None)
+    texts = ["T2DM insulin", "diabetes insulin"]
+    model = alias if normalizes else ablated
+    store = BranchModelDirectory(tmp_path / str(normalizes))
+    store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
+    for scored in (model, store.load().model):
+        scores = scored.scores(texts)
+        for diagnosis in Diagnosis:
+            if normalizes:
+                assert scores[diagnosis][0] == scores[diagnosis][1]
+                assert scores[diagnosis] == canonical.scores(texts)[diagnosis]
+            else:
+                assert scores[diagnosis][0] != scores[diagnosis][1]
