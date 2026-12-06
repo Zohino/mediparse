@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import warnings
 from typing import TYPE_CHECKING, Final, Protocol, assert_never, cast
 
 from lightgbm import LGBMClassifier
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import LinearSVC
 from threadpoolctl import threadpool_limits
@@ -14,10 +16,9 @@ from mediparse.domain.representation import ClassifierFamily
 from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
 from mediparse.infrastructure.fasttext_classifier import FastTextClassifier
 from mediparse.infrastructure.nb_svm import NbSvmClassifier
-from mediparse.infrastructure.tfidf_text import fit_converged
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
     import numpy as np
@@ -134,3 +135,21 @@ def diagnosis_columns(scores: np.ndarray) -> dict[Diagnosis, tuple[float, ...]]:
     for j, d in enumerate(Diagnosis):
         columns[d] = tuple(float(v) for v in scores[:, j])
     return columns
+
+
+def fit_converged(fit: Callable[[], object]) -> bool:
+    """Fitne estimator a zachová ostatní varování jako diagnostiku volajícího.
+
+    Returns:
+        Zda všechny fity estimatoru konvergovaly.
+    """
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", ConvergenceWarning)
+        fit()
+    # record=True zachytí i jiné kategorie; jejich diagnostika nesmí zmizet.
+    for item in caught:
+        if not issubclass(item.category, ConvergenceWarning):
+            warnings.warn_explicit(
+                item.message, item.category, item.filename, item.lineno
+            )
+    return not any(issubclass(item.category, ConvergenceWarning) for item in caught)

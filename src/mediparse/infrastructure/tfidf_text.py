@@ -1,13 +1,11 @@
-"""TF-IDF, společné předzpracování textu a diagnostika konvergence."""
+"""TF-IDF se společným předzpracováním textu."""
 
 from __future__ import annotations
 
 import functools
-import warnings
 from typing import TYPE_CHECKING, Annotated, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt
-from sklearn.exceptions import ConvergenceWarning
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from mediparse.domain.clinical_text import (
@@ -127,24 +125,6 @@ TRUSTED_FUNCTIONS: Final = (
     "functools.partial",
     "mediparse.infrastructure.tfidf_text.tfidf_preprocessor",
 )
-
-
-def fit_converged(fit: Callable[[], object]) -> bool:
-    """Fitne estimator a zachová ostatní varování jako diagnostiku volajícího.
-
-    Returns:
-        Zda všechny fity estimatoru konvergovaly.
-    """
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always", ConvergenceWarning)
-        fit()
-    # record=True zachytí i jiné kategorie; jejich diagnostika nesmí zmizet.
-    for item in caught:
-        if not issubclass(item.category, ConvergenceWarning):
-            warnings.warn_explicit(
-                item.message, item.category, item.filename, item.lineno
-            )
-    return not any(issubclass(item.category, ConvergenceWarning) for item in caught)
 
 
 def joined_tokens(normalization: TextNormalization | None) -> Callable[[str], str]:
