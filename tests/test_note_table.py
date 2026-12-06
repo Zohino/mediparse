@@ -319,3 +319,25 @@ def test_stream_reads_rows_across_batches(tmp_path: Path) -> None:
     )
     table.write(notes)
     assert tuple(table.stream()) == notes
+
+
+def test_stream_rows_reads_only_requested_slice(tmp_path: Path) -> None:
+    """Úsek přes hranici skupin zachová řádky 1000 až 1099."""
+    table = ParquetNoteTable(tmp_path / "notes.parquet", batch_size=1024)
+    notes = tuple(
+        InputNote(f"1-DS-{i}", 1, Language.EN, str(i), frozenset()) for i in range(2500)
+    )
+    table.write(notes)
+    assert table.count() == 2500
+    assert tuple(table.stream_rows(range(1000, 1100))) == notes[1000:1100]
+
+
+def test_write_streams_iterable_in_batches(tmp_path: Path) -> None:
+    """Generátor 2500 zpráv vytvoří tři skupiny po nejvýše 1024 řádcích."""
+    table = ParquetNoteTable(tmp_path / "notes.parquet", batch_size=1024)
+    notes = tuple(
+        InputNote(f"1-DS-{i}", 1, Language.EN, str(i), frozenset()) for i in range(2500)
+    )
+    table.write(note for note in notes)
+    assert table.read() == notes
+    assert pq.ParquetFile(table.path).metadata.num_row_groups == 3

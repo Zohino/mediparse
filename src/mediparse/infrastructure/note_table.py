@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from itertools import batched
 from typing import TYPE_CHECKING, Any, Final
 
 import pyarrow as pa
@@ -16,11 +17,12 @@ from mediparse.domain.note import NoteIdentityError
 from mediparse.infrastructure.parquet_file import (
     iter_batches,
     note_identity_error,
-    write_table,
+    open_parquet,
+    write_batches,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterable, Iterator
     from pathlib import Path
 
     from mediparse.domain.identity import SubjectId
@@ -41,22 +43,68 @@ class ParquetNoteTable:
     path: Path
     batch_size: int = 1024
 
-    def write(self, notes: Sequence[InputNote]) -> None:
-        """Zapíše fixtury ve schématu tabulky, nadřazený adresář založí.
+    def write(self, notes: Iterable[InputNote]) -> None:
+        """Zapíše zprávy po pevných dávkách a založí nadřazený adresář."""
+        write_batches(
+            self.path,
+            (
+                self._batch(batch)
+                for batch in batched(notes, self.batch_size, strict=False)
+            ),
+            SCHEMA,
+        )
 
-        V pipeline tabulku zapisuje kohorta přes adaptér ``duckdb_cohort``.
-        """
-        columns = {
-            "note_id": [note.note_id for note in notes],
-            "subject_id": [note.subject_id for note in notes],
-            "language": [note.language for note in notes],
-            "text": [note.text for note in notes],
-            **{
-                diagnosis.value: [diagnosis in note.labels for note in notes]
-                for diagnosis in Diagnosis
+    @staticmethod
+    def _batch(notes: tuple[InputNote, ...]) -> pa.RecordBatch:
+        return pa.RecordBatch.from_pydict(
+            {
+                "note_id": [note.note_id for note in notes],
+                "subject_id": [note.subject_id for note in notes],
+                "language": [note.language for note in notes],
+                "text": [note.text for note in notes],
+                **{
+                    diagnosis.value: [diagnosis in note.labels for note in notes]
+                    for diagnosis in Diagnosis
+                },
             },
-        }
-        write_table(self.path, columns, SCHEMA)
+            schema=SCHEMA,
+        )
+
+    def count(self) -> int:
+        """Zjistí počet řádků z metadat po ověření schématu.
+
+        Returns:
+            Počet zpráv tabulky.
+        """
+        with open_parquet(self.path, SCHEMA) as source:
+            return source.metadata.num_rows
+
+    def stream_rows(self, rows: range) -> Iterator[InputNote]:
+        """Čte jen skupiny překrývající souvislý úsek řádků.
+
+        Yields:
+            Zprávy požadovaného úseku v pořadí souboru.
+        """
+        with open_parquet(self.path, SCHEMA) as source:
+            offset = 0
+            groups = []
+            first = 0
+            for index in range(source.metadata.num_row_groups):
+                end = offset + source.metadata.row_group(index).num_rows
+                if offset < rows.stop and end > rows.start:
+                    first = first if groups else offset
+                    groups.append(index)
+                offset = end
+            for batch in source.iter_batches(
+                batch_size=self.batch_size, row_groups=groups
+            ):
+                start = max(0, rows.start - first)
+                stop = min(batch.num_rows, rows.stop - first)
+                yield from (
+                    self._note(row)
+                    for row in batch.slice(start, max(0, stop - start)).to_pylist()
+                )
+                first += batch.num_rows
 
     def read(self) -> tuple[InputNote, ...]:
         """Přečte řádky tabulky v pořadí souboru.
