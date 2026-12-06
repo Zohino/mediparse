@@ -12,7 +12,7 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.representation import ClassifierFamily
 from mediparse.domain.stage_tuning import Branch
-from mediparse.infrastructure.branch_model import SklearnBranchTrainer
+from mediparse.infrastructure.branch_model import SklearnBranchTrainer, TfidfModel
 from mediparse.infrastructure.sklearn_stage import SklearnStageScorer
 from tests.branch_support import branch_config, branch_training
 
@@ -20,19 +20,53 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-@pytest.mark.parametrize("kind", ["tfidf", "word2vec", "multirescnn", "logreg"])
-def test_trained_branch_scores_match_stage_scorer(kind: str, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("name", "nondefault"),
+    [
+        ("word/nb_svm", False),
+        ("word/nb_svm", True),
+        ("word/logreg", True),
+        ("char_wb/nb_svm", True),
+        ("char_wb/logreg", True),
+        ("w2v/linear_svm", False),
+        ("tok/multirescnn", False),
+    ],
+)
+def test_trained_branch_scores_match_stage_scorer(
+    name: str, tmp_path: Path, *, nondefault: bool
+) -> None:
     """Skóre splní tolerance briefu vůči samostatnému scoreru."""
-    if kind == "multirescnn":
+    if name == "tok/multirescnn":
         pytest.importorskip("torch")
-    model, _, config, params, fold = branch_training(kind, tmp_path)
+    representation = name.split("/", maxsplit=1)[0]
+    overrides = (
+        {
+            f"{representation}.{key}": value
+            for key, value in {
+                "ngram_min": 2 if representation == "char_wb" else 1,
+                "ngram_max": 4,
+                "min_df": 2,
+                "max_df": 0.9,
+                "sublinear_tf": False,
+            }.items()
+        }
+        if nondefault
+        else {}
+    )
+    model, _, config, params, fold = branch_training(
+        name, tmp_path, overrides=overrides
+    )
+    if nondefault and representation == "word":
+        assert isinstance(model, TfidfModel)
+        assert "visit" not in model.vectorizer.vocabulary_
+
     scorer = SklearnStageScorer(
         config, {r.name: None for r in config.representations}, 7, tmp_path, Mock()
     )
     expected = scorer.score_folds(params, [fold])[0].scores
     actual = model.scores([n.text for n in fold.test])
     for diagnosis in Diagnosis:
-        if kind == "multirescnn":
+        if name == "tok/multirescnn":
             assert np.array_equal(actual[diagnosis], expected[diagnosis])
         else:
             assert np.allclose(
@@ -42,7 +76,7 @@ def test_trained_branch_scores_match_stage_scorer(kind: str, tmp_path: Path) -> 
 
 def test_unsupported_branch_is_refused(tmp_path: Path) -> None:
     """LightGBM ještě nemá uložení evaluace."""
-    config, _ = branch_config("tfidf")
+    config = branch_config("word/nb_svm")
     original = next(b for b in config.branches if b.name == "word/lightgbm_lsa")
     branch = Branch(
         original.representation,

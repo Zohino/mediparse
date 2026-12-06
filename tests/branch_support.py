@@ -14,6 +14,7 @@ from tests.stage_support import network_stage_config, word2vec_stage_config
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from mediparse.domain.clinical_text import TextNormalization
@@ -22,29 +23,30 @@ if TYPE_CHECKING:
     from mediparse.infrastructure.branch_model import BranchModel
 
 
-def branch_config(kind: str) -> tuple[StageTuningConfig, str]:
-    """Vrátí malý config testované vítězné rodiny.
+def branch_config(name: str) -> StageTuningConfig:
+    """Vrátí malý config podle reprezentace testované větve.
 
     Returns:
-        Config stupně a jméno větve.
+        Config stupně obsahující pojmenovanou větev.
     """
-    if kind == "word2vec":
+    if name.startswith("w2v/"):
         config = word2vec_stage_config()
-        family = load_stage_config(REPOSITORY / "config/stage_embeddings.json").families
-        svm = next(f for f in family if f.family.value == "linear_svm")
-        return config.model_copy(update={"families": (svm,)}), "w2v/linear_svm"
-    if kind == "multirescnn":
-        return network_stage_config(), "tok/multirescnn"
-    return load_stage_config(
-        REPOSITORY / "config/stage_classical.json"
-    ), f"word/{'logreg' if kind == 'logreg' else 'nb_svm'}"
+        families = load_stage_config(
+            REPOSITORY / "config/stage_embeddings.json"
+        ).families
+        svm = next(f for f in families if f.family.value == "linear_svm")
+        return config.model_copy(update={"families": (svm,)})
+    if name.startswith("tok/"):
+        return network_stage_config()
+    return load_stage_config(REPOSITORY / "config/stage_classical.json")
 
 
 def branch_training(
-    kind: str,
+    name: str,
     scratch: Path,
     normalization: TextNormalization | None = None,
     vocabulary: tuple[str, str] = SEPARABLE_VOCABULARY,
+    overrides: Mapping[str, ParamValue] | None = None,
 ) -> tuple[
     BranchModel, SklearnBranchTrainer, StageTuningConfig, dict[str, ParamValue], Holdout
 ]:
@@ -53,14 +55,14 @@ def branch_training(
     Returns:
         Model, trenér, config, parametry a fold pro nezávislý scorer.
     """
-    config, name = branch_config(kind)
+    config = branch_config(name)
     branch = next(b for b in config.branches if b.name == name)
-    params = branch.default_params()
+    params = {**branch.default_params(), **(overrides or {})}
     train = diagnosis_notes(separable_notes(18, vocabulary))
     test = train[:7]
     fold = Holdout(0, train, test)
     fit, validation = train, test
-    if kind == "multirescnn" and config.network is not None:
+    if config.network is not None:
         mask = holdout_mask(train, config.network.stopping_parts, 7)
         fit = tuple(n for n, stop in zip(train, mask, strict=True) if not stop)
         validation = tuple(n for n, stop in zip(train, mask, strict=True) if stop)

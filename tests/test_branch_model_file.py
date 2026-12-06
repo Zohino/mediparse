@@ -29,20 +29,20 @@ if TYPE_CHECKING:
 type SavedBranch = tuple[BranchModelDirectory, BranchModel, list[str]]
 
 
-@pytest.fixture(params=["tfidf", "word2vec", "multirescnn"])
+@pytest.fixture(params=["word/nb_svm", "w2v/linear_svm", "tok/multirescnn"])
 def saved_branch(request: pytest.FixtureRequest, tmp_path: Path) -> SavedBranch:
     """Uloží model s normalizací a vrátí jeho živou podobu.
 
     Returns:
         Úložiště, model a testovací texty.
     """
-    kind = request.param
-    if kind == "multirescnn":
+    name = request.param
+    if name == "tok/multirescnn":
         pytest.importorskip("torch")
     normalization = TextNormalization(
         acronyms={"T2DM": "diabetes"}, variants={"fractur": "fracture"}
     )
-    model, _, _, _, _ = branch_training(kind, tmp_path, normalization)
+    model, _, _, _, _ = branch_training(name, tmp_path, normalization)
     store = BranchModelDirectory(tmp_path / "nested" / "model")
     store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
     return store, model, ["T2DM insulin", "fractur cast", "diabetes clinic"]
@@ -119,7 +119,7 @@ def test_load_refuses_wrong_weights(saved_branch: SavedBranch) -> None:
 @pytest.mark.parametrize("damage", ["zip", "type", "partial", "preprocessor"])
 def test_load_refuses_damaged_or_untrusted_sklearn(tmp_path: Path, damage: str) -> None:
     """Skops odmítne cizí typ i funkci uvnitř partialu nebo preprocessoru."""
-    model, _, _, _, _ = branch_training("tfidf", tmp_path)
+    model, _, _, _, _ = branch_training("word/nb_svm", tmp_path)
     store = BranchModelDirectory(tmp_path / "model")
     store.save(model, {d: MaxF1(0.8, 0.3) for d in Diagnosis})
     path = store.path / "sklearn.skops"
@@ -146,22 +146,22 @@ def strange_preprocessor(text: str) -> str:
     return text
 
 
-@pytest.mark.parametrize("kind", ["word2vec", "multirescnn"])
+@pytest.mark.parametrize("name", ["w2v/linear_svm", "tok/multirescnn"])
 @pytest.mark.parametrize("normalizes", [True, False])
 def test_fit_and_inference_normalize_acronyms(
-    kind: str, tmp_path: Path, *, normalizes: bool
+    name: str, tmp_path: Path, *, normalizes: bool
 ) -> None:
     """Zkratka je ekvivalentní názvu při fitu i inferenci, ablace je odliší."""
-    if kind == "multirescnn":
+    if name == "tok/multirescnn":
         pytest.importorskip("torch")
     normalization = TextNormalization(acronyms={"T2DM": "diabetes"}, variants={})
     alias_vocabulary = (
         SEPARABLE_VOCABULARY[0].replace("diabetes", "T2DM"),
         SEPARABLE_VOCABULARY[1],
     )
-    canonical, *_ = branch_training(kind, tmp_path, normalization)
-    alias, *_ = branch_training(kind, tmp_path, normalization, alias_vocabulary)
-    ablated, *_ = branch_training(kind, tmp_path, None)
+    canonical, *_ = branch_training(name, tmp_path, normalization)
+    alias, *_ = branch_training(name, tmp_path, normalization, alias_vocabulary)
+    ablated, *_ = branch_training(name, tmp_path, None)
     texts = ["T2DM insulin", "diabetes insulin"]
     model = alias if normalizes else ablated
     store = BranchModelDirectory(tmp_path / str(normalizes))
