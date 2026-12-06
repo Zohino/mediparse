@@ -153,3 +153,36 @@ def test_subject_outside_split_stops_before_saving() -> None:
     with pytest.raises(InvalidInputError, match="Pacienti mimo split"):
         use_case.run(parsed_training_config())
     trainer.fit.assert_not_called()
+
+
+def test_one_positive_patient_in_each_inner_part_is_sufficient() -> None:
+    """Právě jeden pozitivní pacient CKD ve fitu i validaci je platná hranice."""
+    notes = tuple(
+        replace(n, labels=n.labels - {Diagnosis.CKD}) if n.subject_id in {8, 12} else n
+        for n in NOTES
+    )
+    use_case, trainer, store, sink = _use_case(notes)
+    use_case.run(parsed_training_config(validation_parts=2))
+    _, fit_labels, _, validation_labels = trainer.fit.call_args.args
+    assert sum(fit_labels[Diagnosis.CKD]) == sum(validation_labels[Diagnosis.CKD]) == 1
+    store.save.assert_called_once()
+    sink.write.assert_called_once()
+
+
+@pytest.mark.parametrize("short", ["one", "all"])
+def test_short_scores_stop_before_save(short: str) -> None:
+    """Chybějící skóre jedné i všech diagnóz nesmí tiše zkrátit predikce."""
+    use_case, trainer, store, sink = _use_case()
+
+    def scores(texts: list[str]) -> dict[Diagnosis, tuple[float, ...]]:
+        result: dict[Diagnosis, tuple[float, ...]] = {d: SCORES[d] for d in Diagnosis}
+        if texts == [n.text for n in NOTES[:4]]:
+            for diagnosis in Diagnosis if short == "all" else (Diagnosis.CKD,):
+                result[diagnosis] = result[diagnosis][:-1]
+        return result
+
+    trainer.fit.return_value.model.scores.side_effect = scores
+    with pytest.raises(ValueError, match="zip"):
+        use_case.run(parsed_training_config(validation_parts=2))
+    store.save.assert_not_called()
+    sink.write.assert_not_called()
