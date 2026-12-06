@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -109,9 +110,10 @@ def test_shards_then_assembly_equal_whole_table(
 
 
 def test_manifest_records_hashes_and_counts(
-    tmp_path: Path, notes: tuple[InputNote, ...]
+    tmp_path: Path, notes: tuple[InputNote, ...], caplog: pytest.LogCaptureFixture
 ) -> None:
     """Manifest obsahuje nezávisle vypočtené otisky a ruční počty."""
+    caplog.set_level(logging.INFO)
     assemble(tmp_path, notes, 3).run()
     manifest = LemmatizationManifest.model_validate_json(
         (tmp_path / "manifest.json").read_bytes()
@@ -127,6 +129,12 @@ def test_manifest_records_hashes_and_counts(
     assert manifest.tagger_sha256 == hashlib.sha256(b"test tagger").hexdigest()
     assert manifest.notes == 5
     assert manifest.shards == 3
+    assert caplog.messages == [
+        "Díl 1 z 3: zlemmatizováno 1 zpráv jazyka en.",
+        "Díl 2 z 3: zlemmatizováno 2 zpráv jazyka en.",
+        "Díl 3 z 3: zlemmatizováno 2 zpráv jazyka en.",
+        "Složeno 5 zpráv jazyka en z 3 dílů.",
+    ]
 
 
 def test_assembly_rejects_missing_part(
@@ -134,7 +142,10 @@ def test_assembly_rejects_missing_part(
 ) -> None:
     """Dva ze tří dílů nesmějí vytvořit manifest."""
     assembly = assemble(tmp_path, notes, 3, missing=True)
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(
+        InvalidInputError,
+        match="Počet zpráv složených dílů neodpovídá neprázdné kohortě",
+    ):
         assembly.run()
     assert not (tmp_path / "manifest.json").exists()
 
@@ -148,7 +159,17 @@ def test_rejects_note_in_other_language(
     )
     source = ParquetNoteTable(tmp_path / "cohort.parquet")
     source.write([note])
-    with pytest.raises(InvalidInputError) as error:
+    caplog.set_level(logging.DEBUG)
+    ShardLemmatization(
+        Language.CS,
+        Shard(index=1, count=1),
+        source,
+        UppercaseLemmatizer(),
+        ParquetNoteTable(tmp_path / "valid.parquet"),
+    ).run()
+    with pytest.raises(
+        InvalidInputError, match=r"zprávu v jazyce cs.*jazyk en"
+    ) as error:
         ShardLemmatization(
             Language.EN,
             Shard(index=1, count=1),
@@ -156,6 +177,7 @@ def test_rejects_note_in_other_language(
             UppercaseLemmatizer(),
             ParquetNoteTable(tmp_path / "part.parquet"),
         ).run()
+    assert caplog.records
     assert note.note_id not in str(error.value) + caplog.text
     assert (
         str(error.value)
@@ -166,6 +188,9 @@ def test_rejects_note_in_other_language(
 def test_assembly_rejects_empty_cohort(tmp_path: Path) -> None:
     """Prázdná kohorta nezaloží manifest s nulovým počtem zpráv."""
     assembly = assemble(tmp_path, (), 1)
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(
+        InvalidInputError,
+        match="Počet zpráv složených dílů neodpovídá neprázdné kohortě",
+    ):
         assembly.run()
     assert not (tmp_path / "manifest.json").exists()
