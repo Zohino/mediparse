@@ -241,7 +241,7 @@ class MultiResCnnClassifier(BaseEstimator):
             InvalidInputError: Stav neodpovídá síti.
         """
         try:
-            # Jedno vlákno drží CPU skóre bitově shodná s tréninkem před volbou prahů (K1).
+            # Jedno vlákno drží CPU skóre bitově stejná jako při tréninku před volbou prahů (K1).
             torch.set_num_threads(TORCH_THREADS)
             restored = cls().set_params(**params, device=device)
             restored.vocabulary_ = dict(vocabulary)
