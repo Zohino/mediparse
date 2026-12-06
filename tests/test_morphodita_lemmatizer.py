@@ -44,6 +44,7 @@ def lemmatizer() -> MorphoditaLemmatizer:
             "bez nevolnost, neurologický nález negativní.",
         ),
         ("Pacientka ___ přijata.", "pacientka ___ přijmout."),
+        (" Pacient přijat.", " pacient přijmout."),
         ("", ""),
     ],
 )
