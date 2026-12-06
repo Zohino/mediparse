@@ -193,3 +193,13 @@ def test_eda_source_is_synthetic_mimic_output(tmp_path: Path) -> None:
         str(SYNTHETIC_MIMIC_TABLES / name)
         for name in ("discharge.parquet", "diagnoses_icd.parquet", "synthetic.json")
     } <= paths
+
+
+def test_lemma_target_scatters_english_cohort(tmp_path: Path) -> None:
+    """Samostatný cíl lemmat naplánuje dvacet souvislých dílů a složení."""
+    jobs = _planned_paths(tmp_path, ["build/smoketest/lemmas-en.parquet"])
+    assert {"lemmatize_shard", "gather_lemmas"} <= jobs.keys()
+    assert "build/smoketest/lemmatization/en.json" in jobs["gather_lemmas"]
+    assert {
+        f"build/smoketest/lemmas-en-{i}-of-20.parquet" for i in range(1, 21)
+    } <= jobs["lemmatize_shard"]
