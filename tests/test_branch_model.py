@@ -12,9 +12,14 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.representation import ClassifierFamily
 from mediparse.domain.stage_tuning import Branch
-from mediparse.infrastructure.branch_model import SklearnBranchTrainer, TfidfModel
+from mediparse.infrastructure.branch_model import (
+    BranchTrainers,
+    SklearnBranchTrainer,
+    TfidfModel,
+)
 from mediparse.infrastructure.sklearn_stage import SklearnStageScorer
 from tests.branch_support import branch_config, branch_training
+from tests.model_support import diagnosis_notes, parsed_training_config, separable_notes
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -92,3 +97,25 @@ def test_unsupported_branch_is_refused(tmp_path: Path) -> None:
             ["text"],
             {d: [False] for d in Diagnosis},
         )
+
+
+def test_factory_preserves_seed_in_word2vec_scores(tmp_path: Path) -> None:
+    """Továrna reprodukuje přímý trénink daného seedu a rozliší seedy 0 a 1."""
+    stage = branch_config("w2v/linear_svm")
+    branch = stage.branches[0]
+    params = branch.default_params() | {"w2v.vector_size": 200, "linear_svm.C": 0.001}
+    notes = diagnosis_notes(separable_notes(10))
+    texts = [note.text for note in notes]
+    labels = {d: [note.has_label(d) for note in notes] for d in Diagnosis}
+    factory = BranchTrainers(tmp_path)
+    results = []
+    for seed in (0, 0, 1):
+        config = parsed_training_config(seed=seed, parameters=params)
+        fitted = factory.create(config, stage, None).fit(texts, labels, texts, labels)
+        direct = SklearnBranchTrainer(branch, params, None, seed, tmp_path, None).fit(
+            texts, labels, texts, labels
+        )
+        assert fitted.scores(texts) == direct.scores(texts)
+        results.append(fitted.scores(texts))
+    assert results[0] == results[1]
+    assert results[0] != results[2]
