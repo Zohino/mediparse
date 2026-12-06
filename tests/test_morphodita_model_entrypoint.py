@@ -40,6 +40,7 @@ def test_run_installs_from_local_archive(
         {
             language: replace(
                 morphodita_model,
+                url="https://invalid.invalid/model.zip",
                 member="m/x.tagger" if language is Language.CS else "en/english.tagger",
             )
             for language in Language
