@@ -31,7 +31,7 @@ class MorphoditaLemmatizer:
         """
         tagger = Tagger.load(str(path))
         if tagger is None:
-            msg = "Model MorphoDiTa nelze načíst; nainstalujte jej příkazem pixi run --frozen mediparse-morphodita-model."
+            msg = f"Model MorphoDiTa {path} nelze načíst; nainstalujte jej příkazem pixi run --frozen mediparse-morphodita-model."
             raise InvalidInputError(msg)
         return cls(tagger)
 

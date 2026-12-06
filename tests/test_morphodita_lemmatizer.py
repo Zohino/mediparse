@@ -89,8 +89,10 @@ def test_lemmatize_keeps_non_word_characters(
 
 def test_load_rejects_missing_model(tmp_path: Path) -> None:
     """Chybějící model se odmítne s návodem k instalaci."""
-    with pytest.raises(InvalidInputError, match="mediparse-morphodita-model"):
-        MorphoditaLemmatizer.load(tmp_path / "missing.tagger")
+    path = tmp_path / "missing.tagger"
+    with pytest.raises(InvalidInputError, match="mediparse-morphodita-model") as error:
+        MorphoditaLemmatizer.load(path)
+    assert str(path) in str(error.value)
 
 
 def test_lemmatize_rejects_nul(lemmatizer: MorphoditaLemmatizer) -> None:
