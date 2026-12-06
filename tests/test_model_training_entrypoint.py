@@ -216,6 +216,10 @@ def test_writes_model_and_predictions(
     assert written.tokenizer_revision is None
     assert written.model == "word/nb_svm"
     assert set(model_training.PACKAGES) <= written.environment.packages.keys()
+    assert (
+        not {"optuna", "lightgbm", "fasttext", "joblib"}
+        & written.environment.packages.keys()
+    )
 
 
 @pytest.mark.parametrize(

@@ -15,7 +15,6 @@ from mediparse.application.model_training_run import ModelTrainingRun
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus import FileModelCorpora
-from mediparse.entrypoints.stage_composition import stage_packages
 from mediparse.infrastructure.branch_model import BranchTrainers
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.data_access_guard import check_inputs_access
@@ -23,12 +22,14 @@ from mediparse.infrastructure.diagnosis_candidates_file import CandidatesNormali
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
-from mediparse.infrastructure.package_versions import InstalledEnvironment
+from mediparse.infrastructure.package_versions import (
+    InstalledEnvironment,
+    model_packages,
+)
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.stage_config import load_stage_config
-from mediparse.infrastructure.torch_device import require_device
 from mediparse.infrastructure.training_config import load_training_config
 
 if TYPE_CHECKING:
@@ -42,6 +43,7 @@ PACKAGES: Final = (
     "numpy",
     "scipy",
     "scikit-learn",
+    "threadpoolctl",
     "skops",
     "safetensors",
     "pyarrow",
@@ -101,8 +103,6 @@ def run(
     check_inputs_access(environ, paths.corpus.data)
     stage = LoadedFile(paths.stage, load_stage_config)
     stage_config = stage.read().value
-    if stage_config.network is not None:
-        require_device(stage_config.network.device)
     # DUA: fastText a joblib nesmí zapisovat dočasná data mimo chráněné resources.
     scratch = paths.model.parent / "scratch"
     ModelTrainingRun(
@@ -110,7 +110,7 @@ def run(
         partitioner=StratifiedGroupFolds(),
         config=LoadedFile(paths.config, load_training_config),
         environment=InstalledEnvironment(
-            tuple(dict.fromkeys((*PACKAGES, *stage_packages(stage_config)))), revision
+            tuple(dict.fromkeys((*PACKAGES, *model_packages(stage_config)))), revision
         ),
         corpora=FileModelCorpora(paths.corpus),
         normalizations=CandidatesNormalizations(paths.corpus.candidates),
