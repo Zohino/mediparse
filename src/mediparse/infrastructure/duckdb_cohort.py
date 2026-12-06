@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Final
 
 import duckdb
 import pyarrow as pa
-import pyarrow.parquet as pq
 from duckdb import ColumnExpression, ConstantExpression, Expression, FunctionExpression
 
 from mediparse.domain.cohort import (
@@ -22,7 +21,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.infrastructure.duckdb_parquet import SPILL_DIRECTORY, create_parquet_view
 from mediparse.infrastructure.note_table import SCHEMA
-from mediparse.infrastructure.parquet_file import COMPRESSION
+from mediparse.infrastructure.parquet_file import write_batches
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Mapping
@@ -229,12 +228,13 @@ def _counts(con: duckdb.DuckDBPyConnection) -> CohortCounts:
 
 
 def _stream(con: duckdb.DuckDBPyConnection, out: Path) -> None:
-    out.parent.mkdir(parents=True, exist_ok=True)
     # Řazení je poslední operace: pořadí řádků vstupuje do cohort_sha256 v manifestu.
     cohort = con.sql(_COHORT).select(*_COLUMNS).order("note_id")
-    with pq.ParquetWriter(out, SCHEMA, compression=COMPRESSION) as writer:
-        for batch in cohort.to_arrow_reader(BATCH_ROWS):
-            writer.write_batch(batch.cast(SCHEMA), row_group_size=BATCH_ROWS)
+    write_batches(
+        out,
+        (batch.cast(SCHEMA) for batch in cohort.to_arrow_reader(BATCH_ROWS)),
+        SCHEMA,
+    )
 
 
 @dataclass(frozen=True)

@@ -67,12 +67,11 @@ def write_batches(
 ) -> None:
     """Zapíše proud dávek s jednotnou kompresí včetně prázdné tabulky."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with (
-        _parquet_errors(path),
-        pq.ParquetWriter(path, schema, compression=COMPRESSION) as writer,
-    ):
+    with pq.ParquetWriter(path, schema, compression=COMPRESSION) as writer:
+        # Chyby zdroje dávek překládá jeho adaptér, aby nevypsal hodnoty buněk.
         for batch in batches:
-            writer.write_batch(batch)
+            with _parquet_errors(path):
+                writer.write_batch(batch)
 
 
 @contextmanager
@@ -82,7 +81,9 @@ def _parquet_errors(path: Path) -> Generator[None]:
     except FileNotFoundError as error:
         msg = f"Soubor {path} neexistuje."
         raise InvalidInputError(msg) from error
-    except pa.ArrowInvalid as error:
+    except InvalidInputError:
+        raise
+    except (pa.ArrowInvalid, ValueError) as error:
         msg = f"Soubor {path} neodpovídá schématu: {error}"
         raise InvalidInputError(msg) from error
 
