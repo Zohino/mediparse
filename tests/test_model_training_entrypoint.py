@@ -26,6 +26,7 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import GpuDevice
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
+from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.run_manifest import RunManifest
 from mediparse.domain.split import held_out_patients
@@ -941,6 +942,9 @@ def test_repository_training_config_over_synthetic_corpus(
         0,
         stage,
         20,
+    )
+    assert manifest.ablation == (
+        Ablation.STRIP if row_id == "en-classical-strip" else None
     )
     assert manifest.input.strip_diagnostic_sections == (row_id == "en-classical-strip")
     assert (manifest.diagnostic_strip is not None) == (row_id == "en-classical-strip")
