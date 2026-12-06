@@ -90,7 +90,7 @@ def run(
     cuda_visible_devices: str | None,
     cuda_device_order: str | None,
 ) -> ExitCode:
-    """Složí use case z tabulky, configu, souboru splitu a adaptérů scikit-learn a spustí trénink.
+    """Složí trénink pěti diagnóz z configů, korpusu a adaptérů zvolené rodiny.
 
     Returns:
         OK po uložení modelu, predikcí, manifestu a nákladů; REFUSED pro chybějící nebo

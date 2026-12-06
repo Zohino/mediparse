@@ -32,9 +32,9 @@ class TrainingConfig(BaseModel):
 
 @dataclass(frozen=True)
 class TrainingReport:
-    """Výsledek tréninku: velikosti částí, původ splitu, práh a konvergence."""
+    """Výsledek fitu: velikosti fit/validace/testu, původ splitu, prahy, konvergence a epocha."""
 
-    train_notes: int
+    fit_notes: int
     validation_notes: int
     test_notes: int
     split_config: SplitConfig

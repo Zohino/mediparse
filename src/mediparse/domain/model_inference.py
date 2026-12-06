@@ -49,8 +49,7 @@ def ensure_same_predictions(
         actual: Klasifikace podle klíče zprávy a diagnózy.
 
     Raises:
-        ModelMismatchError: Počty se liší, nebo se u některé zprávy liší label
-            či skóre.
+        ModelMismatchError: Chybí klasifikace očekávaného klíče, nebo se liší label či skóre.
     """
     for position, item in enumerate(expected, 1):
         result = actual.get((item.note_id, item.diagnosis))

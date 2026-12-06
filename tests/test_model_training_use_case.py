@@ -87,7 +87,7 @@ def test_trains_on_fit_and_selects_manual_threshold_without_refit() -> None:
     }
     assert labels[Diagnosis.ATRIAL_FIBRILLATION] == [True, False, False, True]
     assert report.thresholds == CUTOFFS
-    assert (report.train_notes, report.validation_notes, report.test_notes) == (4, 4, 4)
+    assert (report.fit_notes, report.validation_notes, report.test_notes) == (4, 4, 4)
     assert report.best_epoch == 2
     assert report.converged is False
     assert report.split_config == SHARED.config

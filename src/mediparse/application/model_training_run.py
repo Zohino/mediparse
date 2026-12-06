@@ -121,7 +121,7 @@ class ModelTrainingRun[C: ScoringModel]:
         self.costs.write(TrainingCosts(gpu=observed.measurement()))
         logger.info(
             "Model: %d fit, %d validačních a %d testovacích zpráv, best_epoch %s, uložen do %s.",
-            report.train_notes,
+            report.fit_notes,
             report.validation_notes,
             report.test_notes,
             report.best_epoch,

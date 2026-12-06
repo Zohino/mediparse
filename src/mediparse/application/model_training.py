@@ -103,7 +103,7 @@ class ModelTraining[M: ScoringModel]:
         self.store.save(fitted.model, thresholds)
         self.predictions.write(predictions)
         return TrainingReport(
-            train_notes=len(fit),
+            fit_notes=len(fit),
             validation_notes=len(validation),
             test_notes=len(holdout.test),
             split_config=shared.config,

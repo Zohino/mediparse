@@ -14,15 +14,20 @@ from mediparse.domain.model_inference import (
 from tests.model_support import prediction
 
 
-def test_same_predictions_within_tolerance_pass() -> None:
+@pytest.mark.parametrize(
+    ("expected_score", "actual_score"), [(0.5, 0.5 + 1e-12), (0.0, 1e-12)]
+)
+def test_same_predictions_within_tolerance_pass(
+    expected_score: float, actual_score: float
+) -> None:
     """Skóre odlišné o zlomek tolerance a stejný label projdou."""
-    expected = [prediction("1-DS-1", score=0.5)]
+    expected = [prediction("1-DS-1", score=expected_score)]
 
     ensure_same_predictions(
         expected,
         {
             (expected[0].note_id, expected[0].diagnosis): Classification(
-                predicted=True, score=0.5 + 1e-12
+                predicted=expected[0].predicted, score=actual_score
             )
         },
     )
@@ -82,8 +87,8 @@ def test_score_outside_tolerance_reports_position() -> None:
         )
 
 
-def test_different_length_raises() -> None:
-    """Různý počet predikcí a klasifikací je nesoulad."""
+def test_missing_classification_raises() -> None:
+    """Chybějící klasifikace očekávaného klíče je nesoulad."""
     with pytest.raises(ModelMismatchError, match="chybí"):
         ensure_same_predictions([prediction("1-DS-1", score=0.5)], {})
 
