@@ -24,3 +24,17 @@ rule synthetic_mimic:
         manifest_sha256=lambda wildcards: file_fingerprint(MIMIC_MANIFEST),
     script:
         "../scripts/synthetic_mimic.py"
+
+
+rule synthetic_czech_cohort:
+    input:
+        cohort=SMOKETEST / "cohort.parquet",
+        czech=SYNTHETIC / "cs.parquet",
+    output:
+        SMOKETEST / "cohort-cs.parquet",
+    log:
+        SMOKETEST_LOGS / "synthetic_czech_cohort.log",
+    params:
+        code=code_fingerprint("workflow/scripts/synthetic_czech_cohort.py"),
+    script:
+        "../scripts/synthetic_czech_cohort.py"

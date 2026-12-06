@@ -77,6 +77,7 @@ def test_synthetic_mode_writes_only_its_paths(
 
     assert set(jobs) == {
         "synthetic_mimic",
+        "synthetic_czech_cohort",
         "build_cohort",
         "make_splits",
         "lemmatize_shard",
@@ -87,16 +88,28 @@ def test_synthetic_mode_writes_only_its_paths(
         "smoketest",
     }
 
-    assert set().union(*jobs.values()) == {
-        "build/smoketest/lemmas-en.parquet",
-        "build/smoketest/lemmatization/en.json",
-        "logs/smoketest/lemmatization/en.log",
-        *(f"build/smoketest/lemmas-en-{i}-of-20.parquet" for i in range(1, 21)),
-        *(f"logs/smoketest/lemmatization/en-{i}-of-20.log" for i in range(1, 21)),
-        *(
-            f"build/smoketest/lemmatization/benchmarks/en-{i}-of-20.tsv"
-            for i in range(1, 21)
-        ),
+    lemma_paths: set[str] = set()
+    for language in ("en", "cs"):
+        lemma_paths.update({
+            f"build/smoketest/lemmas-{language}.parquet",
+            f"build/smoketest/lemmatization/{language}.json",
+            f"logs/smoketest/lemmatization/{language}.log",
+            *(
+                f"build/smoketest/lemmas-{language}-{i}-of-20.parquet"
+                for i in range(1, 21)
+            ),
+            *(
+                f"logs/smoketest/lemmatization/{language}-{i}-of-20.log"
+                for i in range(1, 21)
+            ),
+            *(
+                f"build/smoketest/lemmatization/benchmarks/{language}-{i}-of-20.tsv"
+                for i in range(1, 21)
+            ),
+        })
+    assert set().union(*jobs.values()) == lemma_paths | {
+        "build/smoketest/cohort-cs.parquet",
+        "logs/smoketest/synthetic_czech_cohort.log",
         "build/smoketest/parquet/synthetic.json",
         "build/smoketest/synthetic.json",
         "build/smoketest/parquet/discharge.parquet",

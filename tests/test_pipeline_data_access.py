@@ -30,6 +30,7 @@ from mediparse.entrypoints.stage_composition import StageProcess
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.table_provenance import write_table_provenance
+from mediparse.synthetic.entrypoints import czech_cohort
 from tests.support import (
     REPOSITORY,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
@@ -74,6 +75,15 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 manifest=root / "cohort/manifest.json",
             ),
             revision=fixed_revision,
+            environ=environ,
+        ),
+        "synthetic_czech_cohort": partial(
+            czech_cohort.run,
+            paths=czech_cohort.CzechCohortPaths(
+                cohort=notes,
+                czech=REPOSITORY / "resources/synthetic/cs.parquet",
+                output=root / "cohort-cs.parquet",
+            ),
             environ=environ,
         ),
         "split_materialization": partial(
@@ -224,6 +234,7 @@ class _GuardCase:
 GUARD_CASES: Final = {
     "mimic_parquet": _GuardCase(("table",), prepare=_prepare_inventory),
     "cohort": _GuardCase(("discharge", "diagnoses"), prepare=_prepare_sources),
+    "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),
     "lemmatize_shard": _GuardCase(("cohort",)),
     "gather_lemmas": _GuardCase(("cohort", "parts")),

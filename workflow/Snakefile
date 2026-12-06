@@ -65,6 +65,7 @@ else:
             metrics=rules.evaluate_model.output.metrics,
             inference=rules.infer_model.output.inference,
             cohort=rules.build_cohort.output.cohort,
+            lemmas_cs=SMOKETEST / "lemmas-cs.parquet",
         params:
             code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
             corpus=SYNTHETIC,
