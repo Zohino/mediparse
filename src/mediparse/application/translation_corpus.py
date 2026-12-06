@@ -12,12 +12,12 @@ from mediparse.domain.translation_run import translation_usage
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
 
+    from mediparse.application.ports.corpus import NoteStream
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,
         ManifestSink,
     )
-    from mediparse.domain.input_note import InputNote
     from mediparse.domain.translation_corpus import PlannedNote
     from mediparse.domain.translation_plan import PlanHeader
     from mediparse.domain.translation_run import TranslationBatch, TranslationRunLine
@@ -46,13 +46,6 @@ class TranslatedPlan(Protocol):
 
     def outputs_sha256(self) -> str:
         """Vrátí otisk seznamu souborů výstupů."""
-
-
-class NoteStream(Protocol):
-    """Proud zpráv kohorty s labely."""
-
-    def stream(self) -> Iterator[InputNote]:
-        """Čte zprávy v pořadí souboru."""
 
 
 @dataclass(frozen=True)

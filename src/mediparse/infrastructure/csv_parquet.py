@@ -10,15 +10,14 @@ from typing import TYPE_CHECKING, Final, override
 
 import pyarrow as pa
 import pyarrow.csv as pacsv
-import pyarrow.parquet as pq
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mimic_table import TableShape
 from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.parquet_file import COMPRESSION
+from mediparse.infrastructure.parquet_file import write_batches
 
 if TYPE_CHECKING:
-    from collections.abc import Buffer
+    from collections.abc import Buffer, Iterator
     from pathlib import Path
 
 BLOCK_SIZE: Final = 64 * 1024 * 1024
@@ -122,13 +121,14 @@ class CsvParquetConversion:
             ),
         )
         records = 0
-        self.parquet.parent.mkdir(parents=True, exist_ok=True)
-        with pq.ParquetWriter(
-            self.parquet, reader.schema, compression=COMPRESSION
-        ) as writer:
+
+        def batches() -> Iterator[pa.RecordBatch]:
+            nonlocal records
             for batch in reader:
-                writer.write_batch(batch)
                 records += batch.num_rows
+                yield batch
+
+        write_batches(self.parquet, batches(), reader.schema)
         return TableShape(records=records, columns=tuple(reader.schema.names))
 
 

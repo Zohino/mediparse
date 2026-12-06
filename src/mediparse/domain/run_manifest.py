@@ -83,6 +83,8 @@ class RunManifest(BaseModel):
     nese ``split_seed``, ``split_folds`` a ``split_sha256``, otisk přiřazení pacientů
     do foldů a vývojové části.
     ``diagnostic_strip`` je ``None``, když se zprávy nestripovaly.
+    ``lemmas_sha256`` je otisk čtené tabulky lemmat, ``None`` bez lemmatizace;
+    ``dataset_sha256`` zůstává otiskem kohorty.
     ``text_preprocessing`` zaznamenává úroveň předzpracování vstupu TF-IDF.
     ``text_normalization`` nese slovníky předané trenérovi, při úrovni ``none`` je ``None``.
     Úroveň ``normalized`` používá jen zkratky, s prázdným slovníkem variant.
@@ -104,6 +106,7 @@ class RunManifest(BaseModel):
     split_sha256: Sha256
     diagnostic_strip: DiagnosticStrip | None
     text_preprocessing: TextPreprocessing
+    lemmas_sha256: Sha256 | None
     text_normalization: TextNormalization | None
     model: str
     model_revision: str | None

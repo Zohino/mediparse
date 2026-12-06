@@ -23,7 +23,13 @@ def _dry_run(
     Returns:
         Výsledek procesu včetně výstupů a návratového kódu.
     """
-    for relative in ("workflow", "config", "resources/synthetic", "results/mimic"):
+    for relative in (
+        "workflow",
+        "config",
+        "resources/synthetic",
+        "resources/morphodita",
+        "results/mimic",
+    ):
         link = tmp_path / relative
         link.parent.mkdir(parents=True, exist_ok=True)
         link.symlink_to(REPOSITORY / relative, target_is_directory=True)
@@ -71,15 +77,39 @@ def test_synthetic_mode_writes_only_its_paths(
 
     assert set(jobs) == {
         "synthetic_mimic",
+        "synthetic_czech_cohort",
         "build_cohort",
         "make_splits",
+        "lemmatize_shard",
+        "gather_lemmas",
         "train_model",
         "evaluate_model",
         "infer_model",
         "smoketest",
     }
 
-    assert set().union(*jobs.values()) == {
+    lemma_paths: set[str] = set()
+    for language in ("en", "cs"):
+        lemma_paths.update({
+            f"build/smoketest/lemmas-{language}.parquet",
+            f"build/smoketest/lemmatization/{language}.json",
+            f"logs/smoketest/lemmatization/{language}.log",
+            *(
+                f"build/smoketest/lemmas-{language}-{i}-of-20.parquet"
+                for i in range(1, 21)
+            ),
+            *(
+                f"logs/smoketest/lemmatization/{language}-{i}-of-20.log"
+                for i in range(1, 21)
+            ),
+            *(
+                f"build/smoketest/lemmatization/benchmarks/{language}-{i}-of-20.tsv"
+                for i in range(1, 21)
+            ),
+        })
+    assert set().union(*jobs.values()) == lemma_paths | {
+        "build/smoketest/cohort-cs.parquet",
+        "logs/smoketest/synthetic_czech_cohort.log",
         "build/smoketest/parquet/synthetic.json",
         "build/smoketest/synthetic.json",
         "build/smoketest/parquet/discharge.parquet",
@@ -187,3 +217,13 @@ def test_eda_source_is_synthetic_mimic_output(tmp_path: Path) -> None:
         str(SYNTHETIC_MIMIC_TABLES / name)
         for name in ("discharge.parquet", "diagnoses_icd.parquet", "synthetic.json")
     } <= paths
+
+
+def test_lemma_target_scatters_english_cohort(tmp_path: Path) -> None:
+    """Samostatný cíl lemmat naplánuje dvacet souvislých dílů a složení."""
+    jobs = _planned_paths(tmp_path, ["build/smoketest/lemmas-en.parquet"])
+    assert {"lemmatize_shard", "gather_lemmas"} <= jobs.keys()
+    assert "build/smoketest/lemmatization/en.json" in jobs["gather_lemmas"]
+    assert {
+        f"build/smoketest/lemmas-en-{i}-of-20.parquet" for i in range(1, 21)
+    } <= jobs["lemmatize_shard"]

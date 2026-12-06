@@ -20,6 +20,7 @@ from mediparse.entrypoints import (
     model_evaluation,
     model_inference,
     model_training,
+    note_lemmatization,
     split_materialization,
     stage_refinement,
     stage_tuning,
@@ -29,7 +30,9 @@ from mediparse.entrypoints.stage_composition import StageProcess
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.table_provenance import write_table_provenance
+from mediparse.synthetic.entrypoints import czech_cohort
 from tests.support import (
+    REPOSITORY,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_INPUT_CORPUS,
     REPOSITORY_SECTION_HEADERS,
@@ -74,11 +77,44 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             revision=fixed_revision,
             environ=environ,
         ),
+        "synthetic_czech_cohort": partial(
+            czech_cohort.run,
+            paths=czech_cohort.CzechCohortPaths(
+                cohort=notes,
+                czech=REPOSITORY / "resources/synthetic/cs.parquet",
+                output=root / "cohort-cs.parquet",
+            ),
+            environ=environ,
+        ),
         "split_materialization": partial(
             split_materialization.run,
             cohort=notes,
             config=REPOSITORY_SPLIT_CONFIG,
             output=split,
+            environ=environ,
+        ),
+        "lemmatize_shard": partial(
+            note_lemmatization.run_shard,
+            root=REPOSITORY,
+            paths=note_lemmatization.ShardPaths(
+                cohort=notes,
+                lemmas=root / "lemma-part.parquet",
+            ),
+            language="en",
+            scatteritem="1-of-1",
+            environ=environ,
+        ),
+        "gather_lemmas": partial(
+            note_lemmatization.run_assembly,
+            root=REPOSITORY,
+            paths=note_lemmatization.AssemblyPaths(
+                cohort=notes,
+                parts=(root / "lemma-part.parquet",),
+                lemmas=root / "lemmas-en.parquet",
+                manifest=root / "lemmatization.json",
+            ),
+            language="en",
+            revision=fixed_revision,
             environ=environ,
         ),
         "model_training": partial(
@@ -148,6 +184,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         "model_inference": partial(
             model_inference.run,
             paths=model_inference.InferencePaths(
+                lemmas=root / "lemmas-en.parquet",
                 cohort=notes,
                 config=REPOSITORY_TRAINING_CONFIG,
                 lexicon=REPOSITORY_SECTION_HEADERS,
@@ -197,12 +234,19 @@ class _GuardCase:
 GUARD_CASES: Final = {
     "mimic_parquet": _GuardCase(("table",), prepare=_prepare_inventory),
     "cohort": _GuardCase(("discharge", "diagnoses"), prepare=_prepare_sources),
+    "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),
-    "model_training": _GuardCase(("cohort", "split"), corpus=True),
-    "stage_refinement": _GuardCase(("cohort", "split"), corpus=True, native=False),
-    "stage_tuning": _GuardCase(("cohort", "split"), corpus=True, native=False),
+    "lemmatize_shard": _GuardCase(("cohort",)),
+    "gather_lemmas": _GuardCase(("cohort", "parts")),
+    "model_training": _GuardCase(("cohort", "lemmas", "split"), corpus=True),
+    "stage_refinement": _GuardCase(
+        ("cohort", "lemmas", "split"), corpus=True, native=False
+    ),
+    "stage_tuning": _GuardCase(
+        ("cohort", "lemmas", "split"), corpus=True, native=False
+    ),
     "model_evaluation": _GuardCase(("predictions", "cohort", "split")),
-    "model_inference": _GuardCase(("cohort", "model", "predictions")),
+    "model_inference": _GuardCase(("cohort", "lemmas", "model", "predictions")),
 }
 
 
@@ -221,12 +265,15 @@ def test_entrypoint_refuses_before_opening_input(
     case = GUARD_CASES[entrypoint]
     paths = step.keywords.get("paths")
     data_paths = paths.corpus if paths is not None and case.corpus else paths
-    inputs = {
-        name: tmp_path
-        / name
-        / (getattr(data_paths, name) if paths is not None else step.keywords[name]).name
-        for name in case.inputs
-    }
+    inputs: dict[str, Path] = {}
+    for name in case.inputs:
+        if data_paths is None:
+            path = step.keywords[name]
+        elif name == "parts":
+            path = data_paths.parts[0]
+        else:
+            path = getattr(data_paths, name)
+        inputs[name] = tmp_path / name / path.name
     for name, path in inputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"not parquet")
@@ -236,10 +283,15 @@ def test_entrypoint_refuses_before_opening_input(
         case.prepare(tmp_path, inputs)
     before = set(tmp_path.rglob("*"))
 
-    if paths is not None and case.corpus:
+    if paths is None:
+        arguments = inputs
+    elif case.corpus:
         arguments = {"paths": replace(paths, corpus=replace(paths.corpus, **inputs))}
     else:
-        arguments = {"paths": replace(paths, **inputs)} if paths is not None else inputs
+        replacements: dict[str, Path | tuple[Path, ...]] = dict(inputs)
+        if "parts" in inputs:
+            replacements["parts"] = (inputs["parts"],)
+        arguments = {"paths": replace(paths, **replacements)}
     assert step(**arguments) is ExitCode.REFUSED
 
     assert "Agent Codex nesmí číst data MIMIC" in caplog.text

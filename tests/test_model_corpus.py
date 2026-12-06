@@ -13,6 +13,7 @@ from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 def test_corpus_paths_by_convention() -> None:
     """Kořen dat mění kohortu a split, konfigurace zůstávají v repu."""
     assert ModelCorpusPaths.by_convention(data=Path("D")) == ModelCorpusPaths(
+        lemmas=Path("D") / "lemmas-en.parquet",
         cohort=Path("D/cohort.parquet"),
         split=Path("D/splits.parquet"),
         candidates=Path("config/diagnosis_candidates.json"),
@@ -32,6 +33,7 @@ def test_checkpoint_key_changes_with_each_input(tmp_path: Path, changed: str) ->
     for path in inputs.values():
         path.write_bytes(b"synthetic")
     corpus = ModelCorpusPaths(
+        lemmas=tmp_path / "lemmas-en.parquet",
         cohort=tmp_path / "cohort",
         split=inputs["split"],
         candidates=inputs["candidates"],

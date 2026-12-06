@@ -69,3 +69,39 @@ def test_model_input_rejects_invalid_fields(
     """Podmodel odmítne chybějící pole, neznámé hodnoty, typové záměny i pole navíc."""
     with pytest.raises(ValidationError, match=field):
         ModelInput.model_validate_json(json.dumps(fields))
+
+
+@pytest.mark.parametrize(
+    ("level", "strip", "accepted"),
+    [
+        ("none", False, True),
+        ("normalized", False, False),
+        ("dictionary", False, False),
+        ("none", True, False),
+    ],
+)
+def test_lemmatization_requires_unmodified_input(
+    level: str, *, strip: bool, accepted: bool
+) -> None:
+    """Lemmata dovoluje jen úroveň none bez stripu."""
+    fields = {
+        "text_preprocessing": level,
+        "strip_diagnostic_sections": strip,
+        "lemmatized": True,
+    }
+    if accepted:
+        assert ModelInput.model_validate_json(json.dumps(fields)).lemmatized
+    else:
+        with pytest.raises(
+            ValidationError,
+            match="Lemmatizovaný vstup vyžaduje text_preprocessing none a vypnutý strip",
+        ):
+            ModelInput.model_validate_json(json.dumps(fields))
+
+
+def test_lemmatized_is_required() -> None:
+    """Vědecká konfigurace musí přepínač uvést výslovně."""
+    with pytest.raises(ValidationError, match="lemmatized"):
+        ModelInput.model_validate_json(
+            '{"text_preprocessing":"none","strip_diagnostic_sections":false}'
+        )

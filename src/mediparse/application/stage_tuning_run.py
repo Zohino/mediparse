@@ -48,7 +48,7 @@ class StageTuningRun:
         services = self.services
         environment = services.environments.prepare(config)
         corpus = services.corpora.load(
-            strip_diagnostic_sections=config.strip_diagnostic_sections
+            lemmatized=False, strip_diagnostic_sections=config.strip_diagnostic_sections
         )
         normalizations = stage_normalizations(services.normalizations, config)
         with services.hardware.observe() as observed:

@@ -130,13 +130,14 @@ class ModelCorpus:
     strip: DiagnosticStrip | None
     split: SplitSource
     dataset_sha256: str
+    lemmas_sha256: str | None
 
 
 class ModelCorpora(Protocol):
     """Zdroj korpusu modelových kroků."""
 
-    def load(self, *, strip_diagnostic_sections: bool) -> ModelCorpus:
-        """Složí korpus s požadovaným odstraněním diagnostických sekcí."""
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> ModelCorpus:
+        """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""
 
 
 class TextNormalizations(Protocol):

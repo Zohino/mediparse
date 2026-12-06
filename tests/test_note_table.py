@@ -319,3 +319,49 @@ def test_stream_reads_rows_across_batches(tmp_path: Path) -> None:
     )
     table.write(notes)
     assert tuple(table.stream()) == notes
+
+
+def test_stream_rows_reads_only_requested_slice(tmp_path: Path) -> None:
+    """Úsek přes hranici skupin zachová řádky 1000 až 1099."""
+    table = ParquetNoteTable(tmp_path / "notes.parquet", batch_size=1024)
+    notes = tuple(
+        InputNote(f"1-DS-{i}", 1, Language.EN, str(i), frozenset()) for i in range(2500)
+    )
+    table.write(notes)
+    assert table.count() == 2500
+    assert tuple(table.stream_rows(range(1000, 1100))) == notes[1000:1100]
+
+
+def test_write_streams_iterable_in_batches(tmp_path: Path) -> None:
+    """Generátor 2500 zpráv vytvoří tři skupiny po nejvýše 1024 řádcích."""
+    table = ParquetNoteTable(tmp_path / "notes.parquet", batch_size=1024)
+    notes = tuple(
+        InputNote(f"1-DS-{i}", 1, Language.EN, str(i), frozenset()) for i in range(2500)
+    )
+    table.write(note for note in notes)
+    assert table.read() == notes
+    assert pq.ParquetFile(table.path).metadata.num_row_groups == 3
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        range(1500, 1600),
+        range(2100, 2500),
+        range(1000, 2100),
+        range(0),
+        range(2500, 2500),
+    ],
+)
+def test_stream_rows_selects_groups_with_smaller_read_batches(
+    tmp_path: Path, rows: range
+) -> None:
+    """Výběr skupin a ořez po menších dávkách zachová přesné indexy zpráv."""
+    path = tmp_path / "notes.parquet"
+    ParquetNoteTable(path, batch_size=1024).write(
+        InputNote(f"1-DS-{i}", 1, Language.EN, str(i), frozenset()) for i in range(2500)
+    )
+    assert [
+        note.note_id
+        for note in ParquetNoteTable(path, batch_size=100).stream_rows(rows)
+    ] == [f"1-DS-{i}" for i in rows]

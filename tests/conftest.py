@@ -466,5 +466,7 @@ def morphodita_model(tmp_path: Path) -> MorphoditaModel:
     with ZipFile(archive, "w") as stream:
         stream.writestr("m/x.tagger", b"model")
     return MorphoditaModel(
-        archive.as_uri(), "m/x.tagger", hashlib.sha256(b"model").hexdigest()
+        archive.as_uri(),
+        "m/x.tagger",
+        hashlib.sha256(b"model").hexdigest(),
     )

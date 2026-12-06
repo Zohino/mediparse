@@ -21,6 +21,7 @@
   "split_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
   "diagnostic_strip": null,
   "text_preprocessing": "none",
+  "lemmas_sha256": null,
   "text_normalization": null,
   "model": "synthetic classifier",
   "model_revision": null,

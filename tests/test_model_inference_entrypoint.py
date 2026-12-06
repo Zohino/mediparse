@@ -54,15 +54,18 @@ class Trained(NamedTuple):
     """Cesty k výstupům tréninku."""
 
     notes: Path
+    lemmas: Path
     config: Path
     model: Path
     predictions: Path
 
 
-def _train(
+# Volby syntetického korpusu a předzpracování jsou nezávislé osy testu.
+def _train(  # ruff: ignore[too-many-arguments]
     root: Path,
     *,
     strip: bool = False,
+    lemmatized: bool = False,
     sections: bool = False,
     normalize: bool = False,
     vocabulary: tuple[str, str] | None = None,
@@ -79,6 +82,11 @@ def _train(
     if sections or normalize:
         corpus = with_negative_controls(corpus)
     ParquetNoteTable(notes).write(corpus)
+    lemmas = root / "lemmas-en.parquet"
+    ParquetNoteTable(lemmas).write(
+        replace(note, text="positivelemma" if note.labels else "negativelemma")
+        for note in corpus
+    )
     config = root / "config.json"
     config.write_text(
         json.dumps(
@@ -86,7 +94,9 @@ def _train(
                 row_id="row",
                 diagnosis="diabetes",
                 input=model_input(
-                    strip=strip, preprocessing="normalized" if normalize else "none"
+                    strip=strip,
+                    preprocessing="normalized" if normalize else "none",
+                    lemmatized=lemmatized,
                 ),
             )
         ),
@@ -96,10 +106,16 @@ def _train(
     write_split(split, corpus)
     candidates = root / "candidates.json"
     shutil.copy(REPOSITORY_DIAGNOSIS_CANDIDATES, candidates)
-    trained = Trained(notes, config, root / "model.skops", root / "predictions.parquet")
+    trained = Trained(
+        notes, lemmas, config, root / "model.skops", root / "predictions.parquet"
+    )
     code = model_training.run(
         paths=model_training.TrainingPaths(
-            corpus=replace(repository_corpus(notes, split), candidates=candidates),
+            corpus=replace(
+                repository_corpus(notes, split),
+                candidates=candidates,
+                lemmas=trained.lemmas,
+            ),
             config=config,
             model=trained.model,
             predictions=trained.predictions,
@@ -124,6 +140,7 @@ def _infer(
 ) -> ExitCode:
     inference = changes.get("inference", tmp_path / "inference.parquet")
     paths = model_inference.InferencePaths(
+        lemmas=trained.lemmas,
         cohort=trained.notes,
         config=trained.config,
         lexicon=REPOSITORY_SECTION_HEADERS,
@@ -380,6 +397,7 @@ def test_inference_main_forwards_cuda_environment(
     monkeypatch.setattr(model_inference, "configure_logging", Mock())
     code = model_inference.main(
         paths=model_inference.InferencePaths(
+            lemmas=tmp_path / "lemmas-en.parquet",
             cohort=tmp_path / "notes.parquet",
             config=tmp_path / "config.json",
             lexicon=tmp_path / "lexicon.json",
@@ -393,3 +411,11 @@ def test_inference_main_forwards_cuda_environment(
     assert code is ExitCode.OK
     assert execute.call_args.kwargs["cuda_visible_devices"] == "GPU-synthetic"
     assert execute.call_args.kwargs["cuda_device_order"] == "PCI_BUS_ID"
+
+
+def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
+    """Inference reprodukuje lemmatizovaný trénink a odmítne záměnu za povrchový text."""
+    trained = _train(tmp_path / "training", lemmatized=True)
+    assert _infer(trained, tmp_path / "inference") is ExitCode.OK
+    shutil.copyfile(trained.notes, trained.lemmas)
+    assert _infer(trained, tmp_path / "inference") is ExitCode.REFUSED

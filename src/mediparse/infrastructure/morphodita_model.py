@@ -22,6 +22,11 @@ class MorphoditaModel:
     member: str
     sha256: str
 
+    @property
+    def path(self) -> Path:
+        """Konvenční cesta připnutého taggeru."""
+        return Path("resources/morphodita") / PurePosixPath(self.member).name
+
     def install(self, target: Path) -> bool:
         """Nainstaluje ověřený model atomickou náhradou cíle.
 
@@ -58,7 +63,4 @@ CZECH_TAGGER: Final = MorphoditaModel(
     url="https://lindat.mff.cuni.cz/repository/server/api/core/bitstreams/a5d20e52-fc3d-4bc4-9df9-5b4c36839dcc/content",
     member="czech-morfflex2.1-pdtc2.0-250909/czech-morfflex2.1-pdtc2.0-250909.tagger",
     sha256="173ea80a38d4ebb53a3e85a74f91ad02827738472809f155d965ce225d27cc3e",
-)
-TAGGER_PATH: Final = (
-    Path("resources/morphodita") / PurePosixPath(CZECH_TAGGER.member).name
 )

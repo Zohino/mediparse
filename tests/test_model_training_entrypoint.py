@@ -699,6 +699,7 @@ def test_training_main_forwards_cuda_environment(
     code = model_training.main(
         paths=TrainingPaths(
             corpus=ModelCorpusPaths(
+                lemmas=tmp_path / "lemmas-en.parquet",
                 cohort=tmp_path / "notes.parquet",
                 candidates=tmp_path / "candidates.json",
                 lexicon=tmp_path / "lexicon.json",
@@ -770,3 +771,34 @@ def test_training_refuses_config_without_parameters(tmp_path: Path) -> None:
     inputs.config.write_text(json.dumps(config), encoding="utf-8")
     assert _run(inputs) is ExitCode.REFUSED
     assert _existing(inputs) == []
+
+
+@pytest.mark.parametrize("lemmatized", [False, True])
+def test_lemmatized_training_reads_lemma_table(
+    tmp_path: Path, *, lemmatized: bool
+) -> None:
+    """Manifest oddělí otisk kohorty a čtených lemmat; model se učí zvolený text."""
+    paths = _inputs(tmp_path, input=model_input(lemmatized=lemmatized))
+    notes = ParquetNoteTable(paths.corpus.cohort).read()
+    ParquetNoteTable(paths.corpus.lemmas).write(
+        replace(note, text="positivelemma" if note.labels else "negativelemma")
+        for note in notes
+    )
+    assert _run(paths) is ExitCode.OK
+    manifest = RunManifest.model_validate_json(paths.manifest.read_bytes())
+    assert (
+        manifest.dataset_sha256
+        == hashlib.sha256(paths.corpus.cohort.read_bytes()).hexdigest()
+    )
+    assert manifest.lemmas_sha256 == (
+        hashlib.sha256(paths.corpus.lemmas.read_bytes()).hexdigest()
+        if lemmatized
+        else None
+    )
+    if lemmatized:
+        classified = (
+            SkopsModelFile(paths.model)
+            .load()
+            .classify(["positivelemma", "negativelemma"])
+        )
+        assert [row.predicted for row in classified] == [True, False]

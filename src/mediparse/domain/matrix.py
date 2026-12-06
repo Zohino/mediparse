@@ -103,6 +103,13 @@ class MatrixRow(BaseModel):
             raise ValueError(msg)
         return self
 
+    @model_validator(mode="after")
+    def _lemmatization_is_classical_only(self) -> Self:
+        if self.input.lemmatized and self.model.tier is not Tier.CLASSICAL:
+            msg = f"Řádek {self.id}: neklasický model nepodporuje lemmatizovaný vstup."
+            raise ValueError(msg)
+        return self
+
     @property
     def axes(self) -> tuple[Language, ModelName, ModelInput]:
         """Osy, které experiment jednoznačně určují."""

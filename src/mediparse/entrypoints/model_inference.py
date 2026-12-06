@@ -36,6 +36,7 @@ class InferencePaths:
     """Vstupní a výstupní cesty inference modelu."""
 
     cohort: Path
+    lemmas: Path
     config: Path
     lexicon: Path
     model: Path
@@ -74,10 +75,12 @@ def run(
         predikcí uloženého modelu s tréninkem, nezjistitelný HW, selhání měření GPU
         a pro neoznačená data v prostředí, které nesmí číst MIMIC.
     """
-    check_inputs_access(environ, (paths.cohort, paths.model, paths.predictions))
+    check_inputs_access(
+        environ, (paths.cohort, paths.lemmas, paths.model, paths.predictions)
+    )
     ModelInferenceRun(
         config=LoadedFile(paths.config, load_training_config),
-        tables=FileInputTables(paths.cohort, paths.lexicon),
+        tables=FileInputTables(paths.cohort, paths.lemmas, paths.lexicon),
         predictions=ParquetPredictionTable(paths.predictions),
         model=SkopsModelFile(paths.model),
         inference=ParquetPredictionTable(paths.inference),

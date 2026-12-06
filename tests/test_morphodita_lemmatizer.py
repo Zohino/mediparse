@@ -11,7 +11,7 @@ from hypothesis import strategies as st
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.morphodita_lemmatizer import MorphoditaLemmatizer
-from mediparse.infrastructure.morphodita_model import TAGGER_PATH
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
@@ -25,7 +25,7 @@ def lemmatizer() -> MorphoditaLemmatizer:
     Returns:
         Lemmatizátor s ověřeným modelem.
     """
-    return MorphoditaLemmatizer.load(REPOSITORY / TAGGER_PATH)
+    return MorphoditaLemmatizer.load(REPOSITORY / CZECH_TAGGER.path)
 
 
 @pytest.mark.parametrize(
@@ -58,8 +58,12 @@ def test_lemmatize_returns_dictionary_forms(
 @settings(deadline=None)
 @given(
     text=st.one_of(
-        # NUL odmítá samostatný regresní test.
-        st.text(alphabet=st.characters(blacklist_characters="\x00")),
+        # Parquet nese platné UTF-8, proto osamocené surrogates na vstup nepřijdou.
+        st.text(
+            alphabet=st.characters(
+                blacklist_characters="\x00", blacklist_categories=("Cs",)
+            )
+        ),
         st.lists(
             st.sampled_from([
                 "pacient",

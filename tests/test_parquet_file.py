@@ -16,6 +16,7 @@ from mediparse.infrastructure.parquet_file import (
     parse_diagnosis,
     read_string_table,
     read_table,
+    write_batches,
     write_string_table,
     write_table,
 )
@@ -189,3 +190,21 @@ def test_string_table_with_other_columns_is_refused(tmp_path: Path) -> None:
     write_string_table(path, ("b", "a"), [{"b": "1", "a": "2"}])
     with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
         read_string_table(path, ("a", "b"))
+
+
+def test_write_batches_creates_nested_parent(tmp_path: Path) -> None:
+    """Proudový zapisovač vytvoří chybějící rodiče a zachová dávku."""
+    path = tmp_path / "missing/nested/batches.parquet"
+    batch = pa.RecordBatch.from_pydict({"note_id": ["a", "b"]}, schema=SCHEMA)
+    write_batches(path, iter([batch]), SCHEMA)
+    assert read_table(path, SCHEMA).to_pylist() == [{"note_id": "a"}, {"note_id": "b"}]
+
+
+def test_write_batches_rejects_foreign_schema(tmp_path: Path) -> None:
+    """Nesouhlas schématu je doménová chyba pojmenovaného cíle."""
+    path = tmp_path / "foreign.parquet"
+    batch = pa.RecordBatch.from_pydict({"other": [1]})
+    with pytest.raises(
+        InvalidInputError, match=r"foreign\.parquet neodpovídá schématu"
+    ):
+        write_batches(path, iter([batch]), SCHEMA)

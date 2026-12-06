@@ -14,6 +14,7 @@ rule make_splits:
 
 rule train_model:
     input:
+        lemmas="<resources>/lemmas-en.parquet",
         cohort="<resources>/cohort.parquet",
         config="config/training.json",
         candidates="config/diagnosis_candidates.json",
@@ -54,6 +55,7 @@ rule evaluate_model:
 
 rule infer_model:
     input:
+        lemmas="<resources>/lemmas-en.parquet",
         cohort="<resources>/cohort.parquet",
         config="config/training.json",
         lexicon="config/section_headers.json",

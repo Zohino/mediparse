@@ -16,7 +16,7 @@ from mediparse.entrypoints.cli import (
     refusing_invalid_input,
 )
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.morphodita_model import CZECH_TAGGER, TAGGER_PATH
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 
 logger = logging.getLogger(__name__)
 
@@ -60,4 +60,4 @@ def _command(
     Returns:
         Návratový kód instalace.
     """
-    return run(TAGGER_PATH, archive=archive)
+    return run(CZECH_TAGGER.path, archive=archive)

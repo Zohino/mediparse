@@ -4,6 +4,7 @@
   "seed": 0,
   "fold": 0,
   "input": {
+    "lemmatized": false,
     "strip_diagnostic_sections": true,
     "text_preprocessing": "dictionary"
   },

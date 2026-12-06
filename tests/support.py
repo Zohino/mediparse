@@ -299,6 +299,7 @@ def repository_corpus(cohort: Path, split: Path) -> ModelCorpusPaths:
         Cesty s kandidáty a lexikonem z repozitáře.
     """
     return ModelCorpusPaths(
+        lemmas=cohort.parent / "lemmas-en.parquet",
         cohort=cohort,
         split=split,
         candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,

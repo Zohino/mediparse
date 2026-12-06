@@ -46,9 +46,32 @@ def iter_batches(
     Raises:
         InvalidInputError: Soubor neexistuje, není parquet nebo má jiné schéma.
     """
+    with open_parquet(path, schema) as source:
+        yield from source.iter_batches(batch_size=batch_size, columns=columns)
+
+
+@contextmanager
+def open_parquet(path: Path, schema: pa.Schema) -> Generator[pq.ParquetFile]:
+    """Otevře parquet s ověřeným schématem a překladem chyb.
+
+    Yields:
+        Soubor pro čtení metadat a vybraných skupin řádků.
+    """
     with _parquet_errors(path), pq.ParquetFile(path) as source:
         _ensure_schema(path, source.schema_arrow, schema)
-        yield from source.iter_batches(batch_size=batch_size, columns=columns)
+        yield source
+
+
+def write_batches(
+    path: Path, batches: Iterable[pa.RecordBatch], schema: pa.Schema
+) -> None:
+    """Zapíše proud dávek s jednotnou kompresí včetně prázdné tabulky."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with pq.ParquetWriter(path, schema, compression=COMPRESSION) as writer:
+        # Chyby zdroje dávek překládá jeho adaptér, aby nevypsal hodnoty buněk.
+        for batch in batches:
+            with _parquet_errors(path):
+                writer.write_batch(batch)
 
 
 @contextmanager
@@ -58,7 +81,9 @@ def _parquet_errors(path: Path) -> Generator[None]:
     except FileNotFoundError as error:
         msg = f"Soubor {path} neexistuje."
         raise InvalidInputError(msg) from error
-    except pa.ArrowInvalid as error:
+    except InvalidInputError:
+        raise
+    except ValueError as error:
         msg = f"Soubor {path} neodpovídá schématu: {error}"
         raise InvalidInputError(msg) from error
 

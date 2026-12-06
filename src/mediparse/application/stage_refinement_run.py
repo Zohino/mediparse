@@ -42,7 +42,8 @@ class StageRefinementRun:
         candidates = stage_candidates(inputs.screening.value)
         services = self.services
         corpus = services.corpora.load(
-            strip_diagnostic_sections=inputs.stage.value.strip_diagnostic_sections
+            lemmatized=False,
+            strip_diagnostic_sections=inputs.stage.value.strip_diagnostic_sections,
         )
         normalizations = stage_normalizations(
             services.normalizations, inputs.stage.value
