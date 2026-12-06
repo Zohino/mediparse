@@ -32,6 +32,7 @@ def lemmatizer() -> SpacyLemmatizer:
             "the patient be admit with pneumonia.",
         ),
         ("Denies fevers.", "deny fever."),
+        ("Denies fevers.\n\nMedications: none", "deny fever.\n\nmedication: none"),
         ("History of Pneumonia.", "history of pneumonia."),
         ("Medications: unremarkable", "medication: unremarkable"),
         ("Discharge Diagnoses: pneumonia", "discharge diagnosis: pneumonia"),
