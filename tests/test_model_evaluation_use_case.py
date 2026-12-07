@@ -253,7 +253,9 @@ def test_fold_without_positive_is_rejected() -> None:
         (frozenset(range(1, 21)), frozenset(range(21, 31))), development=frozenset()
     )
     use_case, scorer, sink = _use_case(items, notes, split)
-    with pytest.raises(InvalidInputError, match="fold 1"):
+    with pytest.raises(
+        InvalidInputError, match=r"Diagnóza ckd, fold 1: 0 pozitivních z 10 zpráv"
+    ):
         use_case.run()
     assert not scorer.decisions
     assert not sink.written
