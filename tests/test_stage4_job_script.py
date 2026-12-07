@@ -1,0 +1,73 @@
+"""Úloha předkola transformerů používá dvě Hopper GPU a hlásí jejich stav."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+import pytest
+
+from tests.job_script_support import run_job_script
+from tests.support import REPOSITORY
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+SCRIPT = REPOSITORY / "scripts/metacentrum-stage4-job.sh"
+
+
+@pytest.fixture
+def job_arguments(tmp_path: Path) -> list[str]:
+    """Spustí předkolo nad syntetickou diagnostikou bez GPU a sítě.
+
+    Returns:
+        Argumenty předané příkazu pixi.
+    """
+    (tmp_path / "ntfy-topic").write_text("synthetic-topic", encoding="utf-8")
+    return run_job_script(
+        SCRIPT,
+        tmp_path,
+        {
+            "pixi": 'printf "%s\\n" "$@" >"$PIXI_LOG"',
+            "git": "echo synthetic-revision",
+            "time": 'touch "$TIME_LOG"; shift 3; exec "$@"',
+            "sleep": "exit 0",
+            "nvidia-smi": (
+                'if [[ "$*" == *--query-gpu=* ]]; then\n'
+                'printf "%s\\n" "0, GPU-a, 40000, 97" "1, GPU-b, 512, 0"\n'
+                "fi"
+            ),
+            "curl": 'printf "%s\\n" "$@" >>"$PBS_O_WORKDIR/curl.log"',
+        },
+    )
+
+
+def test_job_runs_transformer_tuning(job_arguments: list[str]) -> None:
+    """Předkolo používá aktuální CLI a konvenční cesty."""
+    assert job_arguments == [
+        "run",
+        "--frozen",
+        "-e",
+        "gpu",
+        "mediparse-stage-tuning",
+        "transformers",
+    ]
+
+
+def test_job_requests_two_hopper_gpus() -> None:
+    """PBS rezervuje dvě GPU architektury Hopper na nejvýše čtyři dny."""
+    lines = SCRIPT.read_text(encoding="utf-8").splitlines()
+    assert (
+        "#PBS -l select=1:ncpus=16:mem=160gb:ngpus=2:gpu_cap=sm_90:scratch_ssd=100gb"
+    ) in lines
+    assert "#PBS -l walltime=96:00:00" in lines
+
+
+@pytest.mark.usefixtures("job_arguments")
+def test_job_records_gpu_check(tmp_path: Path) -> None:
+    """Jen GPU s více než 2048 MiB se započte do notifikace."""
+    assert (tmp_path / "logs/stage4-gpus.csv").read_text(
+        encoding="utf-8"
+    ).splitlines() == ["0, GPU-a, 40000, 97", "1, GPU-b, 512, 0"]
+    notifications = (tmp_path / "curl.log").read_text(encoding="utf-8")
+    assert "GPU s obsazenou pamětí: 1/2" in notifications
+    assert "https://ntfy.sh/synthetic-topic" in notifications
