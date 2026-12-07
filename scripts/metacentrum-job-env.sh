@@ -18,3 +18,15 @@ notify() {
     [[ -s $PBS_O_WORKDIR/ntfy-topic ]] || return 0
     curl -s -m 20 -H "Title: ${PBS_JOBNAME:-mediparse}" -d "$1" "https://ntfy.sh/$(cat "$PBS_O_WORKDIR/ntfy-topic")" >/dev/null || true
 }
+
+start_job() {
+    cd "$repo" || return
+    nvidia-smi || true
+    git log -1 --oneline
+    notify "Úloha začala na $(hostname)."
+}
+
+notify_term() {
+    notify "Úloha dostala TERM (walltime?), podívej se na charon."
+    exit 143
+}

@@ -18,12 +18,9 @@ log="$PBS_O_WORKDIR/logs/experiment.log"
 # Log se při opakovaném odeslání připisuje, počet proto zahrnuje i dřívější odeslání.
 # Trap nahrazuje sdílený úklid, proto clean_scratch volá i po notifikaci.
 trap 'notify "Úloha skončila (exit $?, hotových jobů včetně dřívějších odeslání: $(/usr/bin/grep -sc "Finished jobid" "$log" || true)), podívej se na charon."; [[ ${PBS_ENVIRONMENT:-} == PBS_BATCH ]] && clean_scratch' EXIT
-trap 'notify "Úloha dostala TERM (walltime?), podívej se na charon."; exit 143' TERM
+trap notify_term TERM
 
-cd "$repo"
-nvidia-smi || true
-git log -1 --oneline
-notify "Úloha začala na $(hostname)."
+start_job
 
 # --cores a --resources odpovídají select; 16 GB zůstává Snakemaku a page cache.
 # --allowed-rules má nargs="+": cíl stojí před ní, jinak by se stal jménem pravidla.

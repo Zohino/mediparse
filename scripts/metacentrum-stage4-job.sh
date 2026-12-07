@@ -31,11 +31,9 @@ finish() {
     [[ ${PBS_ENVIRONMENT:-} != PBS_BATCH ]] || clean_scratch
 }
 trap finish EXIT
-trap 'notify "Úloha dostala TERM (walltime?), podívej se na charon."; exit 143' TERM
+trap notify_term TERM
 
-cd "$repo"
-nvidia-smi || true
-git log -1 --oneline
+start_job
 (
     # Ukončení monitoru musí ukončit i čekající sleep, aby po pádu nezůstal sirotek.
     trap 'kill "$sleeper" 2>/dev/null || true' EXIT
@@ -49,7 +47,6 @@ git log -1 --oneline
     notify "GPU s obsazenou pamětí: $occupied"
 ) &
 monitor=$!
-notify "Úloha začala na $(hostname)."
 
 # Obnova po pádu: stejné odeslání pokračuje z checkpointu v resources/mimic/screening/.
 # command najde GNU time v PATH místo klíčového slova bashe.
