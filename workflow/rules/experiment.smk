@@ -22,8 +22,8 @@ rule train_model:
         lexicon="config/section_headers.json",
         split="<resources>/splits.parquet",
     output:
-        model=directory("<resources>/model/{row}/fold-{fold}"),
-        predictions="<resources>/predictions/{row}/fold-{fold}.parquet",
+        model=directory("<resources>/model-{row}-fold-{fold}"),
+        predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
         manifest="<results>/experiment/{row}/fold-{fold}/run_manifest.json",
         costs="<results>/experiment/{row}/fold-{fold}/training_costs.json",
     log:
@@ -42,7 +42,7 @@ rule train_model:
 
 rule evaluate_model:
     input:
-        predictions="<resources>/predictions/{row}/fold-{fold}.parquet",
+        predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
         cohort="<resources>/cohort.parquet",
         split="<resources>/splits.parquet",
         training_manifest="<results>/experiment/{row}/fold-{fold}/run_manifest.json",
@@ -63,10 +63,10 @@ rule infer_model:
         cohort="<resources>/cohort.parquet",
         manifest="<results>/experiment/{row}/fold-{fold}/run_manifest.json",
         lexicon="config/section_headers.json",
-        model="<resources>/model/{row}/fold-{fold}",
-        predictions="<resources>/predictions/{row}/fold-{fold}.parquet",
+        model="<resources>/model-{row}-fold-{fold}",
+        predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
     output:
-        inference="<resources>/inference/{row}/fold-{fold}.parquet",
+        inference="<resources>/inference-{row}-fold-{fold}.parquet",
         costs="<results>/experiment/{row}/fold-{fold}/inference_costs.json",
     log:
         "<logs>/experiment/{row}/fold-{fold}/infer_model.log",

@@ -4,22 +4,19 @@ from __future__ import annotations
 
 import re
 import subprocess
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import pytest
 
 from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
 from tests.support import MATRIX_ROWS, REPOSITORY
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
 
 def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
     templates = (
-        "{resources}/model/{row}/fold-{fold}",
-        "{resources}/predictions/{row}/fold-{fold}.parquet",
-        "{resources}/inference/{row}/fold-{fold}.parquet",
+        "{resources}/model-{row}-fold-{fold}",
+        "{resources}/predictions-{row}-fold-{fold}.parquet",
+        "{resources}/inference-{row}-fold-{fold}.parquet",
         "{results}/experiment/{row}/fold-{fold}/run_manifest.json",
         "{results}/experiment/{row}/fold-{fold}/training_costs.json",
         "{results}/experiment/{row}/fold-{fold}/metrics.parquet",
@@ -244,3 +241,26 @@ def test_train_model_reads_stage_of_row(
         settings,
     } <= inputs["train_model"]
     assert "config/matrix.json" not in inputs["train_model"]
+
+
+@pytest.mark.parametrize(
+    ("mode", "resources"),
+    [("synthetic", "build/smoketest"), ("mimic", "resources/mimic")],
+)
+def test_experiment_resources_sit_in_marked_root(
+    tmp_path: Path, mode: str, resources: str
+) -> None:
+    """Stráž čte značku syntetiky v rodiči každého datového vstupu experimentu."""
+    jobs, inputs = _planned_paths(tmp_path, ["experiment"], mode)
+    paths = set().union(
+        *(
+            jobs[rule] | inputs[rule]
+            for rule in ("train_model", "evaluate_model", "infer_model")
+        )
+    )
+    prefixes = tuple(
+        f"{resources}/{name}" for name in ("model", "predictions", "inference")
+    )
+    data = {Path(path) for path in paths if path.startswith(prefixes)}
+    assert len(data) == 90
+    assert {path.parent for path in data} == {Path(resources)}
