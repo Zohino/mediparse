@@ -32,7 +32,8 @@ notify "Úloha začala na $(hostname)."
 # --allowed-rules má nargs="+": cíl stojí před ní, jinak by se stal jménem pravidla.
 # Chybějící nahraný vstup pak skončí chybou místo stahování MIMIC.
 # Obnova po pádu: stejné odeslání dopočítá jen chybějící joby.
-/usr/bin/time -v -o "$PBS_O_WORKDIR/logs/experiment.time" \
+# command obejde klíčové slovo bashe time (neumí -v) a najde GNU time v PATH.
+command time -v -o "$PBS_O_WORKDIR/logs/experiment.time" \
     pixi run --frozen -e gpu snakemake \
     results/experiment/runs.parquet \
     --config mode=mimic \

@@ -31,6 +31,7 @@ def job_arguments(tmp_path: Path) -> list[str]:
         "pixi": 'printf "%s\\n" "$@" >"$PIXI_LOG"',
         "nvidia-smi": "exit 0",
         "git": "echo synthetic-revision",
+        "time": 'touch "$TIME_LOG"; shift 3; exec "$@"',
     }.items():
         path = binaries / name
         path.write_text(f"#!/bin/bash\n{body}\n", encoding="utf-8")
@@ -43,6 +44,7 @@ def job_arguments(tmp_path: Path) -> list[str]:
             "PBS_O_WORKDIR": str(workspace),
             "SCRATCHDIR": str(workspace / "scratch"),
             "PIXI_LOG": str(log),
+            "TIME_LOG": str(workspace / "time.log"),
         },
         capture_output=True,
         text=True,
@@ -51,6 +53,7 @@ def job_arguments(tmp_path: Path) -> list[str]:
         timeout=60,
     )
     assert result.returncode == 0, result.stderr
+    assert (workspace / "time.log").is_file()
     return log.read_text(encoding="utf-8").splitlines()
 
 
