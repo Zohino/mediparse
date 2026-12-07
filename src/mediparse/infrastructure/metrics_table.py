@@ -1,4 +1,4 @@
-"""Metriky evaluace v jednom souboru parquet s pevným schématem."""
+"""Parquet tabulky metrik evaluace a běhů matice s pevnými schématy."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ SCHEMA: Final = pa.schema([
 
 
 def _metric_columns(metrics: Sequence[DiagnosisMetrics]) -> dict[str, Any]:
-    """Převede binární metriky na sloupce tabulky evaluace.
+    """Převede metriky diagnóz na sloupce tabulky evaluace.
 
     Returns:
         Sloupce schématu metrik, řádky v pořadí vstupu.

@@ -52,7 +52,8 @@ class ModelEvaluationRun:
         """Ověří návaznost na trénink, vyhodnotí predikce a zapíše manifest metrik.
 
         Raises:
-            InvalidInputError: Vstupy neodpovídají manifestu tréninku.
+            InvalidInputError: Vstupy neodpovídají manifestu tréninku, foldy tréninku
+                nejsou přesně 0..K-1 v pořadí nebo se mezi foldy liší nastavení.
         """
         environment = self.environment.capture()
         dataset_digest = self.cohort_file.sha256()

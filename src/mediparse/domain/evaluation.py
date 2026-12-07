@@ -190,7 +190,8 @@ def ensure_complete_folds(
 
     Raises:
         InvalidInputError: Skupina (řádek, diagnóza, fold) nemá zprávu testu foldu
-            nebo má cizí; fold je mimo rozsah splitu nebo zpráva pacienta mimo split.
+            nebo má cizí; skupině (řádek, diagnóza) chybí fold splitu; fold je mimo
+            rozsah splitu nebo zpráva pacienta mimo split.
     """
     predicted: defaultdict[tuple[str, Diagnosis, int], set[str]] = defaultdict(set)
     for item in predictions:
