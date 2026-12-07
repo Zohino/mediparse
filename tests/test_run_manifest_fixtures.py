@@ -2,42 +2,16 @@
 
 from __future__ import annotations
 
-import hashlib
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import pytest
 
 from mediparse.domain.run_manifest import EvaluationManifest, RunManifest
 from mediparse.infrastructure.json_file import write_model
-from tests.manifest_support import training_manifest
-from tests.support import REPOSITORY
+from tests.manifest_support import CONTRACTS, evaluation_manifest, training_manifest
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-CONTRACTS: Final = REPOSITORY / "tests" / "fixtures" / "contracts"
-
-
-def evaluation_manifest() -> EvaluationManifest:
-    """Sestaví pevný manifest evaluace navazující na bajty fixture tréninku a metrik.
-
-    Returns:
-        Manifest s otisky vypočtenými nezávislým orákulem hashlib.
-    """
-    training = training_manifest(row_id="smoketest")
-    return EvaluationManifest(
-        row_id=training.row_id,
-        training_manifest_sha256=hashlib.sha256(
-            (CONTRACTS / "run_manifest.json").read_bytes()
-        ).hexdigest(),
-        metrics_sha256=hashlib.sha256(
-            (CONTRACTS / "metrics.parquet").read_bytes()
-        ).hexdigest(),
-        predictions_sha256=training.predictions_sha256,
-        dataset_sha256=training.dataset_sha256,
-        split_sha256=training.split_sha256,
-        environment=training.environment,
-    )
 
 
 @pytest.mark.parametrize("name", ["run_manifest.json", "evaluation_manifest.json"])

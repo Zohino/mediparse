@@ -13,7 +13,6 @@ import pytest
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.run_manifest import EvaluationManifest
-from mediparse.domain.split import SharedSplit, Split
 from mediparse.entrypoints import model_evaluation, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.json_file import write_model
@@ -25,7 +24,6 @@ from tests.model_support import (
     diagnosis_notes,
     prediction,
     separable_notes,
-    split_config,
     write_split,
 )
 from tests.support import (
@@ -41,32 +39,35 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from mediparse.domain.evaluation import Prediction
+    from mediparse.domain.split import SharedSplit
 
-PATIENTS: Final = 12
+PATIENTS: Final = 24
 
 
 @dataclass(frozen=True)
 class _Inputs:
-    predictions: Path
+    predictions: tuple[Path, ...]
     notes: Path
     split: Path
     metrics: Path
-    training_manifest: Path
+    training_manifests: tuple[Path, ...]
     manifest: Path
     test_predictions: tuple[Prediction, ...]
 
+    @property
+    def paths(self) -> model_evaluation.EvaluationPaths:
+        return model_evaluation.EvaluationPaths(
+            predictions=self.predictions,
+            cohort=self.notes,
+            split=self.split,
+            metrics=self.metrics,
+            training_manifests=self.training_manifests,
+            manifest=self.manifest,
+        )
+
     def run(self) -> ExitCode:
         return model_evaluation.run(
-            paths=model_evaluation.EvaluationPaths(
-                predictions=self.predictions,
-                cohort=self.notes,
-                split=self.split,
-                metrics=self.metrics,
-                training_manifest=self.training_manifest,
-                manifest=self.manifest,
-            ),
-            environ={},
-            revision=fixed_revision,
+            paths=self.paths, environ={}, revision=fixed_revision
         )
 
 
@@ -79,22 +80,24 @@ def _inputs(root: Path, shared: SharedSplit | None = None) -> _Inputs:
         shared = write_split(split, corpus)
     else:
         ParquetSplitTable(split).write(shared)
-    test = shared.split.holdout(corpus, 0).test
     items = tuple(
         prediction(
             note.note_id,
+            fold=fold,
             score=1.0 if Diagnosis.DIABETES in note.labels else -1.0,
         )
-        for note in test
+        for fold in range(2)
+        for note in shared.split.holdout(corpus, fold).test
     )
-    predictions = root / "predictions.parquet"
-    ParquetPredictionTable(predictions).write(items)
+    predictions = tuple(root / f"predictions-{fold}.parquet" for fold in range(2))
+    for fold, path in enumerate(predictions):
+        ParquetPredictionTable(path).write([p for p in items if p.fold == fold])
     inputs = _Inputs(
         predictions,
         notes,
         split,
         root / "build" / "metrics.parquet",
-        root / "run_manifest.json",
+        tuple(root / f"run_manifest-{k}.json" for k in range(2)),
         root / "build" / "evaluation_manifest.json",
         items,
     )
@@ -103,39 +106,52 @@ def _inputs(root: Path, shared: SharedSplit | None = None) -> _Inputs:
 
 
 def _record_training(inputs: _Inputs) -> None:
-    write_model(
-        inputs.training_manifest,
-        training_manifest(
-            predictions_sha256=hashlib.sha256(
-                inputs.predictions.read_bytes()
-            ).hexdigest(),
-            dataset_sha256=hashlib.sha256(inputs.notes.read_bytes()).hexdigest(),
-            split_sha256=ParquetSplitTable(inputs.split).read().split.sha256(),
-        ),
-    )
+    for fold, (manifest, predictions) in enumerate(
+        zip(inputs.training_manifests, inputs.predictions, strict=True)
+    ):
+        write_model(
+            manifest,
+            training_manifest(
+                predictions_sha256=hashlib.sha256(predictions.read_bytes()).hexdigest(),
+                dataset_sha256=hashlib.sha256(inputs.notes.read_bytes()).hexdigest(),
+                split_sha256=ParquetSplitTable(inputs.split).read().split.sha256(),
+            ).model_copy(update={"fold": fold}),
+        )
 
 
 def _rewrite_predictions(inputs: _Inputs, items: Sequence[Prediction]) -> None:
-    ParquetPredictionTable(inputs.predictions).write(items)
+    for fold, path in enumerate(inputs.predictions):
+        ParquetPredictionTable(path).write([p for p in items if p.fold == fold])
     _record_training(inputs)
 
 
 def test_writes_metrics_row(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    """Predikce testu foldu 0 dají metrics.parquet s jedním řádkem a hodnotami v [0, 1]."""
+    """Predikce obou foldů dají metrics.parquet s jedním řádkem a hodnotami v [0, 1]."""
     caplog.set_level(logging.INFO, logger="mediparse.application.model_evaluation_run")
     inputs = _inputs(tmp_path)
 
     code = inputs.run()
 
-    rows = pq.read_table(inputs.metrics).to_pylist()
-    assert logged(caplog, "mediparse.application.model_evaluation_run") == [
-        f"Řádek row, diagnóza diabetes: F1 1.000, ROC-AUC 1.000, PR-AUC 1.000 na {len(inputs.test_predictions)} zprávách."
-    ]
     assert code is ExitCode.OK
+    rows = pq.read_table(inputs.metrics).to_pylist()
+    assert rows[0]["test_positives"] >= 10
+    assert rows[0]["test_notes"] - rows[0]["test_positives"] >= 10
+    assert logged(caplog, "mediparse.application.model_evaluation_run") == [
+        f"Řádek row, diagnóza diabetes: F1 1.000, ROC-AUC 1.000 ± 0.000, PR-AUC 1.000 ± 0.000 na {len(inputs.test_predictions)} zprávách."
+    ]
     assert len(rows) == 1
     assert (rows[0]["row_id"], rows[0]["diagnosis"]) == ("row", "diabetes")
     assert rows[0]["test_notes"] == len(inputs.test_predictions)
-    for name in ("precision", "recall", "f1", "accuracy", "roc_auc", "pr_auc"):
+    for name in (
+        "precision",
+        "recall",
+        "f1",
+        "accuracy",
+        "roc_auc_mean",
+        "roc_auc_sd",
+        "pr_auc_mean",
+        "pr_auc_sd",
+    ):
         assert 0.0 <= rows[0][name] <= 1.0
 
 
@@ -159,7 +175,7 @@ def test_prediction_of_note_outside_test_is_refused(
 ) -> None:
     """Predikce zprávy, která do testu foldu nepatří, krok odmítne."""
     inputs = _inputs(tmp_path)
-    foreign = prediction("2-DS-1", score=1.0, fold=0)
+    foreign = prediction("999-DS-1", score=1.0, fold=0)
     assert foreign.note_id not in {item.note_id for item in inputs.test_predictions}
     _rewrite_predictions(inputs, (*inputs.test_predictions, foreign))
 
@@ -179,17 +195,16 @@ def test_missing_input_is_refused(
         root.mkdir()
         inputs = _inputs(root)
         missing = root / "none.parquet"
-        paths = model_evaluation.EvaluationPaths(
-            predictions=inputs.predictions,
-            cohort=inputs.notes,
-            split=inputs.split,
-            training_manifest=inputs.training_manifest,
-            metrics=inputs.metrics,
-            manifest=inputs.manifest,
-        )
         code = model_evaluation.run(
             environ={},
-            paths=replace(paths, **{name: missing}),
+            paths=replace(
+                inputs.paths,
+                **{
+                    name: (inputs.predictions[0], missing)
+                    if name == "predictions"
+                    else missing
+                },
+            ),
             revision=fixed_revision,
         )
 
@@ -218,23 +233,19 @@ def test_single_class_is_refused(
     assert code is ExitCode.REFUSED
     assert not inputs.metrics.exists()
     assert "diabetes" in caplog.text
-    assert "metriky potřebují obě třídy" in caplog.text
+    assert "aspoň 10" in caplog.text
     assert "Traceback" not in caplog.text
 
 
 def test_all_negative_predictions_are_evaluated_against_labels(tmp_path: Path) -> None:
     """Samé záporné predikce mají F1 a recall nula a při stejných skóre ROC-AUC půl."""
-    shared = SharedSplit(
-        split_config(),
-        Split(
-            (frozenset({1, 4, 9, 11}), frozenset({2, 3, 5, 6, 7, 8})),
-            development=frozenset({10, 12}),
-        ),
-    )
-    inputs = _inputs(tmp_path, shared)
+    inputs = _inputs(tmp_path)
     _rewrite_predictions(
         inputs,
-        [prediction(item.note_id, score=-1.0) for item in inputs.test_predictions],
+        [
+            replace(item, predicted=False, score=-1.0)
+            for item in inputs.test_predictions
+        ],
     )
 
     code = inputs.run()
@@ -243,9 +254,7 @@ def test_all_negative_predictions_are_evaluated_against_labels(tmp_path: Path) -
     (row,) = pq.read_table(inputs.metrics).to_pylist()
     assert row["f1"] == pytest.approx(0.0)
     assert row["recall"] == pytest.approx(0.0)
-    assert row["roc_auc"] == pytest.approx(0.5)
-    # Ruční součet z fixtury: pozitivní pacienti 1, 9 a 11 ve foldu 0 mají 1 + 5 + 3 zpráv.
-    assert row["test_positives"] == 9
+    assert row["roc_auc_mean"] == pytest.approx(0.5)
 
 
 def test_evaluation_manifest_records_digests_and_is_deterministic(
@@ -257,25 +266,22 @@ def test_evaluation_manifest_records_digests_and_is_deterministic(
     first = inputs.manifest.read_bytes()
     manifest = EvaluationManifest.model_validate_json(first)
 
-    assert (
-        len({
-            path.read_bytes()
-            for path in (
-                inputs.metrics,
-                inputs.training_manifest,
-                inputs.predictions,
-                inputs.notes,
-            )
-        })
-        == 4
-    )
     for field, path in (
         ("metrics_sha256", inputs.metrics),
-        ("training_manifest_sha256", inputs.training_manifest),
-        ("predictions_sha256", inputs.predictions),
         ("dataset_sha256", inputs.notes),
     ):
         assert getattr(manifest, field) == hashlib.sha256(path.read_bytes()).hexdigest()
+    for fold, training, predictions in zip(
+        manifest.folds, inputs.training_manifests, inputs.predictions, strict=True
+    ):
+        assert (
+            fold.training_manifest_sha256
+            == hashlib.sha256(training.read_bytes()).hexdigest()
+        )
+        assert (
+            fold.predictions_sha256
+            == hashlib.sha256(predictions.read_bytes()).hexdigest()
+        )
     assert (
         manifest.split_sha256 == ParquetSplitTable(inputs.split).read().split.sha256()
     )
@@ -309,7 +315,7 @@ def test_changed_model_input_table_is_refused(
 
     assert inputs.run() is ExitCode.REFUSED
     assert field in caplog.text
-    assert str(inputs.training_manifest) in caplog.text
+    assert str(inputs.training_manifests[0]) in caplog.text
     assert not inputs.metrics.exists()
     assert not inputs.manifest.exists()
 
@@ -320,12 +326,12 @@ def test_missing_or_invalid_training_manifest_is_refused(
 ) -> None:
     """Chybějící nebo neplatný manifest skončí REFUSED před zápisem výstupů."""
     inputs = _inputs(tmp_path)
-    inputs.training_manifest.unlink()
+    inputs.training_manifests[0].unlink()
     if content is not None:
-        inputs.training_manifest.write_text(content, encoding="utf-8")
+        inputs.training_manifests[0].write_text(content, encoding="utf-8")
 
     assert inputs.run() is ExitCode.REFUSED
-    assert str(inputs.training_manifest) in caplog.text
+    assert str(inputs.training_manifests[0]) in caplog.text
     assert not inputs.metrics.exists()
     assert not inputs.manifest.exists()
 
@@ -334,14 +340,7 @@ def test_unreadable_revision_is_refused_before_evaluation(tmp_path: Path) -> Non
     """Nečitelná revize odmítne evaluaci před prvním výstupem."""
     inputs = _inputs(tmp_path)
     code = model_evaluation.run(
-        paths=model_evaluation.EvaluationPaths(
-            predictions=inputs.predictions,
-            cohort=inputs.notes,
-            split=inputs.split,
-            training_manifest=inputs.training_manifest,
-            metrics=inputs.metrics,
-            manifest=inputs.manifest,
-        ),
+        paths=inputs.paths,
         environ={},
         revision=missing_revision,
     )
@@ -361,26 +360,35 @@ def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
     ParquetNoteTable(paths.corpus.lemmas).write(
         replace(note, text=note.text.upper()) for note in notes
     )
-    assert (
-        model_training.run(
-            paths=paths,
-            row_id="row",
-            fold=0,
-            environ={},
-            revision=fixed_revision,
-            cuda_visible_devices="",
-            cuda_device_order=None,
+    predictions, manifests = [], []
+    for fold in range(2):
+        current = replace(
+            paths,
+            predictions=tmp_path / f"pred-{fold}.parquet",
+            manifest=tmp_path / f"train-{fold}.json",
         )
-        is ExitCode.OK
-    )
+        assert (
+            model_training.run(
+                paths=current,
+                row_id="row",
+                fold=fold,
+                environ={},
+                revision=fixed_revision,
+                cuda_visible_devices="",
+                cuda_device_order=None,
+            )
+            is ExitCode.OK
+        )
+        predictions.append(current.predictions)
+        manifests.append(current.manifest)
     assert (
         model_evaluation.run(
             paths=model_evaluation.EvaluationPaths(
-                predictions=paths.predictions,
+                predictions=tuple(predictions),
                 cohort=paths.corpus.cohort,
                 split=paths.corpus.split,
                 metrics=tmp_path / "metrics.parquet",
-                training_manifest=paths.manifest,
+                training_manifests=tuple(manifests),
                 manifest=tmp_path / "evaluation.json",
             ),
             environ={},

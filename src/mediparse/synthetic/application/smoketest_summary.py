@@ -3,20 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from mediparse.synthetic.domain.smoketest_summary import demo_examples
 
 if TYPE_CHECKING:
-    from mediparse.application.ports.experiment import InputTable, PredictionSource
+    from mediparse.application.ports.experiment import (
+        InputTable,
+        MetricsSource,
+        PredictionSource,
+    )
     from mediparse.domain.evaluation import DiagnosisMetrics, Prediction
-
-
-class MetricsSource(Protocol):
-    """Zdroj metrik diagnóz smoketestu."""
-
-    def read(self) -> tuple[DiagnosisMetrics, ...]:
-        """Přečte metriky v pořadí zdroje."""
 
 
 @dataclass(frozen=True)

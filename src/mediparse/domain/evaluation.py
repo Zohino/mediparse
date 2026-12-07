@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from statistics import mean, stdev
+from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.min_cell import MIN_CELL, below_min_cell
@@ -18,6 +19,9 @@ if TYPE_CHECKING:
     from mediparse.domain.identity import RowId, SubjectId
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.split import Split
+
+
+MIN_FOLDS: Final = 2
 
 
 @dataclass(frozen=True)
@@ -51,15 +55,44 @@ class Prediction:
 
 
 @dataclass(frozen=True)
-class BinaryMetrics:
+class DecisionMetrics:
     """Held-out metriky binárního klasifikátoru pro pozitivní třídu."""
 
     precision: float
     recall: float
     f1: float
     accuracy: float
+
+
+@dataclass(frozen=True)
+class RankingMetrics:
+    """Metriky pořadí skóre jednoho modelu."""
+
     roc_auc: float
     pr_auc: float
+
+
+@dataclass(frozen=True)
+class FoldSpread:
+    """Průměr a výběrová směrodatná odchylka přes foldy."""
+
+    mean: float
+    sd: float
+
+
+def fold_spread(values: Sequence[float]) -> FoldSpread:
+    """Shrne aspoň dva foldy průměrem a výběrovou SD.
+
+    Returns:
+        Souhrn hodnot foldů.
+
+    Raises:
+        InvalidInputError: Méně než dva foldy.
+    """
+    if len(values) < MIN_FOLDS:
+        msg = "Souhrn potřebuje aspoň dva foldy."
+        raise InvalidInputError(msg)
+    return FoldSpread(mean(values), stdev(values))
 
 
 @dataclass(frozen=True)
@@ -70,14 +103,17 @@ class DiagnosisMetrics:
     diagnosis: Diagnosis
     test_notes: int
     test_positives: int
-    metrics: BinaryMetrics
+    decision: DecisionMetrics
+    roc_auc: FoldSpread
+    pr_auc: FoldSpread
 
 
-def ensure_both_classes(diagnosis: Diagnosis, truth: Sequence[bool]) -> None:
+def ensure_both_classes(diagnosis: Diagnosis, fold: int, truth: Sequence[bool]) -> None:
     """Ověří, že pravda diagnózy obsahuje pozitivní i negativní zprávu.
 
     Args:
         diagnosis: Diagnóza, pro kterou se počítají metriky.
+        fold: Index testovacího foldu.
         truth: Pravda testovacích zpráv.
 
     Raises:
@@ -87,7 +123,7 @@ def ensure_both_classes(diagnosis: Diagnosis, truth: Sequence[bool]) -> None:
     if 0 < positives < len(truth):
         return
     msg = (
-        f"Diagnóza {diagnosis}: {positives} pozitivních z {len(truth)} zpráv, "
+        f"Diagnóza {diagnosis}, fold {fold}: {positives} pozitivních z {len(truth)} zpráv, "
         "metriky potřebují obě třídy."
     )
     raise InvalidInputError(msg)
@@ -143,8 +179,8 @@ def ensure_complete_folds(
 ) -> None:
     """Ověří, že predikce každého foldu pokrývají přesně testovací zprávy foldu.
 
-    Kontrolují se jen foldy přítomné v predikcích; že jsou přítomné všechny, není
-    věc této funkce. Duplicitu klíče nevidí (množina ji sloučí), proto má běžet po
+    Kontroluje i přítomnost všech foldů každého řádku a diagnózy.
+    Duplicitu klíče nevidí (množina ji sloučí), proto má běžet po
     ``ensure_unique_keys``.
 
     Args:
@@ -154,7 +190,8 @@ def ensure_complete_folds(
 
     Raises:
         InvalidInputError: Skupina (řádek, diagnóza, fold) nemá zprávu testu foldu
-            nebo má cizí; fold je mimo rozsah splitu nebo zpráva pacienta mimo split.
+            nebo má cizí; skupině (řádek, diagnóza) chybí fold splitu; fold je mimo
+            rozsah splitu nebo zpráva pacienta mimo split.
     """
     predicted: defaultdict[tuple[str, Diagnosis, int], set[str]] = defaultdict(set)
     for item in predictions:
@@ -170,6 +207,21 @@ def ensure_complete_folds(
             msg = (
                 f"Predikce neodpovídají testu foldu: řádek {row_id}, "
                 f"diagnóza {diagnosis}, fold {fold}, chybí {missing}, navíc {extra}."
+            )
+            raise InvalidInputError(msg)
+
+    for row_id, diagnosis in sorted({
+        (row, diagnosis) for row, diagnosis, _ in predicted
+    }):
+        missing_folds = [
+            str(fold)
+            for fold in range(len(split.folds))
+            if (row_id, diagnosis, fold) not in predicted
+        ]
+        if missing_folds:
+            msg = (
+                f"Predikce nejsou úplné: řádek {row_id}, diagnóza {diagnosis}, "
+                f"chybí foldy {', '.join(missing_folds)}."
             )
             raise InvalidInputError(msg)
 

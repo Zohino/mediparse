@@ -1,32 +1,21 @@
-test_that("metriky ze sdílené syntetické fixture zachovají schéma a hodnoty", {
-  actual <- read_metrics(METRICS_FIXTURE)
-  expected <- data.frame(
-    row_id = rep("smoketest", 5),
-    diagnosis = c("diabetes", "copd", "ckd", "pneumonia", "atrial_fibrillation"),
-    test_notes = rep(40, 5),
-    test_positives = c(12, 10, 8, 20, 4),
-    precision = c(0.5, 0.6, 0.25, 1.0, 0.125),
-    recall = c(0.25, 0.3, 0.125, 0.0, 1.0),
-    f1 = c(0.75, 0.4, 0.5, 0.0, 0.2),
-    accuracy = c(0.875, 0.85, 0.9, 0.5, 0.3),
-    roc_auc = c(0.9, 0.7, 0.65, 0.5, 0.95),
-    pr_auc = c(0.8, 0.55, 0.45, 0.5, 0.9)
-  )
-
-  expect_identical(actual, expected)
+test_that("tabulka běhů čte sdílený kontrakt s metrikami a provenancí", {
+  runs <- read_runs(RUNS_FIXTURE)
+  expect_identical(names(runs), names(RUNS_COLUMNS))
+  expect_identical(runs$row_id, rep(c("en-classical", "en-classical-strip"), each = 2))
+  expect_identical(runs$diagnosis, rep(c("diabetes", "copd"), 2))
+  expect_equal(runs$test_notes, rep(40, 4))
+  expect_equal(runs$test_positives, c(12, 10, 12, 10))
+  expect_identical(runs$roc_auc_mean, c(0.8, 0.7, 0.85, 0.9))
+  expect_identical(runs$roc_auc_sd, c(0.283, 0.1, 0.15, 0.05))
+  expect_identical(runs$pr_auc_mean, c(0.9, 0.55, 0.75, 0.8))
+  expect_identical(runs$pr_auc_sd, c(0.141, 0.2, 0.12, 0.1))
+  expect_identical(runs$evaluation_dirty, c(FALSE, FALSE, TRUE, TRUE))
 })
 
-test_that("metriky fixture vyžadují aspoň deset pozitivních i negativních zpráv", {
-  metrics <- read_metrics(METRICS_FIXTURE)
-
-  expect_identical(publishable_metrics(metrics), c(TRUE, TRUE, FALSE, TRUE, FALSE))
-})
-
-test_that("práh metrik přijme deset obou tříd a odmítne devět nebo neznámý počet", {
-  metrics <- data.frame(
-    test_positives = c(10, 9, 10, NA, 10),
-    test_notes = c(20, 20, 19, 20, NA)
-  )
-
-  expect_identical(publishable_metrics(metrics), c(TRUE, FALSE, FALSE, FALSE, FALSE))
+test_that("read_runs odmítne cizí typ sloupce", {
+  path <- write_contract_parquet(sprintf(
+    "SELECT * REPLACE (1::INTEGER AS roc_auc_sd) FROM read_parquet('%s')", RUNS_FIXTURE
+  ))
+  withr::defer(unlink(path))
+  expect_error(read_runs(path), "roc_auc_sd.*DOUBLE.*INTEGER")
 })

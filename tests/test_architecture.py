@@ -19,7 +19,6 @@ import mediparse
 import mediparse.domain
 import mediparse.synthetic.domain
 from mediparse.domain.cohort import CohortCounts
-from mediparse.domain.min_cell import MIN_CELL
 from mediparse.entrypoints.eda_note_tokens import NoteTokensPaths
 from mediparse.infrastructure.duckdb_parquet import SPILL_DIRECTORY
 from mediparse.infrastructure.eda_duckdb import DEFAULT_MEMORY
@@ -793,15 +792,6 @@ def _eda_python_violations(documents: list[Path]) -> list[str]:
     ]
 
 
-@ANALYSIS_PRESENT
-def test_analysis_metric_threshold_matches_cohort() -> None:
-    """R i kohorta vyžadují stejné počty obou tříd kvůli stabilitě metrik."""
-    source = (ANALYSIS / "R" / "metrics.R").read_text(encoding="utf-8")
-    threshold = re.search(r"^METRIC_MIN_NOTES <- (\d+)L$", source, re.MULTILINE)
-    assert threshold is not None
-    assert int(threshold.group(1)) == MIN_CELL
-
-
 @EDA_PRESENT
 @ANALYSIS_PRESENT
 def test_eda_and_analysis_do_not_source_each_other() -> None:
@@ -939,6 +929,10 @@ DATA_ACCESS_IMPORTS = frozenset({
     ("mediparse.infrastructure.eda_duckdb", "EdaDatabase"),
 })
 DATA_ACCESS_EXCEPTIONS = {
+    "run_table.py": (
+        "Čte jen zveřejněné agregáty a manifesty z results/; stráž hledá značku syntetiky "
+        "v rodiči vstupu a results/ ji nemá ani nad syntetikou, ani nad MIMIC."
+    ),
     "model_corpus.py": (
         "Skládá adaptéry a otisk kohorty; každý importér sám volá stráž, hlídá to tento test."
     ),

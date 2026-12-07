@@ -69,7 +69,7 @@ include: "rules/experiment.smk"
 
 rule experiment:
     input:
-        metrics=expand(rules.evaluate_model.output.metrics, row=RUNS, fold=FOLDS),
+        runs=rules.run_table.output,
         inference=expand(rules.infer_model.output.inference, row=RUNS, fold=FOLDS),
 
 
@@ -86,9 +86,7 @@ else:
         default_target: True
         input:
             experiment=rules.experiment.input,
-            metrics=expand(
-                rules.evaluate_model.output.metrics, row=MAIN_ROW, fold=FOLDS[0]
-            )[0],
+            metrics=expand(rules.evaluate_model.output.metrics, row=MAIN_ROW)[0],
             inference=expand(
                 rules.infer_model.output.inference, row=MAIN_ROW, fold=FOLDS[0]
             )[0],

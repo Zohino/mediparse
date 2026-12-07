@@ -19,23 +19,33 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
         "{resources}/inference-{row}-fold-{fold}.parquet",
         "{results}/experiment/{row}/fold-{fold}/run_manifest.json",
         "{results}/experiment/{row}/fold-{fold}/training_costs.json",
-        "{results}/experiment/{row}/fold-{fold}/metrics.parquet",
-        "{results}/experiment/{row}/fold-{fold}/evaluation_manifest.json",
         "{results}/experiment/{row}/fold-{fold}/inference_costs.json",
         "{results}/experiment/{row}/fold-{fold}/benchmarks/train_model.tsv",
         "{results}/experiment/{row}/fold-{fold}/benchmarks/infer_model.tsv",
         "{logs}/experiment/{row}/fold-{fold}/train_model.log",
-        "{logs}/experiment/{row}/fold-{fold}/evaluate_model.log",
         "{logs}/experiment/{row}/fold-{fold}/infer_model.log",
     )
-    return {
-        template.format(
-            resources=resources, results=results, logs=logs, row=row, fold=fold
-        )
-        for row in MATRIX_ROWS
-        for fold in range(5)
-        for template in templates
-    }
+    row_templates = (
+        "{results}/experiment/{row}/metrics.parquet",
+        "{results}/experiment/{row}/evaluation_manifest.json",
+        "{logs}/experiment/{row}/evaluate_model.log",
+    )
+    return (
+        {
+            template.format(
+                resources=resources, results=results, logs=logs, row=row, fold=fold
+            )
+            for row in MATRIX_ROWS
+            for fold in range(5)
+            for template in templates
+        }
+        | {
+            template.format(results=results, logs=logs, row=row)
+            for row in MATRIX_ROWS
+            for template in row_templates
+        }
+        | {f"{results}/experiment/runs.parquet", f"{logs}/experiment/run_table.log"}
+    )
 
 
 def _dry_run(
@@ -113,6 +123,7 @@ def test_synthetic_mode_writes_only_its_paths(
         "gather_lemmas",
         "train_model",
         "evaluate_model",
+        "run_table",
         "infer_model",
         "smoketest",
     }
@@ -160,7 +171,10 @@ def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
     """MIMIC plánuje všech třicet běhů pod chráněnými a veřejnými kořeny."""
     jobs, _ = _planned_paths(tmp_path, ["download_mimic", "experiment"], mode="mimic")
     actual = set().union(
-        *(jobs[name] for name in ("train_model", "evaluate_model", "infer_model"))
+        *(
+            jobs[name]
+            for name in ("train_model", "evaluate_model", "infer_model", "run_table")
+        )
     )
     assert actual == _experiment_paths("resources/mimic", "results", "logs")
     assert all(

@@ -16,13 +16,16 @@ from mediparse.domain.environment import (
     SourceRevision,
 )
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.run_manifest import (
     DiagnosticStrip,
+    EvaluatedFold,
     EvaluationManifest,
     RefinementCandidate,
     RunManifest,
     ensure_refinement_lineage,
+    ensure_row_folds,
     ensure_training_lineage,
 )
 from tests.manifest_support import refinement_manifest
@@ -358,8 +361,12 @@ def test_gpu_device_requires_name_and_capacity(name: str, memory: int) -> None:
 def _evaluation_fields() -> dict[str, object]:
     return {
         "row_id": "row",
-        "training_manifest_sha256": DIGEST,
-        "predictions_sha256": DIGEST,
+        "folds": tuple(
+            EvaluatedFold(
+                fold=k, training_manifest_sha256=DIGEST, predictions_sha256=DIGEST
+            )
+            for k in range(2)
+        ),
         "dataset_sha256": DIGEST,
         "split_sha256": DIGEST,
         "metrics_sha256": DIGEST,
@@ -379,8 +386,6 @@ def test_evaluation_manifest_requires_every_field(field: str) -> None:
 @pytest.mark.parametrize(
     "field",
     [
-        "training_manifest_sha256",
-        "predictions_sha256",
         "dataset_sha256",
         "split_sha256",
         "metrics_sha256",
@@ -600,3 +605,92 @@ def test_manifest_input_requires_matching_provenance(field: str) -> None:
     )
     with pytest.raises(ValidationError):
         RunManifest.model_validate(fields)
+
+
+@pytest.mark.parametrize("folds", [(1, 0), (0, 0), (0, 2), (0,), (0, 1)])
+def test_evaluation_folds_must_be_consecutive(folds: tuple[int, ...]) -> None:
+    """Manifest povolí jen aspoň dva foldy v pořadí od nuly."""
+    fields = _evaluation_fields() | {
+        "folds": tuple(
+            EvaluatedFold(
+                fold=k, training_manifest_sha256=DIGEST, predictions_sha256=DIGEST
+            )
+            for k in folds
+        )
+    }
+    if folds == (0, 1):
+        EvaluationManifest.model_validate(fields)
+    else:
+        with pytest.raises(ValidationError):
+            EvaluationManifest.model_validate(fields)
+
+
+FOLD_SPECIFIC_FIELDS: Final = (
+    "predictions_sha256",
+    "thresholds",
+    "best_epoch",
+    "converged",
+    "environment",
+    "hardware",
+)
+
+
+@pytest.mark.parametrize("field", FOLD_SPECIFIC_FIELDS)
+def test_row_folds_allow_fold_specific_fields(field: str) -> None:
+    """Každé pole výslovně povolené protokolem smí být mezi foldy jiné."""
+    first = RunManifest.model_validate(_fields())
+    second = first.model_copy(update={"fold": 1, field: object()})
+    assert ensure_row_folds((first, second), 2) == first.row_id
+
+
+@pytest.mark.parametrize(
+    "field", sorted(set(RunManifest.model_fields) - {*FOLD_SPECIFIC_FIELDS, "fold"})
+)
+def test_row_folds_require_same_settings(field: str) -> None:
+    """Každé další pole nastavení musí být stejné, chyba nese pole a fold."""
+    first = RunManifest.model_validate(_fields())
+    alternatives = {
+        "ablation": Ablation.STRIP,
+        "diagnostic_strip": DiagnosticStrip(
+            sections=("diagnosis",), lexicon_sha256=DIGEST
+        ),
+        "text_normalization": TextNormalization(acronyms={}, variants={}),
+        "lemmas_sha256": "f" * 64,
+        "model_revision": "other",
+        "tokenizer_revision": "other",
+    }
+    second = first.model_copy(update={"fold": 1, field: alternatives.get(field)})
+    with pytest.raises(InvalidInputError, match=rf"Fold 1 .*{field}\b"):
+        ensure_row_folds((first, second), 2)
+
+
+@pytest.mark.parametrize("folds", [(0,), (0, 0)])
+def test_row_folds_reject_incomplete_or_duplicate_folds(folds: tuple[int, ...]) -> None:
+    """Chybějící a opakovaný fold nesplní úplnou řadu od nuly."""
+    first = RunManifest.model_validate(_fields())
+    with pytest.raises(InvalidInputError, match="foldy"):
+        ensure_row_folds(
+            tuple(first.model_copy(update={"fold": fold}) for fold in folds), 2
+        )
+
+
+@pytest.mark.parametrize(
+    ("folds", "changed", "message"),
+    [
+        ((0, 2), None, r"Manifesty tréninku mají foldy \[0, 2\], čeká se 0\.\.4\."),
+        ((0, 1, 2, 3, 4), 3, r"Fold 3 se od foldu 0 liší v: parameters\."),
+    ],
+)
+def test_row_folds_error_has_context(
+    folds: tuple[int, ...], changed: int | None, message: str
+) -> None:
+    """Chyba jmenuje skutečné a očekávané foldy nebo původ rozdílného nastavení."""
+    first = RunManifest.model_validate(_fields())
+    trainings = tuple(
+        first.model_copy(update={"fold": fold, "parameters": {"other": True}})
+        if fold == changed
+        else first.model_copy(update={"fold": fold})
+        for fold in folds
+    )
+    with pytest.raises(InvalidInputError, match=message):
+        ensure_row_folds(trainings, 5)

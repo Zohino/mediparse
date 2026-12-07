@@ -30,7 +30,7 @@ from mediparse.domain.translation_run import TranslationRunLine
 from mediparse.domain.tuning import ParamValue
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
 
 class DiagnosticStrip(BaseModel):
@@ -140,18 +140,71 @@ class RunManifest(BaseModel):
         return self
 
 
+class EvaluatedFold(BaseModel):
+    """Otisky vstupů jednoho ověřeného evaluačního foldu."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    fold: Fold
+    training_manifest_sha256: Sha256
+    predictions_sha256: Sha256
+
+
 class EvaluationManifest(BaseModel):
     """Provenance evaluace: ověřené vstupy, otisk metrik a prostředí evaluátoru."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     row_id: RowId
-    training_manifest_sha256: Sha256
-    predictions_sha256: Sha256
+    folds: Annotated[tuple[EvaluatedFold, ...], Field(min_length=2)]
     dataset_sha256: Sha256
     split_sha256: Sha256
     metrics_sha256: Sha256
     environment: Environment
+
+    @field_validator("folds")
+    @classmethod
+    def _consecutive_folds(
+        cls, folds: tuple[EvaluatedFold, ...]
+    ) -> tuple[EvaluatedFold, ...]:
+        if [item.fold for item in folds] != list(range(len(folds))):
+            msg = "Foldy evaluace musí být v pořadí 0..n-1."
+            raise ValueError(msg)
+        return folds
+
+
+def ensure_row_folds(trainings: Sequence[RunManifest], folds: int) -> RowId:
+    """Ověří úplnost a stejné nastavení foldů řádku.
+
+    Returns:
+        Identifikátor společného řádku.
+
+    Raises:
+        InvalidInputError: Foldy, řádek nebo nastavení nejsou stejné.
+    """
+    actual_folds = [item.fold for item in trainings]
+    if actual_folds != list(range(folds)):
+        msg = f"Manifesty tréninku mají foldy {actual_folds}, čeká se 0..{folds - 1}."
+        raise InvalidInputError(msg)
+    excluded = {
+        "fold",
+        "predictions_sha256",
+        "thresholds",
+        "best_epoch",
+        "converged",
+        "environment",
+        "hardware",
+    }
+    expected = trainings[0].model_dump(exclude=excluded)
+    for training in trainings[1:]:
+        actual = training.model_dump(exclude=excluded)
+        mismatched = [
+            field for field, value in expected.items() if actual[field] != value
+        ]
+        if mismatched:
+            msg = f"Fold {training.fold} se od foldu 0 liší v: {', '.join(mismatched)}."
+            raise InvalidInputError(msg)
+    return trainings[0].row_id
 
 
 def ensure_training_lineage(

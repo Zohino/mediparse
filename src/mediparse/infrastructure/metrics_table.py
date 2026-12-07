@@ -1,4 +1,4 @@
-"""Metriky evaluace v jednom souboru parquet s pevným schématem."""
+"""Parquet tabulky metrik evaluace a běhů matice s pevnými schématy."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 import pyarrow as pa
 
-from mediparse.domain.evaluation import BinaryMetrics, DiagnosisMetrics
+from mediparse.domain.evaluation import DecisionMetrics, DiagnosisMetrics, FoldSpread
 from mediparse.infrastructure.parquet_file import (
     parse_diagnosis,
     read_table,
@@ -18,13 +18,17 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from mediparse.domain.run_table import RunRecord
+
 _METRIC_FIELDS: Final = (
     pa.field("precision", pa.float64(), nullable=False),
     pa.field("recall", pa.float64(), nullable=False),
     pa.field("f1", pa.float64(), nullable=False),
     pa.field("accuracy", pa.float64(), nullable=False),
-    pa.field("roc_auc", pa.float64(), nullable=False),
-    pa.field("pr_auc", pa.float64(), nullable=False),
+    pa.field("roc_auc_mean", pa.float64(), nullable=False),
+    pa.field("roc_auc_sd", pa.float64(), nullable=False),
+    pa.field("pr_auc_mean", pa.float64(), nullable=False),
+    pa.field("pr_auc_sd", pa.float64(), nullable=False),
 )
 
 SCHEMA: Final = pa.schema([
@@ -36,19 +40,25 @@ SCHEMA: Final = pa.schema([
 ])
 
 
-def _metric_columns(metrics: Sequence[BinaryMetrics]) -> dict[str, list[float]]:
-    """Převede binární metriky na sloupce tabulky evaluace.
+def _metric_columns(metrics: Sequence[DiagnosisMetrics]) -> dict[str, Any]:
+    """Převede metriky diagnóz na sloupce tabulky evaluace.
 
     Returns:
-        Šest metrik ve stejném pořadí jako _METRIC_FIELDS, řádky v pořadí vstupu.
+        Sloupce schématu metrik, řádky v pořadí vstupu.
     """
     return {
-        "precision": [item.precision for item in metrics],
-        "recall": [item.recall for item in metrics],
-        "f1": [item.f1 for item in metrics],
-        "accuracy": [item.accuracy for item in metrics],
-        "roc_auc": [item.roc_auc for item in metrics],
-        "pr_auc": [item.pr_auc for item in metrics],
+        "row_id": [item.row_id for item in metrics],
+        "diagnosis": [item.diagnosis.value for item in metrics],
+        "test_notes": [item.test_notes for item in metrics],
+        "test_positives": [item.test_positives for item in metrics],
+        "precision": [item.decision.precision for item in metrics],
+        "recall": [item.decision.recall for item in metrics],
+        "f1": [item.decision.f1 for item in metrics],
+        "accuracy": [item.decision.accuracy for item in metrics],
+        "roc_auc_mean": [item.roc_auc.mean for item in metrics],
+        "roc_auc_sd": [item.roc_auc.sd for item in metrics],
+        "pr_auc_mean": [item.pr_auc.mean for item in metrics],
+        "pr_auc_sd": [item.pr_auc.sd for item in metrics],
     }
 
 
@@ -60,14 +70,7 @@ class ParquetMetricsTable:
 
     def write(self, metrics: Sequence[DiagnosisMetrics]) -> None:
         """Zapíše řádky v daném pořadí, nadřazený adresář založí."""
-        columns = {
-            "row_id": [item.row_id for item in metrics],
-            "diagnosis": [item.diagnosis.value for item in metrics],
-            "test_notes": [item.test_notes for item in metrics],
-            "test_positives": [item.test_positives for item in metrics],
-            **_metric_columns([item.metrics for item in metrics]),
-        }
-        write_table(self.path, columns, SCHEMA)
+        write_table(self.path, _metric_columns(metrics), SCHEMA)
 
     def read(self) -> tuple[DiagnosisMetrics, ...]:
         """Přečte řádky tabulky v pořadí souboru.
@@ -84,12 +87,49 @@ class ParquetMetricsTable:
             parse_diagnosis(self.path, row["diagnosis"]),
             row["test_notes"],
             row["test_positives"],
-            BinaryMetrics(
+            DecisionMetrics(
                 row["precision"],
                 row["recall"],
                 row["f1"],
                 row["accuracy"],
-                row["roc_auc"],
-                row["pr_auc"],
             ),
+            FoldSpread(row["roc_auc_mean"], row["roc_auc_sd"]),
+            FoldSpread(row["pr_auc_mean"], row["pr_auc_sd"]),
         )
+
+
+_RUN_DIGESTS: Final = (
+    "evaluation_manifest_sha256",
+    "metrics_sha256",
+    "dataset_sha256",
+    "split_sha256",
+)
+
+
+RUN_SCHEMA: Final = pa.schema([
+    *SCHEMA,
+    *(
+        pa.field(name, pa.string(), nullable=False)
+        for name in (*_RUN_DIGESTS, "evaluation_commit")
+    ),
+    pa.field("evaluation_dirty", pa.bool_(), nullable=False),
+])
+
+
+@dataclass(frozen=True)
+class ParquetRunTable:
+    """Zapisovač metrik a provenance všech řádků matice."""
+
+    path: Path
+
+    def write(self, records: Sequence[RunRecord]) -> None:
+        """Zapíše záznamy v pořadí vstupu s pevným schématem."""
+        columns = _metric_columns([item.metrics for item in records])
+        columns.update({
+            name: [getattr(item, name) for item in records] for name in _RUN_DIGESTS
+        })
+        columns["evaluation_commit"] = [
+            item.evaluation_source.commit for item in records
+        ]
+        columns["evaluation_dirty"] = [item.evaluation_source.dirty for item in records]
+        write_table(self.path, columns, RUN_SCHEMA)

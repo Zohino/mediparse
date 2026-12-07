@@ -1,4 +1,4 @@
-METRICS_FIXTURE <- "../../../tests/fixtures/contracts/metrics.parquet"
+RUNS_FIXTURE <- "../../../tests/fixtures/contracts/runs.parquet"
 
 write_contract_parquet <- function(query, path = tempfile(fileext = ".parquet")) {
   con <- DBI::dbConnect(duckdb::duckdb())

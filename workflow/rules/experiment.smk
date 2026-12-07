@@ -42,15 +42,19 @@ rule train_model:
 
 rule evaluate_model:
     input:
-        predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
+        predictions=expand(
+            rules.train_model.output.predictions, fold=FOLDS, allow_missing=True
+        ),
         cohort="<resources>/cohort.parquet",
         split="<resources>/splits.parquet",
-        training_manifest="<results>/experiment/{row}/fold-{fold}/run_manifest.json",
+        training_manifests=expand(
+            rules.train_model.output.manifest, fold=FOLDS, allow_missing=True
+        ),
     output:
-        metrics="<results>/experiment/{row}/fold-{fold}/metrics.parquet",
-        manifest="<results>/experiment/{row}/fold-{fold}/evaluation_manifest.json",
+        metrics="<results>/experiment/{row}/metrics.parquet",
+        manifest="<results>/experiment/{row}/evaluation_manifest.json",
     log:
-        "<logs>/experiment/{row}/fold-{fold}/evaluate_model.log",
+        "<logs>/experiment/{row}/evaluate_model.log",
     params:
         code=code_fingerprint("workflow/scripts/evaluate_model.py"),
     script:
@@ -76,3 +80,17 @@ rule infer_model:
         code=code_fingerprint("workflow/scripts/infer_model.py"),
     script:
         "../scripts/infer_model.py"
+
+
+rule run_table:
+    input:
+        metrics=expand(rules.evaluate_model.output.metrics, row=RUNS),
+        evaluations=expand(rules.evaluate_model.output.manifest, row=RUNS),
+    output:
+        "<results>/experiment/runs.parquet",
+    log:
+        "<logs>/experiment/run_table.log",
+    params:
+        code=code_fingerprint("workflow/scripts/run_table.py"),
+    script:
+        "../scripts/run_table.py"
