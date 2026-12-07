@@ -30,17 +30,22 @@ def install_stubs(binaries: Path, stubs: Mapping[str, str]) -> None:
 
 
 def run_job_script(
-    script: Path, workspace: Path, stubs: Mapping[str, str] | None = None
+    script: Path,
+    workspace: Path,
+    stubs: Mapping[str, str] | None = None,
+    *,
+    expected_returncode: int = 0,
 ) -> list[str]:
-    """Spustí úlohu bez GPU a sítě a ověří úspěšný konec i měření času.
+    """Spustí úlohu bez GPU a sítě a ověří očekávaný návratový kód.
 
     Args:
         script: Cesta ke skriptu úlohy.
         workspace: Pracovní adresář syntetické úlohy.
         stubs: Těla bashových náhrad podle názvu nástroje.
+        expected_returncode: Očekávaný návratový kód úlohy.
 
     Returns:
-        Argumenty předané příkazu pixi.
+        Argumenty pixi při úspěchu, jinak prázdný seznam.
     """
     binaries = workspace / "bin"
     install_stubs(binaries, {**JOB_STUBS, **(stubs or {})})
@@ -61,6 +66,9 @@ def run_job_script(
         check=False,
         timeout=60,
     )
-    assert result.returncode == 0, result.stderr
+    assert result.returncode == expected_returncode, result.stderr
+    # Úloha může selhat před spuštěním time nebo pixi, proto jejich logy vyžaduje jen úspěch.
+    if expected_returncode != 0:
+        return []
     assert (workspace / "time.log").is_file()
     return log.read_text(encoding="utf-8").splitlines()

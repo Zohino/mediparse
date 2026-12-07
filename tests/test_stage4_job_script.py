@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from time import monotonic
 from typing import TYPE_CHECKING
 
 import pytest
@@ -13,6 +14,17 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 SCRIPT = REPOSITORY / "scripts/metacentrum-stage4-job.sh"
+pytestmark = pytest.mark.usefixtures("notification_topic")
+STAGE4_STUBS = {
+    "sleep": "exit 0",
+    "curl": 'printf "%s\\n" "$@" >>"$PBS_O_WORKDIR/curl.log"',
+}
+
+
+@pytest.fixture
+def notification_topic(tmp_path: Path) -> None:
+    """Připraví syntetické téma pro testovací náhradu notifikací."""
+    (tmp_path / "ntfy-topic").write_text("synthetic-topic", encoding="utf-8")
 
 
 @pytest.fixture
@@ -32,14 +44,12 @@ def job_arguments(tmp_path: Path, gpu_query: str) -> list[str]:
     Returns:
         Argumenty předané příkazu pixi.
     """
-    (tmp_path / "ntfy-topic").write_text("synthetic-topic", encoding="utf-8")
     return run_job_script(
         SCRIPT,
         tmp_path,
         {
-            "sleep": "exit 0",
+            **STAGE4_STUBS,
             "nvidia-smi": (f'if [[ "$*" == *--query-gpu=* ]]; then\n{gpu_query}\nfi'),
-            "curl": 'printf "%s\\n" "$@" >>"$PBS_O_WORKDIR/curl.log"',
         },
     )
 
@@ -84,5 +94,20 @@ def test_job_records_gpu_check(tmp_path: Path) -> None:
 def test_job_reports_detected_gpu_count(tmp_path: Path, occupied: str) -> None:
     """Jmenovatel notifikace odpovídá počtu skutečně zjištěných GPU."""
     assert f"GPU s obsazenou pamětí: {occupied}" in (tmp_path / "curl.log").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_job_stops_monitor_when_tuning_fails(tmp_path: Path) -> None:
+    """Pád ladění ukončí čekající monitor bez zavádějící zprávy o GPU."""
+    started = monotonic()
+    run_job_script(
+        SCRIPT,
+        tmp_path,
+        {**STAGE4_STUBS, "pixi": "exit 1", "sleep": "exec /usr/bin/sleep 30"},
+        expected_returncode=1,
+    )
+    assert monotonic() - started < 10
+    assert "GPU s obsazenou pamětí" not in (tmp_path / "curl.log").read_text(
         encoding="utf-8"
     )
