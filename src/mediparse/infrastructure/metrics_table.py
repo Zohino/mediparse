@@ -98,17 +98,19 @@ class ParquetMetricsTable:
         )
 
 
+_RUN_DIGESTS: Final = (
+    "evaluation_manifest_sha256",
+    "metrics_sha256",
+    "dataset_sha256",
+    "split_sha256",
+)
+
+
 RUN_SCHEMA: Final = pa.schema([
     *SCHEMA,
     *(
         pa.field(name, pa.string(), nullable=False)
-        for name in (
-            "evaluation_manifest_sha256",
-            "metrics_sha256",
-            "dataset_sha256",
-            "split_sha256",
-            "evaluation_commit",
-        )
+        for name in (*_RUN_DIGESTS, "evaluation_commit")
     ),
     pa.field("evaluation_dirty", pa.bool_(), nullable=False),
 ])
@@ -124,13 +126,7 @@ class ParquetRunTable:
         """Zapíše záznamy v pořadí vstupu s pevným schématem."""
         columns = _metric_columns([item.metrics for item in records])
         columns.update({
-            name: [getattr(item, name) for item in records]
-            for name in (
-                "evaluation_manifest_sha256",
-                "metrics_sha256",
-                "dataset_sha256",
-                "split_sha256",
-            )
+            name: [getattr(item, name) for item in records] for name in _RUN_DIGESTS
         })
         columns["evaluation_commit"] = [
             item.evaluation_source.commit for item in records
