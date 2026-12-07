@@ -65,6 +65,10 @@ rule evaluate_model:
         manifest="<results>/experiment/{row}/evaluation_manifest.json",
     log:
         "<logs>/experiment/{row}/evaluate_model.log",
+    benchmark:
+        "<results>/experiment/{row}/benchmarks/evaluate_model.tsv"
+    resources:
+        mem_mb=EVALUATION_MEMORY_MB,
     params:
         code=code_fingerprint("workflow/scripts/evaluate_model.py"),
     script:

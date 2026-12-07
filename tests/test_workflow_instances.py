@@ -28,6 +28,7 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
     row_templates = (
         "{results}/experiment/{row}/metrics.parquet",
         "{results}/experiment/{row}/evaluation_manifest.json",
+        "{results}/experiment/{row}/benchmarks/evaluate_model.tsv",
         "{logs}/experiment/{row}/evaluate_model.log",
     )
     return (
@@ -109,6 +110,9 @@ def test_mimic_training_resources(tmp_path: Path) -> None:
     """Plán MIMIC rezervuje prostředky podle vítěze stupně."""
     jobs = _planned_jobs(tmp_path, ["experiment"], "mimic")
     training = [job for job in jobs if job["rule"] == "train_model"]
+    evaluations = [job for job in jobs if job["rule"] == "evaluate_model"]
+    assert len(evaluations) == 6
+    assert all(job["mem_mb"] == 32000 for job in evaluations)
     assert len(training) == 30
     for job in training:
         row = str(job["row"])
