@@ -59,13 +59,10 @@ def test_mimic_training_resources(tmp_path: Path) -> None:
     assert len(training) == 30
     for job in training:
         row = str(job["row"])
-        expected = (
-            (16, 0, 40000)
-            if row == "en-embeddings"
-            else (1, 1, 48000)
-            if row == "en-networks"
-            else (1, 0, 96000)
-        )
+        expected = {
+            "en-embeddings": (16, 0, 40000),
+            "en-networks": (1, 1, 48000),
+        }.get(row, (1, 0, 96000))
         assert (job["threads"], job["gpu"], job["mem_mb"]) == expected
 
 
