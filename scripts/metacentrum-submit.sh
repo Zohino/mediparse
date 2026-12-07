@@ -4,8 +4,9 @@
 # cesty v klonu, pak zavolá qsub a ID úlohy uloží do job.id. Úloha najde repo v $PBS_O_WORKDIR/repo
 # a pixi v $PBS_O_WORKDIR/bin. Spouští jen uživatel ve svém terminálu, protože nahrává data MIMIC:
 #   pixi run --frozen bash scripts/metacentrum-submit.sh <běh> <skript-úlohy> [cesta...]
-#   REV=origin/s39t1-transformery-stupne-4 pixi run --frozen bash scripts/metacentrum-submit.sh \
-#       stage4 job.sh resources/mimic/cohort.parquet resources/mimic/splits.parquet
+#   pixi run --frozen bash scripts/metacentrum-submit.sh stage4 scripts/metacentrum-stage4-job.sh \
+#       resources/mimic/cohort.parquet resources/mimic/splits.parquet
+#   REV=origin/<větev> pixi run --frozen bash scripts/metacentrum-submit.sh <běh> <skript-úlohy> [cesta...]
 #   SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.jsonl
 # SHARDS musí být kladné celé číslo; odešle tolik samostatných úloh a všechna ID uloží po řádcích.
 # Hostitel charon je alias z ~/.ssh/config s ControlMaster, takže se přihlašuje jen jednou.
