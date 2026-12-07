@@ -33,7 +33,7 @@ git log -1 --oneline
     sleeper=$!
     wait "$sleeper"
     gpu_log="$PBS_O_WORKDIR/logs/stage4-gpus.csv"
-    nvidia-smi --query-gpu=index,uuid,memory.used,utilization.gpu --format=csv,noheader,nounits >"$gpu_log"
+    nvidia-smi --query-gpu=index,uuid,memory.used,utilization.gpu --format=csv,noheader,nounits >"$gpu_log" || true
     occupied=$(awk -F, '$3 > 2048 {count++} END {printf "%d/%d", count, NR}' "$gpu_log")
     notify "GPU s obsazenou pamětí: $occupied"
 ) &

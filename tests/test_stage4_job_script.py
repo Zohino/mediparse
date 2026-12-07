@@ -76,10 +76,13 @@ def test_job_records_gpu_check(tmp_path: Path) -> None:
     assert "https://ntfy.sh/synthetic-topic" in notifications
 
 
-@pytest.mark.parametrize("gpu_query", ['echo "0, GPU-a, 40000, 97"'])
+@pytest.mark.parametrize(
+    ("gpu_query", "occupied"),
+    [('echo "0, GPU-a, 40000, 97"', "1/1"), ("exit 1", "0/0")],
+)
 @pytest.mark.usefixtures("job_arguments")
-def test_job_reports_detected_gpu_count(tmp_path: Path) -> None:
+def test_job_reports_detected_gpu_count(tmp_path: Path, occupied: str) -> None:
     """Jmenovatel notifikace odpovídá počtu skutečně zjištěných GPU."""
-    assert "GPU s obsazenou pamětí: 1/1" in (tmp_path / "curl.log").read_text(
+    assert f"GPU s obsazenou pamětí: {occupied}" in (tmp_path / "curl.log").read_text(
         encoding="utf-8"
     )
