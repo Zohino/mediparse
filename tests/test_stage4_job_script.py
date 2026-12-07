@@ -14,7 +14,6 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 SCRIPT = REPOSITORY / "scripts/metacentrum-stage4-job.sh"
-pytestmark = pytest.mark.usefixtures("notification_topic")
 STAGE4_STUBS = {
     "sleep": "exit 0",
     "curl": 'printf "%s\\n" "$@" >>"$PBS_O_WORKDIR/curl.log"',
@@ -22,9 +21,14 @@ STAGE4_STUBS = {
 
 
 @pytest.fixture
-def notification_topic(tmp_path: Path) -> None:
-    """Připraví syntetické téma pro testovací náhradu notifikací."""
+def job_workspace(tmp_path: Path) -> Path:
+    """Připraví syntetické téma pro testovací náhradu notifikací.
+
+    Returns:
+        Pracovní adresář úlohy s tématem pro notifikace.
+    """
     (tmp_path / "ntfy-topic").write_text("synthetic-topic", encoding="utf-8")
+    return tmp_path
 
 
 @pytest.fixture
@@ -38,7 +42,7 @@ def gpu_query() -> str:
 
 
 @pytest.fixture
-def job_arguments(tmp_path: Path, gpu_query: str) -> list[str]:
+def job_arguments(job_workspace: Path, gpu_query: str) -> list[str]:
     """Spustí předkolo nad syntetickou diagnostikou bez GPU a sítě.
 
     Returns:
@@ -46,7 +50,7 @@ def job_arguments(tmp_path: Path, gpu_query: str) -> list[str]:
     """
     return run_job_script(
         SCRIPT,
-        tmp_path,
+        job_workspace,
         {
             **STAGE4_STUBS,
             "nvidia-smi": (f'if [[ "$*" == *--query-gpu=* ]]; then\n{gpu_query}\nfi'),
@@ -98,16 +102,16 @@ def test_job_reports_detected_gpu_count(tmp_path: Path, occupied: str) -> None:
     )
 
 
-def test_job_stops_monitor_when_tuning_fails(tmp_path: Path) -> None:
+def test_job_stops_monitor_when_tuning_fails(job_workspace: Path) -> None:
     """Pád ladění ukončí čekající monitor bez zavádějící zprávy o GPU."""
     started = monotonic()
     run_job_script(
         SCRIPT,
-        tmp_path,
+        job_workspace,
         {**STAGE4_STUBS, "pixi": "exit 1", "sleep": "exec /usr/bin/sleep 30"},
         expected_returncode=1,
     )
     assert monotonic() - started < 10
-    assert "GPU s obsazenou pamětí" not in (tmp_path / "curl.log").read_text(
+    assert "GPU s obsazenou pamětí" not in (job_workspace / "curl.log").read_text(
         encoding="utf-8"
     )
