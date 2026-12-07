@@ -52,9 +52,10 @@ def test_truth_of_missing_note_is_invalid_input_without_identifiers() -> None:
     assert str(raised.value) == "Počet predikcí bez zprávy ve vstupní tabulce: 1."
 
 
-def test_mixed_truth_passes() -> None:
-    """Smíšená pravda projde."""
-    ensure_both_classes(Diagnosis.CKD, 0, [True, False, True])
+@pytest.mark.parametrize("truth", [[True] + [False] * 9, [False] + [True] * 9])
+def test_mixed_truth_passes(truth: list[bool]) -> None:
+    """Právě jedna zpráva kterékoli třídy ve foldu postačí."""
+    ensure_both_classes(Diagnosis.CKD, 0, truth)
 
 
 @given(positives=st.integers(0, 30), negatives=st.integers(0, 30))
