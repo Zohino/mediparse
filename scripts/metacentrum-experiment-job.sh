@@ -5,7 +5,9 @@
 #       resources/mimic/cohort.parquet resources/mimic/splits.parquet resources/mimic/lemmas-en.parquet
 #   pixi run --frozen bash scripts/metacentrum-fetch.sh experiment results/experiment resources/mimic logs/experiment
 #PBS -N mediparse-experiment
-#PBS -l select=1:ncpus=40:mem=256gb:ngpus=1:gpu_mem=16gb:scratch_ssd=100gb
+# Wheel torch cu130 má kernely od sm_75 a potřebuje ovladač CUDA 13;
+# požadujeme stejnou minimální architekturu jako překladové úlohy.
+#PBS -l select=1:ncpus=40:mem=256gb:ngpus=1:gpu_mem=16gb:gpu_cap=compute_80:scratch_ssd=100gb
 #PBS -l walltime=96:00:00
 set -euo pipefail
 # shellcheck source=scripts/metacentrum-job-env.sh

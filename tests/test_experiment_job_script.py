@@ -101,3 +101,16 @@ def test_job_plans_only_training(
             "evaluate_model": 6,
             "run_table": 1,
         }
+
+
+def test_job_requests_compatible_gpu() -> None:
+    """PBS požadavek připíná architekturu kompatibilní s prostředím GPU."""
+    lines = (
+        (REPOSITORY / "scripts/metacentrum-experiment-job.sh")
+        .read_text(encoding="utf-8")
+        .splitlines()
+    )
+    assert (
+        "#PBS -l select=1:ncpus=40:mem=256gb:ngpus=1:gpu_mem=16gb:"
+        "gpu_cap=compute_80:scratch_ssd=100gb"
+    ) in lines
