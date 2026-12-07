@@ -267,5 +267,5 @@ def test_fold_spread_is_sample_sd() -> None:
 
 def test_fold_spread_needs_two_folds() -> None:
     """Jediný fold nemá výběrovou SD."""
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match="Souhrn potřebuje aspoň dva foldy"):
         fold_spread([0.7])

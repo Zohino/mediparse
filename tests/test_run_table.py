@@ -24,47 +24,34 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-@pytest.mark.parametrize(
-    "change",
-    [None, "metrics_sha256", "row_id", "duplicate", "dataset_sha256", "split_sha256"],
-)
-def test_run_table_validates_before_writing(change: str | None) -> None:
-    """Dvě evaluace se skládají v pořadí a každá neshoda odmítne celý zápis."""
+def _rows(
+    *,
+    second_fields: dict[str, object] | None = None,
+    metrics_row: str = "other",
+    metrics_digest: str = "c" * 64,
+) -> tuple[EvaluatedRow, ...]:
     first = evaluation_manifest()
-    second = first.model_copy(update={"row_id": "other"})
-    if change in {"dataset_sha256", "split_sha256"}:
-        second = second.model_copy(update={change: "f" * 64})
-    if change == "duplicate":
-        second = first
-    metrics = tuple(
-        replace(m, row_id=second.row_id if change != "row_id" else "foreign")
-        for m in METRICS_FIXTURE_ROWS[:2]
-    )
-    sink = Mock()
-    step = RunTable(
-        (
-            EvaluatedRow(
-                FixedInput(first, sha256="1" * 64),
-                Mock(read=Mock(return_value=METRICS_FIXTURE_ROWS[:2])),
-                FixedArtifact(digest=first.metrics_sha256),
-            ),
-            EvaluatedRow(
-                FixedInput(second, sha256="2" * 64),
-                Mock(read=Mock(return_value=metrics)),
-                FixedArtifact(
-                    digest="f" * 64
-                    if change == "metrics_sha256"
-                    else second.metrics_sha256
-                ),
-            ),
+    second = first.model_copy(update={"row_id": "other", **(second_fields or {})})
+    metrics = tuple(replace(m, row_id=metrics_row) for m in METRICS_FIXTURE_ROWS)
+    return (
+        EvaluatedRow(
+            FixedInput(first, sha256="1" * 64),
+            Mock(read=Mock(return_value=METRICS_FIXTURE_ROWS)),
+            FixedArtifact(digest=first.metrics_sha256),
         ),
-        sink,
+        EvaluatedRow(
+            FixedInput(second, sha256="2" * 64),
+            Mock(read=Mock(return_value=metrics)),
+            FixedArtifact(digest=metrics_digest),
+        ),
     )
-    if change:
-        with pytest.raises(InvalidInputError):
-            step.run()
-        sink.write.assert_not_called()
-        return
+
+
+def test_run_table_keeps_input_order_and_digests() -> None:
+    """Dvě evaluace se skládají v pořadí se všemi otisky a revizí evaluátoru."""
+    first = evaluation_manifest()
+    sink = Mock()
+    step = RunTable(_rows(), sink)
     result = step.run()
     assert [r.metrics.row_id for r in result] == [
         "smoketest",
@@ -81,6 +68,34 @@ def test_run_table_validates_before_writing(change: str | None) -> None:
         assert record.split_sha256 == first.split_sha256
         assert record.evaluation_source == first.environment.source
     sink.write.assert_called_once_with(result)
+
+
+@pytest.mark.parametrize(
+    ("second_fields", "metrics_row", "metrics_digest", "message"),
+    [
+        ({}, "other", "f" * 64, "nesouhlasí metrics_sha256"),
+        ({}, "foreign", "c" * 64, "metriky mají jiný row_id"),
+        ({"row_id": "smoketest"}, "other", "c" * 64, "Opakovaný row_id"),
+        ({"dataset_sha256": "f" * 64}, "other", "c" * 64, "různý dataset_sha256"),
+        ({"split_sha256": "f" * 64}, "other", "c" * 64, "nebo split_sha256"),
+    ],
+)
+def test_run_table_refuses(
+    second_fields: dict[str, object],
+    metrics_row: str,
+    metrics_digest: str,
+    message: str,
+) -> None:
+    """Každý neplatný vstup se odmítne s konkrétní příčinou před zápisem."""
+    sink = Mock()
+    rows = _rows(
+        second_fields=second_fields,
+        metrics_row=metrics_row,
+        metrics_digest=metrics_digest,
+    )
+    with pytest.raises(InvalidInputError, match=message):
+        RunTable(rows, sink).run()
+    sink.write.assert_not_called()
 
 
 def test_entrypoint_writes_runs_and_refuses_changed_metrics(tmp_path: Path) -> None:
