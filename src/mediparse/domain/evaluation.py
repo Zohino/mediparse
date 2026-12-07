@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from statistics import mean, stdev
+from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.min_cell import MIN_CELL, below_min_cell
@@ -18,6 +19,9 @@ if TYPE_CHECKING:
     from mediparse.domain.identity import RowId, SubjectId
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.split import Split
+
+
+MIN_FOLDS: Final = 2
 
 
 @dataclass(frozen=True)
@@ -51,15 +55,44 @@ class Prediction:
 
 
 @dataclass(frozen=True)
-class BinaryMetrics:
+class DecisionMetrics:
     """Held-out metriky binárního klasifikátoru pro pozitivní třídu."""
 
     precision: float
     recall: float
     f1: float
     accuracy: float
+
+
+@dataclass(frozen=True)
+class RankingMetrics:
+    """Metriky pořadí skóre jednoho modelu."""
+
     roc_auc: float
     pr_auc: float
+
+
+@dataclass(frozen=True)
+class FoldSpread:
+    """Průměr a výběrová směrodatná odchylka přes foldy."""
+
+    mean: float
+    sd: float
+
+
+def fold_spread(values: Sequence[float]) -> FoldSpread:
+    """Shrne aspoň dva foldy průměrem a výběrovou SD.
+
+    Returns:
+        Souhrn hodnot foldů.
+
+    Raises:
+        InvalidInputError: Méně než dva foldy.
+    """
+    if len(values) < MIN_FOLDS:
+        msg = "Souhrn potřebuje aspoň dva foldy."
+        raise InvalidInputError(msg)
+    return FoldSpread(mean(values), stdev(values))
 
 
 @dataclass(frozen=True)
@@ -70,7 +103,9 @@ class DiagnosisMetrics:
     diagnosis: Diagnosis
     test_notes: int
     test_positives: int
-    metrics: BinaryMetrics
+    decision: DecisionMetrics
+    roc_auc: FoldSpread
+    pr_auc: FoldSpread
 
 
 def ensure_both_classes(diagnosis: Diagnosis, truth: Sequence[bool]) -> None:

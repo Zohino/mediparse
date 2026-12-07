@@ -14,6 +14,7 @@ from mediparse.domain.evaluation import (
     ensure_complete_folds,
     ensure_min_cell,
     ensure_unique_keys,
+    fold_spread,
     truth_of,
 )
 from mediparse.domain.input_note import InputNote
@@ -224,3 +225,16 @@ def test_classify_scores_rejects_incomplete_inputs(
         del thresholds[Diagnosis.CKD]
     with pytest.raises(error, match=message):
         classify_scores(scores, thresholds)
+
+
+def test_fold_spread_is_sample_sd() -> None:
+    """Výběrová SD příkladu A má jmenovatel n-1."""
+    result = fold_spread([1.0, 0.6])
+    assert result.mean == pytest.approx(0.8)
+    assert result.sd == pytest.approx(0.28284271)
+
+
+def test_fold_spread_needs_two_folds() -> None:
+    """Jediný fold nemá výběrovou SD."""
+    with pytest.raises(InvalidInputError):
+        fold_spread([0.7])

@@ -6,7 +6,7 @@ import io
 from typing import TYPE_CHECKING
 
 from mediparse.domain.diagnosis import Diagnosis
-from mediparse.domain.evaluation import BinaryMetrics, DiagnosisMetrics
+from mediparse.domain.evaluation import DecisionMetrics, DiagnosisMetrics, FoldSpread
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.language import Language
 from mediparse.entrypoints.exit_code import ExitCode
@@ -79,7 +79,13 @@ def _metrics(root: Path) -> Path:
     metrics = root / "metrics.parquet"
     ParquetMetricsTable(metrics).write([
         DiagnosisMetrics(
-            "row", Diagnosis.CKD, 38, 9, BinaryMetrics(0.6, 0.35, 0.45, 0.5, 0.7, 0.6)
+            "row",
+            Diagnosis.CKD,
+            38,
+            9,
+            DecisionMetrics(0.6, 0.35, 0.45, 0.5),
+            FoldSpread(0.7, 0.1),
+            FoldSpread(0.6, 0.2),
         )
     ])
     return metrics
@@ -94,10 +100,18 @@ def test_summary_lists_each_diagnosis_and_output_paths(tmp_path: Path) -> None:
             Diagnosis.DIABETES,
             40,
             12,
-            BinaryMetrics(0.5, 0.25, 0.8333333, 0.875, 0.9166667, 0.75),
+            DecisionMetrics(0.5, 0.25, 0.8333333, 0.875),
+            FoldSpread(0.8, 0.28284271),
+            FoldSpread(0.75, 0.2),
         ),
         DiagnosisMetrics(
-            "row", Diagnosis.CKD, 38, 9, BinaryMetrics(0.6, 0.35, 0.45, 0.5, 0.7, 0.6)
+            "row",
+            Diagnosis.CKD,
+            38,
+            9,
+            DecisionMetrics(0.6, 0.35, 0.45, 0.5),
+            FoldSpread(0.7, 0.1),
+            FoldSpread(0.6, 0.2),
         ),
     ])
     out = io.StringIO()
@@ -108,8 +122,32 @@ def test_summary_lists_each_diagnosis_and_output_paths(tmp_path: Path) -> None:
     diabetes = next(line for line in lines if "diabetes" in line).split()
     ckd = next(line for line in lines if "ckd" in line).split()
     assert code is ExitCode.OK
-    assert diabetes == ["row", "diabetes", "40", "12", "0.833", "0.917", "0.750"]
-    assert ckd == ["row", "ckd", "38", "9", "0.450", "0.700", "0.600"]
+    assert diabetes == [
+        "row",
+        "diabetes",
+        "40",
+        "12",
+        "0.833",
+        "0.800",
+        "±",
+        "0.283",
+        "0.750",
+        "±",
+        "0.200",
+    ]
+    assert ckd == [
+        "row",
+        "ckd",
+        "38",
+        "9",
+        "0.450",
+        "0.700",
+        "±",
+        "0.100",
+        "0.600",
+        "±",
+        "0.200",
+    ]
     assert f"Data, model, predikce, metriky a manifest: {tmp_path / 'vystupy'}/\n" in (
         out.getvalue()
     )

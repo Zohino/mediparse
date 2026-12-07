@@ -12,7 +12,7 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-from mediparse.domain.evaluation import BinaryMetrics
+from mediparse.domain.evaluation import DecisionMetrics, RankingMetrics
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -23,10 +23,8 @@ class SklearnScorer:
     """Metriky pozitivní třídy včetně ROC-AUC a PR-AUC."""
 
     @staticmethod
-    def score(
-        truth: Sequence[bool], predicted: Sequence[bool], scores: Sequence[float]
-    ) -> BinaryMetrics:
-        """Spočte precision, recall, F1, accuracy, ROC-AUC a PR-AUC.
+    def decision(truth: Sequence[bool], predicted: Sequence[bool]) -> DecisionMetrics:
+        """Spočte precision, recall, F1 a accuracy.
 
         Nedefinované precision, recall a F1 jsou 0.0. AUC potřebuje obě třídy
         pravdy, což zajišťuje volající.
@@ -37,11 +35,21 @@ class SklearnScorer:
         precision, recall, f1, _ = precision_recall_fscore_support(
             list(truth), list(predicted), average="binary", zero_division=0.0
         )
-        return BinaryMetrics(
+        return DecisionMetrics(
             float(precision),
             float(recall),
             float(f1),
             float(accuracy_score(list(truth), list(predicted))),
+        )
+
+    @staticmethod
+    def ranking(truth: Sequence[bool], scores: Sequence[float]) -> RankingMetrics:
+        """Spočte ROC-AUC a average precision jednoho foldu.
+
+        Returns:
+            Metriky pořadí skóre.
+        """
+        return RankingMetrics(
             float(roc_auc_score(list(truth), list(scores))),
             float(average_precision_score(list(truth), list(scores))),
         )

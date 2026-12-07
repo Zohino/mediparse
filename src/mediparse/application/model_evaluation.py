@@ -11,6 +11,7 @@ from mediparse.domain.evaluation import (
     ensure_both_classes,
     ensure_complete_folds,
     ensure_unique_keys,
+    fold_spread,
     truth_of,
 )
 from mediparse.domain.inputs import InvalidInputError
@@ -25,7 +26,7 @@ if TYPE_CHECKING:
         SplitSource,
     )
     from mediparse.domain.diagnosis import Diagnosis
-    from mediparse.domain.evaluation import Prediction
+    from mediparse.domain.evaluation import FoldSpread, Prediction
 
 
 class MetricsSink(Protocol):
@@ -86,13 +87,30 @@ class ModelEvaluation:
                 diagnosis,
                 len(group),
                 sum(is_positive for _, is_positive in group),
-                self.scorer.score(
+                self.scorer.decision(
                     [is_positive for _, is_positive in group],
                     [item.predicted for item, _ in group],
-                    [item.score for item, _ in group],
                 ),
+                *self._ranking(group),
             )
             for (row_id, diagnosis), group in sorted(groups.items())
         )
         self.metrics.write(result)
         return result
+
+    def _ranking(
+        self, group: Sequence[tuple[Prediction, bool]]
+    ) -> tuple[FoldSpread, FoldSpread]:
+        by_fold = defaultdict(list)
+        for item, truth in group:
+            by_fold[item.fold].append((item.score, truth))
+        rankings = [
+            self.scorer.ranking(
+                [truth for _, truth in fold], [score for score, _ in fold]
+            )
+            for _, fold in sorted(by_fold.items())
+        ]
+        return (
+            fold_spread([item.roc_auc for item in rankings]),
+            fold_spread([item.pr_auc for item in rankings]),
+        )

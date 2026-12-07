@@ -79,9 +79,9 @@ def run(*, paths: SmoketestPaths, out: TextIO) -> ExitCode:
             item.diagnosis.value,
             str(item.test_notes),
             str(item.test_positives),
-            f"{item.metrics.f1:.3f}",
-            f"{item.metrics.roc_auc:.3f}",
-            f"{item.metrics.pr_auc:.3f}",
+            f"{item.decision.f1:.3f}",
+            f"{item.roc_auc.mean:.3f} ± {item.roc_auc.sd:.3f}",
+            f"{item.pr_auc.mean:.3f} ± {item.pr_auc.sd:.3f}",
         )
         for item in report.metrics
     ]

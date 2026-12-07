@@ -15,7 +15,12 @@ if TYPE_CHECKING:
     from mediparse.domain.costs import GpuMeasurement
     from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.environment import Hardware
-    from mediparse.domain.evaluation import BinaryMetrics, Classification, Prediction
+    from mediparse.domain.evaluation import (
+        Classification,
+        DecisionMetrics,
+        Prediction,
+        RankingMetrics,
+    )
     from mediparse.domain.identity import SubjectId
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.model_input import TextPreprocessing
@@ -93,10 +98,13 @@ class PatientPartitioner(Protocol):
 class Scorer(Protocol):
     """Výpočet metrik binární klasifikace."""
 
-    def score(
-        self, truth: Sequence[bool], predicted: Sequence[bool], scores: Sequence[float]
-    ) -> BinaryMetrics:
-        """Spočte metriky predikcí a skóre proti pravdě."""
+    def decision(
+        self, truth: Sequence[bool], predicted: Sequence[bool]
+    ) -> DecisionMetrics:
+        """Spočte metriky po prahu proti pravdě."""
+
+    def ranking(self, truth: Sequence[bool], scores: Sequence[float]) -> RankingMetrics:
+        """Spočte metriky pořadí skóre jednoho foldu."""
 
 
 class Clock(Protocol):

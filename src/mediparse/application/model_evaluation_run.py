@@ -58,12 +58,14 @@ class ModelEvaluationRun:
             raise InvalidInputError(msg) from error
         for item in self.evaluation.run():
             logger.info(
-                "Řádek %s, diagnóza %s: F1 %.3f, ROC-AUC %.3f, PR-AUC %.3f na %d zprávách.",
+                "Řádek %s, diagnóza %s: F1 %.3f, ROC-AUC %.3f ± %.3f, PR-AUC %.3f ± %.3f na %d zprávách.",
                 item.row_id,
                 item.diagnosis,
-                item.metrics.f1,
-                item.metrics.roc_auc,
-                item.metrics.pr_auc,
+                item.decision.f1,
+                item.roc_auc.mean,
+                item.roc_auc.sd,
+                item.pr_auc.mean,
+                item.pr_auc.sd,
                 item.test_notes,
             )
         self.manifest.write(
