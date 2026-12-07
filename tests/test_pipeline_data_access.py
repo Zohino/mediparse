@@ -31,12 +31,12 @@ from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.table_provenance import write_table_provenance
 from mediparse.synthetic.entrypoints import czech_cohort
+from tests.model_support import split_config_json
 from tests.support import (
     REPOSITORY,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_INPUT_CORPUS,
     REPOSITORY_SECTION_HEADERS,
-    REPOSITORY_SPLIT_CONFIG,
     REPOSITORY_TRAINING_SETTINGS,
     fixed_revision,
     mark_synthetic,
@@ -56,6 +56,8 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
     split = root / "splits.parquet"
     model = root / "model"
     predictions = root / "predictions.parquet"
+    config = root / "split-config.json"
+    config.write_text(json.dumps(split_config_json()), encoding="utf-8")
     return {
         "mimic_parquet": partial(
             mimic_parquet.run,
@@ -89,7 +91,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         "split_materialization": partial(
             split_materialization.run,
             cohort=notes,
-            config=REPOSITORY_SPLIT_CONFIG,
+            config=config,
             output=split,
             environ=environ,
         ),
@@ -176,11 +178,14 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         "model_evaluation": partial(
             model_evaluation.run,
             paths=model_evaluation.EvaluationPaths(
-                predictions=predictions,
+                predictions=(predictions, root / "predictions-1.parquet"),
                 cohort=notes,
                 split=split,
                 metrics=root / "metrics.parquet",
-                training_manifest=root / "run_manifest.json",
+                training_manifests=(
+                    root / "run_manifest.json",
+                    root / "run_manifest-1.json",
+                ),
                 manifest=root / "evaluation_manifest.json",
             ),
             revision=fixed_revision,
@@ -274,8 +279,8 @@ def test_entrypoint_refuses_before_opening_input(
     for name in case.inputs:
         if data_paths is None:
             path = step.keywords[name]
-        elif name == "parts":
-            path = data_paths.parts[0]
+        elif isinstance(getattr(data_paths, name), tuple):
+            path = getattr(data_paths, name)[-1]
         else:
             path = getattr(data_paths, name)
         inputs[name] = tmp_path / name / path.name
@@ -286,17 +291,15 @@ def test_entrypoint_refuses_before_opening_input(
             mark_synthetic(path.parent)
     if case.prepare is not None:
         case.prepare(tmp_path, inputs)
-    before = set(tmp_path.rglob("*"))
 
     if paths is None:
         arguments = inputs
     elif case.corpus:
         arguments = {"paths": replace(paths, corpus=replace(paths.corpus, **inputs))}
     else:
-        replacements: dict[str, Path | tuple[Path, ...]] = dict(inputs)
-        if "parts" in inputs:
-            replacements["parts"] = (inputs["parts"],)
+        replacements = _guard_replacements(paths, inputs)
         arguments = {"paths": replace(paths, **replacements)}
+    before = set(tmp_path.rglob("*"))
     assert step(**arguments) is ExitCode.REFUSED
 
     assert "Agent Codex nesmí číst data MIMIC" in caplog.text
@@ -314,6 +317,8 @@ def test_native_synthetic_pipeline_under_codex(
     for name, case in GUARD_CASES.items():
         if name != "mimic_parquet" and case.native:
             assert steps[name]() is ExitCode.OK, name
+            if name == "model_training":
+                _train_second_fold(steps[name])
 
     (tmp_path / "synthetic.json").unlink()
     assert steps["split_materialization"]() is ExitCode.REFUSED
@@ -333,7 +338,9 @@ def test_changed_predictions_after_training_are_refused(
         "model_evaluation",
     ):
         assert steps[name]() is ExitCode.OK
-    table = ParquetPredictionTable(tmp_path / "predictions.parquet")
+        if name == "model_training":
+            _train_second_fold(steps[name])
+    table = ParquetPredictionTable(tmp_path / "predictions-1.parquet")
     first, *rest = table.read()
     changed = tmp_path / "changed_predictions.parquet"
     ParquetPredictionTable(changed).write([
@@ -347,7 +354,7 @@ def test_changed_predictions_after_training_are_refused(
     code = step(
         paths=replace(
             step.keywords["paths"],
-            predictions=changed,
+            predictions=(step.keywords["paths"].predictions[0], changed),
             metrics=metrics,
             manifest=manifest,
         )
@@ -357,3 +364,36 @@ def test_changed_predictions_after_training_are_refused(
     assert "predictions_sha256" in caplog.text
     assert not metrics.exists()
     assert not manifest.exists()
+
+
+def _train_second_fold(step: partial[ExitCode]) -> None:
+    paths = step.keywords["paths"]
+    root = paths.predictions.parent
+    assert (
+        step(
+            fold=1,
+            paths=replace(
+                paths,
+                model=root / "model-1",
+                predictions=root / "predictions-1.parquet",
+                manifest=root / "run_manifest-1.json",
+            ),
+        )
+        is ExitCode.OK
+    )
+
+
+def _guard_replacements(
+    paths: object, inputs: Mapping[str, Path]
+) -> dict[str, Path | tuple[Path, ...]]:
+    replacements: dict[str, Path | tuple[Path, ...]] = dict(inputs)
+    for name, value in inputs.items():
+        original = getattr(paths, name)
+        if not isinstance(original, tuple):
+            continue
+        replacements[name] = (*original[:-1], value)
+        for path in original[:-1]:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"not parquet")
+            mark_synthetic(path.parent)
+    return replacements

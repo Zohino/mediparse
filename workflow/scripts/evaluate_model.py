@@ -5,10 +5,10 @@ from pathlib import Path
 from mediparse.entrypoints.model_evaluation import EvaluationPaths, main
 
 paths = EvaluationPaths(
-    predictions=Path(snakemake.input.predictions),
+    predictions=tuple(Path(p) for p in snakemake.input.predictions),
     cohort=Path(snakemake.input.cohort),
     split=Path(snakemake.input.split),
-    training_manifest=Path(snakemake.input.training_manifest),
+    training_manifests=tuple(Path(p) for p in snakemake.input.training_manifests),
     metrics=Path(snakemake.output.metrics),
     manifest=Path(snakemake.output.manifest),
 )

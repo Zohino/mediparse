@@ -42,15 +42,19 @@ rule train_model:
 
 rule evaluate_model:
     input:
-        predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
+        predictions=expand(
+            rules.train_model.output.predictions, fold=FOLDS, allow_missing=True
+        ),
         cohort="<resources>/cohort.parquet",
         split="<resources>/splits.parquet",
-        training_manifest="<results>/experiment/{row}/fold-{fold}/run_manifest.json",
+        training_manifests=expand(
+            rules.train_model.output.manifest, fold=FOLDS, allow_missing=True
+        ),
     output:
-        metrics="<results>/experiment/{row}/fold-{fold}/metrics.parquet",
-        manifest="<results>/experiment/{row}/fold-{fold}/evaluation_manifest.json",
+        metrics="<results>/experiment/{row}/metrics.parquet",
+        manifest="<results>/experiment/{row}/evaluation_manifest.json",
     log:
-        "<logs>/experiment/{row}/fold-{fold}/evaluate_model.log",
+        "<logs>/experiment/{row}/evaluate_model.log",
     params:
         code=code_fingerprint("workflow/scripts/evaluate_model.py"),
     script:

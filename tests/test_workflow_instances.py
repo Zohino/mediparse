@@ -19,14 +19,16 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
         "{resources}/inference-{row}-fold-{fold}.parquet",
         "{results}/experiment/{row}/fold-{fold}/run_manifest.json",
         "{results}/experiment/{row}/fold-{fold}/training_costs.json",
-        "{results}/experiment/{row}/fold-{fold}/metrics.parquet",
-        "{results}/experiment/{row}/fold-{fold}/evaluation_manifest.json",
         "{results}/experiment/{row}/fold-{fold}/inference_costs.json",
         "{results}/experiment/{row}/fold-{fold}/benchmarks/train_model.tsv",
         "{results}/experiment/{row}/fold-{fold}/benchmarks/infer_model.tsv",
         "{logs}/experiment/{row}/fold-{fold}/train_model.log",
-        "{logs}/experiment/{row}/fold-{fold}/evaluate_model.log",
         "{logs}/experiment/{row}/fold-{fold}/infer_model.log",
+    )
+    row_templates = (
+        "{results}/experiment/{row}/metrics.parquet",
+        "{results}/experiment/{row}/evaluation_manifest.json",
+        "{logs}/experiment/{row}/evaluate_model.log",
     )
     return {
         template.format(
@@ -35,6 +37,10 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
         for row in MATRIX_ROWS
         for fold in range(5)
         for template in templates
+    } | {
+        template.format(results=results, logs=logs, row=row)
+        for row in MATRIX_ROWS
+        for template in row_templates
     }
 
 

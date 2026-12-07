@@ -48,10 +48,10 @@ PACKAGES: Final = (
 class EvaluationPaths:
     """Vstupní a výstupní cesty vyhodnocení modelu."""
 
-    predictions: Path
+    predictions: tuple[Path, ...]
     cohort: Path
     split: Path
-    training_manifest: Path
+    training_manifests: tuple[Path, ...]
     metrics: Path
     manifest: Path
 
@@ -87,18 +87,20 @@ def run(
     Raises:
         InvalidInputError: Vstupy neodpovídají tréninku; dekorátor přeloží na REFUSED.
     """
-    check_inputs_access(environ, (paths.predictions, paths.cohort, paths.split))
+    check_inputs_access(environ, (*paths.predictions, paths.cohort, paths.split))
     ModelEvaluationRun(
-        folds=(
-            FoldRun(
-                LoadedFile(paths.training_manifest, load_run_manifest),
-                FileArtifact(paths.predictions),
-            ),
+        folds=tuple(
+            FoldRun(LoadedFile(training, load_run_manifest), FileArtifact(predictions))
+            for training, predictions in zip(
+                paths.training_manifests, paths.predictions, strict=True
+            )
         ),
         environment=InstalledEnvironment(PACKAGES, revision),
         cohort_file=FileArtifact(paths.cohort),
         evaluation=ModelEvaluation(
-            predictions=(ParquetPredictionTable(paths.predictions),),
+            predictions=tuple(
+                ParquetPredictionTable(path) for path in paths.predictions
+            ),
             table=ParquetNoteTable(paths.cohort),
             split=ParquetSplitTable(paths.split),
             scorer=SklearnScorer(),
