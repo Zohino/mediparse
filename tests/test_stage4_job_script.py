@@ -16,7 +16,17 @@ SCRIPT = REPOSITORY / "scripts/metacentrum-stage4-job.sh"
 
 
 @pytest.fixture
-def job_arguments(tmp_path: Path) -> list[str]:
+def gpu_query() -> str:
+    """Vrátí tělo syntetického dotazu na dvě různě vytížené GPU.
+
+    Returns:
+        Bashový příkaz se dvěma řádky diagnostiky.
+    """
+    return 'printf "%s\\n" "0, GPU-a, 40000, 97" "1, GPU-b, 512, 0"'
+
+
+@pytest.fixture
+def job_arguments(tmp_path: Path, gpu_query: str) -> list[str]:
     """Spustí předkolo nad syntetickou diagnostikou bez GPU a sítě.
 
     Returns:
@@ -28,11 +38,7 @@ def job_arguments(tmp_path: Path) -> list[str]:
         tmp_path,
         {
             "sleep": "exit 0",
-            "nvidia-smi": (
-                'if [[ "$*" == *--query-gpu=* ]]; then\n'
-                'printf "%s\\n" "0, GPU-a, 40000, 97" "1, GPU-b, 512, 0"\n'
-                "fi"
-            ),
+            "nvidia-smi": (f'if [[ "$*" == *--query-gpu=* ]]; then\n{gpu_query}\nfi'),
             "curl": 'printf "%s\\n" "$@" >>"$PBS_O_WORKDIR/curl.log"',
         },
     )
@@ -68,3 +74,12 @@ def test_job_records_gpu_check(tmp_path: Path) -> None:
     notifications = (tmp_path / "curl.log").read_text(encoding="utf-8")
     assert "GPU s obsazenou pamětí: 1/2" in notifications
     assert "https://ntfy.sh/synthetic-topic" in notifications
+
+
+@pytest.mark.parametrize("gpu_query", ['echo "0, GPU-a, 40000, 97"'])
+@pytest.mark.usefixtures("job_arguments")
+def test_job_reports_detected_gpu_count(tmp_path: Path) -> None:
+    """Jmenovatel notifikace odpovídá počtu skutečně zjištěných GPU."""
+    assert "GPU s obsazenou pamětí: 1/1" in (tmp_path / "curl.log").read_text(
+        encoding="utf-8"
+    )
