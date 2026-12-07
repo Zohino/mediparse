@@ -1,0 +1,53 @@
+"""Spouštění úloh PBS nad syntetickým prostředím a náhradami nástrojů."""
+
+from __future__ import annotations
+
+import subprocess
+from typing import TYPE_CHECKING
+
+from tests.support import REPOSITORY
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+    from pathlib import Path
+
+
+def run_job_script(
+    script: Path, workspace: Path, stubs: Mapping[str, str]
+) -> list[str]:
+    """Spustí úlohu bez GPU a sítě a ověří úspěšný konec i měření času.
+
+    Args:
+        script: Cesta ke skriptu úlohy.
+        workspace: Pracovní adresář syntetické úlohy.
+        stubs: Těla bashových náhrad podle názvu nástroje.
+
+    Returns:
+        Argumenty předané příkazu pixi.
+    """
+    binaries = workspace / "bin"
+    binaries.mkdir(parents=True)
+    (workspace / "repo").symlink_to(REPOSITORY, target_is_directory=True)
+    for name, body in stubs.items():
+        path = binaries / name
+        path.write_text(f"#!/bin/bash\n{body}\n", encoding="utf-8")
+        path.chmod(0o755)
+    log = workspace / "pixi.log"
+    result = subprocess.run(
+        ["bash", str(script)],
+        env={
+            "PATH": f"{binaries}:/usr/bin:/bin",
+            "PBS_O_WORKDIR": str(workspace),
+            "SCRATCHDIR": str(workspace / "scratch"),
+            "PIXI_LOG": str(log),
+            "TIME_LOG": str(workspace / "time.log"),
+        },
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    assert (workspace / "time.log").is_file()
+    return log.read_text(encoding="utf-8").splitlines()

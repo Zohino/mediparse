@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import subprocess
 from collections import Counter
 from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.job_script_support import run_job_script
 from tests.support import REPOSITORY
 from tests.workflow_support import dry_run, planned_jobs
 
@@ -22,38 +22,16 @@ def job_arguments(tmp_path: Path) -> list[str]:
     Returns:
         Skutečné argumenty předané příkazu pixi.
     """
-    workspace = tmp_path / "job"
-    binaries = workspace / "bin"
-    binaries.mkdir(parents=True)
-    (workspace / "repo").symlink_to(REPOSITORY, target_is_directory=True)
-    for name, body in {
-        "pixi": 'printf "%s\\n" "$@" >"$PIXI_LOG"',
-        "nvidia-smi": "exit 0",
-        "git": "echo synthetic-revision",
-        "time": 'touch "$TIME_LOG"; shift 3; exec "$@"',
-    }.items():
-        path = binaries / name
-        path.write_text(f"#!/bin/bash\n{body}\n", encoding="utf-8")
-        path.chmod(0o755)
-    log = workspace / "pixi.log"
-    result = subprocess.run(
-        ["bash", str(REPOSITORY / "scripts/metacentrum-experiment-job.sh")],
-        env={
-            "PATH": "/usr/bin:/bin",
-            "PBS_O_WORKDIR": str(workspace),
-            "SCRATCHDIR": str(workspace / "scratch"),
-            "PIXI_LOG": str(log),
-            "TIME_LOG": str(workspace / "time.log"),
+    return run_job_script(
+        REPOSITORY / "scripts/metacentrum-experiment-job.sh",
+        tmp_path / "job",
+        {
+            "pixi": 'printf "%s\\n" "$@" >"$PIXI_LOG"',
+            "nvidia-smi": "exit 0",
+            "git": "echo synthetic-revision",
+            "time": 'touch "$TIME_LOG"; shift 3; exec "$@"',
         },
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-        timeout=60,
     )
-    assert result.returncode == 0, result.stderr
-    assert (workspace / "time.log").is_file()
-    return log.read_text(encoding="utf-8").splitlines()
 
 
 def test_job_runs_snakemake_in_gpu_env(job_arguments: list[str]) -> None:
