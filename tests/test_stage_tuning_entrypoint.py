@@ -297,8 +297,8 @@ def test_repository_stage_configs(stage: str) -> None:
     )
     if stage == "transformers":
         assert budget == (20, 5, 3, 5)
-        assert config.concurrent_trials == 4
-        assert config.sampler_startup_trials == 5
+        assert config.concurrent_trials == 2
+        assert config.sampler_startup_trials == 7
         assert config.transformer is not None
         assert config.transformer.epochs == 6
         assert [b.name for b in config.branches] == [
