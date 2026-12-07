@@ -19,7 +19,7 @@ from mediparse.domain.evaluation import (
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from mediparse.application.ports.experiment import (
         InputTable,
@@ -80,13 +80,15 @@ class ModelEvaluation:
         )
         for item, is_positive in zip(items, truth, strict=True):
             groups[item.row_id, item.diagnosis].append((item, is_positive))
-        for (_, diagnosis), group in groups.items():
-            ensure_min_cell(diagnosis, [truth for _, truth in group])
-            for fold in sorted({item.fold for item, _ in group}):
+        folds = {key: _by_fold(group) for key, group in groups.items()}
+        for key, group in groups.items():
+            _, diagnosis = key
+            ensure_min_cell(diagnosis, [is_positive for _, is_positive in group])
+            for fold, part in folds[key].items():
                 ensure_both_classes(
                     diagnosis,
                     fold,
-                    [truth for item, truth in group if item.fold == fold],
+                    [is_positive for _, is_positive in part],
                 )
         metrics = []
         for (row_id, diagnosis), group in sorted(groups.items()):
@@ -95,12 +97,12 @@ class ModelEvaluation:
                     row_id,
                     diagnosis,
                     len(group),
-                    sum(truth for _, truth in group),
+                    sum(is_positive for _, is_positive in group),
                     self.scorer.decision(
-                        [truth for _, truth in group],
+                        [is_positive for _, is_positive in group],
                         [item.predicted for item, _ in group],
                     ),
-                    *self._ranking(group),
+                    *self._ranking(folds[row_id, diagnosis]),
                 )
             )
         result = tuple(metrics)
@@ -108,19 +110,23 @@ class ModelEvaluation:
         return result
 
     def _ranking(
-        self, group: Sequence[tuple[Prediction, bool]]
+        self, by_fold: Mapping[int, Sequence[tuple[Prediction, bool]]]
     ) -> tuple[FoldSpread, FoldSpread]:
-        by_fold = defaultdict(list)
-        for item, truth in group:
-            by_fold[item.fold].append((item.score, truth))
         rankings = []
-        for _, fold in sorted(by_fold.items()):
-            rankings.append(
-                self.scorer.ranking(
-                    [truth for _, truth in fold], [score for score, _ in fold]
-                )
-            )
+        for part in by_fold.values():
+            labels = [is_positive for _, is_positive in part]
+            scores = [item.score for item, _ in part]
+            rankings.append(self.scorer.ranking(labels, scores))
         return (
             fold_spread([item.roc_auc for item in rankings]),
             fold_spread([item.pr_auc for item in rankings]),
         )
+
+
+def _by_fold(
+    group: Sequence[tuple[Prediction, bool]],
+) -> dict[int, list[tuple[Prediction, bool]]]:
+    by_fold = defaultdict(list)
+    for item, is_positive in group:
+        by_fold[item.fold].append((item, is_positive))
+    return dict(sorted(by_fold.items()))
