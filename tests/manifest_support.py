@@ -1,15 +1,21 @@
 """Pevná syntetická provenance pro testy manifestů a jejich kontraktu s R."""
 
+import hashlib
+from typing import Final
+
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import Environment, Hardware
+from mediparse.domain.evaluation import DecisionMetrics, DiagnosisMetrics, FoldSpread
 from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.run_manifest import (
+    EvaluatedFold,
+    EvaluationManifest,
     RefinementCandidate,
     RunManifest,
     StageRefinementManifest,
 )
 from tests.model_support import BEST_PARAMS
-from tests.support import REVISION
+from tests.support import REPOSITORY, REVISION
 
 
 def training_manifest(
@@ -122,4 +128,55 @@ def refinement_manifest(**changes: object) -> StageRefinementManifest:
             "hardware": training.hardware,
         }
         | changes
+    )
+
+
+METRIC_ROWS = (
+    DiagnosisMetrics(
+        "smoketest",
+        Diagnosis.DIABETES,
+        40,
+        12,
+        DecisionMetrics(0.5, 0.25, 0.75, 0.875),
+        FoldSpread(0.9, 0.1),
+        FoldSpread(0.8, 0.2),
+    ),
+    DiagnosisMetrics(
+        "smoketest",
+        Diagnosis.COPD,
+        40,
+        10,
+        DecisionMetrics(0.6, 0.3, 0.4, 0.85),
+        FoldSpread(0.7, 0.1),
+        FoldSpread(0.55, 0.2),
+    ),
+)
+
+
+CONTRACTS: Final = REPOSITORY / "tests" / "fixtures" / "contracts"
+
+
+def evaluation_manifest() -> EvaluationManifest:
+    """Sestaví pevný manifest evaluace navazující na bajty fixture tréninku.
+
+    Returns:
+        Manifest s otisky vypočtenými nezávislým orákulem hashlib.
+    """
+    training = training_manifest(row_id="smoketest")
+    return EvaluationManifest(
+        row_id=training.row_id,
+        folds=tuple(
+            EvaluatedFold(
+                fold=k,
+                training_manifest_sha256=hashlib.sha256(
+                    (CONTRACTS / "run_manifest.json").read_bytes()
+                ).hexdigest(),
+                predictions_sha256=training.predictions_sha256,
+            )
+            for k in range(2)
+        ),
+        metrics_sha256="c" * 64,
+        dataset_sha256=training.dataset_sha256,
+        split_sha256=training.split_sha256,
+        environment=training.environment,
     )

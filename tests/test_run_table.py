@@ -16,9 +16,8 @@ from mediparse.entrypoints.run_table import RunTablePaths, run
 from mediparse.infrastructure.file_digest import FileArtifact, file_sha256
 from mediparse.infrastructure.json_file import write_model
 from mediparse.infrastructure.metrics_table import ParquetMetricsTable
+from tests.manifest_support import METRIC_ROWS, evaluation_manifest
 from tests.support import FixedArtifact, FixedInput
-from tests.test_metrics_table import METRICS_FIXTURE_ROWS
-from tests.test_run_manifest_fixtures import evaluation_manifest
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -32,11 +31,11 @@ def _rows(
 ) -> tuple[EvaluatedRow, ...]:
     first = evaluation_manifest()
     second = first.model_copy(update={"row_id": "other", **(second_fields or {})})
-    metrics = tuple(replace(m, row_id=metrics_row) for m in METRICS_FIXTURE_ROWS)
+    metrics = tuple(replace(m, row_id=metrics_row) for m in METRIC_ROWS)
     return (
         EvaluatedRow(
             FixedInput(first, sha256="1" * 64),
-            Mock(read=Mock(return_value=METRICS_FIXTURE_ROWS)),
+            Mock(read=Mock(return_value=METRIC_ROWS)),
             FixedArtifact(digest=first.metrics_sha256),
         ),
         EvaluatedRow(
@@ -103,7 +102,7 @@ def test_entrypoint_writes_runs_and_refuses_changed_metrics(tmp_path: Path) -> N
     metrics = tmp_path / "metrics.parquet"
     manifest = tmp_path / "evaluation.json"
     output = tmp_path / "runs.parquet"
-    ParquetMetricsTable(metrics).write(METRICS_FIXTURE_ROWS[:2])
+    ParquetMetricsTable(metrics).write(METRIC_ROWS)
     write_model(
         manifest,
         evaluation_manifest().model_copy(

@@ -23,27 +23,6 @@ from tests.support import REPOSITORY, REVISION
 if TYPE_CHECKING:
     from pathlib import Path
 
-METRICS_FIXTURE_ROWS = (
-    DiagnosisMetrics(
-        "smoketest",
-        Diagnosis.DIABETES,
-        40,
-        12,
-        DecisionMetrics(0.5, 0.25, 0.75, 0.875),
-        FoldSpread(0.9, 0.1),
-        FoldSpread(0.8, 0.2),
-    ),
-    DiagnosisMetrics(
-        "smoketest",
-        Diagnosis.COPD,
-        40,
-        10,
-        DecisionMetrics(0.6, 0.3, 0.4, 0.85),
-        FoldSpread(0.7, 0.1),
-        FoldSpread(0.55, 0.2),
-    ),
-)
-
 
 def test_written_file_has_schema_and_values(tmp_path: Path) -> None:
     """Zapsaný soubor má přesně schéma a hodnoty, nadřazený adresář se založí."""
