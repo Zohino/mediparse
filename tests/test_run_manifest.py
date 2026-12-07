@@ -16,6 +16,7 @@ from mediparse.domain.environment import (
     SourceRevision,
 )
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.run_manifest import (
     DiagnosticStrip,
@@ -624,30 +625,53 @@ def test_evaluation_folds_must_be_consecutive(folds: tuple[int, ...]) -> None:
             EvaluationManifest.model_validate(fields)
 
 
-def test_row_folds() -> None:
-    """Stejná nastavení dovolí foldové prahy, nikoli odlišný config."""
+FOLD_SPECIFIC_FIELDS: Final = (
+    "predictions_sha256",
+    "thresholds",
+    "best_epoch",
+    "converged",
+    "environment",
+    "hardware",
+)
+
+
+@pytest.mark.parametrize("field", FOLD_SPECIFIC_FIELDS)
+def test_row_folds_allow_fold_specific_fields(field: str) -> None:
+    """Každé pole výslovně povolené protokolem smí být mezi foldy jiné."""
     first = RunManifest.model_validate(_fields())
-    first = first.model_copy(update={"fold": 0})
-    second = first.model_copy(update={"fold": 1})
+    second = first.model_copy(update={"fold": 1, field: object()})
     assert ensure_row_folds((first, second), 2) == first.row_id
-    for rows, message in [
-        ((first,), "foldy"),
-        ((first, first), "foldy"),
-        ((first, second.model_copy(update={"row_id": "other"})), "row_id"),
-        (
-            (first, second.model_copy(update={"config_sha256": "f" * 64})),
-            "config_sha256",
+
+
+@pytest.mark.parametrize(
+    "field", sorted(set(RunManifest.model_fields) - {*FOLD_SPECIFIC_FIELDS, "fold"})
+)
+def test_row_folds_require_same_settings(field: str) -> None:
+    """Každé další pole nastavení musí být stejné, chyba nese pole a fold."""
+    first = RunManifest.model_validate(_fields())
+    alternatives = {
+        "ablation": Ablation.STRIP,
+        "diagnostic_strip": DiagnosticStrip(
+            sections=("diagnosis",), lexicon_sha256=DIGEST
         ),
-    ]:
-        with pytest.raises(InvalidInputError, match=message):
-            ensure_row_folds(rows, 2)
-    changed = second.model_copy(
-        update={
-            "thresholds": dict.fromkeys(Diagnosis, 0.9),
-            "predictions_sha256": "f" * 64,
-        }
-    )
-    assert ensure_row_folds((first, changed), 2) == first.row_id
+        "text_normalization": TextNormalization(acronyms={}, variants={}),
+        "lemmas_sha256": "f" * 64,
+        "model_revision": "other",
+        "tokenizer_revision": "other",
+    }
+    second = first.model_copy(update={"fold": 1, field: alternatives.get(field)})
+    with pytest.raises(InvalidInputError, match=rf"Fold 1 .*{field}\b"):
+        ensure_row_folds((first, second), 2)
+
+
+@pytest.mark.parametrize("folds", [(0,), (0, 0)])
+def test_row_folds_reject_incomplete_or_duplicate_folds(folds: tuple[int, ...]) -> None:
+    """Chybějící a opakovaný fold nesplní úplnou řadu od nuly."""
+    first = RunManifest.model_validate(_fields())
+    with pytest.raises(InvalidInputError, match="foldy"):
+        ensure_row_folds(
+            tuple(first.model_copy(update={"fold": fold}) for fold in folds), 2
+        )
 
 
 @pytest.mark.parametrize(
