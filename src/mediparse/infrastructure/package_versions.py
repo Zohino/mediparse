@@ -72,11 +72,16 @@ def model_packages(
         if branch is None or branch.family.family is ClassifierFamily.MULTIRESCNN
         else None
     )
-    for spec in encoders:
-        require_device(spec.device)
+    devices = (
+        tuple(spec.device for spec in encoders)
+        + ((network.device,) if network is not None else ())
+        if branch is None
+        else config.branch_devices(branch)
+    )
+    for device in devices:
+        require_device(device)
     packages = ENCODER_PACKAGES if encoders else ()
     if network is not None:
-        require_device(network.device)
         packages += NETWORK_PACKAGES
     if network is not None or any(
         isinstance(rep, Word2VecRepresentation) for rep in representations
