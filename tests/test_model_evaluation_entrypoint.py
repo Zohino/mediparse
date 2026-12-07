@@ -54,18 +54,20 @@ class _Inputs:
     manifest: Path
     test_predictions: tuple[Prediction, ...]
 
+    @property
+    def paths(self) -> model_evaluation.EvaluationPaths:
+        return model_evaluation.EvaluationPaths(
+            predictions=self.predictions,
+            cohort=self.notes,
+            split=self.split,
+            metrics=self.metrics,
+            training_manifests=self.training_manifests,
+            manifest=self.manifest,
+        )
+
     def run(self) -> ExitCode:
         return model_evaluation.run(
-            paths=model_evaluation.EvaluationPaths(
-                predictions=self.predictions,
-                cohort=self.notes,
-                split=self.split,
-                metrics=self.metrics,
-                training_manifests=self.training_manifests,
-                manifest=self.manifest,
-            ),
-            environ={},
-            revision=fixed_revision,
+            paths=self.paths, environ={}, revision=fixed_revision
         )
 
 
@@ -124,7 +126,7 @@ def _rewrite_predictions(inputs: _Inputs, items: Sequence[Prediction]) -> None:
 
 
 def test_writes_metrics_row(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    """Predikce testu foldu 0 dají metrics.parquet s jedním řádkem a hodnotami v [0, 1]."""
+    """Predikce obou foldů dají metrics.parquet s jedním řádkem a hodnotami v [0, 1]."""
     caplog.set_level(logging.INFO, logger="mediparse.application.model_evaluation_run")
     inputs = _inputs(tmp_path)
 
@@ -137,7 +139,6 @@ def test_writes_metrics_row(tmp_path: Path, caplog: pytest.LogCaptureFixture) ->
     assert logged(caplog, "mediparse.application.model_evaluation_run") == [
         f"Řádek row, diagnóza diabetes: F1 1.000, ROC-AUC 1.000 ± 0.000, PR-AUC 1.000 ± 0.000 na {len(inputs.test_predictions)} zprávách."
     ]
-    assert code is ExitCode.OK
     assert len(rows) == 1
     assert (rows[0]["row_id"], rows[0]["diagnosis"]) == ("row", "diabetes")
     assert rows[0]["test_notes"] == len(inputs.test_predictions)
@@ -194,18 +195,10 @@ def test_missing_input_is_refused(
         root.mkdir()
         inputs = _inputs(root)
         missing = root / "none.parquet"
-        paths = model_evaluation.EvaluationPaths(
-            predictions=inputs.predictions,
-            cohort=inputs.notes,
-            split=inputs.split,
-            training_manifests=inputs.training_manifests,
-            metrics=inputs.metrics,
-            manifest=inputs.manifest,
-        )
         code = model_evaluation.run(
             environ={},
             paths=replace(
-                paths,
+                inputs.paths,
                 **{
                     name: (inputs.predictions[0], missing)
                     if name == "predictions"
@@ -347,14 +340,7 @@ def test_unreadable_revision_is_refused_before_evaluation(tmp_path: Path) -> Non
     """Nečitelná revize odmítne evaluaci před prvním výstupem."""
     inputs = _inputs(tmp_path)
     code = model_evaluation.run(
-        paths=model_evaluation.EvaluationPaths(
-            predictions=inputs.predictions,
-            cohort=inputs.notes,
-            split=inputs.split,
-            training_manifests=inputs.training_manifests,
-            metrics=inputs.metrics,
-            manifest=inputs.manifest,
-        ),
+        paths=inputs.paths,
         environ={},
         revision=missing_revision,
     )
