@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import TYPE_CHECKING, Final, Protocol, assert_never, cast
+from typing import TYPE_CHECKING, Protocol, assert_never, cast
 
 from lightgbm import LGBMClassifier
 from sklearn.exceptions import ConvergenceWarning
@@ -13,6 +13,7 @@ from threadpoolctl import threadpool_limits
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.representation import ClassifierFamily
+from mediparse.infrastructure.branch_threads import LIGHTGBM_THREADS
 from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
 from mediparse.infrastructure.fasttext_classifier import FastTextClassifier
 from mediparse.infrastructure.nb_svm import NbSvmClassifier
@@ -26,10 +27,6 @@ if TYPE_CHECKING:
 
     from mediparse.domain.seed import Seed
     from mediparse.domain.tuning import ParamValue
-
-
-# Pevný počet vláken zachovává výsledky mezi stroji i počty procesů.
-LIGHTGBM_THREADS: Final = 4
 
 
 # Samostatný návrat každé rodiny drží přímé mapování bez pomocné továrny.

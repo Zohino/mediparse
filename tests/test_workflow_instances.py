@@ -82,6 +82,46 @@ def _dry_run(
     )
 
 
+def _planned_jobs(
+    tmp_path: Path, args: list[str], mode: str
+) -> list[dict[str, object]]:
+    """Přečte nároky a wildcardy jobů z dry-runu.
+
+    Returns:
+        Pravidlo, wildcardy, vlákna a zdroje každého jobu.
+    """
+    result = _dry_run(tmp_path, [*args, "--cores", "40"], mode)
+    assert result.returncode == 0, result.stderr + result.stdout
+    jobs: list[dict[str, object]] = []
+    for line in result.stdout.splitlines():
+        if match := re.fullmatch(r"(?:localrule|rule) (\w+):", line):
+            jobs.append({"rule": match[1], "threads": 1})
+        elif match := re.fullmatch(r"    threads: (\d+)", line):
+            jobs[-1]["threads"] = int(match[1])
+        elif match := re.fullmatch(r"    (?:wildcards|resources): (.+)", line):
+            for pair in match[1].split(", "):
+                key, value = pair.split("=", 1)
+                jobs[-1][key] = int(value) if value.isdecimal() else value
+    return jobs
+
+
+def test_mimic_training_resources(tmp_path: Path) -> None:
+    """Plán MIMIC rezervuje prostředky podle vítěze stupně."""
+    jobs = _planned_jobs(tmp_path, ["experiment"], "mimic")
+    training = [job for job in jobs if job["rule"] == "train_model"]
+    assert len(training) == 30
+    for job in training:
+        row = str(job["row"])
+        expected = (
+            (16, 0, 40000)
+            if row == "en-embeddings"
+            else (1, 1, 48000)
+            if row == "en-networks"
+            else (1, 0, 96000)
+        )
+        assert (job["threads"], job["gpu"], job["mem_mb"]) == expected
+
+
 def _planned_paths(
     tmp_path: Path, targets: list[str], mode: str | None = None
 ) -> tuple[dict[str, set[str]], dict[str, set[str]]]:

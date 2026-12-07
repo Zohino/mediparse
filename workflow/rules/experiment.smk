@@ -1,3 +1,9 @@
+# Špička pokusu doladění × 4,5 (poměr zpráv tréninku); embeddingy a evaluace
+# jsou odhady. Skutečné nároky změří benchmark každého jobu.
+TRAINING_MEMORY_MB = {"classical": 96000, "embeddings": 40000, "networks": 48000}
+EVALUATION_MEMORY_MB = 32000
+
+
 rule make_splits:
     input:
         cohort="<resources>/cohort.parquet",
@@ -31,6 +37,10 @@ rule train_model:
     benchmark:
         # repeat() by zopakovalo celý trénink, proto měříme jediný běh.
         "<results>/experiment/{row}/fold-{fold}/benchmarks/train_model.tsv"
+    threads: lambda w: row_threads(RUNS[w.row])
+    resources:
+        gpu=lambda w: row_gpus(RUNS[w.row], TRAINING[MODE]),
+        mem_mb=lambda w: TRAINING_MEMORY_MB[RUNS[w.row]],
     params:
         # Parametr řádku přeplánuje jen jeho změnu; matice jako vstup by přepočítala všechny.
         matrix=MATRIX,
