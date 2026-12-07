@@ -13,6 +13,7 @@
 set -euo pipefail
 # shellcheck source=scripts/metacentrum-job-env.sh
 source "${PBS_O_WORKDIR:?úloha se odesílá přes scripts/metacentrum-submit.sh}/repo/scripts/metacentrum-job-env.sh"
+# Váhy enkodérů přežijí opakované odeslání, proto mimo scratch.
 export HF_HOME="$PBS_O_WORKDIR/hf-cache"
 mkdir -p "$PBS_O_WORKDIR/logs"
 log="$PBS_O_WORKDIR/logs/stage4.log"
@@ -33,6 +34,7 @@ git log -1 --oneline
     sleeper=$!
     wait "$sleeper"
     gpu_log="$PBS_O_WORKDIR/logs/stage4-gpus.csv"
+    # Pokusy jsou vlákna jednoho procesu; počet procesů nic neříká, obsazená paměť ano (prázdný kontext < 2 GiB).
     nvidia-smi --query-gpu=index,uuid,memory.used,utilization.gpu --format=csv,noheader,nounits >"$gpu_log" || true
     occupied=$(awk -F, '$3 > 2048 {count++} END {printf "%d/%d", count, NR}' "$gpu_log")
     notify "GPU s obsazenou pamětí: $occupied"
