@@ -21,7 +21,16 @@ monitor=""
 
 # Počet COMPLETE zahrnuje i dřívější odeslání, protože log se připisuje.
 # Trap nahrazuje sdílený úklid a ukončí monitor i při předčasném konci nástroje.
-trap 'notify "Úloha skončila (exit $?, COMPLETE včetně dřívějších odeslání: $(/usr/bin/grep -sc "COMPLETE" "$log" || true)), podívej se na charon."; if [[ -n $monitor ]]; then kill "$monitor" 2>/dev/null || true; wait "$monitor" 2>/dev/null || true; fi; if [[ ${PBS_ENVIRONMENT:-} == PBS_BATCH ]]; then clean_scratch; fi' EXIT
+finish() {
+    local status=$?
+    notify "Úloha skončila (exit $status, COMPLETE včetně dřívějších odeslání: $(/usr/bin/grep -sc "COMPLETE" "$log" || true)), podívej se na charon."
+    {
+        kill "$monitor"
+        wait "$monitor"
+    } 2>/dev/null || true
+    [[ ${PBS_ENVIRONMENT:-} != PBS_BATCH ]] || clean_scratch
+}
+trap finish EXIT
 trap 'notify "Úloha dostala TERM (walltime?), podívej se na charon."; exit 143' TERM
 
 cd "$repo"
