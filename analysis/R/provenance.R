@@ -2,45 +2,78 @@ is_single_string <- function(x) {
   is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
 }
 
-ensure_evaluation_lineage <- function(metrics_path, evaluation_path, manifest_path, manifest) {
-  evaluation <- jsonlite::fromJSON(evaluation_path, simplifyVector = FALSE)
-  shared <- c("row_id", "predictions_sha256", "dataset_sha256", "split_sha256")
-  fields <- c(shared, "metrics_sha256", "training_manifest_sha256")
+ensure_manifest_strings <- function(manifest, fields, path) {
   for (field in fields) {
-    value <- if (is.list(evaluation)) evaluation[[field]] else NULL
+    value <- if (is.list(manifest)) manifest[[field]] else NULL
     if (!is_single_string(value)) {
-      stop(sprintf("Soubor %s: %s musí být jeden neprázdný řetězec.", evaluation_path, field))
+      stop(sprintf("Soubor %s: %s musí být jeden neprázdný řetězec.", path, field))
     }
   }
-  paths <- c(metrics_sha256 = metrics_path, training_manifest_sha256 = manifest_path)
-  for (field in names(paths)) {
-    if (!identical(unname(tools::sha256sum(paths[[field]])), evaluation[[field]])) {
-      stop(sprintf(
-        "Soubor %s: %s neodpovídá manifestu evaluace %s.",
-        paths[[field]], field, evaluation_path
-      ))
-    }
-  }
-  for (field in shared) {
-    if (!identical(evaluation[[field]], manifest[[field]])) {
-      stop(sprintf(
-        "Soubor %s: %s neodpovídá manifestu tréninku %s.",
-        evaluation_path, field, manifest_path
-      ))
-    }
-  }
-  invisible(NULL)
 }
 
-write_sidecar <- function(output, input, evaluation, manifest, row_id) {
+ensure_digest <- function(path, expected, field) {
+  if (!identical(unname(tools::sha256sum(path)), expected)) {
+    stop(sprintf("Soubor %s: %s neodpovídá otisku.", path, field))
+  }
+}
+
+ensure_runs_lineage <- function(runs, experiment_dir) {
+  for (field in c("dataset_sha256", "split_sha256")) {
+    if (length(unique(runs[[field]])) != 1L) {
+      stop(sprintf("Tabulka běhů musí mít právě jeden %s.", field))
+    }
+  }
+  evaluations <- character()
+  for (row_id in unique(runs$row_id)) {
+    # Cesty jsou konvence train_model a evaluate_model v workflow/rules/experiment.smk.
+    row_dir <- file.path(experiment_dir, row_id)
+    evaluation_path <- file.path(row_dir, "evaluation_manifest.json")
+    metrics_path <- file.path(row_dir, "metrics.parquet")
+    evaluation <- jsonlite::fromJSON(evaluation_path, simplifyVector = FALSE)
+    shared <- c("row_id", "metrics_sha256", "dataset_sha256", "split_sha256")
+    ensure_manifest_strings(evaluation, shared, evaluation_path)
+    for (i in which(runs$row_id == row_id)) {
+      ensure_digest(evaluation_path, runs$evaluation_manifest_sha256[[i]], "evaluation_manifest_sha256")
+      ensure_digest(metrics_path, runs$metrics_sha256[[i]], "metrics_sha256")
+      for (field in shared) {
+        if (!identical(evaluation[[field]], runs[[field]][[i]])) {
+          stop(sprintf("Soubor %s: %s neodpovídá tabulce běhů.", evaluation_path, field))
+        }
+      }
+    }
+    folds <- evaluation$folds
+    if (!is.list(folds) || length(folds) < 2L) {
+      stop(sprintf("Soubor %s: folds musí mít aspoň dva foldy.", evaluation_path))
+    }
+    for (k in seq_along(folds)) {
+      fold <- folds[[k]]
+      if (!identical(fold$fold, k - 1L)) {
+        stop(sprintf("Soubor %s: fold musí být v pořadí od nuly.", evaluation_path))
+      }
+      ensure_manifest_strings(fold, c("training_manifest_sha256", "predictions_sha256"), evaluation_path)
+      training_path <- file.path(row_dir, paste0("fold-", k - 1L), "run_manifest.json")
+      ensure_digest(training_path, fold$training_manifest_sha256, "training_manifest_sha256")
+      training <- jsonlite::fromJSON(training_path, simplifyVector = FALSE)
+      expected <- c(evaluation[c("row_id", "dataset_sha256", "split_sha256")],
+                    fold[c("fold", "predictions_sha256")])
+      for (field in names(expected)) {
+        if (!identical(training[[field]], expected[[field]])) {
+          stop(sprintf("Soubor %s: %s neodpovídá manifestu evaluace.", training_path, field))
+        }
+      }
+    }
+    evaluations <- c(evaluations, evaluation_path)
+  }
+  evaluations
+}
+
+write_sidecar <- function(output, input, evaluations) {
   path <- paste0(output, ".meta.json")
   provenance <- list(
     input = list(path = input, sha256 = unname(tools::sha256sum(input))),
-    evaluation_manifest = list(path = evaluation, sha256 = unname(tools::sha256sum(evaluation))),
-    run_manifest = list(
-      path = manifest, sha256 = unname(tools::sha256sum(manifest)),
-      row_id = row_id
-    )
+    evaluation_manifests = lapply(evaluations, function(evaluation) {
+      list(path = evaluation, sha256 = unname(tools::sha256sum(evaluation)))
+    })
   )
   jsonlite::write_json(provenance, path, auto_unbox = TRUE, pretty = TRUE)
   invisible(path)

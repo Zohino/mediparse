@@ -23,10 +23,6 @@ from tests.support import REPOSITORY, REVISION
 if TYPE_CHECKING:
     from pathlib import Path
 
-METRICS_FIXTURE: Final = (
-    REPOSITORY / "tests" / "fixtures" / "contracts" / "metrics.parquet"
-)
-
 METRICS_FIXTURE_ROWS = (
     DiagnosisMetrics(
         "smoketest",
@@ -74,20 +70,6 @@ METRICS_FIXTURE_ROWS = (
         FoldSpread(0.9, 0.2),
     ),
 )
-
-
-def test_shared_metrics_fixture_matches_writer(tmp_path: Path) -> None:
-    """Fixture vzniká zápisem METRICS_FIXTURE_ROWS přes ParquetMetricsTable.
-
-    Čte ji i analysis/tests/testthat; při změně schématu ji přegenerujte
-    a upravte nezávislou deklaraci konzumenta METRICS_COLUMNS v R.
-
-    Přegenerování: ParquetMetricsTable(METRICS_FIXTURE).write(METRICS_FIXTURE_ROWS).
-    """
-    path = tmp_path / "metrics.parquet"
-    ParquetMetricsTable(path).write(METRICS_FIXTURE_ROWS)
-
-    assert pq.read_table(path).equals(pq.read_table(METRICS_FIXTURE))
 
 
 def test_written_file_has_schema_and_values(tmp_path: Path) -> None:
