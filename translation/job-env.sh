@@ -1,20 +1,11 @@
 # shellcheck shell=bash
 # Prostředí a volby překladu sdílí pilot i plný překlad, aby pilot měřil totéž nastavení jako plný běh.
-repo=$PBS_O_WORKDIR/repo
-cache=${SCRATCHDIR:?SCRATCHDIR není nastavené}
-if [[ ${PBS_ENVIRONMENT:-} == PBS_BATCH ]]; then
-    trap 'clean_scratch' EXIT TERM
-fi
-export PATH="$PBS_O_WORKDIR/bin:$PATH"
+# shellcheck source=scripts/metacentrum-job-env.sh
+source "$PBS_O_WORKDIR/repo/scripts/metacentrum-job-env.sh"
 export HF_HOME="$cache/huggingface"
-export PIXI_HOME="$cache/pixi-home"
-export PIXI_CACHE_DIR="$cache/pixi"
-mkdir -p "$PIXI_HOME"
-printf 'detached-environments = "%s"\n' "$cache/envs" >"$PIXI_HOME/config.toml"
 # HOME uzlu je jiné úložiště; token zůstal v adresáři z návodu s21c.
 HF_TOKEN=$(<"$PBS_O_WORKDIR/../mediparse-translation/.hf_token")
 export HF_TOKEN
-umask 077
 nvidia-smi
 # Z logu první úlohy S61 ověří NFS bez local_lock, aby flock platil mezi uzly.
 findmnt -no FSTYPE,OPTIONS -T "$repo"
