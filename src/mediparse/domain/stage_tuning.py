@@ -230,21 +230,35 @@ class StageTuningConfig(BaseModel):
             branch for branch in self.branches if branch.name == params[BRANCH_KEY]
         )
 
+    def branch_encoders(self, branch: Branch) -> tuple[EncoderSpec, ...]:
+        """Vybere encodery konkrétní větve.
+
+        Returns:
+            Encodery odpovídající reprezentaci větve.
+        """
+        return tuple(spec for spec in self.encoders if spec == branch.representation)
+
+    def branch_network(self, branch: Branch) -> StageNetwork | None:
+        """Vybere síť konkrétní větve.
+
+        Returns:
+            Nastavení sítě pro MultiResCNN, jinak None.
+        """
+        return (
+            self.network
+            if branch.family.family is ClassifierFamily.MULTIRESCNN
+            else None
+        )
+
     def branch_devices(self, branch: Branch) -> tuple[Device, ...]:
         """Určí zařízení používaná konkrétní větví.
 
         Returns:
             Zařízení encoderu a případné sítě v pořadí configu.
         """
-        devices = tuple(
-            spec.device for spec in self.encoders if spec == branch.representation
-        )
-        if (
-            branch.family.family is ClassifierFamily.MULTIRESCNN
-            and self.network is not None
-        ):
-            devices += (self.network.device,)
-        return devices
+        devices = tuple(spec.device for spec in self.branch_encoders(branch))
+        network = self.branch_network(branch)
+        return devices + ((network.device,) if network is not None else ())
 
     def with_network_device(self, device: Device) -> Self:
         """Přizpůsobí zařízení sítě režimu tréninku.
