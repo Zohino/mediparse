@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
-import re
 import subprocess
 from collections import Counter
 from typing import TYPE_CHECKING
 
 import pytest
 
-from tests import test_workflow_instances
 from tests.support import REPOSITORY
+from tests.workflow_support import dry_run, planned_jobs
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -72,35 +71,31 @@ def test_job_runs_snakemake_in_gpu_env(job_arguments: list[str]) -> None:
         assert expected in arguments
 
 
-@pytest.mark.parametrize("missing_cohort", [False, True])
-def test_job_plans_only_training(
-    tmp_path: Path, job_arguments: list[str], *, missing_cohort: bool
-) -> None:
-    """Nahrané vstupy plánují 37 jobů; chybějící kohorta skončí bez stahování."""
+def test_job_plans_only_training(tmp_path: Path, job_arguments: list[str]) -> None:
+    """Nahrané vstupy plánují přesně trénink, evaluaci a tabulku běhů."""
     planning = tmp_path / "plan"
     resources = planning / "resources/mimic"
     resources.mkdir(parents=True)
     for name in ("cohort", "splits", "lemmas-en"):
-        if name != "cohort" or not missing_cohort:
-            (resources / f"{name}.parquet").touch()
-    args = job_arguments[5:].copy()
-    index = args.index("--cores")
-    del args[index : index + 2]
-    index = args.index("--resources")
-    del args[index : index + 3]
-    result = test_workflow_instances._dry_run(planning, args)
-    output = result.stdout + result.stderr
-    if missing_cohort:
-        assert result.returncode != 0
-        assert "Missing input files" in output
-    else:
-        assert result.returncode == 0, output
-        rules = re.findall(r"^(?:localrule|rule) (\w+):", output, re.MULTILINE)
-        assert Counter(rules) == {
-            "train_model": 30,
-            "evaluate_model": 6,
-            "run_table": 1,
-        }
+        (resources / f"{name}.parquet").touch()
+    jobs = planned_jobs(planning, job_arguments[5:])
+    assert Counter(job["rule"] for job in jobs) == {
+        "train_model": 30,
+        "evaluate_model": 6,
+        "run_table": 1,
+    }
+
+
+def test_job_refuses_missing_upload(tmp_path: Path, job_arguments: list[str]) -> None:
+    """Chybějící kohorta skončí chybou vstupu bez stahování."""
+    planning = tmp_path / "plan"
+    resources = planning / "resources/mimic"
+    resources.mkdir(parents=True)
+    for name in ("splits", "lemmas-en"):
+        (resources / f"{name}.parquet").touch()
+    result = dry_run(planning, job_arguments[5:])
+    assert result.returncode != 0
+    assert "Missing input files" in result.stdout + result.stderr
 
 
 def test_job_requests_compatible_gpu() -> None:
