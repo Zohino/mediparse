@@ -73,7 +73,6 @@ from tests.support import (
     REVISION,
     fixed_revision,
     logged,
-    mark_synthetic,
     missing_revision,
 )
 from tests.synthetic_support import repository_source
@@ -719,8 +718,9 @@ def test_nvml_error_refuses_training_before_fit(
     fit.assert_not_called()
 
 
+@pytest.mark.parametrize(("gpus", "expected"), [(1, "GPU-synthetic"), (0, "")])
 def test_training_main_forwards_cuda_environment(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gpus: int, expected: str
 ) -> None:
     """Composition root předá obě proměnné CUDA i cestu nákladů do run."""
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "GPU-synthetic")
@@ -748,11 +748,12 @@ def test_training_main_forwards_cuda_environment(
         ),
         row_id="row",
         fold=0,
-        gpus=1,
+        gpus=gpus,
         log=tmp_path / "train.log",
     )
     assert code is ExitCode.OK
-    assert execute.call_args.kwargs["cuda_visible_devices"] == "GPU-synthetic"
+    assert execute.call_args.kwargs["cuda_visible_devices"] == expected
+    assert os.environ["CUDA_VISIBLE_DEVICES"] == expected
     assert execute.call_args.kwargs["cuda_device_order"] == "PCI_BUS_ID"
     assert execute.call_args.kwargs["paths"].costs == tmp_path / "costs.json"
 
@@ -1088,23 +1089,3 @@ def test_training_checks_same_refinement_data(
     if mismatch is not None:
         assert _existing(paths) == []
         assert mismatch in caplog.text
-
-
-def test_hidden_gpu_for_cpu_job(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """CPU job skryje GPU i před měřením skutečného syntetického tréninku."""
-    mark_synthetic(tmp_path)
-    paths = training_inputs(tmp_path)
-    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "GPU-synthetic")
-    monkeypatch.setattr(model_training, "configure_logging", Mock())
-    monkeypatch.setattr(model_training, "revision_source", lambda *_: fixed_revision)
-    assert (
-        model_training.main(
-            paths=paths, row_id="row", fold=0, gpus=0, log=tmp_path / "train.log"
-        )
-        is ExitCode.OK
-    )
-    assert not os.environ["CUDA_VISIBLE_DEVICES"]
-    costs = TrainingCosts.model_validate_json(paths.costs.read_bytes())
-    assert costs.gpu.devices == ()
