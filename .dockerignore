@@ -49,3 +49,4 @@
 !LICENSE
 **/__pycache__/
 !scripts/metacentrum-job-env.sh
+!scripts/metacentrum-experiment-job.sh
