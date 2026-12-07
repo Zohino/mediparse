@@ -4,7 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from mediparse.domain.run_manifest import RunManifest, StageTuningManifest
+from mediparse.domain.run_manifest import (
+    RunManifest,
+    StageRefinementManifest,
+    StageTuningManifest,
+)
 from mediparse.infrastructure.input_file import parse_file
 
 if TYPE_CHECKING:
@@ -27,3 +31,12 @@ def load_stage_tuning_manifest(path: Path) -> StageTuningManifest:
         Manifest, který prošel schématem.
     """
     return parse_file(path, StageTuningManifest.model_validate_json)
+
+
+def load_stage_refinement_manifest(path: Path) -> StageRefinementManifest:
+    """Přečte a přísně validuje manifest doladění.
+
+    Returns:
+        Manifest, který prošel schématem.
+    """
+    return parse_file(path, StageRefinementManifest.model_validate_json)

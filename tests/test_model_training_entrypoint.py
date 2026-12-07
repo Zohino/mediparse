@@ -26,6 +26,7 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import GpuDevice
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
+from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.run_manifest import RunManifest
 from mediparse.domain.split import held_out_patients
@@ -53,14 +54,12 @@ from mediparse.synthetic.domain.synthetic_mimic import input_notes
 from tests.model_support import (
     ACRONYM_VOCABULARY,
     BEST_PARAMS,
+    CLASSICAL_WINNER_PARAMS,
     OVERLAPPING,
     SPELLING_VOCABULARY,
     VARIANT_VOCABULARY,
-    diagnosis_notes,
-    model_input,
     sectioned_notes,
     separable_notes,
-    training_config,
     with_negative_controls,
     write_raw_split,
     write_split,
@@ -74,44 +73,24 @@ from tests.support import (
     fixed_revision,
     logged,
     missing_revision,
-    repository_corpus,
 )
 from tests.synthetic_support import repository_source
+from tests.training_support import training_inputs
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Generator, Sequence
+    from collections.abc import Callable, Generator
     from pathlib import Path
 
     from mediparse.domain.environment import Hardware, SourceRevision
-    from mediparse.domain.input_note import InputNote
     from mediparse.domain.stage_tuning import StageTuningConfig
 
 PATIENTS: Final = 48
 
 
-def _inputs(
-    root: Path, corpus: Sequence[InputNote] | None = None, **config_fields: object
-) -> TrainingPaths:
-    corpus = corpus or separable_notes(PATIENTS, OVERLAPPING)
-    corpus = diagnosis_notes(corpus)
-    notes = root / "notes.parquet"
-    ParquetNoteTable(notes).write(corpus)
-    config_body = training_config(**config_fields)
-    if config_body["row_id"] is None:
-        del config_body["row_id"]
-    config = root / "config.json"
-    config.write_text(json.dumps(config_body), encoding="utf-8")
-    split = root / "splits.parquet"
-    write_split(split, corpus)
-    return TrainingPaths(
-        stage=REPOSITORY / "config/stage_classical.json",
-        corpus=repository_corpus(notes, split),
-        config=config,
-        model=root / "out/model",
-        predictions=root / "out/predictions.parquet",
-        manifest=root / "out/run_manifest.json",
-        costs=root / "out/training_costs.json",
-    )
+def _write_stage(root: Path, stage: StageTuningConfig) -> Path:
+    path = root / "custom_stage.json"
+    path.write_text(stage.model_dump_json(), encoding="utf-8")
+    return path
 
 
 def _corpus(paths: TrainingPaths, **changes: Path) -> TrainingPaths:
@@ -137,10 +116,14 @@ def _existing(paths: TrainingPaths) -> list[Path]:
 
 
 def _run(
-    paths: TrainingPaths, revision: Callable[[], SourceRevision] = fixed_revision
+    paths: TrainingPaths,
+    row_id: str = "row",
+    revision: Callable[[], SourceRevision] = fixed_revision,
 ) -> ExitCode:
     return model_training.run(
         paths=paths,
+        row_id=row_id,
+        fold=0,
         environ={},
         revision=revision,
         cuda_visible_devices="",
@@ -161,7 +144,7 @@ def test_writes_model_and_predictions(
 ) -> None:
     """Běh uloží načitatelný model a predikce testovacích zpráv s row_id a foldem 0."""
     caplog.set_level(logging.INFO, logger="mediparse.application.model_training_run")
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
     outputs = _under(paths, tmp_path / "build")
 
     code = _run(outputs)
@@ -186,7 +169,7 @@ def test_writes_model_and_predictions(
         len({
             paths.corpus.cohort.read_bytes(),
             outputs.predictions.read_bytes(),
-            paths.config.read_bytes(),
+            paths.settings.read_bytes(),
         })
         == 3
     )
@@ -199,11 +182,11 @@ def test_writes_model_and_predictions(
         == hashlib.sha256(outputs.predictions.read_bytes()).hexdigest()
     )
     assert (
-        written.config_sha256 == hashlib.sha256(paths.config.read_bytes()).hexdigest()
+        written.config_sha256 == hashlib.sha256(paths.settings.read_bytes()).hexdigest()
     )
     assert (
         written.parameters
-        == json.loads(paths.config.read_text(encoding="utf-8"))["parameters"]
+        == json.loads(paths.refinement.read_text(encoding="utf-8"))["best_params"]
     )
     assert written.thresholds == BranchModelDirectory(outputs.model).load().thresholds
     assert all(
@@ -241,7 +224,7 @@ def test_writes_model_and_predictions(
     ("change", "missing"),
     [
         (lambda paths, path: _corpus(paths, cohort=path), "none.parquet"),
-        (lambda paths, path: replace(paths, config=path), "none.json"),
+        (lambda paths, path: replace(paths, settings=path), "none.json"),
         (lambda paths, path: _corpus(paths, split=path), "none-splits.parquet"),
     ],
     ids=["table", "config", "split"],
@@ -253,7 +236,7 @@ def test_missing_input_is_refused(
     missing: str,
 ) -> None:
     """Chybějící tabulka, config tréninku nebo soubor splitu krok odmítne, nic nevznikne a log jmenuje soubor."""
-    paths = change(_inputs(tmp_path), tmp_path / missing)
+    paths = change(training_inputs(tmp_path), tmp_path / missing)
 
     code = _run(paths)
 
@@ -266,7 +249,7 @@ def test_diagnosis_without_positives_is_refused(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Diagnóza bez pozitivních pacientů krok odmítne a nic nevznikne."""
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
     table = ParquetNoteTable(paths.corpus.cohort)
     table.write(
         replace(n, labels=n.labels - {Diagnosis.PNEUMONIA}) for n in table.read()
@@ -279,16 +262,6 @@ def test_diagnosis_without_positives_is_refused(
     assert "pneumonia" in caplog.text
 
 
-def test_invalid_config_is_refused(tmp_path: Path) -> None:
-    """Config bez row_id krok odmítne a nic nevznikne."""
-    paths = _inputs(tmp_path, row_id=None)
-
-    code = _run(paths)
-
-    assert code is ExitCode.REFUSED
-    assert _existing(paths) == []
-
-
 def test_split_with_subject_in_two_folds_is_refused(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -297,7 +270,7 @@ def test_split_with_subject_in_two_folds_is_refused(
     Otisk sedí podle kontraktu ``Split.sha256``. Bez invariantu by adaptér soubor
     přijal a krok by skončil REFUSED jinou hláškou; rozhoduje aserce na hlášku úniku.
     """
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
     rows = [(90000001, 0), (90000001, 1), (90000002, 1)]
     lines = "".join(f"{subject}\t{fold}\n" for subject, fold in rows)
     write_raw_split(
@@ -318,7 +291,7 @@ def test_split_with_subject_in_two_folds_is_refused(
 def test_manifest_split_comes_from_split_file(tmp_path: Path) -> None:
     """Seed, počet foldů a otisk manifestu jsou ze souboru splitu, ne z configu."""
     corpus = separable_notes(PATIENTS, OVERLAPPING)
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
     shared = write_split(paths.corpus.split, corpus, seed=5, folds=3)
 
     code = _run(paths)
@@ -332,7 +305,7 @@ def test_manifest_split_comes_from_split_file(tmp_path: Path) -> None:
 
 
 def _successful_run(root: Path, seed: int, name: str) -> TrainingPaths:
-    paths = _inputs(root, seed=seed)
+    paths = training_inputs(root, seed=seed)
     outputs = _under(paths, root / name)
     assert _run(outputs) is ExitCode.OK
     return outputs
@@ -365,7 +338,7 @@ def test_seed_changes_manifest(tmp_path: Path) -> None:
 
 def test_unreadable_revision_is_refused_before_training(tmp_path: Path) -> None:
     """Revize, kterou nelze přečíst, krok odmítne a nevznikne nic."""
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
 
     code = _run(paths, revision=missing_revision)
 
@@ -377,7 +350,7 @@ def test_unknown_hardware_is_refused_before_training(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Nezjistitelný HW odmítne běh před nákladným fit i před zápisem modelu."""
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
     message = "Hardware stroje nelze zjistit ze systémových údajů."
 
     def unavailable_hardware(gpus: tuple[GpuDevice, ...]) -> Hardware:
@@ -403,9 +376,9 @@ def _manifest(outputs: TrainingPaths) -> RunManifest:
 
 def test_manifest_records_strip_sections_and_lexicon_digest(tmp_path: Path) -> None:
     """Se stripem nese manifest klíče diagnostických sekcí a otisk lexikonu."""
-    paths = _inputs(
+    paths = training_inputs(
         tmp_path,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
 
     code = _run(paths)
@@ -419,7 +392,7 @@ def test_manifest_records_strip_sections_and_lexicon_digest(tmp_path: Path) -> N
 
 def test_manifest_without_strip_has_null_record(tmp_path: Path) -> None:
     """Bez stripu je ``diagnostic_strip`` v manifestu ``null``."""
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
 
     code = _run(paths)
 
@@ -443,9 +416,9 @@ def _lexicon(path: Path, *, extra_diagnostic: bool, synonym: str | None = None) 
 def test_manifest_lists_diagnostic_sections_sorted(tmp_path: Path) -> None:
     """Sekce jsou seřazené, i když je lexikon deklaruje v opačném pořadí."""
     lexicon = _lexicon(tmp_path / "lexicon.json", extra_diagnostic=True)
-    paths = _inputs(
+    paths = training_inputs(
         tmp_path,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
 
     code = _run(_corpus(paths, lexicon=lexicon))
@@ -458,9 +431,9 @@ def test_manifest_lists_diagnostic_sections_sorted(tmp_path: Path) -> None:
 
 def test_synonym_change_changes_lexicon_digest(tmp_path: Path) -> None:
     """Změna synonyma při stejném datasetu a configu změní otisk lexikonu."""
-    paths = _inputs(
+    paths = training_inputs(
         tmp_path,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
     digests = []
     for name, synonym in (("a", None), ("b", "Allergy list")):
@@ -478,9 +451,9 @@ def test_synonym_change_changes_lexicon_digest(tmp_path: Path) -> None:
 
 def test_missing_lexicon_is_refused(tmp_path: Path) -> None:
     """Chybějící lexikon při zapnutém stripu krok odmítne a nic nevznikne."""
-    paths = _inputs(
+    paths = training_inputs(
         tmp_path,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
 
     code = _run(_corpus(paths, lexicon=tmp_path / "none.json"))
@@ -496,10 +469,10 @@ def test_strip_changes_scores_on_sectioned_notes(tmp_path: Path) -> None:
     for strip in (False, True):
         root = tmp_path / str(strip)
         root.mkdir()
-        paths = _inputs(
+        paths = training_inputs(
             root,
             corpus,
-            input=model_input(strip=strip),
+            ablation=Ablation.STRIP if strip else None,
         )
         assert _run(paths) is ExitCode.OK
         scores.append([
@@ -517,10 +490,10 @@ def test_strip_removing_all_text_is_refused(
         replace(note, text=f"Discharge Diagnosis:\n{note.text}\n")
         for note in separable_notes(PATIENTS, OVERLAPPING)
     ]
-    paths = _inputs(
+    paths = training_inputs(
         tmp_path,
         corpus,
-        input=model_input(strip=True),
+        ablation=Ablation.STRIP,
     )
 
     code = _run(paths)
@@ -538,13 +511,13 @@ def test_manifest_records_normalization_with_acronyms(tmp_path: Path) -> None:
     for normalize in (False, True):
         root = tmp_path / str(normalize)
         root.mkdir()
-        paths = _inputs(
+        paths = training_inputs(
             root,
-            input=model_input(preprocessing="normalized" if normalize else "none"),
+            tuned=TextPreprocessing.NORMALIZED if normalize else TextPreprocessing.NONE,
         )
         assert _run(paths) is ExitCode.OK
         manifest = _manifest(paths)
-        assert manifest.text_preprocessing is (
+        assert manifest.input.text_preprocessing is (
             TextPreprocessing.NORMALIZED if normalize else TextPreprocessing.NONE
         )
         recorded.append(manifest.text_normalization)
@@ -559,9 +532,9 @@ def test_normalization_without_candidates_file_is_refused(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Zapnutá normalizace bez souboru kandidátů krok odmítne a nic nezapíše."""
-    paths = _inputs(
+    paths = training_inputs(
         tmp_path,
-        input=model_input(preprocessing="normalized"),
+        tuned=TextPreprocessing.NORMALIZED,
     )
 
     code = _run(_corpus(paths, candidates=tmp_path / "none.json"))
@@ -573,9 +546,9 @@ def test_normalization_without_candidates_file_is_refused(
 
 def test_candidates_file_is_not_read_without_normalization(tmp_path: Path) -> None:
     """Při vypnuté normalizaci se soubor kandidátů nečte, neexistující cesta projde."""
-    paths = _inputs(
+    paths = training_inputs(
         tmp_path,
-        input=model_input(),
+        tuned=TextPreprocessing.NONE,
     )
 
     code = _run(_corpus(paths, candidates=tmp_path / "none.json"))
@@ -593,10 +566,10 @@ def test_normalization_merges_abbreviation_and_full_name(tmp_path: Path) -> None
     for normalize in (False, True):
         root = tmp_path / str(normalize)
         root.mkdir()
-        paths = _inputs(
+        paths = training_inputs(
             root,
             corpus,
-            input=model_input(preprocessing="normalized" if normalize else "none"),
+            tuned=TextPreprocessing.NORMALIZED if normalize else TextPreprocessing.NONE,
         )
         candidates = root / "candidates.json"
         shutil.copy(REPOSITORY_DIAGNOSIS_CANDIDATES, candidates)
@@ -621,10 +594,10 @@ def test_normalization_changes_scores_on_spelling_variants(tmp_path: Path) -> No
     for normalize in (False, True):
         root = tmp_path / str(normalize)
         root.mkdir()
-        paths = _inputs(
+        paths = training_inputs(
             root,
             corpus,
-            input=model_input(preprocessing="normalized" if normalize else "none"),
+            tuned=TextPreprocessing.NORMALIZED if normalize else TextPreprocessing.NONE,
         )
         assert _run(paths) is ExitCode.OK
         scores[normalize] = {
@@ -645,14 +618,16 @@ def test_variant_switch_controls_model_and_manifest(tmp_path: Path) -> None:
     for enabled in (False, True):
         root = tmp_path / str(enabled)
         root.mkdir()
-        paths = _inputs(
+        paths = training_inputs(
             root,
             corpus,
-            input=model_input(preprocessing="dictionary" if enabled else "normalized"),
+            tuned=TextPreprocessing.DICTIONARY
+            if enabled
+            else TextPreprocessing.NORMALIZED,
         )
         assert _run(paths) is ExitCode.OK
         manifest = _manifest(paths)
-        assert manifest.text_preprocessing is (
+        assert manifest.input.text_preprocessing is (
             TextPreprocessing.DICTIONARY if enabled else TextPreprocessing.NORMALIZED
         )
         normalization = manifest.text_normalization
@@ -675,7 +650,7 @@ def test_training_records_visible_gpu_and_measurement(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Manifest a samostatné náklady nesou stejnou podvrženou kartu i měření."""
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
     device = GpuDevice(name="Fake GPU", memory_total_bytes=1000)
     measurement = GpuMeasurement(
         seconds=2.0,
@@ -718,7 +693,7 @@ def test_nvml_error_refuses_training_before_fit(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Chyba NVML nesmí začít trénink ani zapsat model, manifest nebo náklady."""
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
     monkeypatch.setattr(
         pynvml,
         "nvmlInit",
@@ -729,6 +704,8 @@ def test_nvml_error_refuses_training_before_fit(
 
     code = model_training.run(
         paths=paths,
+        row_id="row",
+        fold=0,
         environ={},
         revision=fixed_revision,
         cuda_visible_devices=None,
@@ -759,12 +736,16 @@ def test_training_main_forwards_cuda_environment(
                 lexicon=tmp_path / "lexicon.json",
                 split=tmp_path / "splits.parquet",
             ),
-            config=tmp_path / "config.json",
+            settings=tmp_path / "settings.json",
+            matrix=tmp_path / "matrix.json",
+            refinement=tmp_path / "refinement.json",
             model=tmp_path / "model",
             predictions=tmp_path / "predictions.parquet",
             manifest=tmp_path / "manifest.json",
             costs=tmp_path / "costs.json",
         ),
+        row_id="row",
+        fold=0,
         log=tmp_path / "train.log",
     )
     assert code is ExitCode.OK
@@ -778,12 +759,12 @@ def test_invalid_preparation_is_refused_before_gpu_monitor(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, phase: str
 ) -> None:
     """Chybný lexikon i slovník normalizace se odmítnou před otevřením GPU okna."""
-    inputs = _inputs(
+    inputs = training_inputs(
         tmp_path,
-        input=model_input(
-            strip=phase == "input",
-            preprocessing="normalized" if phase == "normalization" else "none",
-        ),
+        tuned=TextPreprocessing.NORMALIZED
+        if phase == "normalization"
+        else TextPreprocessing.NONE,
+        ablation=Ablation.STRIP if phase == "input" else None,
     )
     monitor = Mock(
         side_effect=AssertionError("Neplatná příprava nesmí otevřít GPU okno.")
@@ -818,7 +799,7 @@ def test_training_manifest_records_nonconvergence(
         "linear_svm.C": 1.0,
         "linear_svm.class_weight": None,
     }
-    paths = _inputs(tmp_path, parameters=params)
+    paths = training_inputs(tmp_path, params=params)
 
     assert _run(paths) is ExitCode.OK
     assert _manifest(paths).converged is False
@@ -826,10 +807,10 @@ def test_training_manifest_records_nonconvergence(
 
 def test_training_refuses_config_without_parameters(tmp_path: Path) -> None:
     """Chybějící povinné parametry zastaví běh před vznikem výstupů."""
-    inputs = _inputs(tmp_path)
-    config = json.loads(inputs.config.read_text(encoding="utf-8"))
-    del config["parameters"]
-    inputs.config.write_text(json.dumps(config), encoding="utf-8")
+    inputs = training_inputs(tmp_path)
+    config = json.loads(inputs.refinement.read_text(encoding="utf-8"))
+    del config["best_params"]
+    inputs.refinement.write_text(json.dumps(config), encoding="utf-8")
     assert _run(inputs) is ExitCode.REFUSED
     assert _existing(inputs) == []
 
@@ -839,7 +820,9 @@ def test_lemmatized_training_reads_lemma_table(
     tmp_path: Path, *, lemmatized: bool
 ) -> None:
     """Manifest oddělí otisk kohorty a čtených lemmat; model se učí zvolený text."""
-    paths = _inputs(tmp_path, input=model_input(lemmatized=lemmatized))
+    paths = training_inputs(
+        tmp_path, ablation=Ablation.LEMMATIZED if lemmatized else None
+    )
     notes = ParquetNoteTable(paths.corpus.cohort).read()
     ParquetNoteTable(paths.corpus.lemmas).write(
         replace(
@@ -891,11 +874,11 @@ def test_invalid_fixed_parameters_are_refused(
         params["extra"] = 1
     else:
         params["word.min_df"] = 10000
-    paths = _inputs(tmp_path, parameters=params)
+    paths = training_inputs(tmp_path, params=params)
     assert _run(paths) is ExitCode.REFUSED
     message = {
         "unknown": "Pevné parametry musí určit známou větev.",
-        "missing_branch": "Pevné parametry musí určit známou větev.",
+        "missing_branch": "Nejlepší parametry musí patřit vítězné větvi kontroly.",
         "missing_param": "Pevné parametry musí obsahovat právě klíče větve.",
         "extra": "Pevné parametry musí obsahovat právě klíče větve.",
         "min_df": "Parametry nebo trénovací slovník větve nejsou platné:",
@@ -904,27 +887,63 @@ def test_invalid_fixed_parameters_are_refused(
     assert _existing(paths) == []
 
 
-def test_repository_training_config_over_synthetic_corpus(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "row_id", ["en-classical", "en-classical-strip", "en-networks"]
+)
+def test_repository_training_config_over_synthetic_corpus(
+    tmp_path: Path, row_id: str
+) -> None:
     """Pevné best_params z repa natrénují skutečný syntetický korpus pěti diagnóz."""
+    stage = "networks" if row_id == "en-networks" else "classical"
+    if stage == "networks":
+        pytest.importorskip("torch")
     plans, tables = repository_source()
     notes = input_notes(
         plans, {row["note_id"]: row["text"] for row in tables["discharge"]}, Language.EN
     )
-    paths = _inputs(tmp_path)
+    paths = training_inputs(tmp_path)
     ParquetNoteTable(paths.corpus.cohort).write(notes)
     write_split(paths.corpus.split, notes, folds=5, seed=0)
-    paths = replace(paths, config=REPOSITORY / "config/training.json")
-    assert _run(paths) is ExitCode.OK
+    paths = replace(
+        paths,
+        settings=REPOSITORY / "config/training_synthetic.json",
+        matrix=REPOSITORY / "config/matrix.json",
+        refinement=REPOSITORY / f"results/refinement/{stage}_manifest.json",
+        stage=REPOSITORY / f"config/stage_{stage}.json",
+    )
+    assert _run(paths, row_id=row_id) is ExitCode.OK
     manifest = _manifest(paths)
     rows = ParquetPredictionTable(paths.predictions).read()
     test = ParquetSplitTable(paths.corpus.split).read().split.holdout(notes, 0).test
     assert len(rows) == 5 * len(test)
     assert (
         manifest.parameters
-        == json.loads(paths.config.read_text(encoding="utf-8"))["parameters"]
+        == json.loads(paths.refinement.read_text(encoding="utf-8"))["best_params"]
     )
     assert manifest.validation_parts == 3
-    assert manifest.best_epoch is None
+    assert (manifest.row_id, manifest.fold, manifest.stage, manifest.tuning_trials) == (
+        row_id,
+        0,
+        stage,
+        20,
+    )
+    assert manifest.ablation == (
+        Ablation.STRIP if row_id == "en-classical-strip" else None
+    )
+    assert manifest.input.strip_diagnostic_sections == (row_id == "en-classical-strip")
+    assert (manifest.diagnostic_strip is not None) == (row_id == "en-classical-strip")
+    assert manifest.input.text_preprocessing is TextPreprocessing.DICTIONARY
+    assert (
+        manifest.refinement_sha256
+        == hashlib.sha256(paths.refinement.read_bytes()).hexdigest()
+    )
+    assert (
+        manifest.config_sha256
+        == hashlib.sha256(paths.settings.read_bytes()).hexdigest()
+    )
+    if stage == "classical":
+        assert manifest.parameters == CLASSICAL_WINNER_PARAMS
+        assert manifest.best_epoch is None
     assert manifest.stage_config_sha256 == file_sha256(paths.stage)
 
 
@@ -936,14 +955,13 @@ def test_train_then_infer_embedding_and_network(
     caplog.set_level(logging.INFO, logger="mediparse.application.model_training_run")
     if stage.network is not None:
         pytest.importorskip("torch")
-    paths = _inputs(
+    paths = training_inputs(
         tmp_path,
-        parameters=stage.branches[0].default_params(),
-        input=model_input(preprocessing="dictionary"),
+        params=stage.branches[0].default_params(),
+        tuned=TextPreprocessing.DICTIONARY,
+        stage=_write_stage(tmp_path, stage),
+        stage_name="embeddings" if stage.network is None else "networks",
     )
-    stage_path = tmp_path / "stage.json"
-    stage_path.write_text(stage.model_dump_json(), encoding="utf-8")
-    paths = replace(paths, stage=stage_path)
     assert _run(paths) is ExitCode.OK
     manifest = _manifest(paths)
     assert logged(caplog, "mediparse.application.model_training_run") == [
@@ -962,7 +980,7 @@ def test_train_then_infer_embedding_and_network(
             paths=InferencePaths(
                 cohort=paths.corpus.cohort,
                 lemmas=paths.corpus.lemmas,
-                config=paths.config,
+                manifest=paths.manifest,
                 lexicon=paths.corpus.lexicon,
                 model=paths.model,
                 predictions=paths.predictions,
@@ -989,7 +1007,7 @@ def test_unsupported_branch_is_refused_before_corpus_and_hardware(
     """Nepodporovaná větev se odmítne přesnou hláškou ještě před drahým I/O."""
     stage = load_stage_config(REPOSITORY / "config/stage_classical.json")
     branch = next(b for b in stage.branches if b.name == "word/lightgbm_lsa")
-    paths = _inputs(tmp_path, parameters=branch.default_params())
+    paths = training_inputs(tmp_path, params=branch.default_params())
     read = Mock(side_effect=AssertionError("Korpus se nesmí načítat."))
     observe = Mock(side_effect=AssertionError("HW okno se nesmí otevřít."))
     monkeypatch.setattr(model_training.FileModelCorpora, "load", read)
@@ -1010,7 +1028,9 @@ def test_word2vec_does_not_require_unused_encoder_devices(
     stage = load_stage_config(stage_path)
     branch = next(b for b in stage.branches if b.name == "word2vec/linear_svm")
     params = branch.default_params() | {"word2vec.epochs": 1, "word2vec.vector_size": 7}
-    paths = replace(_inputs(tmp_path, parameters=params), stage=stage_path)
+    paths = training_inputs(
+        tmp_path, params=params, stage=stage_path, stage_name="embeddings"
+    )
     require = Mock(side_effect=AssertionError("Word2vec nepotřebuje CUDA ani torch."))
     monkeypatch.setattr(package_versions, "require_device", require)
     assert _run(paths) is ExitCode.OK
@@ -1029,3 +1049,39 @@ def test_word2vec_does_not_require_unused_encoder_devices(
         & packages.keys()
     )
     require.assert_not_called()
+
+
+@pytest.mark.parametrize("problem", ["row", "stage_digest"])
+def test_training_refuses_foreign_refinement_or_unknown_row(
+    tmp_path: Path, problem: str
+) -> None:
+    """Neznámý řádek a doladění jiného configu nevyrobí model."""
+    paths = training_inputs(tmp_path)
+    if problem == "stage_digest":
+        manifest = json.loads(paths.refinement.read_bytes())
+        manifest["stage_config_sha256"] = "f" * 64
+        paths.refinement.write_text(json.dumps(manifest), encoding="utf-8")
+    assert (
+        _run(paths, row_id="missing" if problem == "row" else "row") is ExitCode.REFUSED
+    )
+    assert _existing(paths) == []
+
+
+@pytest.mark.parametrize("mismatch", [None, "dataset_sha256", "split_sha256"])
+def test_training_checks_same_refinement_data(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, mismatch: str | None
+) -> None:
+    """Doladění stejného korpusu a splitu projde; každý cizí otisk zastaví fit."""
+    paths = training_inputs(tmp_path, refinement_data="same")
+    manifest = json.loads(paths.refinement.read_bytes())
+    manifest.update(
+        dataset_sha256=file_sha256(paths.corpus.cohort),
+        split_sha256=ParquetSplitTable(paths.corpus.split).read().split.sha256(),
+    )
+    if mismatch is not None:
+        manifest[mismatch] = "f" * 64
+    paths.refinement.write_text(json.dumps(manifest), encoding="utf-8")
+    assert _run(paths) is (ExitCode.OK if mismatch is None else ExitCode.REFUSED)
+    if mismatch is not None:
+        assert _existing(paths) == []
+        assert mismatch in caplog.text

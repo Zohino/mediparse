@@ -230,6 +230,19 @@ class StageTuningConfig(BaseModel):
             branch for branch in self.branches if branch.name == params[BRANCH_KEY]
         )
 
+    def with_network_device(self, device: Device) -> Self:
+        """Přizpůsobí zařízení sítě režimu tréninku.
+
+        Returns:
+            Stejný config bez sítě nebo kopie se změněným zařízením sítě.
+        """
+        if self.network is None:
+            return self
+        return type(self).model_validate(
+            self.model_dump()
+            | {"network": self.network.model_dump() | {"device": device}}
+        )
+
     def fixed_branch(self, params: Mapping[str, ParamValue]) -> Branch:
         """Ověří úplnost pevných parametrů a identitu větve.
 

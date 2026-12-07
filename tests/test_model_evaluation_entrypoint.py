@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Final
@@ -12,6 +11,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.matrix import Ablation
 from mediparse.domain.run_manifest import EvaluationManifest
 from mediparse.domain.split import SharedSplit, Split
 from mediparse.entrypoints import model_evaluation, model_training
@@ -23,21 +23,18 @@ from mediparse.infrastructure.split_table import ParquetSplitTable
 from tests.manifest_support import training_manifest
 from tests.model_support import (
     diagnosis_notes,
-    model_input,
     prediction,
     separable_notes,
     split_config,
-    training_config,
     write_split,
 )
 from tests.support import (
-    REPOSITORY,
     REVISION,
     fixed_revision,
     logged,
     missing_revision,
-    repository_corpus,
 )
+from tests.training_support import training_inputs
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -360,26 +357,15 @@ def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
     ParquetNoteTable(cohort).write(notes)
     split = tmp_path / "splits.parquet"
     write_split(split, notes)
-    config = tmp_path / "training.json"
-    config.write_text(
-        json.dumps(training_config(input=model_input(lemmatized=True))),
-        encoding="utf-8",
-    )
-    paths = model_training.TrainingPaths(
-        stage=REPOSITORY / "config/stage_classical.json",
-        corpus=repository_corpus(cohort, split),
-        config=config,
-        model=tmp_path / "model",
-        predictions=tmp_path / "predictions.parquet",
-        manifest=tmp_path / "run_manifest.json",
-        costs=tmp_path / "costs.json",
-    )
+    paths = training_inputs(tmp_path, notes, ablation=Ablation.LEMMATIZED)
     ParquetNoteTable(paths.corpus.lemmas).write(
         replace(note, text=note.text.upper()) for note in notes
     )
     assert (
         model_training.run(
             paths=paths,
+            row_id="row",
+            fold=0,
             environ={},
             revision=fixed_revision,
             cuda_visible_devices="",

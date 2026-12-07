@@ -1,22 +1,6 @@
 {
-  "row_id": "en-nbsvm-fixed",
   "seed": 0,
-  "fold": 0,
-  "input": {
-    "lemmatized": false,
-    "strip_diagnostic_sections": false,
-    "text_preprocessing": "dictionary"
-  },
-  "parameters": {
-    "branch": "word/nb_svm",
-    "nb_svm.C": 0.0010449945400770916,
-    "nb_svm.alpha": 0.9068078228657931,
-    "nb_svm.beta": 0.946780035770038,
-    "word.max_df": 0.982561142806759,
-    "word.min_df": 9,
-    "word.ngram_max": 3,
-    "word.ngram_min": 1,
-    "word.sublinear_tf": true
-  },
-  "validation_parts": 3
+  "validation_parts": 10,
+  "network_device": "cuda",
+  "refinement_data": "same"
 }

@@ -62,7 +62,7 @@ REPOSITORY_PLANS: Final = REPOSITORY / PLANS_PATH
 REPOSITORY_LABELS: Final = REPOSITORY / LABELS_PATH
 REPOSITORY_CORPUS: Final = REPOSITORY / CORPUS_ROOT
 REPOSITORY_TABLES: Final = REPOSITORY / TABLES_PATH
-REPOSITORY_TRAINING_CONFIG: Final = REPOSITORY / "config" / "training.json"
+REPOSITORY_TRAINING_SETTINGS: Final = REPOSITORY / "config" / "training_synthetic.json"
 REPOSITORY_INPUT_CORPUS: Final = REPOSITORY / "config" / "input_corpus.json"
 REPOSITORY_SPLIT_CONFIG: Final = REPOSITORY / "config" / "split.json"
 REPOSITORY_MIMIC_MANIFEST: Final = REPOSITORY / "results" / "mimic" / "manifest.json"
@@ -71,6 +71,14 @@ REPOSITORY_DIAGNOSIS_CANDIDATES: Final = (
     REPOSITORY / "config" / "diagnosis_candidates.json"
 )
 REPOSITORY_MATRIX: Final = REPOSITORY / "config" / "matrix.json"
+MATRIX_ROWS: Final = {
+    "en-classical": "classical",
+    "en-classical-strip": "classical",
+    "en-classical-nonorm": "classical",
+    "en-classical-novariants": "classical",
+    "en-embeddings": "embeddings",
+    "en-networks": "networks",
+}
 STRUCTURE_LABELS: Final = frozenset({"Name", "Unit No"})
 
 COMMIT: Final = "c" * 40

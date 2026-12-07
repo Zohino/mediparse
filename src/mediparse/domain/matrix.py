@@ -1,4 +1,4 @@
-"""Experimentální matice: deklarace experimentů, které se mají spustit, a jejich invarianty."""
+"""Experimentální matice vítězů stupňů a jejich ablací."""
 
 from __future__ import annotations
 
@@ -9,111 +9,70 @@ from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
-from mediparse.domain.clinical_text import NORMALIZATION_LANGUAGE
-from mediparse.domain.identity import RowId
+from mediparse.domain.identity import RowId, StageName
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.language import Language
-from mediparse.domain.model_input import ModelInput
-from mediparse.domain.section_headers import LEXICON_LANGUAGE
+from mediparse.domain.model_input import ModelInput, TextPreprocessing
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
 
-class Tier(StrEnum):
-    """Stupeň modelu od klasického strojového učení po transformer."""
+class Ablation(StrEnum):
+    """Změna jediné osy vstupu proti referenčnímu řádku."""
 
-    CLASSICAL = "classical"
-    INTERMEDIATE = "intermediate"
-    TRANSFORMER = "transformer"
-
-
-class ModelName(StrEnum):
-    """Jméno modelu v matici experimentů; stupeň se z něj odvozuje, v manifestu se neuvádí."""
-
-    LOGREG = "logreg"
-    SVM = "svm"
-    FASTTEXT = "fasttext"
-    XLM_R_BASE = "xlm-r-base"
-    MDEBERTA_V3_BASE = "mdeberta-v3-base"
+    STRIP = "strip"
+    NONORM = "nonorm"
+    NOVARIANTS = "novariants"
+    LEMMATIZED = "lemmatized"
 
     @property
-    def tier(self) -> Tier:
-        """Stupeň, do kterého model patří."""
-        return _MODEL_TIERS[self]
+    def reference(self) -> Ablation | None:
+        """Referenční ablace; hlavní řádek označuje None."""
+        return Ablation.NONORM if self is Ablation.LEMMATIZED else None
 
 
-_MODEL_TIERS = MappingProxyType({
-    ModelName.LOGREG: Tier.CLASSICAL,
-    ModelName.SVM: Tier.CLASSICAL,
-    ModelName.FASTTEXT: Tier.INTERMEDIATE,
-    ModelName.XLM_R_BASE: Tier.TRANSFORMER,
-    ModelName.MDEBERTA_V3_BASE: Tier.TRANSFORMER,
+_ABLATION_CHANGES = MappingProxyType({
+    Ablation.STRIP: ("strip_diagnostic_sections", True),
+    Ablation.NONORM: ("text_preprocessing", TextPreprocessing.NONE),
+    Ablation.NOVARIANTS: ("text_preprocessing", TextPreprocessing.NORMALIZED),
+    Ablation.LEMMATIZED: ("lemmatized", True),
 })
 
 
 class MatrixRow(BaseModel):
-    """Jeden experiment: kombinace os matice a rozpočet ladění."""
+    """Vítěz stupně nebo jeho ablace se stejnými hyperparametry."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     id: RowId
-    language: Language
-    model: ModelName
-    input: ModelInput
-    tuning_trials: PositiveInt
+    stage: StageName
+    ablation: Ablation | None = None
 
-    @model_validator(mode="after")
-    def _strip_is_english_only(self) -> Self:
-        if (
-            self.input.strip_diagnostic_sections
-            and self.language is not LEXICON_LANGUAGE
+    def input(self, tuned: TextPreprocessing) -> ModelInput:
+        """Odvodí vstup z vítěze a reference ablace.
+
+        Returns:
+            Validovaný vstup s jedinou změněnou osou proti referenci.
+
+        Raises:
+            InvalidInputError: Ablace proti vítězi nemá účinek.
+        """
+        main = ModelInput(
+            strip_diagnostic_sections=False, text_preprocessing=tuned, lemmatized=False
+        )
+        if self.ablation is None:
+            return main
+        if (self.ablation is Ablation.NONORM and not tuned.normalizes) or (
+            self.ablation is Ablation.NOVARIANTS and not tuned.rewrites_variants
         ):
-            msg = (
-                f"Řádek {self.id}: strip diagnostických sekcí zná jen jazyk "
-                f"lexikonu sekcí ({LEXICON_LANGUAGE})"
-            )
-            raise ValueError(msg)
-        return self
-
-    @model_validator(mode="after")
-    def _normalization_is_english_only(self) -> Self:
-        if (
-            self.input.text_preprocessing.normalizes
-            and self.language is not NORMALIZATION_LANGUAGE
-        ):
-            msg = (
-                f"Řádek {self.id}: normalizace klinického textu zná jen jazyk "
-                f"svých pravidel ({NORMALIZATION_LANGUAGE})"
-            )
-            raise ValueError(msg)
-        return self
-
-    @model_validator(mode="after")
-    def _normalization_is_classical_only(self) -> Self:
-        if (
-            self.input.text_preprocessing.normalizes
-            and self.model.tier is not Tier.CLASSICAL
-        ):
-            msg = (
-                f"Řádek {self.id}: normalizace klinického textu je příznak "
-                "klasického modelu (TF-IDF), ne modelu stupně "
-                f"{self.model.tier}"
-            )
-            raise ValueError(msg)
-        return self
-
-    @model_validator(mode="after")
-    def _lemmatization_is_classical_only(self) -> Self:
-        if self.input.lemmatized and self.model.tier is not Tier.CLASSICAL:
-            msg = f"Řádek {self.id}: neklasický model nepodporuje lemmatizovaný vstup."
-            raise ValueError(msg)
-        return self
-
-    @property
-    def axes(self) -> tuple[Language, ModelName, ModelInput]:
-        """Osy, které experiment jednoznačně určují."""
-        return self.language, self.model, self.input
+            msg = f"Řádek {self.id}: ablace {self.ablation} nemění vstup vítěze."
+            raise InvalidInputError(msg)
+        values = main.model_dump()
+        for ablation in (self.ablation.reference, self.ablation):
+            if ablation is not None:
+                field, value = _ABLATION_CHANGES[ablation]
+                values[field] = value
+        return ModelInput.model_validate(values)
 
 
 class ExperimentMatrix(BaseModel):
@@ -121,12 +80,8 @@ class ExperimentMatrix(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
+    tuning_trials: PositiveInt
     rows: Annotated[tuple[MatrixRow, ...], Field(min_length=1)]
-
-    @property
-    def tuning_trials(self) -> int:
-        """Společný rozpočet ladění všech řádků."""
-        return self.rows[0].tuning_trials
 
     def row(self, row_id: RowId) -> MatrixRow:
         """Vybere řádek matice podle identity.
@@ -153,17 +108,9 @@ class ExperimentMatrix(BaseModel):
 
     @model_validator(mode="after")
     def _axes_are_unique(self) -> Self:
-        duplicates = _duplicates(row.axes for row in self.rows)
+        duplicates = _duplicates((row.stage, row.ablation) for row in self.rows)
         if duplicates:
             msg = f"Více řádků má stejné osy: {sorted(duplicates, key=repr)}"
-            raise ValueError(msg)
-        return self
-
-    @model_validator(mode="after")
-    def _tuning_budget_is_shared(self) -> Self:
-        budgets = {row.tuning_trials for row in self.rows}
-        if len(budgets) > 1:
-            msg = f"Řádky mají rozdílný rozpočet ladění: {sorted(budgets)}"
             raise ValueError(msg)
         return self
 

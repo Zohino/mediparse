@@ -57,7 +57,7 @@ jobs:
       - name: pytest
         run: pixi run --frozen bash scripts/pytest-parallel.sh
       - name: snakemake dry-run MIMIC
-        run: pixi run --frozen snakemake --dry-run download_mimic results/experiment/metrics.parquet resources/mimic/inference.parquet --config mode=mimic
+        run: pixi run --frozen snakemake --dry-run download_mimic experiment --config mode=mimic
       - name: snakemake dry-run synthetic
         run: pixi run --frozen snakemake --dry-run smoketest
 

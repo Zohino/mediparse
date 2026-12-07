@@ -1,5 +1,10 @@
 {
   "row_id": "smoketest",
+  "fold": 0,
+  "stage": "classical",
+  "ablation": null,
+  "tuning_trials": 20,
+  "refinement_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
   "dataset_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
   "predictions_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   "config_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
@@ -30,7 +35,11 @@
   "split_folds": 2,
   "split_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
   "diagnostic_strip": null,
-  "text_preprocessing": "none",
+  "input": {
+    "strip_diagnostic_sections": false,
+    "text_preprocessing": "none",
+    "lemmatized": false
+  },
   "lemmas_sha256": null,
   "text_normalization": null,
   "model": "synthetic classifier",

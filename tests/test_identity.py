@@ -5,7 +5,8 @@ from __future__ import annotations
 import pytest
 from pydantic import BaseModel, ValidationError
 
-from mediparse.domain.identity import RowId, SubjectId
+from mediparse.domain.identity import RowId, SubjectId, ensure_stage_name
+from mediparse.domain.inputs import InvalidInputError
 
 
 class _Holder(BaseModel):
@@ -40,3 +41,10 @@ def test_subject_id_accepts_positive() -> None:
     subject = 10000032
 
     assert _Patient(subject_id=subject).subject_id == subject
+
+
+def test_stage_name() -> None:
+    """Konvenční jméno stupně projde, neplatné nese přesnou hlášku."""
+    assert ensure_stage_name("classical") == "classical"
+    with pytest.raises(InvalidInputError, match="Neplatné jméno stupně: Stage-1"):
+        ensure_stage_name("Stage-1")

@@ -17,6 +17,7 @@ from mediparse.domain.tuning import MaxF1, Trial, ValidationScores
 from mediparse.infrastructure.optuna_search import OptunaStageSearch
 from mediparse.infrastructure.parquet_file import read_table
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
+from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.stage_trials_table import (
     TRIALS_SCHEMA,
     ParquetStageCheckpoint,
@@ -30,6 +31,7 @@ from tests.stage_support import (
     stage_config,
     transformer_stage_config,
 )
+from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -480,3 +482,19 @@ def test_concurrent_errors_raise_first_started_and_log_only_types(
         )
     assert search.asked == 2
     assert caplog.messages == ["Pokus 1 selhal: ValueError"]
+
+
+def test_with_network_device_changes_network() -> None:
+    """Síťový stupeň zachová síť se změněným zařízením."""
+    config = load_stage_config(REPOSITORY / "config/stage_networks.json")
+    assert config.network is not None
+    changed = config.with_network_device("cpu")
+    assert changed.network == config.network.model_copy(update={"device": "cpu"})
+
+
+def test_with_network_device_preserves_classical_config() -> None:
+    """Klasický stupeň nemá síť a zůstane beze změny."""
+    config = load_stage_config(REPOSITORY / "config/stage_classical.json")
+    changed = config.with_network_device("cpu")
+    assert config.network is None
+    assert changed == config

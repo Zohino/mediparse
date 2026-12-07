@@ -110,7 +110,7 @@ only_mutate = [
 pytest_add_cli_args_test_selection = ["--ignore=tests/test_architecture.py"]
 also_copy = [
     "workflow", "config", "translation", "scripts",
-    "resources/synthetic", "resources/icd", "results/mimic",
+    "resources/synthetic", "resources/icd", "results/mimic", "results/refinement",
     "pixi.lock", "README.md", "LICENSE",
 ]
 
@@ -535,9 +535,9 @@ eda-synthetic = { cmd = "bash scripts/eda-synthetic.sh \"{{ n }}\"", args = [
 eda-test = { cmd = "Rscript -e 'testthat::test_dir(\"eda/tests/testthat\", stop_on_failure = TRUE)'", description = "Testy R pomocníků EDA (testthat)" }
 analysis-test = { cmd = """Rscript -e 'testthat::test_dir("analysis/tests/testthat", stop_on_failure = TRUE)'""", description = "Testy R analýzy experimentů (testthat)" }
 analysis-metrics = { cmd = "Rscript analysis/scripts/metrics-report.R \"{{ metrics }}\" \"{{ evaluation }}\" \"{{ manifest }}\" \"{{ out }}\" config/diagnosis_candidates.json", args = [
-    { arg = "metrics", default = "build/smoketest/experiment/metrics.parquet" },
-    { arg = "evaluation", default = "build/smoketest/experiment/evaluation_manifest.json" },
-    { arg = "manifest", default = "build/smoketest/experiment/run_manifest.json" },
+    { arg = "metrics", default = "build/smoketest/experiment/en-classical/fold-0/metrics.parquet" },
+    { arg = "evaluation", default = "build/smoketest/experiment/en-classical/fold-0/evaluation_manifest.json" },
+    { arg = "manifest", default = "build/smoketest/experiment/en-classical/fold-0/run_manifest.json" },
     { arg = "out", default = "build/smoketest/analysis" },
 ], description = "Tabulka .tex a graf PDF metrik se sidecarem provenance (R, mimo Snakemake)" }
 

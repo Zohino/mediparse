@@ -1,0 +1,108 @@
+"""Syntetické souborové vstupy tréninku vítězů matice."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import TYPE_CHECKING, Literal
+
+from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.run_manifest import RefinementCandidate
+from mediparse.entrypoints.model_training import TrainingPaths
+from mediparse.infrastructure.note_table import ParquetNoteTable
+from tests.manifest_support import refinement_manifest
+from tests.model_support import (
+    BEST_PARAMS,
+    OVERLAPPING,
+    diagnosis_notes,
+    separable_notes,
+    write_split,
+)
+from tests.support import REPOSITORY, repository_corpus
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from pathlib import Path
+
+    from mediparse.domain.input_note import InputNote
+    from mediparse.domain.matrix import Ablation
+    from mediparse.domain.tuning import ParamValue
+
+
+# Parametry oddělují osy syntetických vstupů a provozní nastavení testovaného běhu.
+def training_inputs(  # ruff: ignore[too-many-arguments]
+    root: Path,
+    corpus: Sequence[InputNote] | None = None,
+    *,
+    stage: Path | None = None,
+    params: dict[str, ParamValue] | None = None,
+    ablation: Ablation | None = None,
+    tuned: TextPreprocessing = TextPreprocessing.NONE,
+    seed: int = 0,
+    validation_parts: int = 3,
+    refinement_data: Literal["same", "foreign"] = "foreign",
+    stage_name: str = "classical",
+) -> TrainingPaths:
+    """Zapíše syntetický korpus a skutečné vstupy skládání tréninku.
+
+    Returns:
+        Cesty nastavení, matice, doladění a modelových artefaktů.
+    """
+    corpus = diagnosis_notes(corpus or separable_notes(48, OVERLAPPING))
+    notes, split = root / "notes.parquet", root / "splits.parquet"
+    ParquetNoteTable(notes).write(corpus)
+    write_split(split, corpus)
+    stage = stage or REPOSITORY / f"config/stage_{stage_name}.json"
+    body = json.loads(stage.read_bytes())
+    for representation in body["representations"]:
+        representation["text_preprocessing"] = tuned
+    stage = root / "stage.json"
+    stage.write_text(json.dumps(body), encoding="utf-8")
+    row = {"id": "row", "stage": stage_name, "ablation": ablation}
+    matrix = root / "matrix.json"
+    matrix.write_text(
+        json.dumps({"tuning_trials": 20, "rows": [row]}), encoding="utf-8"
+    )
+    settings = root / "settings.json"
+    settings.write_text(
+        json.dumps({
+            "seed": seed,
+            "validation_parts": validation_parts,
+            "network_device": "cpu",
+            "refinement_data": refinement_data,
+        }),
+        encoding="utf-8",
+    )
+    params = BEST_PARAMS if params is None else params
+    branch = str(params.get("branch", "word/nb_svm"))
+    manifest = refinement_manifest(
+        stage_config_sha256=hashlib.sha256(stage.read_bytes()).hexdigest(),
+        best_params={"branch": branch},
+        candidates=tuple(
+            RefinementCandidate(
+                stage_trial=i,
+                branch=branch,
+                params={"branch": branch},
+                stage_macro_f1=0.5,
+                check_macro_f1=0.5,
+            )
+            for i in range(2)
+        ),
+        tuning_trials=20,
+        completed_trials=21,
+    )
+    # Neplatné best_params musí odmítnout až loader tréninku, ne příprava testu.
+    manifest = manifest.model_copy(update={"best_params": params})
+    refinement = root / "refinement.json"
+    refinement.write_text(manifest.model_dump_json(), encoding="utf-8")
+    return TrainingPaths(
+        corpus=repository_corpus(notes, split),
+        stage=stage,
+        settings=settings,
+        matrix=matrix,
+        refinement=refinement,
+        model=root / "out/model",
+        predictions=root / "out/predictions.parquet",
+        manifest=root / "out/run_manifest.json",
+        costs=root / "out/training_costs.json",
+    )

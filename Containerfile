@@ -25,10 +25,11 @@ COPY --from=builder /shell-hook /shell-hook
 COPY --from=builder /app/src/ src/
 COPY --from=builder /app/resources/morphodita/ resources/morphodita/
 COPY pyproject.toml ./
-COPY config/transformer_pilot.json config/refinement.json config/stage_classical.json config/stage_embeddings.json config/stage_networks.json config/stage_transformers.json config/matrix.json config/training.json config/split.json config/decision_rule.json config/section_headers.json config/synthetic_plan.json config/mimic_tables.json config/diagnosis_candidates.json config/input_corpus.json config/verbalization_template.md config/
+COPY config/transformer_pilot.json config/refinement.json config/stage_classical.json config/stage_embeddings.json config/stage_networks.json config/stage_transformers.json config/matrix.json config/training.json config/training_synthetic.json config/split.json config/decision_rule.json config/section_headers.json config/synthetic_plan.json config/mimic_tables.json config/diagnosis_candidates.json config/input_corpus.json config/verbalization_template.md config/
 COPY resources/synthetic/ resources/synthetic/
 COPY resources/icd/ resources/icd/
 COPY results/mimic/manifest.json results/mimic/
+COPY results/refinement/classical_manifest.json results/refinement/embeddings_manifest.json results/refinement/networks_manifest.json results/refinement/
 COPY translation/corpus.py translation/prepare.py translation/note_parts.py translation/markers.py translation/collect.py translation/defects.py translation/translate.py translation/records.py translation/progress.py translation/job-env.sh translation/translate-job.sh translation/pilot-job.sh translation/
 COPY scripts/eda-canary.sh scripts/check-pr-record.sh scripts/verify-mimic.sh scripts/pytest-parallel.sh scripts/metacentrum-submit.sh scripts/metacentrum-fetch.sh scripts/
 COPY workflow/ workflow/

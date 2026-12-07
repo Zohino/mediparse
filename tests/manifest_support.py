@@ -2,7 +2,7 @@
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import Environment, Hardware
-from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.run_manifest import (
     RefinementCandidate,
     RunManifest,
@@ -26,6 +26,11 @@ def training_manifest(
     """
     return RunManifest(
         row_id=row_id,
+        fold=0,
+        stage="classical",
+        ablation=None,
+        tuning_trials=20,
+        refinement_sha256="f" * 64,
         predictions_sha256=predictions_sha256,
         dataset_sha256=dataset_sha256,
         split_sha256=split_sha256,
@@ -40,7 +45,11 @@ def training_manifest(
         split_seed=0,
         split_folds=2,
         diagnostic_strip=None,
-        text_preprocessing=TextPreprocessing.NONE,
+        input=ModelInput(
+            strip_diagnostic_sections=False,
+            text_preprocessing=TextPreprocessing.NONE,
+            lemmatized=False,
+        ),
         lemmas_sha256=None,
         text_normalization=None,
         model="synthetic classifier",

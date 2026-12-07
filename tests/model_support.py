@@ -40,6 +40,21 @@ BEST_PARAMS: Final[dict[str, ParamValue]] = {
 }
 
 
+# Opsáno ručně z best_params v results/refinement/classical_manifest.json;
+# po novém doladění přepsat ručně, ne načítat, aby zůstalo nezávislé orákulum.
+CLASSICAL_WINNER_PARAMS: Final[dict[str, ParamValue]] = {
+    "branch": "word/nb_svm",
+    "nb_svm.C": 0.0010449945400770916,
+    "nb_svm.alpha": 0.9068078228657931,
+    "nb_svm.beta": 0.946780035770038,
+    "word.max_df": 0.982561142806759,
+    "word.min_df": 9,
+    "word.ngram_max": 3,
+    "word.ngram_min": 1,
+    "word.sublinear_tf": True,
+}
+
+
 SEPARABLE_VOCABULARY: Final = (
     "diabetes insulin glucose metformin hyperglycemia",
     "fracture cast orthopedic surgery splint",

@@ -2,6 +2,10 @@ from pathlib import Path
 
 from mediparse.entrypoints.workflow_code import (
     code_fingerprint,
+    experiment_runs,
+    experiment_folds,
+    row_stage_inputs,
+    row_declaration,
     file_fingerprint,
     lemmatizer_files,
 )
@@ -22,6 +26,17 @@ ROOTS = {
         "logs": str(SMOKETEST_LOGS),
     },
 }
+# Syntetika nemá ve vnitřní 1/10 všechny diagnózy, kontejner GPU ani vlastní doladění.
+TRAINING = {
+    "mimic": "config/training.json",
+    "synthetic": "config/training_synthetic.json",
+}
+MATRIX = "config/matrix.json"
+SPLIT = "config/split.json"
+RUNS = experiment_runs(MATRIX)
+FOLDS = experiment_folds(SPLIT)
+MAIN_ROW = next(iter(RUNS))
+
 if "pathvars" in config:
     raise ValueError("Kořeny cest určuje režim; pathvars nelze přepsat.")
 MODE = config.get("mode", "synthetic")
@@ -42,12 +57,20 @@ scattergather:
 
 wildcard_constraints:
     language="|".join(COHORTS),
+    row="|".join(RUNS),
+    fold=r"\d+",
     scatteritem=r"\d+-of-\d+",
 
 
 include: "rules/lemmatization.smk"
 include: "rules/cohort.smk"
 include: "rules/experiment.smk"
+
+
+rule experiment:
+    input:
+        metrics=expand(rules.evaluate_model.output.metrics, row=RUNS, fold=FOLDS),
+        inference=expand(rules.infer_model.output.inference, row=RUNS, fold=FOLDS),
 
 
 if MODE == "mimic":
@@ -62,8 +85,13 @@ else:
     rule smoketest:
         default_target: True
         input:
-            metrics=rules.evaluate_model.output.metrics,
-            inference=rules.infer_model.output.inference,
+            experiment=rules.experiment.input,
+            metrics=expand(
+                rules.evaluate_model.output.metrics, row=MAIN_ROW, fold=FOLDS[0]
+            )[0],
+            inference=expand(
+                rules.infer_model.output.inference, row=MAIN_ROW, fold=FOLDS[0]
+            )[0],
             cohort=rules.build_cohort.output.cohort,
             lemmas_cs=SMOKETEST / "lemmas-cs.parquet",
         params:

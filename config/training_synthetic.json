@@ -1,0 +1,6 @@
+{
+  "seed": 0,
+  "validation_parts": 3,
+  "network_device": "cpu",
+  "refinement_data": "foreign"
+}
