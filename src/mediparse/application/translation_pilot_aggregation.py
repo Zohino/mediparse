@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from mediparse.domain.run_manifest import TranslationPilotManifest
+from mediparse.domain.translation_manifest import TranslationPilotManifest
 from mediparse.domain.translation_pilot import defect_rows, pilot_rows
 
 if TYPE_CHECKING:
