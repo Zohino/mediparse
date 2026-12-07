@@ -502,21 +502,20 @@ def test_with_network_device_preserves_classical_config() -> None:
 
 
 @pytest.mark.parametrize(
-    ("stage", "device", "family", "expected"),
+    ("stage", "device", "name", "expected"),
     [
-        ("embeddings", "cuda", "mmbert", ("cuda",)),
-        ("embeddings", "cuda", "word2vec", ()),
-        ("networks", "cpu", "multirescnn", ("cpu",)),
-        ("networks", "cpu", "fasttext", ()),
+        ("embeddings", "cuda", "mmbert-base-mean/logreg", ("cuda",)),
+        ("embeddings", "cuda", "word2vec/linear_svm", ()),
+        ("networks", "cpu", "word-tokens/multirescnn", ("cpu",)),
+        ("networks", "cpu", "word-tokens/fasttext", ()),
     ],
 )
 def test_branch_devices(
-    stage: str, device: Device, family: str, expected: tuple[str, ...]
+    stage: str, device: Device, name: str, expected: tuple[str, ...]
 ) -> None:
     """Zařízení větve odpovídají encoderu a nastavení sítě v configu."""
     config = load_stage_config(
         REPOSITORY / f"config/stage_{stage}.json"
     ).with_network_device(device)
-    branches = [b for b in config.branches if family in b.name]
-    assert branches
-    assert all(config.branch_devices(b) == expected for b in branches)
+    branch = config.branch({BRANCH_KEY: name})
+    assert config.branch_devices(branch) == expected
