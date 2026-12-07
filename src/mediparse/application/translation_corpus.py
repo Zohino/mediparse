@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from mediparse.domain.run_manifest import TranslationCorpusManifest
 from mediparse.domain.translation_corpus import corpus_summary
+from mediparse.domain.translation_manifest import TranslationCorpusManifest
 from mediparse.domain.translation_run import translation_usage
 
 if TYPE_CHECKING:
