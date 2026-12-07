@@ -648,3 +648,25 @@ def test_row_folds() -> None:
         }
     )
     assert ensure_row_folds((first, changed), 2) == first.row_id
+
+
+@pytest.mark.parametrize(
+    ("folds", "changed", "message"),
+    [
+        ((0, 2), None, r"Manifesty tréninku mají foldy \[0, 2\], čeká se 0\.\.4\."),
+        ((0, 1, 2, 3, 4), 3, r"Fold 3 se od foldu 0 liší v: parameters\."),
+    ],
+)
+def test_row_folds_error_has_context(
+    folds: tuple[int, ...], changed: int | None, message: str
+) -> None:
+    """Chyba jmenuje skutečné a očekávané foldy nebo původ rozdílného nastavení."""
+    first = RunManifest.model_validate(_fields())
+    trainings = tuple(
+        first.model_copy(update={"fold": fold, "parameters": {"other": True}})
+        if fold == changed
+        else first.model_copy(update={"fold": fold})
+        for fold in folds
+    )
+    with pytest.raises(InvalidInputError, match=message):
+        ensure_row_folds(trainings, 5)

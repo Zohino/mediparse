@@ -182,8 +182,9 @@ def ensure_row_folds(trainings: Sequence[RunManifest], folds: int) -> RowId:
     Raises:
         InvalidInputError: Foldy, řádek nebo nastavení nejsou stejné.
     """
-    if [item.fold for item in trainings] != list(range(folds)) or not trainings:
-        msg = "Manifesty tréninku musí mít foldy přesně 0..K-1 v pořadí."
+    actual_folds = [item.fold for item in trainings]
+    if actual_folds != list(range(folds)):
+        msg = f"Manifesty tréninku mají foldy {actual_folds}, čeká se 0..{folds - 1}."
         raise InvalidInputError(msg)
     excluded = {
         "fold",
@@ -201,7 +202,7 @@ def ensure_row_folds(trainings: Sequence[RunManifest], folds: int) -> RowId:
             field for field, value in expected.items() if actual[field] != value
         ]
         if mismatched:
-            msg = f"Nastavení foldů řádku se liší: {', '.join(mismatched)}."
+            msg = f"Fold {training.fold} se od foldu 0 liší v: {', '.join(mismatched)}."
             raise InvalidInputError(msg)
     return trainings[0].row_id
 
