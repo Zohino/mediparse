@@ -9,19 +9,21 @@ if TYPE_CHECKING:
 
 import platform
 from importlib.metadata import PackageNotFoundError
-from unittest.mock import Mock
+from unittest.mock import Mock, call
 
 import pytest
 import sklearn
 
 from mediparse.infrastructure import package_versions
 from mediparse.infrastructure.package_versions import installed_versions, model_packages
+from mediparse.infrastructure.stage_config import load_stage_config
 from tests.stage_support import (
     network_stage_config,
     stage_config,
     transformer_stage_config,
     word2vec_stage_config,
 )
+from tests.support import REPOSITORY
 
 
 def test_reports_python_and_package_versions() -> None:
@@ -59,3 +61,41 @@ def test_model_packages_only_include_model_dependencies(
     monkeypatch.setattr(package_versions, "require_device", require)
     assert model_packages(config) == expected
     assert require.call_count == len(config.encoders) + (config.network is not None)
+
+
+@pytest.mark.parametrize(
+    ("stage", "name", "expected", "devices"),
+    [
+        ("classical", "word/nb_svm", (), ()),
+        ("embeddings", "word2vec/linear_svm", ("gensim",), ()),
+        (
+            "embeddings",
+            "mmbert-base-mean/logreg",
+            ("torch", "transformers", "tokenizers"),
+            ("cuda",),
+        ),
+        ("networks", "word-tokens/fasttext", (), ()),
+        (
+            "networks",
+            "word-tokens/multirescnn",
+            ("torch", "transformers", "gensim"),
+            ("cpu",),
+        ),
+    ],
+)
+def test_model_packages_for_branch(
+    stage: str,
+    name: str,
+    expected: tuple[str, ...],
+    devices: tuple[str, ...],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Provenance obsahuje jen balíčky větve a ověří přesně její zařízení."""
+    config = load_stage_config(
+        REPOSITORY / f"config/stage_{stage}.json"
+    ).with_network_device("cpu")
+    branch = config.branch({"branch": name})
+    require = Mock()
+    monkeypatch.setattr(package_versions, "require_device", require)
+    assert model_packages(config, branch) == expected
+    assert require.call_args_list == [call(device) for device in devices]
