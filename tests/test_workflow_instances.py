@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
-from tests.support import MATRIX_ROWS, REPOSITORY
+from tests.support import MATRIX_ROWS
+from tests.workflow_support import dry_run, planned_jobs
 
 
 def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
@@ -28,6 +28,7 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
     row_templates = (
         "{results}/experiment/{row}/metrics.parquet",
         "{results}/experiment/{row}/evaluation_manifest.json",
+        "{results}/experiment/{row}/benchmarks/evaluate_model.tsv",
         "{logs}/experiment/{row}/evaluate_model.log",
     )
     return (
@@ -48,38 +49,21 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
     )
 
 
-def _dry_run(
-    tmp_path: Path, targets: list[str], mode: str | None = None
-) -> subprocess.CompletedProcess[str]:
-    """Spustí dry-run v prázdném adresáři.
-
-    Returns:
-        Výsledek procesu včetně výstupů a návratového kódu.
-    """
-    for relative in (
-        "workflow",
-        "config",
-        "resources/synthetic",
-        "resources/morphodita",
-        "results/mimic",
-        "results/refinement",
-    ):
-        link = tmp_path / relative
-        link.parent.mkdir(parents=True, exist_ok=True)
-        link.symlink_to(REPOSITORY / relative, target_is_directory=True)
-    return subprocess.run(
-        [
-            "snakemake",
-            "--dry-run",
-            *targets,
-            *(["--config", f"mode={mode}"] if mode else []),
-        ],
-        cwd=tmp_path,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
+def test_mimic_training_resources(tmp_path: Path) -> None:
+    """Plán MIMIC rezervuje prostředky podle vítěze stupně."""
+    jobs = planned_jobs(tmp_path, ["experiment", "--cores", "40"], "mimic")
+    training = [job for job in jobs if job["rule"] == "train_model"]
+    evaluations = [job for job in jobs if job["rule"] == "evaluate_model"]
+    assert len(evaluations) == 6
+    assert all(job["mem_mb"] == 32000 for job in evaluations)
+    assert len(training) == 30
+    for job in training:
+        row = str(job["row"])
+        expected = {
+            "en-embeddings": (16, 0, 40000),
+            "en-networks": (1, 1, 48000),
+        }.get(row, (1, 0, 96000))
+        assert (job["threads"], job["gpu"], job["mem_mb"]) == expected
 
 
 def _planned_paths(
@@ -90,7 +74,7 @@ def _planned_paths(
     Returns:
         Výstupy, logy a benchmarky podle jmen pravidel.
     """
-    result = _dry_run(tmp_path, targets, mode)
+    result = dry_run(tmp_path, targets, mode)
     assert result.returncode == 0, result.stderr + result.stdout
     jobs: dict[str, set[str]] = {}
     inputs: dict[str, set[str]] = {}
@@ -194,7 +178,7 @@ def test_rejects_unknown_mode_and_path_override(
     tmp_path: Path, setting: str, message: str
 ) -> None:
     """Neznámý režim a volné kořeny cest skončí chybou při parsování."""
-    result = _dry_run(tmp_path, ["smoketest", "--config", setting])
+    result = dry_run(tmp_path, ["smoketest", "--config", setting])
 
     assert result.returncode != 0
     assert message in result.stderr + result.stdout
@@ -202,7 +186,7 @@ def test_rejects_unknown_mode_and_path_override(
 
 def test_smoketest_absent_in_mimic_mode(tmp_path: Path) -> None:
     """Souhrn s ukázkou textu nesmí být dostupný nad reálnými daty."""
-    result = _dry_run(tmp_path, ["smoketest"], mode="mimic")
+    result = dry_run(tmp_path, ["smoketest"], mode="mimic")
 
     assert result.returncode != 0
     assert "MissingRuleException" in result.stderr + result.stdout

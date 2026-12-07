@@ -27,6 +27,12 @@ def job_workspace(tmp_path: Path) -> Path:
     translation.mkdir(parents=True)
     for script in ("job-env.sh", "translate-job.sh", "pilot-job.sh"):
         shutil.copyfile(REPOSITORY / "translation" / script, translation / script)
+    scripts = workspace / "repo/scripts"
+    scripts.mkdir()
+    shutil.copyfile(
+        REPOSITORY / "scripts/metacentrum-job-env.sh",
+        scripts / "metacentrum-job-env.sh",
+    )
     binaries = workspace / "bin"
     binaries.mkdir()
     commands = {

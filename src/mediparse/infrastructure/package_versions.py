@@ -8,7 +8,7 @@ from importlib.metadata import version
 from typing import TYPE_CHECKING
 
 from mediparse.domain.environment import Environment
-from mediparse.domain.representation import ClassifierFamily, Word2VecRepresentation
+from mediparse.domain.representation import Word2VecRepresentation
 from mediparse.infrastructure.hf_encoder import ENCODER_PACKAGES
 from mediparse.infrastructure.torch_device import NETWORK_PACKAGES, require_device
 
@@ -59,19 +59,11 @@ def model_packages(
     Returns:
         Specifické balíčky modelu v pořadí bez opakování.
     """
-    encoders = (
-        config.encoders
-        if branch is None
-        else tuple(spec for spec in config.encoders if spec == branch.representation)
-    )
+    encoders = config.encoders if branch is None else config.branch_encoders(branch)
     representations = (
         config.representations if branch is None else (branch.representation,)
     )
-    network = (
-        config.network
-        if branch is None or branch.family.family is ClassifierFamily.MULTIRESCNN
-        else None
-    )
+    network = config.network if branch is None else config.branch_network(branch)
     for spec in encoders:
         require_device(spec.device)
     packages = ENCODER_PACKAGES if encoders else ()

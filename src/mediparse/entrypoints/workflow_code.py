@@ -1,8 +1,9 @@
-"""Otisky kódu a vstupů pravidel pro parsování workflow Snakemake."""
+"""Otisky kódu, vstupy pravidel a nároky jobů pro parsování workflow Snakemake."""
 
 from __future__ import annotations
 
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import mediparse
 from mediparse.domain.language import Language
@@ -10,11 +11,18 @@ from mediparse.entrypoints.stage_paths import (
     refinement_manifest_path,
     stage_config_path,
 )
+from mediparse.infrastructure.branch_threads import branch_threads
 from mediparse.infrastructure.code_fingerprint import code_fingerprint as fingerprint
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.matrix_manifest import load_matrix
 from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
+from mediparse.infrastructure.run_manifest_file import load_stage_refinement_manifest
 from mediparse.infrastructure.split_config import load_split_config
+from mediparse.infrastructure.stage_config import load_stage_config
+from mediparse.infrastructure.training_config import load_training_settings
+
+if TYPE_CHECKING:
+    from mediparse.domain.stage_tuning import Branch, StageTuningConfig
 
 
 def code_fingerprint(script: str) -> str:
@@ -88,3 +96,41 @@ def row_declaration(matrix: str, row_id: str) -> dict[str, object]:
     return loaded.row(row_id).model_dump(mode="json") | {
         "tuning_trials": loaded.tuning_trials
     }
+
+
+def _winner_branch(stage: str) -> tuple[StageTuningConfig, Branch]:
+    """Načte config a ověřenou vítěznou větev stupně.
+
+    Returns:
+        Config stupně a větev určená pevnými parametry doladění.
+    """
+    inputs = row_stage_inputs(stage)
+    config = load_stage_config(Path(inputs["stage"]))
+    branch = config.fixed_branch(
+        load_stage_refinement_manifest(Path(inputs["refinement"])).best_params
+    )
+    return config, branch
+
+
+def row_threads(stage: str) -> int:
+    """Určí vlákna vítěze stupně.
+
+    Returns:
+        Nároky reprezentace a klasifikátoru.
+    """
+    _, branch = _winner_branch(stage)
+    return branch_threads(branch)
+
+
+def row_gpus(stage: str, settings: str) -> int:
+    """Určí počet GPU vítěze v režimu tréninku.
+
+    Returns:
+        Jedna pro CUDA větev, jinak nula.
+    """
+    config, branch = _winner_branch(stage)
+    # Zařízení sítě určuje nastavení režimu, ne config stupně (S40c).
+    config = config.with_network_device(
+        load_training_settings(Path(settings)).network_device
+    )
+    return int("cuda" in config.branch_devices(branch))

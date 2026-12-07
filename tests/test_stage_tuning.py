@@ -43,6 +43,7 @@ if TYPE_CHECKING:
         TrialScorer,
     )
     from mediparse.domain.input_note import InputNote
+    from mediparse.domain.representation import Device
     from mediparse.domain.split import Holdout, SharedSplit
     from mediparse.domain.stage_tuning import StageTuningConfig
     from mediparse.domain.tuning import ParamValue
@@ -498,3 +499,23 @@ def test_with_network_device_preserves_classical_config() -> None:
     changed = config.with_network_device("cpu")
     assert config.network is None
     assert changed == config
+
+
+@pytest.mark.parametrize(
+    ("stage", "device", "name", "expected"),
+    [
+        ("embeddings", "cuda", "mmbert-base-mean/logreg", ("cuda",)),
+        ("embeddings", "cuda", "word2vec/linear_svm", ()),
+        ("networks", "cpu", "word-tokens/multirescnn", ("cpu",)),
+        ("networks", "cpu", "word-tokens/fasttext", ()),
+    ],
+)
+def test_branch_devices(
+    stage: str, device: Device, name: str, expected: tuple[str, ...]
+) -> None:
+    """Zařízení větve odpovídají encoderu a nastavení sítě v configu."""
+    config = load_stage_config(
+        REPOSITORY / f"config/stage_{stage}.json"
+    ).with_network_device(device)
+    branch = config.branch({BRANCH_KEY: name})
+    assert config.branch_devices(branch) == expected

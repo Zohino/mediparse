@@ -4,6 +4,7 @@ from mediparse.entrypoints.workflow_code import (
     experiment_folds,
     experiment_runs,
     row_declaration,
+    row_gpus,
     row_stage_inputs,
 )
 from tests.support import MATRIX_ROWS
@@ -36,3 +37,8 @@ def test_row_declaration() -> None:
         "tuning_trials": 20,
     }
     assert strip == main | {"id": "en-classical-strip", "ablation": "strip"}
+
+
+def test_row_gpus() -> None:
+    """Syntetický režim spouští vítěznou síť na CPU."""
+    assert row_gpus("networks", "config/training_synthetic.json") == 0

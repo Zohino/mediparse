@@ -96,12 +96,17 @@ class TrainingPaths:
         )
 
 
-def main(*, paths: TrainingPaths, row_id: RowId, fold: Fold, log: Path) -> ExitCode:
+def main(
+    *, paths: TrainingPaths, row_id: RowId, fold: Fold, gpus: int, log: Path
+) -> ExitCode:
     """Krok pravidla: diagnostika do souboru logu pravidla.
 
     Returns:
         Návratový kód kroku.
     """
+    # Monitor měří celé zařízení; CPU job by si připsal energii souběžné sítě.
+    if gpus == 0:
+        os.environ["CUDA_VISIBLE_DEVICES"] = ""
     configure_logging(log)
     return run(
         environ=os.environ,

@@ -114,7 +114,7 @@ id = "shellcheck"
 groups = ["ci-job"]
 name = "ShellCheck"
 language = "system"
-entry = "pixi run --frozen shellcheck"
+entry = "pixi run --frozen shellcheck -x"
 types = ["shell"]
 
 [[repos.hooks]]

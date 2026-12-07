@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import shutil
 from contextlib import contextmanager
 from dataclasses import replace
@@ -717,8 +718,9 @@ def test_nvml_error_refuses_training_before_fit(
     fit.assert_not_called()
 
 
+@pytest.mark.parametrize(("gpus", "expected"), [(1, "GPU-synthetic"), (0, "")])
 def test_training_main_forwards_cuda_environment(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gpus: int, expected: str
 ) -> None:
     """Composition root předá obě proměnné CUDA i cestu nákladů do run."""
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "GPU-synthetic")
@@ -746,10 +748,12 @@ def test_training_main_forwards_cuda_environment(
         ),
         row_id="row",
         fold=0,
+        gpus=gpus,
         log=tmp_path / "train.log",
     )
     assert code is ExitCode.OK
-    assert execute.call_args.kwargs["cuda_visible_devices"] == "GPU-synthetic"
+    assert execute.call_args.kwargs["cuda_visible_devices"] == expected
+    assert os.environ["CUDA_VISIBLE_DEVICES"] == expected
     assert execute.call_args.kwargs["cuda_device_order"] == "PCI_BUS_ID"
     assert execute.call_args.kwargs["paths"].costs == tmp_path / "costs.json"
 

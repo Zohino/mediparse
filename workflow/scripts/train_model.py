@@ -14,6 +14,7 @@ raise SystemExit(
         paths=paths,
         row_id=snakemake.wildcards.row,
         fold=int(snakemake.wildcards.fold),
+        gpus=snakemake.resources.gpu,
         log=Path(snakemake.log[0]),
     )
 )
