@@ -44,7 +44,7 @@ def _metric_columns(metrics: Sequence[DiagnosisMetrics]) -> dict[str, Any]:
     """Převede binární metriky na sloupce tabulky evaluace.
 
     Returns:
-        Osm metrik ve stejném pořadí jako _METRIC_FIELDS, řádky v pořadí vstupu.
+        Sloupce schématu metrik, řádky v pořadí vstupu.
     """
     return {
         "row_id": [item.row_id for item in metrics],

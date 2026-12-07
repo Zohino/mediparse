@@ -26,8 +26,7 @@ class SklearnScorer:
     def decision(truth: Sequence[bool], predicted: Sequence[bool]) -> DecisionMetrics:
         """Spočte precision, recall, F1 a accuracy.
 
-        Nedefinované precision, recall a F1 jsou 0.0. AUC potřebuje obě třídy
-        pravdy, což zajišťuje volající.
+        Nedefinované precision, recall a F1 jsou 0.0.
 
         Returns:
             Metriky pozitivní třídy.
@@ -45,6 +44,8 @@ class SklearnScorer:
     @staticmethod
     def ranking(truth: Sequence[bool], scores: Sequence[float]) -> RankingMetrics:
         """Spočte ROC-AUC a average precision jednoho foldu.
+
+        Obě třídy pravdy zajišťuje volající.
 
         Returns:
             Metriky pořadí skóre.

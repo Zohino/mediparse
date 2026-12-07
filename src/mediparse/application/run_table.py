@@ -34,7 +34,7 @@ class RunSink(Protocol):
 
 @dataclass(frozen=True)
 class RunTable:
-    """Ověření shody vstupů a složení tabulky běhů."""
+    """Ověření souladu vstupů a složení tabulky běhů."""
 
     rows: Sequence[EvaluatedRow]
     sink: RunSink
@@ -46,7 +46,7 @@ class RunTable:
             Zapsané záznamy.
 
         Raises:
-            InvalidInputError: Neshodný otisk, řádek, kohorta či split.
+            InvalidInputError: Nesoulad otisku, řádku, kohorty či splitu.
         """
         seen = set()
         data = None

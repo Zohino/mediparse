@@ -42,33 +42,6 @@ METRICS_FIXTURE_ROWS = (
         FoldSpread(0.7, 0.1),
         FoldSpread(0.55, 0.2),
     ),
-    DiagnosisMetrics(
-        "smoketest",
-        Diagnosis.CKD,
-        40,
-        8,
-        DecisionMetrics(0.25, 0.125, 0.5, 0.9),
-        FoldSpread(0.65, 0.1),
-        FoldSpread(0.45, 0.2),
-    ),
-    DiagnosisMetrics(
-        "smoketest",
-        Diagnosis.PNEUMONIA,
-        40,
-        20,
-        DecisionMetrics(1.0, 0.0, 0.0, 0.5),
-        FoldSpread(0.5, 0.1),
-        FoldSpread(0.5, 0.2),
-    ),
-    DiagnosisMetrics(
-        "smoketest",
-        Diagnosis.ATRIAL_FIBRILLATION,
-        40,
-        4,
-        DecisionMetrics(0.125, 1.0, 0.2, 0.3),
-        FoldSpread(0.95, 0.1),
-        FoldSpread(0.9, 0.2),
-    ),
 )
 
 

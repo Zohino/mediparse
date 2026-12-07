@@ -64,7 +64,7 @@ class ModelEvaluation:
         Raises:
             InvalidInputError: Predikce jsou prázdné, opakuje se klíč predikce,
                 nepokrývají přesně test foldu nebo některá skupina nemá obě třídy
-                pravdy podle labelů kohorty.
+                pravdy podle labelů kohorty nebo nesplní sloučený práh stability.
         """
         items = tuple(chain.from_iterable(source.read() for source in self.predictions))
         if not items:
@@ -88,20 +88,22 @@ class ModelEvaluation:
                     fold,
                     [truth for item, truth in group if item.fold == fold],
                 )
-        result = tuple(
-            DiagnosisMetrics(
-                row_id,
-                diagnosis,
-                len(group),
-                sum(is_positive for _, is_positive in group),
-                self.scorer.decision(
-                    [is_positive for _, is_positive in group],
-                    [item.predicted for item, _ in group],
-                ),
-                *self._ranking(group),
+        metrics = []
+        for (row_id, diagnosis), group in sorted(groups.items()):
+            metrics.append(
+                DiagnosisMetrics(
+                    row_id,
+                    diagnosis,
+                    len(group),
+                    sum(truth for _, truth in group),
+                    self.scorer.decision(
+                        [truth for _, truth in group],
+                        [item.predicted for item, _ in group],
+                    ),
+                    *self._ranking(group),
+                )
             )
-            for (row_id, diagnosis), group in sorted(groups.items())
-        )
+        result = tuple(metrics)
         self.metrics.write(result)
         return result
 
@@ -111,12 +113,13 @@ class ModelEvaluation:
         by_fold = defaultdict(list)
         for item, truth in group:
             by_fold[item.fold].append((item.score, truth))
-        rankings = [
-            self.scorer.ranking(
-                [truth for _, truth in fold], [score for score, _ in fold]
+        rankings = []
+        for _, fold in sorted(by_fold.items()):
+            rankings.append(
+                self.scorer.ranking(
+                    [truth for _, truth in fold], [score for score, _ in fold]
+                )
             )
-            for _, fold in sorted(by_fold.items())
-        ]
         return (
             fold_spread([item.roc_auc for item in rankings]),
             fold_spread([item.pr_auc for item in rankings]),

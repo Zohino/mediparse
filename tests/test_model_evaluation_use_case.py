@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from itertools import chain
 from typing import TYPE_CHECKING
 
 import pytest
@@ -170,14 +171,31 @@ def test_groups_are_sorted_with_sizes() -> None:
 
 def test_scorer_gets_only_its_group_in_input_order() -> None:
     """Decision dostane skupinu, ranking foldy, vždy ve vstupním pořadí."""
-    items = tuple(reversed(ITEMS))
-    use_case, scorer, _ = _use_case(items)
+    reversed_items = tuple(reversed(ITEMS))
+    other = tuple(replace(p, row_id="a", diagnosis=Diagnosis.DIABETES) for p in ITEMS)
+    items = tuple(chain.from_iterable(zip(reversed_items, other, strict=True)))
+    notes = tuple(
+        replace(
+            n,
+            labels=n.labels | {Diagnosis.DIABETES}
+            if Diagnosis.CKD not in n.labels
+            else n.labels,
+        )
+        for n in NOTES
+    )
+    use_case, scorer, _ = _use_case(items, notes)
     use_case.run()
-    truth = tuple(n.has_label(Diagnosis.CKD) for n in reversed(NOTES))
-    assert scorer.decisions == [(truth, tuple(p.predicted for p in items))]
+    truth = (True,) * 5 + (False,) * 5 + (True,) * 5 + (False,) * 5
+    inverse = tuple(not value for value in truth)
+    assert scorer.decisions == [
+        (inverse, tuple(p.predicted for p in ITEMS)),
+        (tuple(reversed(truth)), tuple(p.predicted for p in reversed_items)),
+    ]
     assert scorer.rankings == [
-        (truth[10:], tuple(reversed(SCORES[:10]))),
-        (truth[:10], tuple(reversed(SCORES[10:]))),
+        (inverse[:10], SCORES[:10]),
+        (inverse[10:], SCORES[10:]),
+        (tuple(reversed(truth[:10])), tuple(reversed(SCORES[:10]))),
+        (tuple(reversed(truth[10:])), tuple(reversed(SCORES[10:]))),
     ]
 
 
@@ -251,3 +269,16 @@ def test_predictions_of_all_folds_are_read() -> None:
     ).run()
     assert (result.test_notes, result.test_positives) == (20, 10)
     assert result.roc_auc.mean == pytest.approx(0.8)
+
+
+def test_invalid_second_group_is_rejected_before_first_score() -> None:
+    """První validní skupina se nespočítá před kontrolou další diagnózy."""
+    use_case, scorer, sink = _use_case((
+        *ITEMS,
+        *[replace(p, diagnosis=Diagnosis.PNEUMONIA) for p in ITEMS],
+    ))
+    with pytest.raises(InvalidInputError, match=r"pneumonia.*aspoň 10"):
+        use_case.run()
+    assert not scorer.decisions
+    assert not scorer.rankings
+    assert not sink.written

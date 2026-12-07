@@ -174,13 +174,13 @@ class EvaluationManifest(BaseModel):
 
 
 def ensure_row_folds(trainings: Sequence[RunManifest], folds: int) -> RowId:
-    """Ověří úplnost a shodné nastavení foldů řádku.
+    """Ověří úplnost a stejné nastavení foldů řádku.
 
     Returns:
         Identifikátor společného řádku.
 
     Raises:
-        InvalidInputError: Foldy, řádek nebo nastavení nejsou shodné.
+        InvalidInputError: Foldy, řádek nebo nastavení nejsou stejné.
     """
     if [item.fold for item in trainings] != list(range(folds)) or not trainings:
         msg = "Manifesty tréninku musí mít foldy přesně 0..K-1 v pořadí."
