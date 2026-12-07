@@ -36,7 +36,7 @@ def run_job_script(
     result = subprocess.run(
         ["bash", str(script)],
         env={
-            "PATH": f"{binaries}:/usr/bin:/bin",
+            "PATH": "/usr/bin:/bin",
             "PBS_O_WORKDIR": str(workspace),
             "SCRATCHDIR": str(workspace / "scratch"),
             "PIXI_LOG": str(log),
