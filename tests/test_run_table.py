@@ -97,11 +97,10 @@ def test_run_table_refuses(
     sink.write.assert_not_called()
 
 
-def test_entrypoint_writes_runs_and_refuses_changed_metrics(tmp_path: Path) -> None:
-    """Skutečné soubory se složí a změněný otisk metrik zastaví další výstup."""
-    metrics = tmp_path / "metrics.parquet"
-    manifest = tmp_path / "evaluation.json"
-    output = tmp_path / "runs.parquet"
+def _write_evaluation(root: Path) -> RunTablePaths:
+    metrics = root / "metrics.parquet"
+    manifest = root / "evaluation.json"
+    output = root / "runs.parquet"
     ParquetMetricsTable(metrics).write(METRIC_ROWS)
     write_model(
         manifest,
@@ -109,12 +108,36 @@ def test_entrypoint_writes_runs_and_refuses_changed_metrics(tmp_path: Path) -> N
             update={"metrics_sha256": file_sha256(metrics)}
         ),
     )
-    paths = RunTablePaths(metrics=(metrics,), evaluations=(manifest,), output=output)
-    assert run(environ={}, paths=paths) is ExitCode.OK
-    records = pq.read_table(output).to_pylist()
+    return RunTablePaths(metrics=(metrics,), evaluations=(manifest,), output=output)
+
+
+def test_entrypoint_writes_runs_and_refuses_changed_metrics(tmp_path: Path) -> None:
+    """Skutečné soubory se složí a změněný otisk metrik zastaví další výstup."""
+    paths = _write_evaluation(tmp_path)
+    assert run(paths=paths) is ExitCode.OK
+    records = pq.read_table(paths.output).to_pylist()
     assert [r["diagnosis"] for r in records] == ["diabetes", "copd"]
-    assert records[0]["evaluation_manifest_sha256"] == FileArtifact(manifest).sha256()
-    metrics.write_bytes(b"changed")
+    assert (
+        records[0]["evaluation_manifest_sha256"]
+        == FileArtifact(paths.evaluations[0]).sha256()
+    )
+    paths.metrics[0].write_bytes(b"changed")
     missing = tmp_path / "refused.parquet"
-    assert run(environ={}, paths=replace(paths, output=missing)) is ExitCode.REFUSED
+    assert run(paths=replace(paths, output=missing)) is ExitCode.REFUSED
     assert not missing.exists()
+
+
+def test_run_table_reads_public_results_in_guarded_environment(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Veřejné agregáty v podadresáři řádku lze číst i v CI bez značky syntetiky."""
+    experiment = tmp_path / "experiment"
+    paths = replace(
+        _write_evaluation(experiment / "smoketest"), output=experiment / "runs.parquet"
+    )
+    monkeypatch.setenv("CI", "true")
+    assert not list(tmp_path.rglob("synthetic.json"))
+
+    assert run(paths=paths) is ExitCode.OK
+    assert paths.output.is_file()

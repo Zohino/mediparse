@@ -21,7 +21,6 @@ from mediparse.entrypoints import (
     model_inference,
     model_training,
     note_lemmatization,
-    run_table,
     split_materialization,
     stage_refinement,
     stage_tuning,
@@ -192,15 +191,6 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             revision=fixed_revision,
             environ=environ,
         ),
-        "run_table": partial(
-            run_table.run,
-            paths=run_table.RunTablePaths(
-                metrics=(root / "metrics.parquet",),
-                evaluations=(root / "evaluation_manifest.json",),
-                output=root / "runs.parquet",
-            ),
-            environ=environ,
-        ),
         "model_inference": partial(
             model_inference.run,
             paths=model_inference.InferencePaths(
@@ -266,7 +256,6 @@ GUARD_CASES: Final = {
         ("cohort", "lemmas", "split"), corpus=True, native=False
     ),
     "model_evaluation": _GuardCase(("predictions", "cohort", "split")),
-    "run_table": _GuardCase(("metrics", "evaluations")),
     "model_inference": _GuardCase(("cohort", "lemmas", "model", "predictions")),
 }
 
