@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from mediparse.domain.evaluation import (
         Classification,
         DecisionMetrics,
+        DiagnosisMetrics,
         Prediction,
         RankingMetrics,
     )
@@ -207,3 +208,10 @@ class ModelSource(Protocol):
         Raises:
             InvalidInputError: Model chybí, nelze ho načíst nebo nemá podporovaný tvar.
         """
+
+
+class MetricsSource(Protocol):
+    """Zdroj agregovaných metrik diagnóz řádků matice."""
+
+    def read(self) -> tuple[DiagnosisMetrics, ...]:
+        """Přečte metriky v pořadí zdroje."""

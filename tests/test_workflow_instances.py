@@ -30,18 +30,22 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
         "{results}/experiment/{row}/evaluation_manifest.json",
         "{logs}/experiment/{row}/evaluate_model.log",
     )
-    return {
-        template.format(
-            resources=resources, results=results, logs=logs, row=row, fold=fold
-        )
-        for row in MATRIX_ROWS
-        for fold in range(5)
-        for template in templates
-    } | {
-        template.format(results=results, logs=logs, row=row)
-        for row in MATRIX_ROWS
-        for template in row_templates
-    }
+    return (
+        {
+            template.format(
+                resources=resources, results=results, logs=logs, row=row, fold=fold
+            )
+            for row in MATRIX_ROWS
+            for fold in range(5)
+            for template in templates
+        }
+        | {
+            template.format(results=results, logs=logs, row=row)
+            for row in MATRIX_ROWS
+            for template in row_templates
+        }
+        | {f"{results}/experiment/runs.parquet", f"{logs}/experiment/run_table.log"}
+    )
 
 
 def _dry_run(
@@ -119,6 +123,7 @@ def test_synthetic_mode_writes_only_its_paths(
         "gather_lemmas",
         "train_model",
         "evaluate_model",
+        "run_table",
         "infer_model",
         "smoketest",
     }
@@ -166,7 +171,10 @@ def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
     """MIMIC plánuje všech třicet běhů pod chráněnými a veřejnými kořeny."""
     jobs, _ = _planned_paths(tmp_path, ["download_mimic", "experiment"], mode="mimic")
     actual = set().union(
-        *(jobs[name] for name in ("train_model", "evaluate_model", "infer_model"))
+        *(
+            jobs[name]
+            for name in ("train_model", "evaluate_model", "infer_model", "run_table")
+        )
     )
     assert actual == _experiment_paths("resources/mimic", "results", "logs")
     assert all(

@@ -80,3 +80,17 @@ rule infer_model:
         code=code_fingerprint("workflow/scripts/infer_model.py"),
     script:
         "../scripts/infer_model.py"
+
+
+rule run_table:
+    input:
+        metrics=expand(rules.evaluate_model.output.metrics, row=RUNS),
+        evaluations=expand(rules.evaluate_model.output.manifest, row=RUNS),
+    output:
+        "<results>/experiment/runs.parquet",
+    log:
+        "<logs>/experiment/run_table.log",
+    params:
+        code=code_fingerprint("workflow/scripts/run_table.py"),
+    script:
+        "../scripts/run_table.py"

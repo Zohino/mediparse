@@ -69,6 +69,7 @@ include: "rules/experiment.smk"
 
 rule experiment:
     input:
+        runs=rules.run_table.output,
         metrics=expand(rules.evaluate_model.output.metrics, row=RUNS),
         inference=expand(rules.infer_model.output.inference, row=RUNS, fold=FOLDS),
 
