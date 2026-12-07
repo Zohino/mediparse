@@ -17,6 +17,33 @@ ensure_digest <- function(path, expected, field) {
   }
 }
 
+ensure_evaluation_rows <- function(runs, evaluation, evaluation_path, metrics_path) {
+  shared <- c("row_id", "metrics_sha256", "dataset_sha256", "split_sha256")
+  ensure_manifest_strings(evaluation, shared, evaluation_path)
+  for (i in seq_len(nrow(runs))) {
+    ensure_digest(evaluation_path, runs$evaluation_manifest_sha256[[i]], "evaluation_manifest_sha256")
+    ensure_digest(metrics_path, runs$metrics_sha256[[i]], "metrics_sha256")
+    for (field in shared) {
+      if (!identical(evaluation[[field]], runs[[field]][[i]])) {
+        stop(sprintf("Soubor %s: %s neodpovídá tabulce běhů.", evaluation_path, field))
+      }
+    }
+  }
+}
+
+ensure_fold_training <- function(fold, evaluation, training_path, evaluation_path) {
+  ensure_manifest_strings(fold, c("training_manifest_sha256", "predictions_sha256"), evaluation_path)
+  ensure_digest(training_path, fold$training_manifest_sha256, "training_manifest_sha256")
+  training <- jsonlite::fromJSON(training_path, simplifyVector = FALSE)
+  expected <- c(evaluation[c("row_id", "dataset_sha256", "split_sha256")],
+                fold[c("fold", "predictions_sha256")])
+  for (field in names(expected)) {
+    if (!identical(training[[field]], expected[[field]])) {
+      stop(sprintf("Soubor %s: %s neodpovídá manifestu evaluace.", training_path, field))
+    }
+  }
+}
+
 ensure_runs_lineage <- function(runs, experiment_dir) {
   for (field in c("dataset_sha256", "split_sha256")) {
     if (length(unique(runs[[field]])) != 1L) {
@@ -30,17 +57,8 @@ ensure_runs_lineage <- function(runs, experiment_dir) {
     evaluation_path <- file.path(row_dir, "evaluation_manifest.json")
     metrics_path <- file.path(row_dir, "metrics.parquet")
     evaluation <- jsonlite::fromJSON(evaluation_path, simplifyVector = FALSE)
-    shared <- c("row_id", "metrics_sha256", "dataset_sha256", "split_sha256")
-    ensure_manifest_strings(evaluation, shared, evaluation_path)
-    for (i in which(runs$row_id == row_id)) {
-      ensure_digest(evaluation_path, runs$evaluation_manifest_sha256[[i]], "evaluation_manifest_sha256")
-      ensure_digest(metrics_path, runs$metrics_sha256[[i]], "metrics_sha256")
-      for (field in shared) {
-        if (!identical(evaluation[[field]], runs[[field]][[i]])) {
-          stop(sprintf("Soubor %s: %s neodpovídá tabulce běhů.", evaluation_path, field))
-        }
-      }
-    }
+    ensure_evaluation_rows(runs[runs$row_id == row_id, , drop = FALSE], evaluation,
+                           evaluation_path, metrics_path)
     folds <- evaluation$folds
     if (!is.list(folds) || length(folds) < 2L) {
       stop(sprintf("Soubor %s: folds musí mít aspoň dva foldy.", evaluation_path))
@@ -50,17 +68,8 @@ ensure_runs_lineage <- function(runs, experiment_dir) {
       if (!identical(fold$fold, k - 1L)) {
         stop(sprintf("Soubor %s: fold musí být v pořadí od nuly.", evaluation_path))
       }
-      ensure_manifest_strings(fold, c("training_manifest_sha256", "predictions_sha256"), evaluation_path)
       training_path <- file.path(row_dir, paste0("fold-", k - 1L), "run_manifest.json")
-      ensure_digest(training_path, fold$training_manifest_sha256, "training_manifest_sha256")
-      training <- jsonlite::fromJSON(training_path, simplifyVector = FALSE)
-      expected <- c(evaluation[c("row_id", "dataset_sha256", "split_sha256")],
-                    fold[c("fold", "predictions_sha256")])
-      for (field in names(expected)) {
-        if (!identical(training[[field]], expected[[field]])) {
-          stop(sprintf("Soubor %s: %s neodpovídá manifestu evaluace.", training_path, field))
-        }
-      }
+      ensure_fold_training(fold, evaluation, training_path, evaluation_path)
     }
     evaluations <- c(evaluations, evaluation_path)
   }
