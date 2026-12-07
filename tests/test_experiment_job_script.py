@@ -25,12 +25,6 @@ def job_arguments(tmp_path: Path) -> list[str]:
     return run_job_script(
         REPOSITORY / "scripts/metacentrum-experiment-job.sh",
         tmp_path / "job",
-        {
-            "pixi": 'printf "%s\\n" "$@" >"$PIXI_LOG"',
-            "nvidia-smi": "exit 0",
-            "git": "echo synthetic-revision",
-            "time": 'touch "$TIME_LOG"; shift 3; exec "$@"',
-        },
     )
 
 

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from tests.job_script_support import install_stubs
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
@@ -34,7 +35,6 @@ def job_workspace(tmp_path: Path) -> Path:
         scripts / "metacentrum-job-env.sh",
     )
     binaries = workspace / "bin"
-    binaries.mkdir()
     commands = {
         "pixi": dedent("""
             if [[ " $* " == *" -c "* ]]; then
@@ -47,10 +47,7 @@ def job_workspace(tmp_path: Path) -> Path:
         "nvidia-smi": "\nexit 0\n",
         "findmnt": "\nexit 0\n",
     }
-    for name, body in commands.items():
-        executable = binaries / name
-        executable.write_text("#!/bin/bash\n" + body, encoding="utf-8")
-        executable.chmod(0o755)
+    install_stubs(binaries, commands)
     token = tmp_path / "mediparse-translation/.hf_token"
     token.parent.mkdir()
     token.write_text("synthetic-token", encoding="utf-8")

@@ -27,9 +27,6 @@ def job_arguments(tmp_path: Path) -> list[str]:
         SCRIPT,
         tmp_path,
         {
-            "pixi": 'printf "%s\\n" "$@" >"$PIXI_LOG"',
-            "git": "echo synthetic-revision",
-            "time": 'touch "$TIME_LOG"; shift 3; exec "$@"',
             "sleep": "exit 0",
             "nvidia-smi": (
                 'if [[ "$*" == *--query-gpu=* ]]; then\n'

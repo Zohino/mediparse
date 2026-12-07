@@ -12,8 +12,25 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+JOB_STUBS = {
+    "pixi": 'printf "%s\\n" "$@" >"$PIXI_LOG"',
+    "git": "echo synthetic-revision",
+    "time": 'touch "$TIME_LOG"; shift 3; exec "$@"',
+    "nvidia-smi": "exit 0",
+}
+
+
+def install_stubs(binaries: Path, stubs: Mapping[str, str]) -> None:
+    """Zapíše spustitelné bashové náhrady nástrojů do adresáře."""
+    binaries.mkdir(parents=True)
+    for name, body in stubs.items():
+        path = binaries / name
+        path.write_text(f"#!/bin/bash\n{body}\n", encoding="utf-8")
+        path.chmod(0o755)
+
+
 def run_job_script(
-    script: Path, workspace: Path, stubs: Mapping[str, str]
+    script: Path, workspace: Path, stubs: Mapping[str, str] | None = None
 ) -> list[str]:
     """Spustí úlohu bez GPU a sítě a ověří úspěšný konec i měření času.
 
@@ -26,12 +43,8 @@ def run_job_script(
         Argumenty předané příkazu pixi.
     """
     binaries = workspace / "bin"
-    binaries.mkdir(parents=True)
+    install_stubs(binaries, {**JOB_STUBS, **(stubs or {})})
     (workspace / "repo").symlink_to(REPOSITORY, target_is_directory=True)
-    for name, body in stubs.items():
-        path = binaries / name
-        path.write_text(f"#!/bin/bash\n{body}\n", encoding="utf-8")
-        path.chmod(0o755)
     log = workspace / "pixi.log"
     result = subprocess.run(
         ["bash", str(script)],
