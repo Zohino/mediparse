@@ -54,7 +54,7 @@ def test_truth_of_missing_note_is_invalid_input_without_identifiers() -> None:
 
 def test_mixed_truth_passes() -> None:
     """Smíšená pravda projde."""
-    ensure_both_classes(Diagnosis.CKD, [True, False, True])
+    ensure_both_classes(Diagnosis.CKD, 0, [True, False, True])
 
 
 @given(positives=st.integers(0, 30), negatives=st.integers(0, 30))
@@ -79,7 +79,7 @@ def test_min_cell_needs_ten_notes_in_each_class(positives: int, negatives: int) 
 def test_single_class_is_rejected(truth: list[bool]) -> None:
     """Samé True, samé False i prázdná pravda skončí InvalidInputError s diagnózou."""
     with pytest.raises(InvalidInputError, match="ckd"):
-        ensure_both_classes(Diagnosis.CKD, truth)
+        ensure_both_classes(Diagnosis.CKD, 0, truth)
 
 
 def test_unique_keys_pass() -> None:
@@ -151,15 +151,45 @@ def test_exact_coverage_of_folds_rows_and_diagnoses_passes() -> None:
         for item in (
             *_fold(FOLD_0, 0, row_id, diagnosis),
             *_fold(("3-DS-1",), 1, row_id, diagnosis),
+            *_fold(("4-DS-1",), 2, row_id, diagnosis),
         )
     ]
 
     ensure_complete_folds(predictions, NOTES, SPLIT)
 
 
-def test_fold_missing_from_predictions_is_not_checked() -> None:
-    """Smoketest trénuje jediný fold; chybějící fold 1 a 2 není chyba."""
-    ensure_complete_folds(_fold(FOLD_0), NOTES, SPLIT)
+def test_missing_fold_is_rejected() -> None:
+    """Druhý fold splitu nesmí chybět."""
+    with pytest.raises(InvalidInputError, match=r"chybí foldy 1\b"):
+        ensure_complete_folds(
+            _fold(FOLD_0, row_id="r", diagnosis=Diagnosis.CKD),
+            NOTES[:4],
+            Split(SPLIT.folds[:2], development=frozenset()),
+        )
+
+
+def test_missing_fold_of_one_diagnosis_is_rejected() -> None:
+    """Úplná první diagnóza nesmí zakrýt chybějící fold druhé."""
+    items = (
+        *_fold(FOLD_0),
+        *_fold(("3-DS-1",), 1),
+        *_fold(("4-DS-1",), 2),
+        *_fold(FOLD_0, diagnosis=Diagnosis.CKD),
+    )
+    with pytest.raises(InvalidInputError, match="ckd, chybí foldy 1, 2"):
+        ensure_complete_folds(items, NOTES, SPLIT)
+
+
+def test_incomplete_fold_message_has_no_patient() -> None:
+    """Hláška neprozrazuje identifikátor syntetického pacienta."""
+    note = InputNote("90000001-DS-1", 90000001, Language.EN, "syntetika", frozenset())
+    with pytest.raises(InvalidInputError) as raised:
+        ensure_complete_folds(
+            [prediction(note.note_id, score=1.0)],
+            [note],
+            Split((frozenset({90000001}), frozenset({2})), development=frozenset()),
+        )
+    assert "90000001" not in str(raised.value)
 
 
 def test_missing_note_is_rejected_with_count_only() -> None:

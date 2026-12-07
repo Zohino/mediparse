@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.domain.evaluation import (
     DiagnosisMetrics,
     ensure_both_classes,
     ensure_complete_folds,
+    ensure_min_cell,
     ensure_unique_keys,
     fold_spread,
     truth_of,
@@ -40,7 +42,7 @@ class MetricsSink(Protocol):
 class ModelEvaluation:
     """Metriky na diagnózu a řádek matice z predikcí a labelů zpráv kohorty."""
 
-    predictions: PredictionSource
+    predictions: Sequence[PredictionSource]
     table: InputTable
     split: SplitSource
     scorer: Scorer
@@ -49,9 +51,8 @@ class ModelEvaluation:
     def run(self) -> tuple[DiagnosisMetrics, ...]:
         """Seskupí predikce podle řádku matice a diagnózy, spočte a zapíše metriky.
 
-        Predikce všech foldů skupiny se slévají do jedné metriky přes všechny testovací
-        zprávy: metriky mají jeden řádek na řádek matice a diagnózu a srovnání jazyků
-        je párované přes všechny pacienty kohorty, ne po foldech.
+        Metriky po prahu slévají zprávy všech foldů skupiny. AUC se počítá
+        zvlášť po foldech a shrnuje průměrem a výběrovou SD.
 
         Predikce každého foldu musí pokrývat přesně testovací zprávy foldu podle
         splitu, jinak by metriky vznikly nad jinou množinou, než jakou split určil.
@@ -65,7 +66,7 @@ class ModelEvaluation:
                 nepokrývají přesně test foldu nebo některá skupina nemá obě třídy
                 pravdy podle labelů kohorty.
         """
-        items = self.predictions.read()
+        items = tuple(chain.from_iterable(source.read() for source in self.predictions))
         if not items:
             msg = "Soubor predikcí je prázdný."
             raise InvalidInputError(msg)
@@ -80,7 +81,13 @@ class ModelEvaluation:
         for item, is_positive in zip(items, truth, strict=True):
             groups[item.row_id, item.diagnosis].append((item, is_positive))
         for (_, diagnosis), group in groups.items():
-            ensure_both_classes(diagnosis, [is_positive for _, is_positive in group])
+            ensure_min_cell(diagnosis, [truth for _, truth in group])
+            for fold in sorted({item.fold for item, _ in group}):
+                ensure_both_classes(
+                    diagnosis,
+                    fold,
+                    [truth for item, truth in group if item.fold == fold],
+                )
         result = tuple(
             DiagnosisMetrics(
                 row_id,

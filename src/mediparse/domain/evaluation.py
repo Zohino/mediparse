@@ -108,11 +108,12 @@ class DiagnosisMetrics:
     pr_auc: FoldSpread
 
 
-def ensure_both_classes(diagnosis: Diagnosis, truth: Sequence[bool]) -> None:
+def ensure_both_classes(diagnosis: Diagnosis, fold: int, truth: Sequence[bool]) -> None:
     """Ověří, že pravda diagnózy obsahuje pozitivní i negativní zprávu.
 
     Args:
         diagnosis: Diagnóza, pro kterou se počítají metriky.
+        fold: Index testovacího foldu.
         truth: Pravda testovacích zpráv.
 
     Raises:
@@ -122,7 +123,7 @@ def ensure_both_classes(diagnosis: Diagnosis, truth: Sequence[bool]) -> None:
     if 0 < positives < len(truth):
         return
     msg = (
-        f"Diagnóza {diagnosis}: {positives} pozitivních z {len(truth)} zpráv, "
+        f"Diagnóza {diagnosis}, fold {fold}: {positives} pozitivních z {len(truth)} zpráv, "
         "metriky potřebují obě třídy."
     )
     raise InvalidInputError(msg)
@@ -178,8 +179,8 @@ def ensure_complete_folds(
 ) -> None:
     """Ověří, že predikce každého foldu pokrývají přesně testovací zprávy foldu.
 
-    Kontrolují se jen foldy přítomné v predikcích; že jsou přítomné všechny, není
-    věc této funkce. Duplicitu klíče nevidí (množina ji sloučí), proto má běžet po
+    Kontroluje i přítomnost všech foldů každého řádku a diagnózy.
+    Duplicitu klíče nevidí (množina ji sloučí), proto má běžet po
     ``ensure_unique_keys``.
 
     Args:
@@ -205,6 +206,21 @@ def ensure_complete_folds(
             msg = (
                 f"Predikce neodpovídají testu foldu: řádek {row_id}, "
                 f"diagnóza {diagnosis}, fold {fold}, chybí {missing}, navíc {extra}."
+            )
+            raise InvalidInputError(msg)
+
+    for row_id, diagnosis in sorted({
+        (row, diagnosis) for row, diagnosis, _ in predicted
+    }):
+        missing_folds = [
+            str(fold)
+            for fold in range(len(split.folds))
+            if (row_id, diagnosis, fold) not in predicted
+        ]
+        if missing_folds:
+            msg = (
+                f"Predikce nejsou úplné: řádek {row_id}, diagnóza {diagnosis}, "
+                f"chybí foldy {', '.join(missing_folds)}."
             )
             raise InvalidInputError(msg)
 

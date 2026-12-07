@@ -129,7 +129,7 @@ def _use_case(
     scorer, sink = _FakeScorer(), _FakeSink()
     return (
         ModelEvaluation(
-            _FakePredictions(items),
+            (_FakePredictions(items),),
             _FakeTable(notes),
             _FakeSplitSource(split),
             scorer,
@@ -200,3 +200,54 @@ def test_invalid_input_is_rejected_before_scoring(
     assert not scorer.decisions
     assert not scorer.rankings
     assert not sink.written
+
+
+def test_pooled_min_cell_is_enforced() -> None:
+    """Devět pozitivních zpráv poruší sloučený práh 10/10."""
+    use_case, scorer, sink = _use_case(
+        notes=(replace(NOTES[0], labels=frozenset()), *NOTES[1:])
+    )
+    with pytest.raises(InvalidInputError, match="aspoň 10"):
+        use_case.run()
+    assert not scorer.decisions
+    assert not sink.written
+
+
+def test_fold_without_positive_is_rejected() -> None:
+    """Sloučený práh nepostačí, pokud fold 1 nemá pozitivní pravdu."""
+    notes = tuple(
+        InputNote(
+            f"{i + 1}-DS-1",
+            i + 1,
+            Language.EN,
+            "syntetika",
+            frozenset({Diagnosis.CKD}) if i < 10 else frozenset(),
+        )
+        for i in range(30)
+    )
+    items = tuple(
+        prediction(
+            n.note_id, row_id="r", diagnosis=Diagnosis.CKD, fold=int(i >= 20), score=1.0
+        )
+        for i, n in enumerate(notes)
+    )
+    split = Split(
+        (frozenset(range(1, 21)), frozenset(range(21, 31))), development=frozenset()
+    )
+    use_case, scorer, sink = _use_case(items, notes, split)
+    with pytest.raises(InvalidInputError, match="fold 1"):
+        use_case.run()
+    assert not scorer.decisions
+    assert not sink.written
+
+
+def test_predictions_of_all_folds_are_read() -> None:
+    """Dva samostatné zdroje příkladu A vstupují do jedné evaluace."""
+    use_case, _, _ = _use_case()
+    (result,) = replace(
+        use_case,
+        scorer=SklearnScorer(),
+        predictions=(_FakePredictions(ITEMS[:10]), _FakePredictions(ITEMS[10:])),
+    ).run()
+    assert (result.test_notes, result.test_positives) == (20, 10)
+    assert result.roc_auc.mean == pytest.approx(0.8)

@@ -94,7 +94,7 @@ def run(
         predictions_file=FileArtifact(paths.predictions),
         cohort_file=FileArtifact(paths.cohort),
         evaluation=ModelEvaluation(
-            predictions=ParquetPredictionTable(paths.predictions),
+            predictions=(ParquetPredictionTable(paths.predictions),),
             table=ParquetNoteTable(paths.cohort),
             split=ParquetSplitTable(paths.split),
             scorer=SklearnScorer(),
