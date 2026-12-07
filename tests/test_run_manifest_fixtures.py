@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
-from mediparse.domain.run_manifest import EvaluationManifest, RunManifest
+from mediparse.domain.run_manifest import EvaluatedFold, EvaluationManifest, RunManifest
 from mediparse.infrastructure.json_file import write_model
 from tests.manifest_support import training_manifest
 from tests.support import REPOSITORY
@@ -27,13 +27,17 @@ def evaluation_manifest() -> EvaluationManifest:
     training = training_manifest(row_id="smoketest")
     return EvaluationManifest(
         row_id=training.row_id,
-        training_manifest_sha256=hashlib.sha256(
-            (CONTRACTS / "run_manifest.json").read_bytes()
-        ).hexdigest(),
-        metrics_sha256=hashlib.sha256(
-            (CONTRACTS / "metrics.parquet").read_bytes()
-        ).hexdigest(),
-        predictions_sha256=training.predictions_sha256,
+        folds=tuple(
+            EvaluatedFold(
+                fold=k,
+                training_manifest_sha256=hashlib.sha256(
+                    (CONTRACTS / "run_manifest.json").read_bytes()
+                ).hexdigest(),
+                predictions_sha256=training.predictions_sha256,
+            )
+            for k in range(2)
+        ),
+        metrics_sha256="c" * 64,
         dataset_sha256=training.dataset_sha256,
         split_sha256=training.split_sha256,
         environment=training.environment,

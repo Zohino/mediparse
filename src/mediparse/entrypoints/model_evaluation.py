@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from mediparse.application.model_evaluation import ModelEvaluation
-from mediparse.application.model_evaluation_run import ModelEvaluationRun
+from mediparse.application.model_evaluation_run import FoldRun, ModelEvaluationRun
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.data_access_guard import check_inputs_access
@@ -89,9 +89,13 @@ def run(
     """
     check_inputs_access(environ, (paths.predictions, paths.cohort, paths.split))
     ModelEvaluationRun(
-        training=LoadedFile(paths.training_manifest, load_run_manifest),
+        folds=(
+            FoldRun(
+                LoadedFile(paths.training_manifest, load_run_manifest),
+                FileArtifact(paths.predictions),
+            ),
+        ),
         environment=InstalledEnvironment(PACKAGES, revision),
-        predictions_file=FileArtifact(paths.predictions),
         cohort_file=FileArtifact(paths.cohort),
         evaluation=ModelEvaluation(
             predictions=(ParquetPredictionTable(paths.predictions),),

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from mediparse.domain.run_manifest import (
+    EvaluationManifest,
     RunManifest,
     StageRefinementManifest,
     StageTuningManifest,
@@ -40,3 +41,12 @@ def load_stage_refinement_manifest(path: Path) -> StageRefinementManifest:
         Manifest, který prošel schématem.
     """
     return parse_file(path, StageRefinementManifest.model_validate_json)
+
+
+def load_evaluation_manifest(path: Path) -> EvaluationManifest:
+    """Přečte a přísně validuje manifest evaluace.
+
+    Returns:
+        Ověřený manifest evaluace.
+    """
+    return parse_file(path, EvaluationManifest.model_validate_json)
