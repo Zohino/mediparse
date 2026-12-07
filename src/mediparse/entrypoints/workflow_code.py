@@ -21,6 +21,9 @@ from mediparse.infrastructure.split_config import load_split_config
 from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.training_config import load_training_settings
 
+if TYPE_CHECKING:
+    from mediparse.domain.stage_tuning import Branch, StageTuningConfig
+
 
 def code_fingerprint(script: str) -> str:
     """Doplní umístění instalovaného balíčku.
@@ -93,10 +96,6 @@ def row_declaration(matrix: str, row_id: str) -> dict[str, object]:
     return loaded.row(row_id).model_dump(mode="json") | {
         "tuning_trials": loaded.tuning_trials
     }
-
-
-if TYPE_CHECKING:
-    from mediparse.domain.stage_tuning import Branch, StageTuningConfig
 
 
 def _winner_branch(stage: str) -> tuple[StageTuningConfig, Branch]:

@@ -4,9 +4,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from pathlib import Path
-
 import pytest
 
 from mediparse.domain.representation import ClassifierFamily, Word2VecRepresentation
@@ -14,6 +11,9 @@ from mediparse.infrastructure.branch_threads import branch_threads
 from mediparse.infrastructure.sklearn_families import classifier_estimator
 from mediparse.infrastructure.stage_config import load_stage_config
 from tests.support import REPOSITORY
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize("stage", ["classical", "embeddings"])
