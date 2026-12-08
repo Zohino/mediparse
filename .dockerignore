@@ -45,6 +45,7 @@
 !scripts/metacentrum-fetch.sh
 !scripts/metacentrum-job-env.sh
 !scripts/metacentrum-experiment-job.sh
+!scripts/metacentrum-stage4-job.sh
 !pyproject.toml
 !pixi.lock
 !README.md

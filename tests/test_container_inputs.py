@@ -129,15 +129,21 @@ def test_container_allowlist_matches_copy_sources() -> None:
 
 @BUILD_CONTEXT_PRESENT
 @pytest.mark.parametrize(
-    "required",
+    ("required", "destination"),
     [
-        f"translation/{path.name}"
+        (f"translation/{path.name}", "translation/")
         for path in sorted((REPOSITORY / "translation").iterdir())
         if path.suffix in {".py", ".sh"}
+    ]
+    + [
+        (f"scripts/{path.name}", "scripts/")
+        for path in sorted((REPOSITORY / "scripts").glob("metacentrum-*job*.sh"))
     ],
 )
-def test_translation_scripts_are_available_to_container_tests(required: str) -> None:
-    """Každý skript překladu projde kontextem sestavení i COPY do translation/."""
+def test_job_scripts_are_available_to_container_tests(
+    required: str, destination: str
+) -> None:
+    """Skripty úloh projdou kontextem sestavení i COPY do cílového adresáře."""
     included = _allowed_paths(
         (REPOSITORY / ".dockerignore").read_text(encoding="utf-8")
     )
@@ -146,7 +152,7 @@ def test_translation_scripts_are_available_to_container_tests(required: str) -> 
         "\n".join(
             line
             for line in containerfile.splitlines()
-            if line.split()[-1:] == ["translation/"]
+            if line.split()[-1:] == [destination]
         )
     )
     assert required in included

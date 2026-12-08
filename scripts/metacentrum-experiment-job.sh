@@ -15,20 +15,12 @@ source "${PBS_O_WORKDIR:?úloha se odesílá přes scripts/metacentrum-submit.sh
 mkdir -p "$PBS_O_WORKDIR/logs"
 log="$PBS_O_WORKDIR/logs/experiment.log"
 
-# Notifikace na telefon jen se stavem úlohy, bez dat; téma leží mimo repo v $PBS_O_WORKDIR/ntfy-topic.
-notify() {
-    [[ -s $PBS_O_WORKDIR/ntfy-topic ]] || return 0
-    curl -s -m 20 -H "Title: mediparse experiment" -d "$1" "https://ntfy.sh/$(cat "$PBS_O_WORKDIR/ntfy-topic")" >/dev/null || true
-}
 # Log se při opakovaném odeslání připisuje, počet proto zahrnuje i dřívější odeslání.
 # Trap nahrazuje sdílený úklid, proto clean_scratch volá i po notifikaci.
 trap 'notify "Úloha skončila (exit $?, hotových jobů včetně dřívějších odeslání: $(/usr/bin/grep -sc "Finished jobid" "$log" || true)), podívej se na charon."; [[ ${PBS_ENVIRONMENT:-} == PBS_BATCH ]] && clean_scratch' EXIT
-trap 'notify "Úloha dostala TERM (walltime?), podívej se na charon."; exit 143' TERM
+trap notify_term TERM
 
-cd "$repo"
-nvidia-smi || true
-git log -1 --oneline
-notify "Úloha začala na $(hostname)."
+start_job
 
 # --cores a --resources odpovídají select; 16 GB zůstává Snakemaku a page cache.
 # --allowed-rules má nargs="+": cíl stojí před ní, jinak by se stal jménem pravidla.

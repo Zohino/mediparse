@@ -4,7 +4,7 @@
   "folds": 5,
   "trials": 20,
   "random_startup_trials": 5,
-  "concurrent_trials": 4,
+  "concurrent_trials": 2,
   "strip_diagnostic_sections": false,
   "representations": [
     {
