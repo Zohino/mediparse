@@ -1,14 +1,19 @@
 """Preregistrované pravidlo non-inferiority a cenového srovnání modelů."""
 
+from __future__ import annotations
+
 import math
 from enum import StrEnum
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
 from mediparse.domain.costs import LatencyPlan
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.seed import Seed
+
+if TYPE_CHECKING:
+    from mediparse.domain.environment import Hardware
 
 
 class Verdict(StrEnum):
@@ -104,6 +109,19 @@ class DecisionRule(BaseModel):
     reference_cpu: Annotated[str, Field(min_length=1)]
     reference_gpu: Annotated[str, Field(min_length=1)]
     cpu_watts_per_core: Annotated[float, Field(gt=0)]
+
+    def is_reference_machine(self, hardware: Hardware) -> bool:
+        """Ověří CPU a přesně jedno viditelné referenční GPU.
+
+        Obě ramena musí vidět referenční GPU, aby energie NVML obsahovala
+        klidový odběr stejně; inference proto GPU neskrývá.
+
+        Returns:
+            Zda hardware odpovídá referenčnímu notebooku pravidla.
+        """
+        return hardware.cpu_model == self.reference_cpu and tuple(
+            gpu.name for gpu in hardware.gpus
+        ) == (self.reference_gpu,)
 
     def verdict(self, ci_low: float, ci_high: float, evaluation_notes: int) -> Verdict:
         """Určí non-inferioritu z mezí CI s ostrou hranicí minus delta.
