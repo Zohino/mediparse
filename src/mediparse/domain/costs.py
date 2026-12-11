@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import GpuDevice, Hardware
 from mediparse.domain.seed import Seed
 
@@ -86,6 +87,7 @@ class InferenceCosts(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
+    training_manifest_sha256: Sha256
     threads: Annotated[int, Field(ge=1)]
     plan: LatencyPlan
     latency: Latency

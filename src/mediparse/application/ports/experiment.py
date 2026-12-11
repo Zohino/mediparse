@@ -137,14 +137,20 @@ class PilotSink(Protocol):
 
 
 @dataclass(frozen=True)
-class ModelCorpus:
-    """Složené adaptéry korpusu a jeho záznamy pro manifest."""
+class InputCorpus:
+    """Vstupní tabulka korpusu a záznamy jejího původu."""
 
     table: PatientNoteTable
     strip: DiagnosticStrip | None
-    split: SplitSource
     dataset_sha256: str
     lemmas_sha256: str | None
+
+
+@dataclass(frozen=True)
+class ModelCorpus(InputCorpus):
+    """Korpus modelového kroku doplněný o sdílený split."""
+
+    split: SplitSource
 
 
 class ModelCorpora(Protocol):

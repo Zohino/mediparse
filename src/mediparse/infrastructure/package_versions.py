@@ -104,7 +104,7 @@ class TrainedModelEnvironment:
 
     revision: Callable[[], SourceRevision]
 
-    def prepare(self, training: RunManifest) -> Environment:
+    def prepare(self, config: RunManifest) -> Environment:
         """Zachytí aktuální knihovny modelu a revizi před jeho načtením.
 
         Returns:
@@ -114,7 +114,7 @@ class TrainedModelEnvironment:
             InvalidInputError: Některá knihovna uvedená v tréninku není instalovaná.
         """
         try:
-            packages = installed_versions(training.environment.packages)
+            packages = installed_versions(config.environment.packages)
         except PackageNotFoundError as error:
             msg = f"Chybí balíček prostředí tréninku: {error.name}."
             raise InvalidInputError(msg) from error

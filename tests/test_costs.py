@@ -121,6 +121,7 @@ def _inference_costs(
     gpus: tuple[GpuDevice, ...], usages: tuple[GpuUsage, ...]
 ) -> InferenceCosts:
     return InferenceCosts(
+        training_manifest_sha256="a" * 64,
         threads=2,
         plan=LatencyPlan(warmup=0, samples=1, seed=0),
         latency=latency([0.1]),

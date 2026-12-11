@@ -20,6 +20,7 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
         "{results}/experiment/{row}/fold-{fold}/run_manifest.json",
         "{results}/experiment/{row}/fold-{fold}/training_costs.json",
         "{results}/experiment/{row}/fold-{fold}/inference_costs.json",
+        "{results}/experiment/{row}/fold-{fold}/inference_manifest.json",
         "{results}/experiment/{row}/fold-{fold}/benchmarks/train_model.tsv",
         "{results}/experiment/{row}/fold-{fold}/benchmarks/infer_model.tsv",
         "{logs}/experiment/{row}/fold-{fold}/train_model.log",

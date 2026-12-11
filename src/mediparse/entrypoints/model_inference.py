@@ -8,29 +8,33 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from pathlib import Path
 from random import Random
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 from mediparse.application.model_inference_run import ModelInferenceRun
-from mediparse.domain.costs import LatencyPlan
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus import FileInputTables
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.data_access_guard import check_inputs_access
-from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
+from mediparse.infrastructure.decision_rule_file import load_decision_rule
+from mediparse.infrastructure.file_digest import (
+    DirectoryArtifact,
+    FileArtifact,
+    LoadedFile,
+)
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.measurement_threads import ProcessThreads
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
+from mediparse.infrastructure.package_versions import TrainedModelEnvironment
 from mediparse.infrastructure.perf_clock import PerfCounterClock, ProcessTimeClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.run_manifest_file import load_run_manifest
+from mediparse.infrastructure.source_revision import revision_source
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-    from pathlib import Path
-
-LATENCY_PLAN: Final = LatencyPlan(warmup=10, samples=100, seed=0)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -39,6 +43,8 @@ class InferencePaths:
 
     cohort: Path
     lemmas: Path
+    training_manifest: Path
+    rule: Path
     manifest: Path
     lexicon: Path
     model: Path
@@ -83,7 +89,11 @@ def run(
         environ, (paths.cohort, paths.lemmas, paths.model, paths.predictions)
     )
     ModelInferenceRun(
-        manifest=LoadedFile(paths.manifest, load_run_manifest),
+        training=LoadedFile(paths.training_manifest, load_run_manifest),
+        rule=LoadedFile(paths.rule, load_decision_rule),
+        manifest=JsonModelFile(paths.manifest),
+        inference_file=FileArtifact(paths.inference),
+        environment=TrainedModelEnvironment(revision_source(environ, Path.cwd())),
         predictions_file=FileArtifact(paths.predictions),
         tables=FileInputTables(paths.cohort, paths.lemmas, paths.lexicon),
         predictions=ParquetPredictionTable(paths.predictions),
@@ -94,9 +104,8 @@ def run(
         threads=ProcessThreads(),
         thread_count=threads,
         random_source=Random,
-        plan=LATENCY_PLAN,
         hardware=MonitoredHardware(cuda_visible_devices, cuda_device_order),
-        model_file=FileArtifact(paths.model),
+        model_file=DirectoryArtifact(paths.model),
         costs=JsonModelFile(paths.costs),
     ).run()
     return ExitCode.OK

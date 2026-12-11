@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import shutil
@@ -20,6 +21,7 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import GpuDevice
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.run_manifest import InferenceManifest
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import nvml_gpu
@@ -27,6 +29,7 @@ from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
+from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from tests.model_support import (
     ACRONYM_VOCABULARY,
     SEPARABLE_VOCABULARY,
@@ -36,10 +39,10 @@ from tests.model_support import (
     with_negative_controls,
 )
 from tests.support import (
+    REPOSITORY_DECISION_RULE,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_SECTION_HEADERS,
     fixed_revision,
-    logged,
 )
 from tests.training_support import training_inputs
 
@@ -134,7 +137,9 @@ def _infer(
     paths = model_inference.InferencePaths(
         lemmas=trained.lemmas,
         cohort=trained.notes,
-        manifest=trained.manifest,
+        training_manifest=trained.manifest,
+        rule=REPOSITORY_DECISION_RULE,
+        manifest=inference.with_suffix(".manifest.json"),
         lexicon=REPOSITORY_SECTION_HEADERS,
         model=trained.model,
         predictions=trained.predictions,
@@ -162,7 +167,12 @@ def test_writes_all_held_out_predictions(
 
     rows = ParquetPredictionTable(inference).read()
     expected = ParquetPredictionTable(trained.predictions).read()
-    assert logged(caplog, "mediparse.application.model_inference_run") == [
+    assert [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == "mediparse.application.model_inference_run"
+        and record.levelno == logging.INFO
+    ] == [
         f"Uložený model {trained.model} dává stejné predikce jako trénink, predikcí: {len(expected)}."
     ]
     assert code is ExitCode.OK
@@ -253,13 +263,15 @@ def test_model_trained_without_strip_mismatches_stripped_inference(
     manifest = json.loads(trained.manifest.read_bytes())
     manifest["input"]["strip_diagnostic_sections"] = True
     manifest["diagnostic_strip"] = {
-        "sections": ["diagnosis"],
-        "lexicon_sha256": "a" * 64,
+        "sections": list(
+            load_section_lexicon(REPOSITORY_SECTION_HEADERS).diagnostic_sections
+        ),
+        "lexicon_sha256": file_sha256(REPOSITORY_SECTION_HEADERS),
     }
     stripping.write_text(json.dumps(manifest), encoding="utf-8")
     inference = tmp_path / "inference.parquet"
 
-    code = _infer(trained, tmp_path, manifest=stripping)
+    code = _infer(trained, tmp_path, training_manifest=stripping)
 
     assert code is ExitCode.REFUSED
     assert not inference.exists()
@@ -291,7 +303,7 @@ def test_model_with_acronyms_infers_without_candidates_file(tmp_path: Path) -> N
 
 
 def test_writes_aggregate_costs_with_measurement_plan(tmp_path: Path) -> None:
-    """Soubor nákladů se načte zpět s plánem 10/100 a skutečným počtem vzorků."""
+    """Soubor nákladů se načte zpět s plánem 10/1000 a skutečným počtem vzorků."""
     trained = _train(tmp_path)
     inference = tmp_path / "inference.parquet"
     costs = tmp_path / "costs" / "inference.json"
@@ -301,12 +313,8 @@ def test_writes_aggregate_costs_with_measurement_plan(tmp_path: Path) -> None:
     written = InferenceCosts.model_validate_json(costs.read_text(encoding="utf-8"))
     count = len({row.note_id for row in ParquetPredictionTable(inference).read()})
     assert code is ExitCode.OK
-    assert (
-        written.plan
-        == model_inference.LATENCY_PLAN
-        == LatencyPlan(warmup=10, samples=100, seed=0)
-    )
-    assert written.latency.samples == min(100, count)
+    assert written.plan == LatencyPlan(warmup=10, samples=1000, seed=0)
+    assert written.latency.samples == min(1000, count)
     assert written.batch.notes == count
     assert written.hardware == machine_hardware(gpus=())
     assert written.hardware.gpus == ()
@@ -392,7 +400,9 @@ def test_inference_main_forwards_cuda_environment(
         paths=model_inference.InferencePaths(
             lemmas=tmp_path / "lemmas-en.parquet",
             cohort=tmp_path / "notes.parquet",
-            manifest=tmp_path / "manifest.json",
+            training_manifest=tmp_path / "manifest.json",
+            rule=REPOSITORY_DECISION_RULE,
+            manifest=tmp_path / "inference_manifest.json",
             lexicon=tmp_path / "lexicon.json",
             model=tmp_path / "model",
             predictions=tmp_path / "predictions.parquet",
@@ -415,17 +425,137 @@ def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
     assert _infer(trained, tmp_path / "inference") is ExitCode.REFUSED
 
 
-def test_foreign_fold_manifest_refuses_before_loading_model(
+@pytest.mark.parametrize(
+    "field",
+    ["predictions_sha256", "dataset_sha256", "lemmas_sha256", "diagnostic_strip"],
+)
+def test_foreign_input_is_refused_before_loading_model(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    field: str,
+) -> None:
+    """Změněný vstup se odmítne podle původu ještě před načtením modelu."""
+    trained = _train(
+        tmp_path, lemmatized=field == "lemmas_sha256", strip=field == "diagnostic_strip"
+    )
+    lexicon = REPOSITORY_SECTION_HEADERS
+    if field == "predictions_sha256":
+        table = ParquetPredictionTable(trained.predictions)
+        first, *rest = table.read()
+        table.write([replace(first, score=first.score + 1.0), *rest])
+        changed_path = trained.predictions
+    elif field == "diagnostic_strip":
+        changed_path = tmp_path / "foreign-lexicon.json"
+        changed_path.write_bytes(REPOSITORY_SECTION_HEADERS.read_bytes() + b"\n")
+        lexicon = changed_path
+    else:
+        changed_path = trained.notes if field == "dataset_sha256" else trained.lemmas
+        notes = ParquetNoteTable(changed_path)
+        first, *rest = notes.read()
+        notes.write([replace(first, text=first.text + " changed"), *rest])
+    training = json.loads(trained.manifest.read_bytes())
+    expected = (
+        training[field]["lexicon_sha256"]
+        if field == "diagnostic_strip"
+        else training[field]
+    )
+    assert hashlib.sha256(changed_path.read_bytes()).hexdigest() != expected
+    load = Mock(side_effect=AssertionError("Cizí vstup nesmí načíst model."))
+    monkeypatch.setattr(model_inference.BranchModelDirectory, "load", load)
+    assert _infer(trained, tmp_path, lexicon=lexicon) is ExitCode.REFUSED
+    load.assert_not_called()
+    assert field in caplog.text
+    assert not (tmp_path / "inference.parquet").exists()
+    assert not (tmp_path / "inference.costs.json").exists()
+    assert not (tmp_path / "inference.manifest.json").exists()
+
+
+def test_inference_costs_carry_training_manifest_digest(tmp_path: Path) -> None:
+    """Náklady ukazují na bajty vstupního manifestu tréninku."""
+    trained = _train(tmp_path)
+    assert _infer(trained, tmp_path) is ExitCode.OK
+    costs = InferenceCosts.model_validate_json(
+        (tmp_path / "inference.costs.json").read_bytes()
+    )
+    assert (
+        costs.training_manifest_sha256
+        == hashlib.sha256(trained.manifest.read_bytes()).hexdigest()
+    )
+
+
+def test_inference_writes_manifest_bound_to_training(tmp_path: Path) -> None:
+    """Manifest obsahuje nezávisle vypočtené otisky a při opakování stejné bajty."""
+    trained = _train(tmp_path)
+    assert _infer(trained, tmp_path) is ExitCode.OK
+    path = tmp_path / "inference.manifest.json"
+    before = path.read_bytes()
+    manifest = InferenceManifest.model_validate_json(before)
+    assert (
+        manifest.training_manifest_sha256
+        == hashlib.sha256(trained.manifest.read_bytes()).hexdigest()
+    )
+    assert (
+        manifest.predictions_sha256
+        == hashlib.sha256(trained.predictions.read_bytes()).hexdigest()
+    )
+    assert (
+        manifest.inference_sha256
+        == hashlib.sha256((tmp_path / "inference.parquet").read_bytes()).hexdigest()
+    )
+    assert (
+        manifest.dataset_sha256
+        == hashlib.sha256(trained.notes.read_bytes()).hexdigest()
+    )
+    assert (
+        manifest.decision_rule_sha256
+        == hashlib.sha256(REPOSITORY_DECISION_RULE.read_bytes()).hexdigest()
+    )
+    listing = "".join(
+        f"{hashlib.sha256(item.read_bytes()).hexdigest()}  {item.relative_to(trained.model).as_posix()}\n"
+        for item in sorted(trained.model.rglob("*"))
+        if item.is_file()
+    )
+    assert manifest.model_files_sha256 == hashlib.sha256(listing.encode()).hexdigest()
+    assert (
+        manifest.environment.packages.keys()
+        == json.loads(trained.manifest.read_bytes())["environment"]["packages"].keys()
+    )
+    assert manifest.lemmas_sha256 is None
+    assert manifest.diagnostic_strip is None
+    assert _infer(trained, tmp_path) is ExitCode.OK
+    assert path.read_bytes() == before
+
+
+def test_missing_training_package_is_refused(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Manifest cizího foldu odmítne inference před načtením modelu."""
+    """Chybějící balíček se odmítne před modelem a bez výstupů."""
     trained = _train(tmp_path)
-    manifest = json.loads(trained.manifest.read_bytes())
-    manifest["fold"] = 1
-    manifest["predictions_sha256"] = "f" * 64
-    trained.manifest.write_text(json.dumps(manifest), encoding="utf-8")
-    load = Mock(side_effect=AssertionError("Cizí manifest nesmí načíst model."))
+    training = json.loads(trained.manifest.read_bytes())
+    training["environment"]["packages"]["mediparse-neexistuje"] = "1.0"
+    trained.manifest.write_text(json.dumps(training), encoding="utf-8")
+    load = Mock(side_effect=AssertionError("Chybí knihovna modelu."))
     monkeypatch.setattr(model_inference.BranchModelDirectory, "load", load)
     assert _infer(trained, tmp_path) is ExitCode.REFUSED
     load.assert_not_called()
-    assert "neodpovídá predictions_sha256" in caplog.text
+    assert "mediparse-neexistuje" in caplog.text
+    assert not (tmp_path / "inference.parquet").exists()
+    assert not (tmp_path / "inference.costs.json").exists()
+    assert not (tmp_path / "inference.manifest.json").exists()
+
+
+def test_non_reference_machine_logs_warning(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Stroj bez viditelné GPU doběhne s jedním varováním use casu."""
+    trained = _train(tmp_path)
+    assert _infer(trained, tmp_path) is ExitCode.OK
+    warnings = [
+        record
+        for record in caplog.records
+        if record.name == "mediparse.application.model_inference_run"
+        and record.levelno == logging.WARNING
+    ]
+    assert len(warnings) == 1
+    assert "referenčním stroji" in warnings[0].getMessage()

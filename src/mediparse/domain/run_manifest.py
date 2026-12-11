@@ -137,6 +137,27 @@ class RunManifest(BaseModel):
         return self
 
 
+class InferenceManifest(BaseModel):
+    """Původ inference včetně identity souborů modelu a zapsaných predikcí."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    training_manifest_sha256: Sha256
+    model_files_sha256: Annotated[
+        Sha256,
+        Field(
+            description="otisk souborů adresáře modelu, identita běhu, ne kanonický otisk modelu (S92)"
+        ),
+    ]
+    predictions_sha256: Sha256
+    inference_sha256: Sha256
+    dataset_sha256: Sha256
+    lemmas_sha256: Sha256 | None
+    diagnostic_strip: DiagnosticStrip | None
+    decision_rule_sha256: Sha256
+    environment: Environment
+
+
 class EvaluatedFold(BaseModel):
     """Otisky vstupů jednoho ověřeného evaluačního foldu."""
 

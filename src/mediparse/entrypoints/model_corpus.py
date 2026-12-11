@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.application.diagnostic_strip import DiagnosticStripTable
-from mediparse.application.ports.experiment import ModelCorpus
+from mediparse.application.ports.experiment import InputCorpus, ModelCorpus
 from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.infrastructure.code_fingerprint import code_key
 from mediparse.infrastructure.file_digest import file_sha256
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from mediparse.application.ports.experiment import InputTable, PatientNoteTable
+    from mediparse.application.ports.experiment import PatientNoteTable
     from mediparse.entrypoints.model_corpus_paths import (
         ModelCorpusPaths,
     )
@@ -35,7 +35,7 @@ def model_corpus(
     Raises:
         InvalidInputError: Kohorta chybí nebo lexikon není platný.
     """
-    table, strip = model_input_table(
+    corpus = input_corpus(
         cohort=paths.cohort,
         lemmas=paths.lemmas,
         lemmatized=lemmatized,
@@ -43,11 +43,39 @@ def model_corpus(
         lexicon=paths.lexicon,
     )
     return ModelCorpus(
+        table=corpus.table,
+        strip=corpus.strip,
+        split=ParquetSplitTable(paths.split),
+        dataset_sha256=corpus.dataset_sha256,
+        lemmas_sha256=corpus.lemmas_sha256,
+    )
+
+
+def input_corpus(
+    *,
+    cohort: Path,
+    lemmas: Path,
+    lexicon: Path,
+    lemmatized: bool,
+    strip_diagnostic_sections: bool,
+) -> InputCorpus:
+    """Složí vstupní tabulku se stripem a otisky použitých dat.
+
+    Returns:
+        Korpus bez splitu, s otiskem lemmat jen při jejich použití.
+    """
+    table, strip = model_input_table(
+        cohort=cohort,
+        lemmas=lemmas,
+        lexicon=lexicon,
+        lemmatized=lemmatized,
+        strip_diagnostic_sections=strip_diagnostic_sections,
+    )
+    return InputCorpus(
         table=table,
         strip=strip,
-        split=ParquetSplitTable(paths.split),
-        dataset_sha256=file_sha256(paths.cohort),
-        lemmas_sha256=file_sha256(paths.lemmas) if lemmatized else None,
+        dataset_sha256=file_sha256(cohort),
+        lemmas_sha256=file_sha256(lemmas) if lemmatized else None,
     )
 
 
@@ -136,16 +164,16 @@ class FileInputTables:
     lemmas: Path
     lexicon: Path
 
-    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputTable:
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputCorpus:
         """Složí tabulku podle přepínačů lemmatized a strip_diagnostic_sections.
 
         Returns:
-            Tabulka vstupního textu.
+            Tabulka vstupního textu a její původ.
         """
-        return model_input_table(
+        return input_corpus(
             cohort=self.cohort,
             lemmas=self.lemmas,
             lemmatized=lemmatized,
             lexicon=self.lexicon,
             strip_diagnostic_sections=strip_diagnostic_sections,
-        )[0]
+        )
