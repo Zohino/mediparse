@@ -1098,18 +1098,7 @@ def test_training_checks_same_refinement_data(
 def test_training_costs_carry_written_manifest_digest(tmp_path: Path) -> None:
     """Náklady ukazují na skutečné bajty manifestu po jeho zápisu."""
     paths = training_inputs(tmp_path, separable_notes(PATIENTS))
-    assert (
-        model_training.run(
-            paths=paths,
-            row_id="row",
-            fold=0,
-            environ={},
-            revision=fixed_revision,
-            cuda_visible_devices="",
-            cuda_device_order=None,
-        )
-        is ExitCode.OK
-    )
+    assert _run(paths) is ExitCode.OK
     costs = TrainingCosts.model_validate_json(paths.costs.read_bytes())
     assert (
         costs.training_manifest_sha256

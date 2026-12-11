@@ -65,6 +65,7 @@ REPOSITORY_TABLES: Final = REPOSITORY / TABLES_PATH
 REPOSITORY_TRAINING_SETTINGS: Final = REPOSITORY / "config" / "training_synthetic.json"
 REPOSITORY_INPUT_CORPUS: Final = REPOSITORY / "config" / "input_corpus.json"
 REPOSITORY_SPLIT_CONFIG: Final = REPOSITORY / "config" / "split.json"
+REPOSITORY_DECISION_RULE: Final = REPOSITORY / "config" / "decision_rule.json"
 REPOSITORY_MIMIC_MANIFEST: Final = REPOSITORY / "results" / "mimic" / "manifest.json"
 REPOSITORY_SECTION_HEADERS: Final = REPOSITORY / "config" / "section_headers.json"
 REPOSITORY_DIAGNOSIS_CANDIDATES: Final = (
@@ -363,6 +364,3 @@ def write_czech(root: Path, texts: Mapping[str, str]) -> None:
         InputNote(note_id, subject_of(note_id), Language.CS, text, frozenset())
         for note_id, text in texts.items()
     ])
-
-
-REPOSITORY_DECISION_RULE: Final = REPOSITORY / "config" / "decision_rule.json"

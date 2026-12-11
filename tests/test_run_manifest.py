@@ -423,11 +423,12 @@ def test_lineage_names_all_mismatched_fields(matching: str) -> None:
     with pytest.raises(InvalidInputError) as error:
         ensure_lineage(
             RunManifest.model_validate(_fields()),
-            {**digests},
+            digests,
             subject="Vstupy evaluace neodpovídají tréninku",
         )
     for field in digests:
         assert (field in str(error.value)) == (field != matching)
+    assert "Vstupy evaluace neodpovídají tréninku" in str(error.value)
     assert "c" * 64 not in str(error.value)
 
 
@@ -701,18 +702,6 @@ def test_row_folds_error_has_context(
     )
     with pytest.raises(InvalidInputError, match=message):
         ensure_row_folds(trainings, 5)
-
-
-def test_lineage_reports_all_mismatched_fields() -> None:
-    """Kontrola vrátí předmět a obě odlišná pole v jediném odmítnutí."""
-    with pytest.raises(
-        InvalidInputError, match="Původ testu: dataset_sha256, predictions_sha256"
-    ):
-        ensure_lineage(
-            RunManifest.model_validate(_fields()),
-            {"dataset_sha256": "0" * 64, "predictions_sha256": "1" * 64},
-            subject="Původ testu",
-        )
 
 
 def test_lineage_unknown_field_is_programming_error() -> None:

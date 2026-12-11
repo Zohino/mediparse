@@ -54,6 +54,9 @@ def test_mimic_training_resources(tmp_path: Path) -> None:
     """Plán MIMIC rezervuje prostředky podle vítěze stupně."""
     jobs = planned_jobs(tmp_path, ["experiment", "--cores", "40"], "mimic")
     training = [job for job in jobs if job["rule"] == "train_model"]
+    inferences = [job for job in jobs if job["rule"] == "infer_model"]
+    assert len(inferences) == 30
+    assert all(job["threads"] == 40 for job in inferences)
     evaluations = [job for job in jobs if job["rule"] == "evaluate_model"]
     assert len(evaluations) == 6
     assert all(job["mem_mb"] == 32000 for job in evaluations)

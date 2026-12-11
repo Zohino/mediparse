@@ -69,7 +69,7 @@ class ModelInferenceRun:
         """Ověří soulad predikcí uloženého modelu s tréninkem a zapíše náklady.
 
         Raises:
-            InvalidInputError: Otisk predikcí neodpovídá manifestu tréninku.
+            InvalidInputError: Vstupy neodpovídají původu tréninku nebo chybí jeho knihovna.
         """
         training = self.training.read()
         rule = self.rule.read()
