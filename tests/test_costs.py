@@ -158,7 +158,10 @@ def test_inference_requires_exact_hardware_gpu_order(indices: tuple[int, ...]) -
 
 def test_training_costs_roundtrip() -> None:
     """Náklady tréninku jsou samostatně čitelným měřením GPU."""
-    costs = TrainingCosts(gpu=GpuMeasurement(seconds=1.0, devices=(_gpu_usage(),)))
+    costs = TrainingCosts(
+        training_manifest_sha256="a" * 64,
+        gpu=GpuMeasurement(seconds=1.0, devices=(_gpu_usage(),)),
+    )
     assert TrainingCosts.model_validate_json(costs.model_dump_json()) == costs
 
 

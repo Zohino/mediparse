@@ -79,6 +79,7 @@ class TrainingCosts(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
+    training_manifest_sha256: Sha256
     gpu: GpuMeasurement
 
 

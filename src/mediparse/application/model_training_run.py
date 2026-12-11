@@ -78,6 +78,7 @@ class ModelTrainingRun[C: ScoringModel]:
     hardware: HardwareObserver
     predictions_file: Artifact
     model_file: Artifact
+    manifest_file: Artifact
     manifest: ManifestSink[RunManifest]
     costs: ManifestSink[TrainingCosts]
 
@@ -158,7 +159,12 @@ class ModelTrainingRun[C: ScoringModel]:
                 environment=environment,
             ),
         )
-        self.costs.write(TrainingCosts(gpu=observed.measurement()))
+        self.costs.write(
+            TrainingCosts(
+                training_manifest_sha256=self.manifest_file.sha256(),
+                gpu=observed.measurement(),
+            )
+        )
         logger.info(
             "Model: %d fit, %d validačních a %d testovacích zpráv, best_epoch %s, uložen do %s.",
             report.fit_notes,
