@@ -376,6 +376,7 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
         return next(values)
 
     classifier.classify = Mock(side_effect=recorded_classify)
+    cpu_times = iter([10.0, 12.5])
     result = replace(
         use_case,
         threads=SimpleNamespace(limit=thread_limit),
@@ -383,7 +384,6 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
         clock=SimpleNamespace(now=lambda: now("perf", repeat(0.0))),
         cpu_clock=SimpleNamespace(now=lambda: now("cpu", cpu_times)),
     )
-    cpu_times = iter([10.0, 12.5])
     return events, result.run()
 
 
