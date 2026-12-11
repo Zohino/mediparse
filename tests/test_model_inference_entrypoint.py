@@ -47,7 +47,7 @@ from tests.support import (
 from tests.training_support import training_inputs
 
 if TYPE_CHECKING:
-    from collections.abc import Generator
+    from collections.abc import Callable, Generator
     from pathlib import Path
 
 
@@ -446,41 +446,61 @@ def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
     assert _infer(trained, tmp_path / "inference") is ExitCode.REFUSED
 
 
+type TamperedInput = tuple[Path, Path, str | None]
+
+
+def _tamper_predictions(trained: Trained, training: RunManifest) -> TamperedInput:
+    table = ParquetPredictionTable(trained.predictions)
+    first, *rest = table.read()
+    table.write([replace(first, score=first.score + 1.0), *rest])
+    return trained.predictions, REPOSITORY_SECTION_HEADERS, training.predictions_sha256
+
+
+def _change_note_text(path: Path) -> None:
+    table = ParquetNoteTable(path)
+    first, *rest = table.read()
+    table.write([replace(first, text=first.text + " changed"), *rest])
+
+
+def _tamper_cohort(trained: Trained, training: RunManifest) -> TamperedInput:
+    _change_note_text(trained.notes)
+    return trained.notes, REPOSITORY_SECTION_HEADERS, training.dataset_sha256
+
+
+def _tamper_lemmas(trained: Trained, training: RunManifest) -> TamperedInput:
+    _change_note_text(trained.lemmas)
+    return trained.lemmas, REPOSITORY_SECTION_HEADERS, training.lemmas_sha256
+
+
+def _tamper_lexicon(trained: Trained, training: RunManifest) -> TamperedInput:
+    path = trained.manifest.with_name("foreign-lexicon.json")
+    path.write_bytes(REPOSITORY_SECTION_HEADERS.read_bytes() + b"\n")
+    assert training.diagnostic_strip is not None
+    return path, path, training.diagnostic_strip.lexicon_sha256
+
+
 @pytest.mark.parametrize(
-    "field",
-    ["predictions_sha256", "dataset_sha256", "lemmas_sha256", "diagnostic_strip"],
+    ("field", "tamper"),
+    [
+        ("predictions_sha256", _tamper_predictions),
+        ("dataset_sha256", _tamper_cohort),
+        ("lemmas_sha256", _tamper_lemmas),
+        ("diagnostic_strip", _tamper_lexicon),
+    ],
 )
 def test_foreign_input_is_refused_before_loading_model(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     field: str,
+    tamper: Callable[[Trained, RunManifest], TamperedInput],
 ) -> None:
     """Změněný vstup se odmítne podle původu ještě před načtením modelu."""
     trained = _train(
         tmp_path, lemmatized=field == "lemmas_sha256", strip=field == "diagnostic_strip"
     )
-    lexicon = REPOSITORY_SECTION_HEADERS
-    if field == "predictions_sha256":
-        table = ParquetPredictionTable(trained.predictions)
-        first, *rest = table.read()
-        table.write([replace(first, score=first.score + 1.0), *rest])
-        changed_path = trained.predictions
-    elif field == "diagnostic_strip":
-        changed_path = tmp_path / "foreign-lexicon.json"
-        changed_path.write_bytes(REPOSITORY_SECTION_HEADERS.read_bytes() + b"\n")
-        lexicon = changed_path
-    else:
-        changed_path = trained.notes if field == "dataset_sha256" else trained.lemmas
-        notes = ParquetNoteTable(changed_path)
-        first, *rest = notes.read()
-        notes.write([replace(first, text=first.text + " changed"), *rest])
-    training = json.loads(trained.manifest.read_bytes())
-    expected = (
-        training[field]["lexicon_sha256"]
-        if field == "diagnostic_strip"
-        else training[field]
-    )
+    training = RunManifest.model_validate_json(trained.manifest.read_bytes())
+    changed_path, lexicon, expected = tamper(trained, training)
     assert hashlib.sha256(changed_path.read_bytes()).hexdigest() != expected
     load = Mock(side_effect=AssertionError("Cizí vstup nesmí načíst model."))
     monkeypatch.setattr(model_inference.BranchModelDirectory, "load", load)
