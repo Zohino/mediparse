@@ -1,6 +1,5 @@
 """Obnova nastavení výpočetních vláken po měření."""
 
-import numpy as np
 import pytest
 from threadpoolctl import threadpool_info
 
@@ -8,20 +7,21 @@ from mediparse.infrastructure.measurement_threads import ProcessThreads
 
 
 def test_blas_threads_are_restored() -> None:
-    """OpenBLAS během okna používá dvě vlákna a po něm původní počet."""
-    np.zeros((2, 2)) @ np.ones((2, 2))
+    """OpenBLAS během okna změní počet vláken a po něm obnoví původní."""
+    pytest.importorskip("numpy")
     before = [
         item["num_threads"]
         for item in threadpool_info()
         if item["internal_api"] == "openblas"
     ]
     assert before
-    with ProcessThreads().limit(2):
+    target = before[0] + 1
+    with ProcessThreads().limit(target):
         assert [
             item["num_threads"]
             for item in threadpool_info()
             if item["internal_api"] == "openblas"
-        ] == [2] * len(before)
+        ] == [target] * len(before)
     assert [
         item["num_threads"]
         for item in threadpool_info()
@@ -33,6 +33,7 @@ def test_torch_threads_are_restored() -> None:
     """Na prostředí s torch se obnoví i jeho vlastní počet vláken."""
     torch = pytest.importorskip("torch")
     before = torch.get_num_threads()
-    with ProcessThreads().limit(2):
-        assert torch.get_num_threads() == 2
+    target = before + 1
+    with ProcessThreads().limit(target):
+        assert torch.get_num_threads() == target
     assert torch.get_num_threads() == before
