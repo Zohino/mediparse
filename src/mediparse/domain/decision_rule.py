@@ -82,7 +82,7 @@ class DecisionRule(BaseModel):
     týchž testových zpráv foldu 0 po warmupu, mezi started a finished
     v ModelInference. Benchmark celého kroku Snakemake se nepoužije.
     Měřená fáze běží s vlákny všech jader přidělených kroku
-    (``InferenceCosts.threads``), ověření shody s tréninkem na nastavení tréninku.
+    (``InferenceCosts.threads``), ověření souladu s tréninkem na nastavení tréninku.
     Běh mimo referenční stroj se neodmítá, výstup jen nese jeho hardware.
     CPU-sekundy zahrnují všechna vlákna. NVML měří celé zařízení včetně
     klidového odběru u obou ramen a klid se ani jednomu neodečítá.
