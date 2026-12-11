@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.application.diagnostic_strip import DiagnosticStripTable
-from mediparse.application.ports.experiment import InputCorpus, ModelCorpus
+from mediparse.application.ports.experiment import ModelCorpus, NoteCorpus
 from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.infrastructure.code_fingerprint import code_key
 from mediparse.infrastructure.file_digest import file_sha256
@@ -35,7 +35,7 @@ def model_corpus(
     Raises:
         InvalidInputError: Kohorta chybí nebo lexikon není platný.
     """
-    corpus = input_corpus(
+    corpus = note_corpus(
         cohort=paths.cohort,
         lemmas=paths.lemmas,
         lemmatized=lemmatized,
@@ -51,14 +51,14 @@ def model_corpus(
     )
 
 
-def input_corpus(
+def note_corpus(
     *,
     cohort: Path,
     lemmas: Path,
     lexicon: Path,
     lemmatized: bool,
     strip_diagnostic_sections: bool,
-) -> InputCorpus:
+) -> NoteCorpus:
     """Složí vstupní tabulku se stripem a otisky použitých dat.
 
     Returns:
@@ -71,7 +71,7 @@ def input_corpus(
         lemmatized=lemmatized,
         strip_diagnostic_sections=strip_diagnostic_sections,
     )
-    return InputCorpus(
+    return NoteCorpus(
         table=table,
         strip=strip,
         dataset_sha256=file_sha256(cohort),
@@ -164,13 +164,13 @@ class FileInputTables:
     lemmas: Path
     lexicon: Path
 
-    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputCorpus:
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> NoteCorpus:
         """Složí tabulku podle přepínačů lemmatized a strip_diagnostic_sections.
 
         Returns:
             Tabulka vstupního textu a její původ.
         """
-        return input_corpus(
+        return note_corpus(
             cohort=self.cohort,
             lemmas=self.lemmas,
             lemmatized=lemmatized,

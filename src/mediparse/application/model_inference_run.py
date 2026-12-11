@@ -17,9 +17,9 @@ if TYPE_CHECKING:
     from mediparse.application.ports.experiment import (
         Clock,
         HardwareObserver,
-        InputCorpus,
         MeasurementThreads,
         ModelSource,
+        NoteCorpus,
         PredictionSink,
         PredictionSource,
     )
@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 class InputTables(Protocol):
     """Vstupní tabulky podle lemmatizace a odstranění sekcí."""
 
-    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputCorpus:
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> NoteCorpus:
         """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""
 
 

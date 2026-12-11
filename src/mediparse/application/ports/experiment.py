@@ -137,7 +137,7 @@ class PilotSink(Protocol):
 
 
 @dataclass(frozen=True)
-class InputCorpus:
+class NoteCorpus:
     """Vstupní tabulka korpusu a záznamy jejího původu."""
 
     table: PatientNoteTable
@@ -147,7 +147,7 @@ class InputCorpus:
 
 
 @dataclass(frozen=True)
-class ModelCorpus(InputCorpus):
+class ModelCorpus(NoteCorpus):
     """Korpus modelového kroku doplněný o sdílený split."""
 
     split: SplitSource
