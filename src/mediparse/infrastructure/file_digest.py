@@ -6,7 +6,8 @@ import hashlib
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from mediparse.domain.digest import Loaded
+from mediparse.domain.digest import Loaded, listing_sha256
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.input_file import input_errors
 
 if TYPE_CHECKING:
@@ -25,6 +26,27 @@ def file_sha256(path: Path) -> str:
     """
     with input_errors(path), path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def directory_sha256(path: Path) -> str:
+    """Otiskne obsah adresáře výpisem relativních cest a SHA-256 souborů.
+
+    Returns:
+        SHA-256 seřazeného seznamu ve formátu sha256sum.
+
+    Raises:
+        InvalidInputError: Adresář chybí, je prázdný nebo jej nelze přečíst.
+    """
+    with input_errors(path):
+        files = [
+            (item.relative_to(path).as_posix(), file_sha256(item))
+            for item in path.rglob("*")
+            if item.is_file()
+        ]
+    if not files:
+        msg = f"Adresář {path} chybí nebo je prázdný."
+        raise InvalidInputError(msg)
+    return listing_sha256(files)
 
 
 @dataclass(frozen=True)
@@ -65,3 +87,27 @@ class FileArtifact:
             Hexadecimální SHA-256.
         """
         return file_sha256(self.path)
+
+
+@dataclass(frozen=True)
+class DirectoryArtifact:
+    """Adresář modelu s identitou všech souborů a jejich relativních cest."""
+
+    path: Path
+
+    @property
+    def source(self) -> str:
+        """Vrátí cestu adresáře.
+
+        Returns:
+            Textová cesta.
+        """
+        return str(self.path)
+
+    def sha256(self) -> str:
+        """Spočte otisk souborů adresáře.
+
+        Returns:
+            Hexadecimální SHA-256 výpisu.
+        """
+        return directory_sha256(self.path)

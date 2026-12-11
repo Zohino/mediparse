@@ -9,7 +9,13 @@ from unittest.mock import Mock
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile, file_sha256
+from mediparse.infrastructure.file_digest import (
+    DirectoryArtifact,
+    FileArtifact,
+    LoadedFile,
+    directory_sha256,
+    file_sha256,
+)
 from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
 
 if TYPE_CHECKING:
@@ -68,3 +74,43 @@ def test_loaded_file_reports_loader_error_before_digest(tmp_path: Path) -> None:
         LoadedFile(
             path, Mock(side_effect=InvalidInputError("Chybí vstup loaderu"))
         ).read()
+
+
+def test_directory_digest_is_sorted_sha256sum_listing(tmp_path: Path) -> None:
+    """Ruční výpis zahrnuje seřazené relativní cesty včetně podadresáře."""
+    (tmp_path / "b.txt").write_bytes(b"beta")
+    (tmp_path / "a.txt").write_bytes(b"alfa")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub/c.txt").write_bytes(b"gama")
+    listing = (
+        f"{hashlib.sha256(b'alfa').hexdigest()}  a.txt\n"
+        f"{hashlib.sha256(b'beta').hexdigest()}  b.txt\n"
+        f"{hashlib.sha256(b'gama').hexdigest()}  sub/c.txt\n"
+    )
+    artifact = DirectoryArtifact(tmp_path)
+    assert artifact.sha256() == hashlib.sha256(listing.encode()).hexdigest()
+    assert artifact.source == str(tmp_path)
+
+
+@pytest.mark.parametrize("change", ["content", "name"])
+def test_directory_digest_changes_with_content_and_name(
+    tmp_path: Path, change: str
+) -> None:
+    """Identitu mění přepsaný bajt i samotné přejmenování souboru."""
+    path = tmp_path / "a.txt"
+    path.write_bytes(b"alfa")
+    before = directory_sha256(tmp_path)
+    if change == "content":
+        path.write_bytes(b"Alfa")
+    else:
+        path.rename(tmp_path / "b.txt")
+    assert directory_sha256(tmp_path) != before
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_missing_or_empty_directory_is_refused(
+    tmp_path: Path, *, missing: bool
+) -> None:
+    """Chybějící ani prázdný adresář není identita modelu."""
+    with pytest.raises(InvalidInputError):
+        directory_sha256(tmp_path / "missing" if missing else tmp_path)
