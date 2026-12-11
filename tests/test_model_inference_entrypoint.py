@@ -486,7 +486,7 @@ def test_foreign_input_is_refused_before_loading_model(
     monkeypatch.setattr(model_inference.BranchModelDirectory, "load", load)
     assert _infer(trained, tmp_path, lexicon=lexicon) is ExitCode.REFUSED
     load.assert_not_called()
-    assert field in caplog.text
+    assert f"Vstupy inference neodpovídají tréninku: {field}." in caplog.text
     assert not (tmp_path / "inference.parquet").exists()
     assert not (tmp_path / "inference.costs.json").exists()
     assert not (tmp_path / "inference.manifest.json").exists()

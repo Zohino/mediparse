@@ -134,7 +134,7 @@ def test_refinement_refuses_foreign_screening_before_outputs(
     scorer = Mock()
     monkeypatch.setattr(stage_composition, "SklearnStageScorer", scorer)
     assert _run(paths) is ExitCode.REFUSED
-    assert field in caplog.text
+    assert f"Manifest předkola neodpovídá vstupům doladění: {field}." in caplog.text
     scorer.assert_not_called()
     assert not any(
         p.exists()

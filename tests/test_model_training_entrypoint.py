@@ -1093,7 +1093,7 @@ def test_training_checks_same_refinement_data(
     assert _run(paths) is (ExitCode.OK if mismatch is None else ExitCode.REFUSED)
     if mismatch is not None:
         assert _existing(paths) == []
-        assert mismatch in caplog.text
+        assert f"Manifest doladění neodpovídá tréninku: {mismatch}." in caplog.text
 
 
 def test_training_costs_carry_written_manifest_digest(tmp_path: Path) -> None:
