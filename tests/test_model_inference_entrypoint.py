@@ -150,20 +150,24 @@ def _infer(
         environ={},
         threads=2,
         paths=replace(paths, **changes),
+        revision=fixed_revision,
         cuda_visible_devices=cuda_visible_devices,
         cuda_device_order=None,
     )
 
 
 def test_writes_all_held_out_predictions(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Uložený model reprodukuje predikce všech odložených zpráv."""
+    """Uložený model reprodukuje predikce i z pracovního adresáře mimo git."""
     caplog.set_level(logging.INFO, logger="mediparse.application.model_inference_run")
     trained = _train(tmp_path)
     inference = tmp_path / "build" / "inference.parquet"
+    monkeypatch.chdir(tmp_path)
 
     code = _infer(trained, tmp_path, inference=inference)
+
+    assert code is ExitCode.OK
 
     rows = ParquetPredictionTable(inference).read()
     expected = ParquetPredictionTable(trained.predictions).read()
@@ -175,7 +179,6 @@ def test_writes_all_held_out_predictions(
     ] == [
         f"Uložený model {trained.model} dává stejné predikce jako trénink, predikcí: {len(expected)}."
     ]
-    assert code is ExitCode.OK
     assert [
         (row.row_id, row.fold, row.note_id, row.subject_id, row.diagnosis)
         for row in rows
@@ -390,9 +393,11 @@ def test_nvml_error_refuses_inference(
 def test_inference_main_forwards_cuda_environment(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Composition root přečte obě proměnné CUDA a předá je do run."""
+    """Composition root předá do run prostředí CUDA i zdroj revize."""
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "GPU-synthetic")
     monkeypatch.setenv("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
+    revision = Mock(return_value=fixed_revision)
+    monkeypatch.setattr(model_inference, "revision_source", revision)
     execute = Mock(return_value=ExitCode.OK)
     monkeypatch.setattr(model_inference, "run", execute)
     monkeypatch.setattr(model_inference, "configure_logging", Mock())
@@ -415,6 +420,10 @@ def test_inference_main_forwards_cuda_environment(
     assert code is ExitCode.OK
     assert execute.call_args.kwargs["cuda_visible_devices"] == "GPU-synthetic"
     assert execute.call_args.kwargs["cuda_device_order"] == "PCI_BUS_ID"
+    revision.assert_called_once_with(
+        model_inference.os.environ, model_inference.Path.cwd()
+    )
+    assert execute.call_args.kwargs["revision"] is fixed_revision
 
 
 def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:

@@ -982,6 +982,7 @@ def test_train_then_infer_embedding_and_network(
     costs = tmp_path / "inference.json"
     assert (
         model_inference.run(
+            revision=fixed_revision,
             threads=2,
             paths=InferencePaths(
                 cohort=paths.corpus.cohort,

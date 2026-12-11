@@ -34,7 +34,9 @@ from mediparse.infrastructure.run_manifest_file import load_run_manifest
 from mediparse.infrastructure.source_revision import revision_source
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
+
+    from mediparse.domain.environment import SourceRevision
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -64,17 +66,20 @@ def main(*, paths: InferencePaths, threads: int, log: Path) -> ExitCode:
         environ=os.environ,
         paths=paths,
         threads=threads,
+        revision=revision_source(os.environ, Path.cwd()),
         cuda_visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES"),
         cuda_device_order=os.environ.get("CUDA_DEVICE_ORDER"),
     )
 
 
+# Revize i provozní vstupy se vkládají odděleně, aby run nezávisel na prostředí procesu.
 @refusing_invalid_input
-def run(
+def run(  # ruff: ignore[too-many-arguments]
     *,
     environ: Mapping[str, str],
     paths: InferencePaths,
     threads: int,
+    revision: Callable[[], SourceRevision],
     cuda_visible_devices: str | None,
     cuda_device_order: str | None,
 ) -> ExitCode:
@@ -93,7 +98,7 @@ def run(
         rule=LoadedFile(paths.rule, load_decision_rule),
         manifest=JsonModelFile(paths.manifest),
         inference_file=FileArtifact(paths.inference),
-        environment=TrainedModelEnvironment(revision_source(environ, Path.cwd())),
+        environment=TrainedModelEnvironment(revision),
         predictions_file=FileArtifact(paths.predictions),
         tables=FileInputTables(paths.cohort, paths.lemmas, paths.lexicon),
         predictions=ParquetPredictionTable(paths.predictions),
