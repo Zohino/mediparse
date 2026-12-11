@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 def test_latency_plan_requires_at_least_one_sample() -> None:
     """Plán bez měřených vzorků nemá definovanou latenci."""
     with pytest.raises(ValidationError, match="samples"):
-        LatencyPlan(warmup=0, samples=0)
+        LatencyPlan(warmup=0, samples=0, seed=0)
 
 
 def test_nearest_rank_of_three_unsorted_values() -> None:
@@ -121,9 +121,9 @@ def _inference_costs(
     gpus: tuple[GpuDevice, ...], usages: tuple[GpuUsage, ...]
 ) -> InferenceCosts:
     return InferenceCosts(
-        plan=LatencyPlan(warmup=0, samples=1),
+        plan=LatencyPlan(warmup=0, samples=1, seed=0),
         latency=latency([0.1]),
-        batch=BatchThroughput(notes=1, seconds=0.1),
+        batch=BatchThroughput(notes=1, seconds=0.1, cpu_seconds=0.0),
         hardware=Hardware(
             cpu_model="Synthetic CPU",
             logical_cores=2,
@@ -164,3 +164,15 @@ def test_negative_gpu_window_is_rejected() -> None:
     """Záporná délka okna nemůže vyjadřovat spotřebovaný čas GPU."""
     with pytest.raises(ValidationError, match="seconds"):
         GpuMeasurement(seconds=-1.0, devices=())
+
+
+def test_latency_plan_requires_seed() -> None:
+    """Bez seedu nelze reprodukovat výběr zpráv latence."""
+    with pytest.raises(ValidationError, match="seed"):
+        LatencyPlan.model_validate({"warmup": 0, "samples": 1})
+
+
+def test_negative_batch_cpu_seconds_is_refused() -> None:
+    """CPU čas dávky nesmí být záporný."""
+    with pytest.raises(ValidationError, match="cpu_seconds"):
+        BatchThroughput(notes=1, seconds=0.1, cpu_seconds=-1.0)

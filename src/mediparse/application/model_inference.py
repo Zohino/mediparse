@@ -77,7 +77,9 @@ class ModelInference:
         started = self.clock.now()
         actual = classifier.classify(ordered_texts)
         finished = self.clock.now()
-        batch = BatchThroughput(notes=len(note_ids), seconds=finished - started)
+        batch = BatchThroughput(
+            notes=len(note_ids), seconds=finished - started, cpu_seconds=0.0
+        )
         keyed = {
             (note_id, d): value
             for note_id, row in zip(note_ids, actual, strict=True)

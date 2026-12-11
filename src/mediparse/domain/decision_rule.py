@@ -69,6 +69,9 @@ class DecisionRule(BaseModel):
     okna zprávy; vedle p95 se reportuje medián. Hranice 10krát bude podle
     odhadu nejspíš splněna: vymezuje levnější model, není silným testem.
 
+    Latence se měří na náhodném vzorku ``latency.samples`` zpráv testové části
+    bez opakování (``random.Random(latency.seed)``); ``seed`` pravidla je jen seed bootstrapu.
+
     Energie inference v J = CPU-sekundy procesu krát ``cpu_watts_per_core``
     plus energie GPU z NVML. Obě ramena měří totéž okno dávkové klasifikace
     týchž testových zpráv foldu 0 po warmupu, mezi started a finished

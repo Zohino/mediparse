@@ -363,3 +363,6 @@ def write_czech(root: Path, texts: Mapping[str, str]) -> None:
         InputNote(note_id, subject_of(note_id), Language.CS, text, frozenset())
         for note_id, text in texts.items()
     ])
+
+
+REPOSITORY_DECISION_RULE: Final = REPOSITORY / "config" / "decision_rule.json"

@@ -303,7 +303,7 @@ def test_writes_aggregate_costs_with_measurement_plan(tmp_path: Path) -> None:
     assert (
         written.plan
         == model_inference.LATENCY_PLAN
-        == LatencyPlan(warmup=10, samples=100)
+        == LatencyPlan(warmup=10, samples=100, seed=0)
     )
     assert written.latency.samples == min(100, count)
     assert written.batch.notes == count

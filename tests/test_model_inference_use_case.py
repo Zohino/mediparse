@@ -38,7 +38,7 @@ ANSWER = (
     Classification(predicted=True, score=1.5),
     Classification(predicted=False, score=-0.5),
 )
-PLAN = LatencyPlan(warmup=0, samples=1)
+PLAN = LatencyPlan(warmup=0, samples=1, seed=0)
 
 
 @dataclass
@@ -198,7 +198,10 @@ def test_measures_batch_and_three_samples_after_warmup() -> None:
     answer = (*ANSWER, Classification(predicted=True, score=2.0))
     clock = _FakeClock(iter([-1.0, 0.0, 0.0, 0.1, 0.125, 0.425, 0.425, 0.625]))
     use_case, classifier, sink = _use_case(
-        items=items, answer=answer, clock=clock, plan=LatencyPlan(warmup=2, samples=3)
+        items=items,
+        answer=answer,
+        clock=clock,
+        plan=LatencyPlan(warmup=2, samples=3, seed=0),
     )
 
     result = use_case.run()
@@ -221,7 +224,7 @@ def test_measures_batch_and_three_samples_after_warmup() -> None:
 
 def test_warmup_cycles_and_samples_stop_at_note_count() -> None:
     """Pět zahřívacích volání cyklí dvě zprávy, měření použije každou jen jednou."""
-    use_case, classifier, _ = _use_case(plan=LatencyPlan(warmup=5, samples=100))
+    use_case, classifier, _ = _use_case(plan=LatencyPlan(warmup=5, samples=100, seed=0))
 
     result = use_case.run()
 
@@ -247,7 +250,7 @@ def test_five_diagnoses_are_paired_by_key_and_each_text_measured_once() -> None:
         for note_id, score in (("3-DS-1", 1.5), ("1-DS-1", -0.5))
     )
     use_case, classifier, sink = _use_case(
-        items=items, plan=LatencyPlan(warmup=2, samples=100)
+        items=items, plan=LatencyPlan(warmup=2, samples=100, seed=0)
     )
     result = use_case.run()
     assert result.predictions == items

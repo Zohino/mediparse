@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
     from pathlib import Path
 
-LATENCY_PLAN: Final = LatencyPlan(warmup=10, samples=100)
+LATENCY_PLAN: Final = LatencyPlan(warmup=10, samples=100, seed=0)
 
 
 @dataclass(frozen=True, kw_only=True)

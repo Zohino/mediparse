@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mediparse.domain.environment import GpuDevice, Hardware
+from mediparse.domain.seed import Seed
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -22,6 +23,7 @@ class LatencyPlan(BaseModel):
 
     warmup: Annotated[int, Field(ge=0)]
     samples: Annotated[int, Field(ge=1)]
+    seed: Seed
 
 
 class Latency(BaseModel):
@@ -41,6 +43,7 @@ class BatchThroughput(BaseModel):
 
     notes: Annotated[int, Field(ge=1)]
     seconds: Annotated[float, Field(ge=0)]
+    cpu_seconds: Annotated[float, Field(ge=0)]
 
 
 class GpuUsage(BaseModel):
