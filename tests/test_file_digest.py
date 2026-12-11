@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -112,5 +113,23 @@ def test_missing_or_empty_directory_is_refused(
     tmp_path: Path, *, missing: bool
 ) -> None:
     """Chybějící ani prázdný adresář není identita modelu."""
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(
+        InvalidInputError, match="neexistuje" if missing else "chybí nebo je prázdný"
+    ):
         directory_sha256(tmp_path / "missing" if missing else tmp_path)
+
+
+def test_unreadable_subdirectory_is_refused(tmp_path: Path) -> None:
+    """Nečitelná část modelu nesmí zmizet z otisku jeho souborů."""
+    if os.geteuid() == 0:
+        pytest.skip("Root může číst i adresář bez oprávnění.")
+    (tmp_path / "model.json").write_bytes(b"{}")
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    (locked / "weights").write_bytes(b"weights")
+    locked.chmod(0)
+    try:
+        with pytest.raises(InvalidInputError, match="nelze přečíst"):
+            directory_sha256(tmp_path)
+    finally:
+        locked.chmod(0o700)

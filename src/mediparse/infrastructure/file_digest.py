@@ -37,12 +37,16 @@ def directory_sha256(path: Path) -> str:
     Raises:
         InvalidInputError: Adresář chybí, je prázdný nebo jej nelze přečíst.
     """
+
+    def raise_walk_error(error: OSError) -> None:
+        raise error
+
+    files = []
     with input_errors(path):
-        files = [
-            (item.relative_to(path).as_posix(), file_sha256(item))
-            for item in path.rglob("*")
-            if item.is_file()
-        ]
+        for root, _, names in path.walk(on_error=raise_walk_error):
+            for name in names:
+                item = root / name
+                files.append((item.relative_to(path).as_posix(), file_sha256(item)))
     if not files:
         msg = f"Adresář {path} chybí nebo je prázdný."
         raise InvalidInputError(msg)
