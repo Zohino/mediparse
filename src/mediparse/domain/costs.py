@@ -89,7 +89,13 @@ class InferenceCosts(BaseModel):
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
     training_manifest_sha256: Sha256
-    threads: Annotated[int, Field(ge=1)]
+    threads: Annotated[
+        int,
+        Field(
+            ge=1,
+            description="Strop vláken BLAS/OpenMP/torch v měřené fázi; knihovny s vlastním počtem vláken (LightGBM n_jobs) ho nepřebírají.",
+        ),
+    ]
     plan: LatencyPlan
     latency: Latency
     batch: BatchThroughput
