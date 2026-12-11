@@ -12,7 +12,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.run_manifest import (
     RefinementCandidate,
     StageRefinementManifest,
-    ensure_stage_lineage,
+    ensure_lineage,
 )
 from mediparse.domain.stage_refinement import widen
 from mediparse.domain.stage_tuning import BRANCH_KEY, stage_candidates
@@ -48,15 +48,18 @@ class StageRefinementRun:
         normalizations = stage_normalizations(
             services.normalizations, inputs.stage.value
         )
-        ensure_stage_lineage(
+        ensure_lineage(
             inputs.screening_manifest.value,
-            config_sha256=inputs.stage.sha256,
-            results_sha256=inputs.screening.sha256,
-            dataset_sha256=corpus.dataset_sha256,
-            split_sha256=corpus.split.read().split.sha256(),
-            diagnostic_strip=corpus.strip,
-            text_normalization=normalizations,
-            best_trial=candidates[0].number,
+            {
+                "config_sha256": inputs.stage.sha256,
+                "results_sha256": inputs.screening.sha256,
+                "dataset_sha256": corpus.dataset_sha256,
+                "split_sha256": corpus.split.read().split.sha256(),
+                "diagnostic_strip": corpus.strip,
+                "text_normalization": normalizations,
+                "best_trial": candidates[0].number,
+            },
+            subject="Manifest předkola neodpovídá vstupům doladění",
         )
         try:
             config = widen(inputs.stage.value, inputs.refinement.value)

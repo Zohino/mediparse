@@ -24,9 +24,9 @@ from mediparse.domain.run_manifest import (
     EvaluationManifest,
     RefinementCandidate,
     RunManifest,
+    ensure_lineage,
     ensure_refinement_lineage,
     ensure_row_folds,
-    ensure_training_lineage,
 )
 from tests.manifest_support import refinement_manifest
 
@@ -421,7 +421,11 @@ def test_lineage_names_all_mismatched_fields(matching: str) -> None:
     )
     digests[matching] = DIGEST
     with pytest.raises(InvalidInputError) as error:
-        ensure_training_lineage(RunManifest.model_validate(_fields()), **digests)
+        ensure_lineage(
+            RunManifest.model_validate(_fields()),
+            {**digests},
+            subject="Vstupy evaluace neodpovídají tréninku",
+        )
     for field in digests:
         assert (field in str(error.value)) == (field != matching)
     assert "c" * 64 not in str(error.value)
@@ -429,11 +433,14 @@ def test_lineage_names_all_mismatched_fields(matching: str) -> None:
 
 def test_matching_training_lineage_is_accepted() -> None:
     """Shodné vstupy pokračují bez výjimky."""
-    ensure_training_lineage(
+    ensure_lineage(
         RunManifest.model_validate(_fields()),
-        predictions_sha256=DIGEST,
-        dataset_sha256=DIGEST,
-        split_sha256=DIGEST,
+        {
+            "predictions_sha256": DIGEST,
+            "dataset_sha256": DIGEST,
+            "split_sha256": DIGEST,
+        },
+        subject="Vstupy evaluace neodpovídají tréninku",
     )
 
 
@@ -694,3 +701,25 @@ def test_row_folds_error_has_context(
     )
     with pytest.raises(InvalidInputError, match=message):
         ensure_row_folds(trainings, 5)
+
+
+def test_lineage_reports_all_mismatched_fields() -> None:
+    """Kontrola vrátí předmět a obě odlišná pole v jediném odmítnutí."""
+    with pytest.raises(
+        InvalidInputError, match="Původ testu: dataset_sha256, predictions_sha256"
+    ):
+        ensure_lineage(
+            RunManifest.model_validate(_fields()),
+            {"dataset_sha256": "0" * 64, "predictions_sha256": "1" * 64},
+            subject="Původ testu",
+        )
+
+
+def test_lineage_unknown_field_is_programming_error() -> None:
+    """Překlep v očekávaném poli se nesmí tvářit jako chyba dat."""
+    with pytest.raises(ValueError, match="unknown"):
+        ensure_lineage(
+            RunManifest.model_validate(_fields()),
+            {"unknown": None},
+            subject="Původ testu",
+        )

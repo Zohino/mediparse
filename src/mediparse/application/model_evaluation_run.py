@@ -10,8 +10,8 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.run_manifest import (
     EvaluatedFold,
     EvaluationManifest,
+    ensure_lineage,
     ensure_row_folds,
-    ensure_training_lineage,
 )
 
 if TYPE_CHECKING:
@@ -65,11 +65,14 @@ class ModelEvaluationRun:
             loaded = fold.training.read()
             predictions_digest = fold.predictions_file.sha256()
             try:
-                ensure_training_lineage(
+                ensure_lineage(
                     loaded.value,
-                    predictions_sha256=predictions_digest,
-                    dataset_sha256=dataset_digest,
-                    split_sha256=split_digest,
+                    {
+                        "predictions_sha256": predictions_digest,
+                        "dataset_sha256": dataset_digest,
+                        "split_sha256": split_digest,
+                    },
+                    subject="Vstupy evaluace neodpovídají tréninku",
                 )
             except InvalidInputError as error:
                 msg = f"Manifest {loaded.source}: {error}"
