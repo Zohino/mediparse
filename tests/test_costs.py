@@ -121,6 +121,7 @@ def _inference_costs(
     gpus: tuple[GpuDevice, ...], usages: tuple[GpuUsage, ...]
 ) -> InferenceCosts:
     return InferenceCosts(
+        threads=2,
         plan=LatencyPlan(warmup=0, samples=1, seed=0),
         latency=latency([0.1]),
         batch=BatchThroughput(notes=1, seconds=0.1, cpu_seconds=0.0),
@@ -176,3 +177,10 @@ def test_negative_batch_cpu_seconds_is_refused() -> None:
     """CPU čas dávky nesmí být záporný."""
     with pytest.raises(ValidationError, match="cpu_seconds"):
         BatchThroughput(notes=1, seconds=0.1, cpu_seconds=-1.0)
+
+
+def test_inference_requires_positive_threads() -> None:
+    """Nula vláken není měřitelná konfigurace inference."""
+    costs = _inference_costs((), ()).model_dump() | {"threads": 0}
+    with pytest.raises(ValidationError, match="threads"):
+        InferenceCosts.model_validate(costs)

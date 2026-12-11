@@ -15,4 +15,6 @@ paths = InferencePaths(
     costs=Path(snakemake.output.costs),
 )
 
-raise SystemExit(main(paths=paths, log=Path(snakemake.log[0])))
+raise SystemExit(
+    main(paths=paths, threads=snakemake.threads, log=Path(snakemake.log[0]))
+)

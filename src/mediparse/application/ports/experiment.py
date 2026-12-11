@@ -215,3 +215,10 @@ class MetricsSource(Protocol):
 
     def read(self) -> tuple[DiagnosisMetrics, ...]:
         """Přečte metriky v pořadí zdroje."""
+
+
+class MeasurementThreads(Protocol):
+    """Nastavení výpočetních vláken jen pro měření inference."""
+
+    def limit(self, threads: int) -> AbstractContextManager[None]:
+        """Nastaví počet vláken a po výstupu obnoví původní hodnoty."""

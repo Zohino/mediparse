@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from random import Random
 from typing import TYPE_CHECKING, Final
 
 from mediparse.application.model_inference_run import ModelInferenceRun
@@ -19,8 +20,9 @@ from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.measurement_threads import ProcessThreads
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
-from mediparse.infrastructure.perf_clock import PerfCounterClock
+from mediparse.infrastructure.perf_clock import PerfCounterClock, ProcessTimeClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.run_manifest_file import load_run_manifest
 
@@ -45,7 +47,7 @@ class InferencePaths:
     costs: Path
 
 
-def main(*, paths: InferencePaths, log: Path) -> ExitCode:
+def main(*, paths: InferencePaths, threads: int, log: Path) -> ExitCode:
     """Krok pravidla: diagnostika do souboru logu pravidla.
 
     Returns:
@@ -55,6 +57,7 @@ def main(*, paths: InferencePaths, log: Path) -> ExitCode:
     return run(
         environ=os.environ,
         paths=paths,
+        threads=threads,
         cuda_visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES"),
         cuda_device_order=os.environ.get("CUDA_DEVICE_ORDER"),
     )
@@ -65,6 +68,7 @@ def run(
     *,
     environ: Mapping[str, str],
     paths: InferencePaths,
+    threads: int,
     cuda_visible_devices: str | None,
     cuda_device_order: str | None,
 ) -> ExitCode:
@@ -86,6 +90,10 @@ def run(
         model=BranchModelDirectory(paths.model),
         inference=ParquetPredictionTable(paths.inference),
         clock=PerfCounterClock(),
+        cpu_clock=ProcessTimeClock(),
+        threads=ProcessThreads(),
+        thread_count=threads,
+        random_source=Random,
         plan=LATENCY_PLAN,
         hardware=MonitoredHardware(cuda_visible_devices, cuda_device_order),
         model_file=FileArtifact(paths.model),

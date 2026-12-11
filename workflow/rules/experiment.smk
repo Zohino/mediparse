@@ -90,6 +90,8 @@ rule infer_model:
         "<logs>/experiment/{row}/fold-{fold}/infer_model.log",
     benchmark:
         "<results>/experiment/{row}/fold-{fold}/benchmarks/infer_model.tsv"
+    # Měření využije všechna jádra a vyloučí souběžnou inferenci.
+    threads: workflow.cores
     params:
         code=code_fingerprint("workflow/scripts/infer_model.py"),
     script:

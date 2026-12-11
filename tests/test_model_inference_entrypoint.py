@@ -143,6 +143,7 @@ def _infer(
     )
     return model_inference.run(
         environ={},
+        threads=2,
         paths=replace(paths, **changes),
         cuda_visible_devices=cuda_visible_devices,
         cuda_device_order=None,
@@ -357,12 +358,13 @@ def test_inference_records_visible_gpu_and_measurement(
     )
     assert costs.hardware.gpus == (device,)
     assert costs.gpu == measurement
+    assert costs.threads == 2
 
 
 def test_nvml_error_refuses_inference(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Chyba NVML nezapíše predikce ani neúplné náklady inference."""
+    """Chyba měření NVML ponechá ověřené predikce, náklady nezapíše."""
     trained = _train(tmp_path)
     monkeypatch.setattr(
         pynvml,
@@ -373,7 +375,7 @@ def test_nvml_error_refuses_inference(
     code = _infer(trained, tmp_path, cuda_visible_devices=None)
 
     assert code is ExitCode.REFUSED
-    assert not (tmp_path / "inference.parquet").exists()
+    assert (tmp_path / "inference.parquet").exists()
     assert not (tmp_path / "inference.costs.json").exists()
 
 
@@ -397,6 +399,7 @@ def test_inference_main_forwards_cuda_environment(
             inference=tmp_path / "inference.parquet",
             costs=tmp_path / "costs.json",
         ),
+        threads=2,
         log=tmp_path / "infer.log",
     )
     assert code is ExitCode.OK

@@ -86,6 +86,7 @@ class InferenceCosts(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
+    threads: Annotated[int, Field(ge=1)]
     plan: LatencyPlan
     latency: Latency
     batch: BatchThroughput

@@ -11,10 +11,14 @@ from mediparse.domain.costs import InferenceCosts
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from random import Random
+
     from mediparse.application.ports.experiment import (
         Clock,
         HardwareObserver,
         InputTable,
+        MeasurementThreads,
         ModelSource,
         PredictionSink,
         PredictionSource,
@@ -50,6 +54,10 @@ class ModelInferenceRun:
     clock: Clock
     plan: LatencyPlan
     hardware: HardwareObserver
+    cpu_clock: Clock
+    threads: MeasurementThreads
+    thread_count: int
+    random_source: Callable[[int], Random]
     model_file: Artifact
     costs: ManifestSink[InferenceCosts]
 
@@ -74,16 +82,21 @@ class ModelInferenceRun:
             inference=self.inference,
             clock=self.clock,
             plan=self.plan,
+            hardware=self.hardware,
+            cpu_clock=self.cpu_clock,
+            threads=self.threads,
+            thread_count=self.thread_count,
+            random_source=self.random_source,
         )
-        with self.hardware.observe() as observed:
-            inferred = step.run()
+        inferred = step.run()
         self.costs.write(
             InferenceCosts(
                 plan=self.plan,
+                threads=self.thread_count,
                 latency=inferred.latency,
                 batch=inferred.batch,
-                hardware=observed.hardware,
-                gpu=observed.measurement(),
+                hardware=inferred.hardware,
+                gpu=inferred.gpu,
             ),
         )
         logger.info(

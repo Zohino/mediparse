@@ -394,6 +394,10 @@ ignore = [
     "error-instead-of-exception", # odmítnutí neplatného vstupu je očekávaný stav: hláška bez tracebacku
 ]
 
+"src/mediparse/entrypoints/model_inference.py" = [
+    "suspicious-non-cryptographic-random-usage", # seedovaný vzorek latence, ne kryptografie
+]
+
 "src/mediparse/synthetic/entrypoints/synthetic_plans.py" = [
     "suspicious-non-cryptographic-random-usage", # seedovaná simulace plánů, ne kryptografie
 ]
