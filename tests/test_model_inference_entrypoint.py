@@ -43,6 +43,7 @@ from tests.support import (
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_SECTION_HEADERS,
     fixed_revision,
+    logged,
 )
 from tests.training_support import training_inputs
 
@@ -171,12 +172,9 @@ def test_writes_all_held_out_predictions(
 
     rows = ParquetPredictionTable(inference).read()
     expected = ParquetPredictionTable(trained.predictions).read()
-    assert [
-        record.getMessage()
-        for record in caplog.records
-        if record.name == "mediparse.application.model_inference_run"
-        and record.levelno == logging.INFO
-    ] == [
+    assert logged(
+        caplog, "mediparse.application.model_inference_run", level=logging.INFO
+    ) == [
         f"Uložený model {trained.model} dává stejné predikce jako trénink, predikcí: {len(expected)}."
     ]
     assert [
@@ -603,11 +601,8 @@ def test_non_reference_machine_logs_warning(
     """Stroj bez viditelné GPU doběhne s jedním varováním use casu."""
     trained = _train(tmp_path)
     assert _infer(trained, tmp_path) is ExitCode.OK
-    warnings = [
-        record
-        for record in caplog.records
-        if record.name == "mediparse.application.model_inference_run"
-        and record.levelno == logging.WARNING
-    ]
+    warnings = logged(
+        caplog, "mediparse.application.model_inference_run", level=logging.WARNING
+    )
     assert len(warnings) == 1
-    assert "referenčním stroji" in warnings[0].getMessage()
+    assert "referenčním stroji" in warnings[0]

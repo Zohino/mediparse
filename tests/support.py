@@ -349,13 +349,19 @@ class FixedArtifact:
         return self.digest
 
 
-def logged(caplog: pytest.LogCaptureFixture, logger: str) -> list[str]:
-    """Vybere celé zprávy daného loggeru.
+def logged(
+    caplog: pytest.LogCaptureFixture, logger: str, level: int | None = None
+) -> list[str]:
+    """Vybere celé zprávy daného loggeru, případně jen zadané úrovně.
 
     Returns:
         Zprávy v pořadí vydání.
     """
-    return [record.getMessage() for record in caplog.records if record.name == logger]
+    return [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == logger and (level is None or record.levelno == level)
+    ]
 
 
 def write_czech(root: Path, texts: Mapping[str, str]) -> None:
