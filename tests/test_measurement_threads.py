@@ -1,5 +1,7 @@
 """Obnova nastavení výpočetních vláken po měření."""
 
+from importlib import import_module
+
 import pytest
 from threadpoolctl import threadpool_info
 
@@ -8,7 +10,7 @@ from mediparse.infrastructure.measurement_threads import ProcessThreads
 
 def test_blas_threads_are_restored() -> None:
     """OpenBLAS během okna změní počet vláken a po něm obnoví původní."""
-    pytest.importorskip("numpy")
+    import_module("numpy")
     before = [
         item["num_threads"]
         for item in threadpool_info()
