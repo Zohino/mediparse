@@ -1,4 +1,4 @@
-"""Monotonní hodiny s nejvyšším dostupným rozlišením pro krátké intervaly."""
+"""Hodiny reálného času a CPU času procesu pro měření nákladů."""
 
 from dataclasses import dataclass
 from time import perf_counter, process_time

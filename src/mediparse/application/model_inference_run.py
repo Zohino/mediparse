@@ -66,7 +66,9 @@ class ModelInferenceRun:
     costs: ManifestSink[InferenceCosts]
 
     def run(self) -> None:
-        """Ověří soulad predikcí uloženého modelu s tréninkem a zapíše náklady.
+        """Ověří predikce, zapíše náklady a manifest inference.
+
+        Mimo referenční stroj zaloguje varování.
 
         Raises:
             InvalidInputError: Vstupy neodpovídají původu tréninku nebo chybí jeho knihovna.

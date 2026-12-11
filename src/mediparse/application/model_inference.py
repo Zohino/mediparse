@@ -63,7 +63,8 @@ class ModelInference:
         """Ověří a zapíše predikce načteného modelu a změří dávku i zahřátou inferenci.
 
         Returns:
-            Predikce v pořadí tréninku, latence zpráv a doba klasifikace dávky.
+            Predikce v pořadí tréninku, latence zpráv, čas dávky a HW
+            s měřením GPU okna dávky.
 
         Raises:
             InvalidInputError: Odložená zpráva nemá text v tabulce, predikce jsou
