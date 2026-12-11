@@ -341,6 +341,18 @@ def test_inference_records_visible_gpu_and_measurement(
             ),
         ),
     )
+    limits: list[int] = []
+
+    @contextmanager
+    def recording_limit(threads: int) -> Generator[None]:
+        limits.append(threads)
+        yield
+
+    monkeypatch.setattr(
+        model_inference,
+        "ProcessThreads",
+        lambda: SimpleNamespace(limit=recording_limit),
+    )
     closed = Event()
 
     def result() -> GpuMeasurement:
@@ -369,7 +381,7 @@ def test_inference_records_visible_gpu_and_measurement(
     )
     assert costs.hardware.gpus == (device,)
     assert costs.gpu == measurement
-    assert costs.threads == 2
+    assert limits == [2] == [costs.threads]
 
 
 def test_nvml_error_refuses_inference(
