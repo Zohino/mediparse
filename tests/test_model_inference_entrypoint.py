@@ -21,7 +21,7 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import GpuDevice
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import TextPreprocessing
-from mediparse.domain.run_manifest import InferenceManifest
+from mediparse.domain.run_manifest import InferenceManifest, RunManifest
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import nvml_gpu
@@ -493,9 +493,14 @@ def test_inference_costs_carry_training_manifest_digest(tmp_path: Path) -> None:
     )
 
 
-def test_inference_writes_manifest_bound_to_training(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("lemmatized", "strip"), [(False, False), (True, False), (False, True)]
+)
+def test_inference_writes_manifest_bound_to_training(
+    tmp_path: Path, *, lemmatized: bool, strip: bool
+) -> None:
     """Manifest obsahuje nezávisle vypočtené otisky a při opakování stejné bajty."""
-    trained = _train(tmp_path)
+    trained = _train(tmp_path, lemmatized=lemmatized, strip=strip)
     assert _infer(trained, tmp_path) is ExitCode.OK
     path = tmp_path / "inference.manifest.json"
     before = path.read_bytes()
@@ -530,8 +535,14 @@ def test_inference_writes_manifest_bound_to_training(tmp_path: Path) -> None:
         manifest.environment.packages.keys()
         == json.loads(trained.manifest.read_bytes())["environment"]["packages"].keys()
     )
-    assert manifest.lemmas_sha256 is None
-    assert manifest.diagnostic_strip is None
+    assert manifest.lemmas_sha256 == (
+        hashlib.sha256(trained.lemmas.read_bytes()).hexdigest() if lemmatized else None
+    )
+    assert manifest.diagnostic_strip == (
+        RunManifest.model_validate_json(trained.manifest.read_bytes()).diagnostic_strip
+        if strip
+        else None
+    )
     assert _infer(trained, tmp_path) is ExitCode.OK
     assert path.read_bytes() == before
 
