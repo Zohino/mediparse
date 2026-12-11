@@ -114,8 +114,9 @@ class TrainedModelEnvironment:
             InvalidInputError: Některá knihovna uvedená v tréninku není instalovaná.
         """
         try:
-            packages = installed_versions(config.environment.packages)
+            return InstalledEnvironment(
+                tuple(config.environment.packages), self.revision
+            ).capture()
         except PackageNotFoundError as error:
             msg = f"Chybí balíček prostředí tréninku: {error.name}."
             raise InvalidInputError(msg) from error
-        return Environment(packages=packages, source=self.revision())
