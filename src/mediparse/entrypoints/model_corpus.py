@@ -42,13 +42,7 @@ def model_corpus(
         strip_diagnostic_sections=strip_diagnostic_sections,
         lexicon=paths.lexicon,
     )
-    return ModelCorpus(
-        table=corpus.table,
-        strip=corpus.strip,
-        split=ParquetSplitTable(paths.split),
-        dataset_sha256=corpus.dataset_sha256,
-        lemmas_sha256=corpus.lemmas_sha256,
-    )
+    return ModelCorpus(**vars(corpus), split=ParquetSplitTable(paths.split))
 
 
 def note_corpus(
@@ -64,54 +58,21 @@ def note_corpus(
     Returns:
         Korpus bez splitu, s otiskem lemmat jen při jejich použití.
     """
-    table, strip = model_input_table(
-        cohort=cohort,
-        lemmas=lemmas,
-        lexicon=lexicon,
-        lemmatized=lemmatized,
-        strip_diagnostic_sections=strip_diagnostic_sections,
-    )
+    table: PatientNoteTable = ParquetNoteTable(lemmas if lemmatized else cohort)
+    strip = None
+    if strip_diagnostic_sections:
+        sections = load_section_lexicon(lexicon)
+        strip = DiagnosticStrip(
+            sections=tuple(sections.diagnostic_sections),
+            lexicon_sha256=file_sha256(lexicon),
+        )
+        table = DiagnosticStripTable(table, sections)
     return NoteCorpus(
         table=table,
         strip=strip,
         dataset_sha256=file_sha256(cohort),
         lemmas_sha256=file_sha256(lemmas) if lemmatized else None,
     )
-
-
-def model_input_table(
-    *,
-    cohort: Path,
-    lemmas: Path,
-    lemmatized: bool,
-    strip_diagnostic_sections: bool,
-    lexicon: Path,
-) -> tuple[PatientNoteTable, DiagnosticStrip | None]:
-    """Složí tabulku zpráv pro trénink, inferenci i ladění a záznam stripu pro manifest.
-
-    Trénink, ladění modelů i stupňů a inference používají stejné volby,
-    aby klasifikovaly týž text.
-
-    Args:
-        cohort: Cesta k tabulce kohorty.
-        lemmas: Cesta k lemmatizované tabulce kohorty.
-        lemmatized: Přepínač čtení lemmat.
-        strip_diagnostic_sections: Přepínač odstranění diagnostických sekcí.
-        lexicon: Cesta k lexikonu diagnostických sekcí.
-
-    Returns:
-        Tabulka beze změny a ``None``, když přepínač stripu je vypnutý. Jinak tabulka bez
-        diagnostických sekcí a záznam s jejich seřazenými klíči a otiskem lexikonu.
-    """
-    table = ParquetNoteTable(lemmas if lemmatized else cohort)
-    if not strip_diagnostic_sections:
-        return table, None
-    sections = load_section_lexicon(lexicon)
-    record = DiagnosticStrip(
-        sections=tuple(sections.diagnostic_sections),
-        lexicon_sha256=file_sha256(lexicon),
-    )
-    return DiagnosticStripTable(table, sections), record
 
 
 def checkpoint_key(
