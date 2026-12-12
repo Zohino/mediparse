@@ -3,3 +3,5 @@
 pixi.lock merge=binary linguist-generated=true
 
 resources/icd/*.txt -text -diff linguist-generated=true
+
+resources/icd/*.zip binary
