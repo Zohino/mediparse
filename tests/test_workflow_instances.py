@@ -284,17 +284,17 @@ def test_czech_cohort_consumers_require_translation_provenance(
         targets = ["build/smoketest/lemmas-cs.parquet"]
     jobs = planned_jobs(tmp_path, targets, mode)
     manifest = "results/translation/cohort.json"
+    resources = "resources/mimic" if mode == "mimic" else "build/smoketest"
+    consumers = [
+        job
+        for job in jobs
+        if job["rule"] != "translation_corpus"
+        and f"{resources}/cohort-cs.parquet" in cast("list[str]", job.get("input", []))
+    ]
+    assert len(consumers) >= 21
     if mode == "synthetic":
         assert all(
             manifest not in cast("list[str]", job.get("input", [])) for job in jobs
         )
         return
-    consumers = [
-        job
-        for job in jobs
-        if job["rule"] != "translation_corpus"
-        and "resources/mimic/cohort-cs.parquet"
-        in cast("list[str]", job.get("input", []))
-    ]
-    assert len(consumers) >= 21
     assert all(manifest in cast("list[str]", job["input"]) for job in consumers)
