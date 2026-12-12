@@ -1,0 +1,164 @@
+---
+title: "Explorační analýza datové sady: výkony"
+abstract: |
+  Čtrnáctý sešit popisuje výkony přiřazené hospitalizacím vstupního korpusu. Vedle žebříčků plných kódů ICD-9-CM a ICD-10-PCS používá společné kategorie HCUP CCS. Předem stanoveným pravidlem alespoň 1 % zpráv vybírá kandidáty extrakce pro S67 a porovnává jejich prevalenci mezi érami.
+---
+
+```{r}
+#| include: false
+source("../R/thesis/dua.R")
+source("R/czech.R")
+source("R/db.R")
+source("R/patients.R")
+source("R/text.R")
+source("R/selection.R")
+source("R/icd.R")
+source("R/diagnoses.R")
+source("R/procedures.R")
+source("../R/thesis/export.R")
+con <- eda_connect()
+ccs <- read_ccs()
+summary <- procedure_summary(con)
+coverage <- ccs_coverage(con, ccs)
+prevalence <- ccs_prevalence(con, ccs)
+candidates <- ccs_candidates(prevalence)
+gaps <- era_gaps(candidates)
+ratio_text <- number_phrase(ERA_RATIO)
+label_of <- function(keys) prevalence$nazev[match(keys, prevalence$kandidat)]
+missing <- candidates$kandidat[candidates$kandidat %in% ccs$pcs_missing]
+```
+
+# Úvod {#sec-uvod}
+
+Čtrnáctý sešit zjišťuje, jaké výkony mají nezávislý strukturovaný protějšek pro extrakci z propouštěcích zpráv. Cílem je popsat pokrytí, četnost a rozdíly ér a předat kandidátní kategorie sešitu S67, který změří zmínky v textu a p(icd|mention).
+
+Výstupy obsahují jen agregáty. Počty kategorií CCS se zveřejňují přesně: CCS je pevný veřejný číselník. Práh deseti zpráv platí jen pro plné kódy ICD a jejich názvy z dat, nikoli pro kategorie CCS nebo počty skupin pacientů.
+
+# Data a metody {#sec-metody}
+
+Sešit čte `discharge`, `diagnoses_icd`, `procedures_icd` a `d_icd_procedures` přes DuckDB. Populací je vstupní korpus jako v sešitu 7: zprávy splňující definici v `input_corpus.json`, po odstranění duplicit textu a s kódem diagnózy. Počet kódů výkonů je počet různých dvojic kód–verze na zprávu, nikoli počet opakování téhož výkonu.
+
+ICD-9-CM a ICD-10-PCS mají odlišné kódy, proto jsou žebříčky plných kódů oddělené. Éra zprávy se určuje podle verze jejích **diagnóz**; zpráva s oběma verzemi patří do obou ér. Jmenovatelem prevalence CCS jsou všechny zprávy korpusu, pro sloupce ér všechny zprávy dané éry včetně zpráv bez výkonu. Žebříček plných kódů má za jmenovatel zprávy s výkonem dané verze.
+
+Kategorie sjednocují mapy HCUP CCS Single Level 2015 pro ICD-9-CM [@hcup2015ccs] a CCS for ICD-10-PCS v2020.1 [@hcup2020ccspcs]. PCS mapa je beta, platí do září 2020 a `r count_phrase(length(ccs$pcs_missing), c("kategorie", "kategorie", "kategorií"))` ICD-9 nemá protějšek PCS: `r join_labels(ccs$pcs_missing)`. Pro obě éry používáme stejné oficiální anglické popisky z `prlabel 2014.csv`. Kategorie se v jedné zprávě počítá jednou i při více kódech.
+
+**Pravidlo kandidáta je stanoveno před reálným renderem:** kategorie s alespoň 1 % všech zpráv korpusu postupuje do S67. Nevyžaduje se další minimum počtu. Rozdíl ér hlásíme jen u kandidátů, pokud je jeden podíl více než `r ratio_text`krát větší než druhý.
+
+# Výsledky {#sec-vysledky}
+
+## Pokrytí zpráv {#sec-souhrn}
+
+```{r}
+#| label: tbl-souhrn
+#| tbl-colwidths: [55, 25, 20]
+#| tbl-cap: "Pokrytí vstupního korpusu kódy výkonů."
+counts <- c(summary$notes, summary$with_procedure, summary$n9, summary$n10,
+  summary$notes - summary$with_procedure)
+export_table(data.frame(
+  ukazatel = c("Zprávy korpusu", "S výkonem", "S výkonem ICD-9", "S výkonem ICD-10", "Bez výkonu"),
+  n = number_text(counts), podil = percent_text(counts, summary$notes)
+), col.names = c("Ukazatel", "Zprávy", "Podíl (%)"), align = "lrr")
+```
+
+*Zdroj:* `discharge`, `diagnoses_icd`, `procedures_icd`.
+
+```{r}
+#| include: false
+n_codes <- summary$per_note$n_codes
+size <- if (length(n_codes)) {
+  paste0("Medián je ", format_number(stats::median(n_codes)), ", 90. percentil ",
+    format_number(stats::quantile(n_codes, 0.9)), " a maximum ", format_number(max(n_codes)), ".")
+} else "Počet kódů nelze shrnout: žádná zpráva nemá výkon."
+```
+
+`r size` @fig-pocet zachycuje počet kódů mezi zprávami s výkonem.
+
+```{r}
+#| label: fig-pocet
+#| fig-cap: "Počet různých kódů výkonů na zprávu s výkonem."
+plot <- ggplot2::ggplot(summary$per_note, ggplot2::aes(n_codes)) +
+  ggplot2::geom_histogram(binwidth = 1, boundary = 0.5) +
+  ggplot2::labs(x = "Kódy výkonů na zprávu", y = "Zprávy") + theme_thesis()
+export_figure(plot, height_cm = 10)
+```
+
+## Pokrytí mapou CCS {#sec-pokryti}
+
+```{r}
+#| label: tbl-pokryti
+#| tbl-colwidths: [25, 25, 25, 25]
+#| tbl-cap: "Pokrytí řádků výkonů mapou CCS podle verze ICD."
+export_table(data.frame(verze = coverage$version, radky = number_text(coverage$rows),
+  zmapovano = number_text(coverage$mapped), podil = percent_text(coverage$mapped, coverage$rows)),
+  col.names = c("Verze ICD", "Řádky", "Zmapováno", "Podíl (%)"), align = "lrrr")
+```
+
+*Zdroj:* různé dvojice zpráva–kód výkonu a mapy HCUP CCS.
+
+## Plné kódy po verzích {#sec-kody}
+
+Žebříčky uvádějí nejvýše 20 kódů s alespoň deseti zprávami a názvem z `d_icd_procedures`.
+
+```{r}
+#| label: tbl-icd9-top
+#| tbl-colwidths: [12, 46, 14, 28]
+#| tbl-cap: "Nejčastější plné kódy výkonů ICD-9-CM."
+export_table(ranking_table(procedure_ranking(con, 9L)),
+  col.names = c("Kód", "Název", "Zprávy", "Podíl ze zpráv s výkonem ICD-9 (%)"),
+  align = "llrr", code = "kod")
+```
+
+```{r}
+#| label: tbl-icd10-top
+#| tbl-colwidths: [12, 46, 14, 28]
+#| tbl-cap: "Nejčastější plné kódy výkonů ICD-10-PCS."
+export_table(ranking_table(procedure_ranking(con, 10L)),
+  col.names = c("Kód", "Název", "Zprávy", "Podíl ze zpráv s výkonem ICD-10 (%)"),
+  align = "llrr", code = "kod")
+```
+
+*Zdroj:* `procedures_icd`, `d_icd_procedures`.
+
+## Společné kategorie a kandidáti {#sec-ccs}
+
+Výběr zahrnuje `r count_phrase(nrow(candidates), c("kategorie", "kategorie", "kategorií"))`.
+Pod prahem zůstává `r format_number(nrow(prevalence) - nrow(candidates))` kategorií, z toho `r format_number(sum(prevalence$n == 0))` nemá jedinou zprávu.
+
+```{r}
+#| label: tbl-ccs
+#| tbl-colwidths: [10, 38, 13, 13, 13, 13]
+#| tbl-cap: "Kategorie CCS s alespoň 1 % zpráv korpusu: kandidáti extrakce pro S67."
+export_table(ccs_table(candidates),
+  col.names = c("Kategorie", "Název", "Zprávy", "Korpus (%)", "Éra ICD-9 (%)", "Éra ICD-10 (%)"),
+  align = "llrrrr")
+```
+
+```{r}
+#| label: fig-ccs
+#| fig-cap: "Třicet nejčastějších kategorií CCS; svislá čára označuje hranici kandidáta 1 %."
+#| fig-height: 8
+drawn <- utils::head(prevalence, 30)
+drawn$popisek <- factor(paste(drawn$kandidat, drawn$nazev),
+  levels = rev(paste(drawn$kandidat, drawn$nazev)))
+plot <- ggplot2::ggplot(drawn, ggplot2::aes(podil, popisek)) +
+  ggplot2::geom_col() + ggplot2::geom_vline(xintercept = CANDIDATE_SHARE, linetype = "dashed") +
+  ggplot2::scale_x_continuous(labels = percent_axis) +
+  ggplot2::labs(x = "Podíl zpráv korpusu", y = NULL) + theme_thesis()
+export_figure(plot, height_cm = 20)
+```
+
+*Zdroj:* `procedures_icd`, mapy a popisky HCUP CCS; éry z `diagnoses_icd`.
+
+# Shrnutí a rozhodnutí {#sec-shrnuti}
+
+- **Kandidáti extrakce pro S67.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % zpráv splňují: ", join_labels(candidates$nazev), ". S67 změří jejich zmínky v textu a p(icd|mention).") else "Kandidáty nelze vybrat: korpus je prázdný."`
+- **Rozdíly ér.** `r switch(gaps$kind, rozdily = if (nrow(gaps$gaps) == 0L) paste0("Žádný kandidát nemá prevalenci v jedné éře víc než ", ratio_text, "krát větší než v druhé.") else paste0("Poměr prevalencí větší než ", ratio_text, " mají kandidáti: ", join_labels(label_of(gaps$gaps$kandidat)), ". Rozdíl může odrážet beta mapu nebo kódovací praxi a populaci."), nelze = "Rozdíly nelze posoudit: chybí kandidáti nebo zprávy jedné éry.")`
+- **Kategorie bez PCS.** `r if (length(missing) == 0L) "Žádný kandidát nepatří mezi kategorie bez protějšku PCS." else paste0("Kandidáti z kategorií bez protějšku PCS: ", join_labels(label_of(missing)), ". U nich je rozdíl ér daný mapou.")`
+- **Prázdný slot.** `r if (summary$notes > 0) paste0("Bez výkonu je ", percent_label(summary$notes - summary$with_procedure, summary$notes), " zpráv. Prázdný slot výkonu je u nich platný stav, ne chyba extrakce.") else "Podíl zpráv bez výkonu nelze určit: korpus je prázdný."`
+- **Nezmapované výkony.** `r if (nrow(coverage)) paste0(join_labels(paste0("ICD-", coverage$version, ": ", percent_label(coverage$rows - coverage$mapped, coverage$rows))), " řádků není zmapováno.", if (any(coverage$rows > coverage$mapped)) " S67 musí počítat s neúplností reference." else " Všechny řádky výkonů jsou zmapované.") else "Pokrytí mapou nelze určit: nejsou řádky výkonů."`
+
+# Omezení {#sec-omezeni}
+
+Kód výkonu nedokládá zmínku v textu; shodu změří S67. CCS pro PCS je beta a končí FY2020, takže pozdější kódy mohou zůstat nezmapované. Tabulka `hcpcsevents` se nestahuje. Kategorie CCS seskupují výkony různé klinické povahy a nejsou automaticky jednou extrahovatelnou entitou. Anglické názvy jsou pouze výchozím termínem pro hledání v textu, nikoli hotovým seznamem synonym.
+
+{{< include _partials/appendix.qmd >}}

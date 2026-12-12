@@ -195,6 +195,7 @@ tempCodeRunnerFile.py
 !/resources/icd/
 /resources/icd/*
 !/resources/icd/2018_I*gem.txt
+!/resources/icd/*.zip
 
 # ============================================================
 # mediparse tooling stack

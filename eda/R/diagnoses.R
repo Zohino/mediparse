@@ -1,6 +1,5 @@
 PREVALENCE_BAND <- c(low = 0.05, high = 0.60)
 REDUNDANCY_THRESHOLD <- 0.5
-ERA_RATIO <- 1.5
 CODES_TABLE <- "diagnosis_codes_input"
 CANDIDATES_TABLE <- "candidate_notes"
 GROUP_KEY <- "substr(code, 1, CASE WHEN version = 9 AND starts_with(code, 'E') THEN 4 ELSE 3 END)"
@@ -52,14 +51,6 @@ read_candidates <- function(path) {
   })
 }
 
-version_clause <- function(con, version, prefixes) {
-  if (length(prefixes) == 0L) {
-    return("false")
-  }
-  starts <- sprintf("starts_with(code, %s)", DBI::dbQuoteString(con, prefixes))
-  sprintf("(version = %d AND (%s))", version, paste(starts, collapse = " OR "))
-}
-
 match_sql <- function(con, icd9, icd10) {
   sprintf(
     "coalesce(%s OR %s, false)",
@@ -67,38 +58,14 @@ match_sql <- function(con, icd9, icd10) {
   )
 }
 
-diagnosis_codes <- function(con) {
-  if (CODES_TABLE %in% DBI::dbListTables(con)) {
-    return(CODES_TABLE)
-  }
-  DBI::dbExecute(con, sprintf("
-    CREATE TEMP TABLE %s AS
-    WITH corpus AS (%s)
-    SELECT DISTINCT
-      c.note_id,
-      c.hadm_id,
-      upper(trim(i.icd_code)) AS code,
-      TRY_CAST(i.icd_version AS INTEGER) AS version
-    FROM corpus c
-    JOIN diagnoses_icd i ON i.hadm_id = c.hadm_id
-    WHERE i.icd_code IS NOT NULL
-  ", CODES_TABLE, input_corpus_sql(con)))
-  CODES_TABLE
-}
-
 era_summary <- function(con) {
   codes <- diagnosis_codes(con)
   symptom <- match_sql(con, SYMPTOM_PREFIXES$icd9, SYMPTOM_PREFIXES$icd10)
   row <- query_row(con, sprintf("
     WITH corpus AS (%s),
-    per_note AS (
-      SELECT
-        note_id,
-        coalesce(bool_or(version = 9), false) AS v9,
-        coalesce(bool_or(version = 10), false) AS v10,
-        bool_or(%s) AS symptom
-      FROM %s
-      GROUP BY note_id
+    symptoms AS (
+      SELECT note_id, bool_or(%s) AS symptom
+      FROM %s GROUP BY note_id
     )
     SELECT
       (SELECT count(*) FROM corpus) AS notes,
@@ -108,8 +75,8 @@ era_summary <- function(con) {
       count(*) FILTER (WHERE v9) AS n9,
       count(*) FILTER (WHERE v10) AS n10,
       count(*) FILTER (WHERE symptom) AS symptom
-    FROM per_note
-  ", input_corpus_sql(con), symptom, codes))
+    FROM %s LEFT JOIN symptoms USING (note_id)
+  ", input_corpus_sql(con), symptom, codes, note_eras(con, codes)))
   out <- lapply(row, as.numeric)
   out$neither <- out$notes - out$only9 - out$only10 - out$both
   out
@@ -138,61 +105,6 @@ charlson_counts <- function(con) {
     as.numeric(length(unique(ids)))
   }, numeric(1))
   data.frame(kategorie = names(CHARLSON_LABELS), n = unname(counts), stringsAsFactors = FALSE)
-}
-
-GROUP_SQL <- paste0("
-  WITH scoped AS (
-    SELECT note_id, code, version, ", GROUP_KEY, " AS grp
-    FROM %s WHERE version = %d AND %s
-  ),
-  full_codes AS (
-    SELECT grp, code, count(DISTINCT note_id) AS n_code
-    FROM scoped GROUP BY ALL
-  ),
-  headline AS (
-    SELECT grp, code,
-      row_number() OVER (PARTITION BY grp ORDER BY n_code DESC, code) AS place
-    FROM full_codes
-    WHERE n_code >= %d
-  ),
-  titles AS (
-    SELECT upper(trim(icd_code)) AS code, min(long_title) AS title
-    FROM d_icd_diagnoses
-    WHERE TRY_CAST(icd_version AS INTEGER) = %d
-    GROUP BY 1
-  ),
-  groups AS (
-    SELECT grp, count(DISTINCT note_id) AS n FROM scoped GROUP BY 1
-  )
-  SELECT
-    g.grp AS kod,
-    t.title AS nazev,
-    g.n AS n,
-    (SELECT count(DISTINCT note_id) FROM %s WHERE version = %d) AS total
-  FROM groups g
-  LEFT JOIN headline h ON h.grp = g.grp AND h.place = 1
-  LEFT JOIN titles t ON t.code = h.code
-")
-
-code_ranking <- function(con, version, prefixes = NULL, top = 20L) {
-  codes <- diagnosis_codes(con)
-  filter <- if (length(prefixes) == 0L) "true" else version_clause(con, version, prefixes)
-  rows <- DBI::dbGetQuery(con, sprintf(
-    GROUP_SQL, codes, as.integer(version), filter, LABEL_MIN_NOTES,
-    as.integer(version), codes, as.integer(version)
-  ))
-  rows$n <- as.numeric(rows$n)
-  rows$total <- as.numeric(rows$total)
-  rows <- rows[rows$n >= LABEL_MIN_NOTES, , drop = FALSE]
-  rows <- rows[order(-rows$n, rows$kod), , drop = FALSE]
-  rows <- utils::head(rows, top)
-  data.frame(
-    kod = rows$kod,
-    nazev = ifelse(is.na(rows$nazev), UNKNOWN_LABEL, rows$nazev),
-    n = rows$n,
-    podil = rows$n / rows$total,
-    stringsAsFactors = FALSE
-  )
 }
 
 candidate_notes <- function(con, candidates) {
@@ -313,24 +225,6 @@ redundant_pairs <- function(cells) {
   list(kind = "dvojice", pairs = pairs)
 }
 
-era_gaps <- function(published) {
-  share9 <- published$n9 / published$celkem9
-  share10 <- published$n10 / published$celkem10
-  known <- !is.na(share9) & !is.na(share10)
-  if (!any(known)) {
-    return(list(kind = "nelze"))
-  }
-  gap <- known & pmax(share9, share10) > ERA_RATIO * pmin(share9, share10)
-  gap[is.na(gap)] <- FALSE
-  list(
-    kind = "rozdily",
-    gaps = data.frame(
-      kandidat = published$kandidat[gap], podil9 = share9[gap], podil10 = share10[gap],
-      stringsAsFactors = FALSE
-    )
-  )
-}
-
 symptom_share <- function(era) {
   n <- era$symptom
   if (era$notes <= 0) {
@@ -372,16 +266,6 @@ charlson_table <- function(published, total) {
   )
 }
 
-ranking_table <- function(ranking) {
-  data.frame(
-    kod = ranking$kod,
-    nazev = ranking$nazev,
-    n = number_text(ranking$n),
-    podil = percent_text(ranking$podil, 1),
-    stringsAsFactors = FALSE
-  )
-}
-
 candidate_table <- function(published, candidates) {
   verdict <- candidate_verdicts(published)
   data.frame(
@@ -394,4 +278,10 @@ candidate_table <- function(published, candidates) {
     stringsAsFactors = FALSE,
     row.names = NULL
   )
+}
+
+diagnosis_codes <- function(con) icd_codes(con, "diagnoses_icd", CODES_TABLE)
+
+diagnosis_ranking <- function(con, version, prefixes = NULL, top = 20L) {
+  code_ranking(con, diagnosis_codes(con), "d_icd_diagnoses", version, GROUP_KEY, prefixes, top)
 }
