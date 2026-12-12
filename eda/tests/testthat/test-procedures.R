@@ -41,6 +41,11 @@ test_that("prevalence počítá kategorii jednou a éry podle diagnóz včetně 
   expect_equal(selected$celkem9, c(1, 1))
   expect_equal(selected$celkem10, c(3, 3))
   expect_true(all(prevalence$n[!prevalence$kandidat %in% c("216", "54")] == 0))
+  absent <- prevalence[prevalence$n == 0, ]
+  expect_true(all(absent$celkem == 4))
+  expect_true(all(absent$celkem9 == 1))
+  expect_true(all(absent$celkem10 == 3))
+  expect_true(all(absent$podil == 0))
   gaps <- era_gaps(selected)
   expect_setequal(gaps$gaps$kandidat, c("216", "54"))
   expect_equal(gaps$gaps$podil9, c(1, 1))

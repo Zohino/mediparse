@@ -82,6 +82,37 @@ era_summary <- function(con) {
   out
 }
 
+CANDIDATE_SHARE <- 0.01
+
+share_candidates <- function(rows) {
+  rows[!is.na(rows$podil) & rows$podil >= CANDIDATE_SHARE, , drop = FALSE]
+}
+
+era_prevalence <- function(con, pairs, keys = NULL) {
+  era <- era_summary(con)
+  found <- DBI::dbGetQuery(con, sprintf("
+    SELECT kandidat,
+      count(DISTINCT p.note_id)::DOUBLE AS n,
+      count(DISTINCT p.note_id) FILTER (WHERE e.v9)::DOUBLE AS n9,
+      count(DISTINCT p.note_id) FILTER (WHERE e.v10)::DOUBLE AS n10
+    FROM (SELECT * FROM %s) p LEFT JOIN %s e USING (note_id)
+    GROUP BY kandidat
+  ", pairs, note_eras(con, diagnosis_codes(con))))
+  if (is.null(keys)) keys <- found$kandidat
+  index <- match(keys, found$kandidat)
+  out <- data.frame(kandidat = keys, found[index, c("n", "n9", "n10")], row.names = NULL)
+  for (column in c("n", "n9", "n10")) out[[column]][is.na(out[[column]])] <- 0
+  out$celkem <- rep(era$notes, nrow(out))
+  out$celkem9 <- rep(era$n9, nrow(out))
+  out$celkem10 <- rep(era$n10, nrow(out))
+  out
+}
+
+era_share_text <- function(rows) {
+  data.frame(n = number_text(rows$n), korpus = percent_text(rows$n, rows$celkem),
+    icd9 = percent_text(rows$n9, rows$celkem9), icd10 = percent_text(rows$n10, rows$celkem10))
+}
+
 charlson_flags <- function(codes, map) {
   if (nrow(codes) == 0L) {
     return(NULL)
@@ -270,10 +301,7 @@ candidate_table <- function(published, candidates) {
   verdict <- candidate_verdicts(published)
   data.frame(
     kandidat = candidate_labels(published$kandidat, candidates),
-    n = number_text(published$n),
-    korpus = percent_text(published$n, published$celkem),
-    icd9 = percent_text(published$n9, published$celkem9),
-    icd10 = percent_text(published$n10, published$celkem10),
+    era_share_text(published),
     pasmo = unname(BAND_LABELS[verdict]),
     stringsAsFactors = FALSE,
     row.names = NULL
