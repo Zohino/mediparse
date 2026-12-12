@@ -1,5 +1,4 @@
 CANDIDATE_SHARE <- 0.01
-CCS_PCS_MISSING <- c("57", "68", "140", "143", "151", "169", "206")
 
 ccs_paths <- function() {
   list(
@@ -21,7 +20,10 @@ read_ccs <- function(paths = ccs_paths()) {
   map <- rbind(map_rows(nine, 9L), map_rows(ten, 10L))
   labels <- read_member(paths$icd9, "prlabel 2014.csv")
   labels <- data.frame(kategorie = clean(labels[[1]]), nazev = trimws(labels[[2]]))
-  list(map = map[nzchar(map$code), ], labels = labels[grepl("^[0-9]+$", labels$kategorie), ])
+  map <- map[nzchar(map$code), ]
+  labels <- labels[grepl("^[0-9]+$", labels$kategorie), ]
+  list(map = map, labels = labels,
+    pcs_missing = setdiff(labels$kategorie, map$kategorie[map$version == 10L]))
 }
 
 procedure_codes <- function(con) icd_codes(con, "procedures_icd", "procedure_codes_input")

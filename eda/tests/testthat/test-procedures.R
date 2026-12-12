@@ -3,6 +3,7 @@ test_that("mapy CCS zachovávají počty, normalizované kódy a oficiální pop
   expect_equal(sum(ccs$map$version == 9L), 3948)
   expect_equal(sum(ccs$map$version == 10L), 80492)
   expect_equal(nrow(ccs$labels), 231L)
+  expect_equal(ccs$pcs_missing, c("57", "68", "140", "143", "151", "169", "206"))
   expect_equal(ccs$map$kategorie[ccs$map$code == "9604" & ccs$map$version == 9L], "216")
   expect_equal(ccs$map$kategorie[ccs$map$code == "0BH17EZ" & ccs$map$version == 10L], "216")
   expect_equal(ccs$labels$nazev[ccs$labels$kategorie == "216"],
