@@ -82,6 +82,13 @@ era_summary <- function(con) {
   out
 }
 
+keyed_counts <- function(found, key, keys, columns) {
+  out <- data.frame(keys, found[match(keys, found[[key]]), columns, drop = FALSE], row.names = NULL)
+  names(out)[1] <- key
+  for (column in columns) out[[column]][is.na(out[[column]])] <- 0
+  out
+}
+
 era_prevalence <- function(con, pairs, keys = NULL) {
   era <- era_summary(con)
   found <- DBI::dbGetQuery(con, sprintf("
@@ -93,9 +100,7 @@ era_prevalence <- function(con, pairs, keys = NULL) {
     GROUP BY kandidat
   ", pairs, note_eras(con, diagnosis_codes(con))))
   if (is.null(keys)) keys <- found$kandidat
-  index <- match(keys, found$kandidat)
-  out <- data.frame(kandidat = keys, found[index, c("n", "n9", "n10")], row.names = NULL)
-  for (column in c("n", "n9", "n10")) out[[column]][is.na(out[[column]])] <- 0
+  out <- keyed_counts(found, "kandidat", keys, c("n", "n9", "n10"))
   out$celkem <- rep(era$notes, nrow(out))
   out$celkem9 <- rep(era$n9, nrow(out))
   out$celkem10 <- rep(era$n10, nrow(out))

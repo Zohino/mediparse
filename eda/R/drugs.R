@@ -1,5 +1,6 @@
 DRUG_NAME_SQL <- "lower(trim(regexp_replace(%s, '\\s+', ' ', 'g')))"
 DRUG_TYPES <- c("MAIN", "BASE", "ADDITIVE")
+OTHER_TYPE <- "jiný nebo neuvedený"
 
 drug_rows <- function(con, table = "prescriptions", column = "drug") {
   target <- paste0("drug_rows_", table)
@@ -50,23 +51,19 @@ drug_summary <- function(con) {
 drug_types <- function(con) {
   types <- paste(DBI::dbQuoteString(con, DRUG_TYPES), collapse = ", ")
   found <- DBI::dbGetQuery(con, sprintf("
-    SELECT CASE WHEN drug_type IN (%s) THEN drug_type ELSE 'jiný nebo neuvedený' END AS typ,
+    SELECT CASE WHEN drug_type IN (%s) THEN drug_type ELSE %s END AS typ,
       count(*)::DOUBLE AS rows, count(DISTINCT note_id)::DOUBLE AS notes
     FROM %s GROUP BY typ
-  ", types, drug_rows(con)))
-  keys <- c(DRUG_TYPES, "jiný nebo neuvedený")
-  out <- data.frame(typ = keys, found[match(keys, found$typ), c("rows", "notes")], row.names = NULL)
-  out$rows[is.na(out$rows)] <- 0
-  out$notes[is.na(out$notes)] <- 0
-  out
+  ", types, DBI::dbQuoteString(con, OTHER_TYPE), drug_rows(con)))
+  keyed_counts(found, "typ", c(DRUG_TYPES, OTHER_TYPE), c("rows", "notes"))
 }
 
 drug_main_share <- function(con) {
   DBI::dbGetQuery(con, sprintf("
     SELECT kandidat,
-      count(*) FILTER (WHERE drug_type = 'MAIN')::DOUBLE / count(*) AS main
+      count(*) FILTER (WHERE drug_type = %s)::DOUBLE / count(*) AS main
     FROM %s WHERE kandidat <> '' GROUP BY kandidat
-  ", drug_rows(con)))
+  ", DBI::dbQuoteString(con, DRUG_TYPES[1]), drug_rows(con)))
 }
 
 drug_prevalence <- function(con) {
