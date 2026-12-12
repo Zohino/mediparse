@@ -63,11 +63,8 @@ export_table(data.frame(
 
 ```{r}
 #| include: false
-n_drugs <- summary$per_note$n_drugs
-size <- if (length(n_drugs)) {
-  paste0("Medián je ", format_number(stats::median(n_drugs)), ", 90. percentil ",
-    format_number(stats::quantile(n_drugs, 0.9)), " a maximum ", format_number(max(n_drugs)), ".")
-} else "Počet léků nelze shrnout: žádná zpráva nemá předpis s platným názvem."
+size <- per_note_text(summary$per_note$n_drugs,
+  "Počet léků nelze shrnout: žádná zpráva nemá předpis s platným názvem.")
 ```
 
 `r size` @fig-pocet zachycuje počet různých normalizovaných názvů mezi zprávami s předpisem.
@@ -75,9 +72,7 @@ size <- if (length(n_drugs)) {
 ```{r}
 #| label: fig-pocet
 #| fig-cap: "Počet různých normalizovaných názvů léků na zprávu s předpisem."
-plot <- ggplot2::ggplot(summary$per_note, ggplot2::aes(n_drugs)) +
-  ggplot2::geom_histogram(binwidth = 1, boundary = 0.5) +
-  ggplot2::labs(x = "Různé léky na zprávu", y = "Zprávy") + theme_thesis()
+plot <- per_note_figure(summary$per_note, "n_drugs", "Různé léky na zprávu")
 export_figure(plot, height_cm = 10)
 ```
 
@@ -144,7 +139,7 @@ export_figure(plot, height_cm = 20)
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
 - **Kandidáti pro S67.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % a deseti zpráv splňují: ", join_labels(candidates$kandidat), ". S67 změří zmínky v textu a p(icd|mention).") else "Kandidáty nelze vybrat: korpus je prázdný."`
-- **Rozdíly ér.** `r switch(gaps$kind, rozdily = if (nrow(gaps$gaps) == 0L) paste0("Žádný kandidát nemá prevalenci v jedné éře víc než ", ratio_text, "krát větší než v druhé.") else paste0("Poměr prevalencí větší než ", ratio_text, " mají kandidáti: ", join_labels(gaps$gaps$kandidat), ". Rozdíl může odrážet nabídku nebo pojmenování lékárny a populaci."), nelze = "Rozdíly nelze posoudit: chybí kandidáti nebo zprávy jedné éry.")`
+- **Rozdíly ér.** `r era_gap_text(gaps, gaps$gaps$kandidat, "nabídku nebo pojmenování lékárny a populaci")`
 - **Reference prescriptions.** `r if (summary$notes > 0) paste0("Pharmacy by proti prescriptions přidala ", percent_label(summary$pharmacy_without_rx, summary$notes), " zpráv korpusu. Referencí pro S68 zůstává prescriptions; kandidáti se z pharmacy nevybírají.") else "Přínos pharmacy nelze určit: korpus je prázdný. Referencí pro S68 zůstává prescriptions."`
 - **Prázdný slot.** `r if (summary$notes > 0) paste0("Bez předpisu s platným názvem je ", percent_label(summary$notes - summary$with_rx, summary$notes), " zpráv. Prázdný slot léku je platný stav, ne chyba extrakce.") else "Podíl zpráv bez předpisu nelze určit: korpus je prázdný."`
 - **Normalizace pro S72.** `r if (summary$raw_names > 0) paste0("Sjednocení písmen a mezer snížilo počet názvů o ", number_text(summary$raw_names - summary$names), " (", percent_label(summary$raw_names - summary$names, summary$raw_names), ").") else "Snížení počtu názvů nelze posoudit: nejsou platné názvy."` Sůl, léková forma a obchodní název zůstávají úkolem S72.
