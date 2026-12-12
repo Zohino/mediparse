@@ -84,3 +84,11 @@ test_that("tabulka léků přiřazuje MAIN podle názvu při odlišném pořadí
   expect_equal(table$main, c("100,0", "100,0", "0,0", "0,0"))
   expect_equal(table$korpus, c("50,0", "25,0", "25,0", "25,0"))
 })
+
+test_that("výdej bez předpisu odlišuje průnik od doplňku zpráv", {
+  con <- drug_fixture()
+  DBI::dbExecute(con, "CREATE OR REPLACE VIEW pharmacy AS
+    SELECT * FROM (VALUES ('h1', 'heparin'), ('h2', 'heparin'), ('h3', 'Insulin'))
+      AS p(hadm_id, medication)")
+  expect_equal(drug_summary(con)$pharmacy_without_rx, 1)
+})
