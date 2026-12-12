@@ -1,6 +1,7 @@
 rule translation_corpus:
     input:
         requests="<resources>/translation/cohort/requests.jsonl",
+        # Adaptér čte karanténu z adresáře; tento vstup zajistí přepočet po její změně.
         defects="<resources>/translation/cohort/quarantine/defects.json",
         source="<resources>/cohort.parquet",
         target="<resources>/cohort-cs.parquet",
