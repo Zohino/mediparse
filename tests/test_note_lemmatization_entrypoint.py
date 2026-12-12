@@ -224,3 +224,52 @@ def test_translation_lineage_before_lemmatization(
         assert "corpus_sha256" in caplog.text
     else:
         assert ParquetNoteTable(lemmas).count() == 2
+
+
+@pytest.mark.parametrize("consumer", ["shard", "assembly"])
+@pytest.mark.parametrize("synthetic", [False, True])
+def test_czech_corpus_without_manifest_requires_synthetic_origin(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    consumer: str,
+    *,
+    synthetic: bool,
+) -> None:
+    """Chybějící manifest smí oba konzumenti přijmout jen se značkou syntetiky."""
+    cohort = tmp_path / "cohort.parquet"
+    ParquetNoteTable(cohort).write([
+        InputNote("1-DS-1", 1, Language.CS, "Syntetická zpráva.", frozenset())
+    ])
+    if synthetic:
+        mark_synthetic(tmp_path)
+    lemmas = tmp_path / "lemmas.parquet"
+    if consumer == "shard":
+        code = run_shard(
+            environ={},
+            root=REPOSITORY,
+            language="cs",
+            scatteritem="1-of-1",
+            paths=ShardPaths(cohort=cohort, lemmas=lemmas),
+        )
+    else:
+        code = run_assembly(
+            environ={},
+            root=REPOSITORY,
+            language="cs",
+            revision=fixed_revision,
+            paths=AssemblyPaths(
+                cohort=cohort,
+                parts=(cohort,),
+                lemmas=lemmas,
+                manifest=tmp_path / "manifest.json",
+            ),
+        )
+    assert code is (ExitCode.OK if synthetic else ExitCode.REFUSED)
+    if synthetic:
+        assert ParquetNoteTable(lemmas).count() == 1
+    else:
+        assert not lemmas.exists()
+        assert (
+            "Český korpus bez značky syntetiky nemá ověřenou provenanci překladu."
+            in caplog.text
+        )

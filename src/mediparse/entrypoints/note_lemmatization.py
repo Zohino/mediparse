@@ -31,6 +31,7 @@ from mediparse.infrastructure.spacy_lemmatizer import (
     MODEL_PACKAGE,
     SpacyLemmatizer,
 )
+from mediparse.infrastructure.synthetic_marker import MarkerFile
 from mediparse.infrastructure.translation_corpus_manifest import (
     load_translation_corpus_manifest,
 )
@@ -72,15 +73,21 @@ class AssemblyPaths:
 
 
 def _check_cohort(
-    environ: Mapping[str, str], cohort: Path, translation: Path | None
+    environ: Mapping[str, str],
+    cohort: Path,
+    translation: Path | None,
+    language: Language,
 ) -> None:
     check_inputs_access(
         environ, (cohort,) if translation is None else (cohort, translation)
     )
-    if translation is not None:
+    if language is Language.CS:
         TranslatedCorpusLineage(
-            LoadedFile(translation, load_translation_corpus_manifest),
-            FileArtifact(cohort),
+            manifest=LoadedFile(translation, load_translation_corpus_manifest)
+            if translation is not None
+            else None,
+            corpus=FileArtifact(cohort),
+            origin=MarkerFile(cohort.parent),
         ).run()
 
 
@@ -145,7 +152,7 @@ def run_shard(
     """
     selected = _language_of(language)
     shard = shard_of(scatteritem)
-    _check_cohort(environ, paths.cohort, paths.translation)
+    _check_cohort(environ, paths.cohort, paths.translation, selected)
     ShardLemmatization(
         language=selected,
         shard=shard,
@@ -190,7 +197,7 @@ def run_assembly(
     """
     selected = _language_of(language)
     check_inputs_access(environ, paths.parts)
-    _check_cohort(environ, paths.cohort, paths.translation)
+    _check_cohort(environ, paths.cohort, paths.translation, selected)
     LemmaAssembly(
         language=selected,
         cohort=ParquetNoteTable(paths.cohort),
