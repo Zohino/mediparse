@@ -25,6 +25,24 @@ _PHARMACY: Final = (
 )
 
 
+def _era_notes(
+    discharge: Sequence[Mapping[str, str]],
+    versions: Mapping[int, IcdVersion],
+    step: int,
+    era: IcdVersion | None,
+) -> list[Mapping[str, str]]:
+    """Vybere zprávy rozvrhu omezené volitelnou érou.
+
+    Returns:
+        Zprávy vybrané éry, nebo všech ér bez omezení.
+    """
+    return [
+        note
+        for note, version in scheduled_notes(discharge, versions, step)
+        if era in {None, version}
+    ]
+
+
 def drug_tables(
     discharge: Sequence[Mapping[str, str]], versions: Mapping[int, IcdVersion]
 ) -> dict[str, list[dict[str, str]]]:
@@ -35,9 +53,7 @@ def drug_tables(
     """
     prescriptions = []
     for step, name, drug_type, era in _PRESCRIPTIONS:
-        for note, version in scheduled_notes(discharge, versions, step):
-            if era is not None and version is not era:
-                continue
+        for note in _era_notes(discharge, versions, step, era):
             row = {
                 "subject_id": note["subject_id"],
                 "hadm_id": note["hadm_id"],
@@ -49,11 +65,12 @@ def drug_tables(
             prescriptions.append(row)
     pharmacy = []
     for step, name, era in _PHARMACY:
-        for note, version in scheduled_notes(discharge, versions, step):
-            if era is None or version is era:
-                pharmacy.append({
-                    "subject_id": note["subject_id"],
-                    "hadm_id": note["hadm_id"],
-                    "medication": name,
-                })
+        pharmacy.extend(
+            {
+                "subject_id": note["subject_id"],
+                "hadm_id": note["hadm_id"],
+                "medication": name,
+            }
+            for note in _era_notes(discharge, versions, step, era)
+        )
     return {"prescriptions": prescriptions, "pharmacy": pharmacy}
