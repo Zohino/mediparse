@@ -8,23 +8,28 @@ from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.model_inference import ModelInference
 from mediparse.domain.costs import InferenceCosts
-from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.run_manifest import InferenceManifest, ensure_lineage
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from random import Random
+
     from mediparse.application.ports.experiment import (
         Clock,
         HardwareObserver,
-        InputTable,
+        MeasurementThreads,
         ModelSource,
+        NoteCorpus,
         PredictionSink,
         PredictionSource,
     )
     from mediparse.application.ports.provenance import (
         Artifact,
+        EnvironmentPreparation,
         LoadedInput,
         ManifestSink,
     )
-    from mediparse.domain.costs import LatencyPlan
+    from mediparse.domain.decision_rule import DecisionRule
     from mediparse.domain.run_manifest import RunManifest
 
 logger = logging.getLogger(__name__)
@@ -33,7 +38,7 @@ logger = logging.getLogger(__name__)
 class InputTables(Protocol):
     """Vstupní tabulky podle lemmatizace a odstranění sekcí."""
 
-    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputTable:
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> NoteCorpus:
         """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""
 
 
@@ -41,51 +46,93 @@ class InputTables(Protocol):
 class ModelInferenceRun:
     """Příprava vstupů a ověření inference proti predikcím tréninku."""
 
-    manifest: LoadedInput[RunManifest]
+    training: LoadedInput[RunManifest]
+    rule: LoadedInput[DecisionRule]
+    inference_file: Artifact
+    environment: EnvironmentPreparation[RunManifest]
+    manifest: ManifestSink[InferenceManifest]
     predictions_file: Artifact
     tables: InputTables
     predictions: PredictionSource
     model: ModelSource
     inference: PredictionSink
     clock: Clock
-    plan: LatencyPlan
     hardware: HardwareObserver
+    cpu_clock: Clock
+    threads: MeasurementThreads
+    thread_count: int
+    random_source: Callable[[int], Random]
     model_file: Artifact
     costs: ManifestSink[InferenceCosts]
 
     def run(self) -> None:
-        """Ověří soulad predikcí uloženého modelu s tréninkem a zapíše náklady.
+        """Ověří predikce, zapíše náklady a manifest inference.
+
+        Mimo referenční stroj zaloguje varování.
 
         Raises:
-            InvalidInputError: Otisk predikcí neodpovídá manifestu tréninku.
+            InvalidInputError: Vstupy neodpovídají původu tréninku nebo chybí jeho knihovna.
         """
-        manifest = self.manifest.read().value
-        if manifest.predictions_sha256 != self.predictions_file.sha256():
-            msg = "Manifest tréninku neodpovídá predictions_sha256 inference."
-            raise InvalidInputError(msg)
-        table = self.tables.load(
-            lemmatized=manifest.input.lemmatized,
-            strip_diagnostic_sections=manifest.input.strip_diagnostic_sections,
+        training = self.training.read()
+        rule = self.rule.read()
+        corpus = self.tables.load(
+            lemmatized=training.value.input.lemmatized,
+            strip_diagnostic_sections=training.value.input.strip_diagnostic_sections,
         )
+        predictions_digest = self.predictions_file.sha256()
+        ensure_lineage(
+            training.value,
+            {
+                "predictions_sha256": predictions_digest,
+                "dataset_sha256": corpus.dataset_sha256,
+                "lemmas_sha256": corpus.lemmas_sha256,
+                "diagnostic_strip": corpus.strip,
+            },
+            subject="Vstupy inference neodpovídají tréninku",
+        )
+        environment = self.environment.prepare(training.value)
         step = ModelInference(
-            table=table,
+            table=corpus.table,
             predictions=self.predictions,
             model=self.model,
             inference=self.inference,
             clock=self.clock,
-            plan=self.plan,
+            plan=rule.value.latency,
+            hardware=self.hardware,
+            cpu_clock=self.cpu_clock,
+            threads=self.threads,
+            thread_count=self.thread_count,
+            random_source=self.random_source,
         )
-        with self.hardware.observe() as observed:
-            inferred = step.run()
+        inferred = step.run()
         self.costs.write(
             InferenceCosts(
-                plan=self.plan,
+                plan=rule.value.latency,
+                training_manifest_sha256=training.sha256,
+                threads=self.thread_count,
                 latency=inferred.latency,
                 batch=inferred.batch,
-                hardware=observed.hardware,
-                gpu=observed.measurement(),
+                hardware=inferred.hardware,
+                gpu=inferred.gpu,
             ),
         )
+        self.manifest.write(
+            InferenceManifest(
+                training_manifest_sha256=training.sha256,
+                model_files_sha256=self.model_file.sha256(),
+                predictions_sha256=predictions_digest,
+                inference_sha256=self.inference_file.sha256(),
+                dataset_sha256=corpus.dataset_sha256,
+                lemmas_sha256=corpus.lemmas_sha256,
+                diagnostic_strip=corpus.strip,
+                decision_rule_sha256=rule.sha256,
+                environment=environment,
+            )
+        )
+        if not rule.value.is_reference_machine(inferred.hardware):
+            logger.warning(
+                "Inference neběží na referenčním stroji pravidla; latence a energie nejsou srovnatelné s rozhodovacím pravidlem."
+            )
         logger.info(
             "Uložený model %s dává stejné predikce jako trénink, predikcí: %d.",
             self.model_file.source,

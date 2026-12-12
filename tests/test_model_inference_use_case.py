@@ -2,25 +2,29 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from itertools import repeat
+from random import Random
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
 import pytest
 
-from mediparse.application.model_inference import ModelInference
-from mediparse.domain.costs import LatencyPlan
+from mediparse.application.model_inference import InferenceResult, ModelInference
+from mediparse.domain.costs import GpuMeasurement, LatencyPlan
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.evaluation import Classification, Prediction
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.model_inference import ModelMismatchError
+from tests.manifest_support import training_manifest
 from tests.model_support import prediction
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping, Sequence
+    from collections.abc import Generator, Iterator, Mapping, Sequence
 
     from mediparse.application.ports.experiment import TextClassifier
 
@@ -38,7 +42,7 @@ ANSWER = (
     Classification(predicted=True, score=1.5),
     Classification(predicted=False, score=-0.5),
 )
-PLAN = LatencyPlan(warmup=0, samples=1)
+PLAN = LatencyPlan(warmup=0, samples=1, seed=0)
 
 
 @dataclass
@@ -114,6 +118,20 @@ def _use_case(
         sink,
         clock or _FakeClock(),
         plan,
+        hardware=Mock(
+            observe=Mock(
+                return_value=nullcontext(
+                    SimpleNamespace(
+                        hardware=training_manifest().hardware,
+                        measurement=lambda: GpuMeasurement(seconds=0.0, devices=()),
+                    )
+                )
+            )
+        ),
+        cpu_clock=_FakeClock(),
+        threads=Mock(limit=Mock(return_value=nullcontext())),
+        thread_count=2,
+        random_source=Random,
     )
     return use_case, classifier, sink
 
@@ -124,7 +142,7 @@ def test_classifies_only_held_out_notes() -> None:
 
     use_case.run()
 
-    assert classifier.calls == [("text c", "text a"), ("text c",)]
+    assert classifier.calls == [("text c", "text a"), ("text c", "text a"), ("text a",)]
 
 
 def test_mismatch_raises_and_writes_nothing() -> None:
@@ -187,7 +205,11 @@ def test_writes_all_reloaded_predictions_in_training_order() -> None:
 
     result = use_case.run()
 
-    assert classifier.calls == [("text c", "text a", "text b"), ("text c",)]
+    assert classifier.calls == [
+        ("text c", "text a", "text b"),
+        ("text c", "text a", "text b"),
+        ("text a",),
+    ]
     assert result.predictions == (*HELD_OUT, replace(items[2], score=2.0 + 1e-12))
     assert sink.written == [result.predictions]
 
@@ -198,7 +220,10 @@ def test_measures_batch_and_three_samples_after_warmup() -> None:
     answer = (*ANSWER, Classification(predicted=True, score=2.0))
     clock = _FakeClock(iter([-1.0, 0.0, 0.0, 0.1, 0.125, 0.425, 0.425, 0.625]))
     use_case, classifier, sink = _use_case(
-        items=items, answer=answer, clock=clock, plan=LatencyPlan(warmup=2, samples=3)
+        items=items,
+        answer=answer,
+        clock=clock,
+        plan=LatencyPlan(warmup=2, samples=3, seed=0),
     )
 
     result = use_case.run()
@@ -209,33 +234,35 @@ def test_measures_batch_and_three_samples_after_warmup() -> None:
     assert result.batch.notes == len(items)
     assert result.batch.seconds == pytest.approx(1.0)
     assert classifier.calls == [
-        ("text c",),
-        ("text a",),
         ("text c", "text a", "text b"),
         ("text c",),
         ("text a",),
+        ("text c", "text a", "text b"),
+        ("text a",),
         ("text b",),
+        ("text c",),
     ]
     assert sink.written == [result.predictions]
 
 
 def test_warmup_cycles_and_samples_stop_at_note_count() -> None:
     """Pět zahřívacích volání cyklí dvě zprávy, měření použije každou jen jednou."""
-    use_case, classifier, _ = _use_case(plan=LatencyPlan(warmup=5, samples=100))
+    use_case, classifier, _ = _use_case(plan=LatencyPlan(warmup=5, samples=100, seed=0))
 
     result = use_case.run()
 
     assert result.latency.samples == len(HELD_OUT)
     assert result.batch.notes == len(HELD_OUT)
     assert classifier.calls == [
+        ("text c", "text a"),
         ("text c",),
         ("text a",),
         ("text c",),
         ("text a",),
         ("text c",),
         ("text c", "text a"),
-        ("text c",),
         ("text a",),
+        ("text c",),
     ]
 
 
@@ -247,18 +274,19 @@ def test_five_diagnoses_are_paired_by_key_and_each_text_measured_once() -> None:
         for note_id, score in (("3-DS-1", 1.5), ("1-DS-1", -0.5))
     )
     use_case, classifier, sink = _use_case(
-        items=items, plan=LatencyPlan(warmup=2, samples=100)
+        items=items, plan=LatencyPlan(warmup=2, samples=100, seed=0)
     )
     result = use_case.run()
     assert result.predictions == items
     assert sink.written == [items]
     assert result.batch.notes == result.latency.samples == 2
     assert classifier.calls == [
-        ("text c",),
-        ("text a",),
         ("text c", "text a"),
         ("text c",),
         ("text a",),
+        ("text c", "text a"),
+        ("text a",),
+        ("text c",),
     ]
 
 
@@ -279,3 +307,107 @@ def test_missing_diagnosis_is_model_mismatch() -> None:
     with pytest.raises(ModelMismatchError, match="chybí klasifikace"):
         replace(use_case, model=model).run()
     assert sink.written == []
+
+
+@pytest.mark.parametrize(
+    ("seed", "expected"),
+    [
+        (0, ["t12", "t13", "t01", "t08", "t15"]),
+        (1, ["t04", "t18", "t02", "t08", "t03"]),
+    ],
+)
+def test_latency_samples_seeded_random_notes(seed: int, expected: list[str]) -> None:
+    """Pevné vzorky pocházejí z nezávislé sondy Random.sample v Pythonu 3.13."""
+    notes = tuple(
+        InputNote(f"{i + 1}-DS-1", i + 1, Language.EN, f"t{i:02}", frozenset())
+        for i in range(20)
+    )
+    items = tuple(prediction(note.note_id, score=1.5) for note in notes)
+    use_case, classifier, _ = _use_case(
+        notes=notes,
+        items=items,
+        answer=(ANSWER[0],) * 20,
+        plan=LatencyPlan(warmup=0, samples=5, seed=seed),
+    )
+    use_case.run()
+    assert [call[0] for call in classifier.calls[2:]] == expected
+
+
+def _recorded_run() -> tuple[list[object], InferenceResult]:
+    events: list[object] = []
+    use_case, classifier, _ = _use_case(
+        notes=tuple(
+            InputNote(f"{i + 1}-DS-1", i + 1, Language.EN, str(i), frozenset())
+            for i in range(5)
+        ),
+        items=tuple(prediction(f"{i + 1}-DS-1", score=1.5) for i in range(5)),
+        answer=(ANSWER[0],) * 5,
+        plan=LatencyPlan(warmup=2, samples=3, seed=0),
+    )
+    classify = classifier.classify
+
+    def recorded_classify(
+        texts: Sequence[str],
+    ) -> tuple[Mapping[Diagnosis, Classification], ...]:
+        events.append(("classify", len(texts)))
+        return classify(texts)
+
+    @contextmanager
+    def thread_limit(count: int) -> Generator[None]:
+        events.append(("threads", count))
+        try:
+            yield
+        finally:
+            events.append("threads-end")
+
+    @contextmanager
+    def observe() -> Generator[SimpleNamespace]:
+        events.append("hardware")
+        try:
+            yield SimpleNamespace(
+                hardware=training_manifest().hardware,
+                measurement=lambda: GpuMeasurement(seconds=1.0, devices=()),
+            )
+        finally:
+            events.append("hardware-end")
+
+    def now(name: str, values: Iterator[float]) -> float:
+        events.append(name)
+        return next(values)
+
+    classifier.classify = Mock(side_effect=recorded_classify)
+    cpu_times = iter([10.0, 12.5])
+    result = replace(
+        use_case,
+        threads=SimpleNamespace(limit=thread_limit),
+        hardware=SimpleNamespace(observe=observe),
+        clock=SimpleNamespace(now=lambda: now("perf", repeat(0.0))),
+        cpu_clock=SimpleNamespace(now=lambda: now("cpu", cpu_times)),
+    )
+    return events, result.run()
+
+
+def test_verification_runs_before_measurement_threads() -> None:
+    """První klasifikace předchází limitu vláken, ostatní patří dovnitř."""
+    events, _ = _recorded_run()
+    assert events[:2] == [("classify", 5), ("threads", 2)]
+    assert events[-1] == "threads-end"
+    assert (
+        sum(isinstance(event, tuple) and event[0] == "classify" for event in events)
+        == 7
+    )
+
+
+def test_hardware_window_covers_only_the_measured_batch() -> None:
+    """Okno energie obaluje právě dávku a obě čtení obou hodin."""
+    events, _ = _recorded_run()
+    start, end = events.index("hardware"), events.index("hardware-end")
+    assert events[start + 1 : end] == ["cpu", "perf", ("classify", 5), "perf", "cpu"]
+    assert events[2:start] == [("classify", 1)] * 2
+    assert events[end + 1 : -1] == ["perf", ("classify", 1), "perf"] * 3
+
+
+def test_batch_cpu_seconds_from_cpu_clock() -> None:
+    """CPU hodiny 10,0 a 12,5 dávají 2,5 CPU-sekundy."""
+    _, result = _recorded_run()
+    assert result.batch.cpu_seconds == pytest.approx(2.5)

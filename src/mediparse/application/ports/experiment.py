@@ -137,14 +137,20 @@ class PilotSink(Protocol):
 
 
 @dataclass(frozen=True)
-class ModelCorpus:
-    """Složené adaptéry korpusu a jeho záznamy pro manifest."""
+class NoteCorpus:
+    """Vstupní tabulka korpusu a záznamy jejího původu."""
 
     table: PatientNoteTable
     strip: DiagnosticStrip | None
-    split: SplitSource
     dataset_sha256: str
     lemmas_sha256: str | None
+
+
+@dataclass(frozen=True)
+class ModelCorpus(NoteCorpus):
+    """Korpus modelového kroku doplněný o sdílený split."""
+
+    split: SplitSource
 
 
 class ModelCorpora(Protocol):
@@ -215,3 +221,10 @@ class MetricsSource(Protocol):
 
     def read(self) -> tuple[DiagnosisMetrics, ...]:
         """Přečte metriky v pořadí zdroje."""
+
+
+class MeasurementThreads(Protocol):
+    """Nastavení výpočetních vláken jen pro měření inference."""
+
+    def limit(self, threads: int) -> AbstractContextManager[None]:
+        """Nastaví počet vláken a po výstupu obnoví původní hodnoty."""

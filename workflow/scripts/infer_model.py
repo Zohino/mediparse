@@ -7,7 +7,9 @@ from mediparse.entrypoints.model_inference import InferencePaths, main
 paths = InferencePaths(
     cohort=Path(snakemake.input.cohort),
     lemmas=Path(snakemake.input.lemmas),
-    manifest=Path(snakemake.input.manifest),
+    training_manifest=Path(snakemake.input.training_manifest),
+    rule=Path(snakemake.input.rule),
+    manifest=Path(snakemake.output.manifest),
     lexicon=Path(snakemake.input.lexicon),
     model=Path(snakemake.input.model),
     predictions=Path(snakemake.input.predictions),
@@ -15,4 +17,6 @@ paths = InferencePaths(
     costs=Path(snakemake.output.costs),
 )
 
-raise SystemExit(main(paths=paths, log=Path(snakemake.log[0])))
+raise SystemExit(
+    main(paths=paths, threads=snakemake.threads, log=Path(snakemake.log[0]))
+)

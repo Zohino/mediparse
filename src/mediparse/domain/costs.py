@@ -7,7 +7,9 @@ from typing import TYPE_CHECKING, Annotated, Final, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import GpuDevice, Hardware
+from mediparse.domain.seed import Seed
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -22,6 +24,7 @@ class LatencyPlan(BaseModel):
 
     warmup: Annotated[int, Field(ge=0)]
     samples: Annotated[int, Field(ge=1)]
+    seed: Seed
 
 
 class Latency(BaseModel):
@@ -41,6 +44,7 @@ class BatchThroughput(BaseModel):
 
     notes: Annotated[int, Field(ge=1)]
     seconds: Annotated[float, Field(ge=0)]
+    cpu_seconds: Annotated[float, Field(ge=0)]
 
 
 class GpuUsage(BaseModel):
@@ -75,6 +79,7 @@ class TrainingCosts(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
+    training_manifest_sha256: Sha256
     gpu: GpuMeasurement
 
 
@@ -83,6 +88,14 @@ class InferenceCosts(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
+    training_manifest_sha256: Sha256
+    threads: Annotated[
+        int,
+        Field(
+            ge=1,
+            description="Strop vláken BLAS/OpenMP/torch v měřené fázi; knihovny s vlastním počtem vláken (LightGBM n_jobs) ho nepřebírají.",
+        ),
+    ]
     plan: LatencyPlan
     latency: Latency
     batch: BatchThroughput

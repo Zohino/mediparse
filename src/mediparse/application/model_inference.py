@@ -14,17 +14,21 @@ from mediparse.domain.model_inference import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
+    from random import Random
 
     from mediparse.application.ports.experiment import (
         Clock,
+        HardwareObserver,
         InputTable,
+        MeasurementThreads,
         ModelSource,
         PredictionSink,
         PredictionSource,
         TextClassifier,
     )
-    from mediparse.domain.costs import Latency, LatencyPlan
+    from mediparse.domain.costs import GpuMeasurement, Latency, LatencyPlan
+    from mediparse.domain.environment import Hardware
     from mediparse.domain.evaluation import Prediction
 
 
@@ -35,6 +39,8 @@ class InferenceResult:
     predictions: tuple[Prediction, ...]
     latency: Latency
     batch: BatchThroughput
+    hardware: Hardware
+    gpu: GpuMeasurement
 
 
 @dataclass(frozen=True)
@@ -47,12 +53,18 @@ class ModelInference:
     inference: PredictionSink
     clock: Clock
     plan: LatencyPlan
+    hardware: HardwareObserver
+    cpu_clock: Clock
+    threads: MeasurementThreads
+    thread_count: int
+    random_source: Callable[[int], Random]
 
     def run(self) -> InferenceResult:
         """Ověří a zapíše predikce načteného modelu a změří dávku i zahřátou inferenci.
 
         Returns:
-            Predikce v pořadí tréninku, latence zpráv a doba klasifikace dávky.
+            Predikce v pořadí tréninku, latence zpráv, čas dávky a HW
+            s měřením GPU okna dávky.
 
         Raises:
             InvalidInputError: Odložená zpráva nemá text v tabulce, predikce jsou
@@ -71,13 +83,7 @@ class ModelInference:
         classifier = self.model.load()
         note_ids = tuple(dict.fromkeys(item.note_id for item in expected))
         ordered_texts = [texts[note_id] for note_id in note_ids]
-        # Dávka i jednotlivé zprávy mají měřit ustálený provoz bez prvních alokací a cache.
-        for index in range(self.plan.warmup):
-            classifier.classify([ordered_texts[index % len(ordered_texts)]])
-        started = self.clock.now()
         actual = classifier.classify(ordered_texts)
-        finished = self.clock.now()
-        batch = BatchThroughput(notes=len(note_ids), seconds=finished - started)
         keyed = {
             (note_id, d): value
             for note_id, row in zip(note_ids, actual, strict=True)
@@ -93,8 +99,37 @@ class ModelInference:
             for item in expected
         )
         self.inference.write(predictions)
+        return self._measure(classifier, ordered_texts, predictions)
+
+    def _measure(
+        self,
+        classifier: TextClassifier,
+        texts: Sequence[str],
+        predictions: tuple[Prediction, ...],
+    ) -> InferenceResult:
+        with self.threads.limit(self.thread_count):
+            # Dávka i jednotlivé zprávy měří ustálený provoz bez prvních alokací a cache.
+            for index in range(self.plan.warmup):
+                classifier.classify([texts[index % len(texts)]])
+            # Pravidlo počítá energii jen za dávku; CPU čas zahrnuje i vzorkovač NVML.
+            with self.hardware.observe() as observed:
+                cpu_started = self.cpu_clock.now()
+                started = self.clock.now()
+                classifier.classify(texts)
+                finished = self.clock.now()
+                cpu_finished = self.cpu_clock.now()
+            batch = BatchThroughput(
+                notes=len(texts),
+                seconds=finished - started,
+                cpu_seconds=cpu_finished - cpu_started,
+            )
+            measured_latency = self._measure_latency(classifier, texts)
         return InferenceResult(
-            predictions, self._measure_latency(classifier, ordered_texts), batch
+            predictions,
+            measured_latency,
+            batch,
+            observed.hardware,
+            observed.measurement(),
         )
 
     def _measure_latency(
@@ -102,7 +137,9 @@ class ModelInference:
     ) -> Latency:
         durations = []
         # Pro provoz po jedné zprávě měříme dávku 1; celá dávka má vlastní propustnost.
-        for text in texts[: self.plan.samples]:
+        for text in self.random_source(self.plan.seed).sample(
+            texts, min(self.plan.samples, len(texts))
+        ):
             started = self.clock.now()
             classifier.classify([text])
             durations.append(self.clock.now() - started)

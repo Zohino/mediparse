@@ -1,7 +1,7 @@
-"""Monotonní hodiny s nejvyšším dostupným rozlišením pro krátké intervaly."""
+"""Hodiny reálného času a CPU času procesu pro měření nákladů."""
 
 from dataclasses import dataclass
-from time import perf_counter
+from time import perf_counter, process_time
 
 
 @dataclass(frozen=True)
@@ -16,3 +16,17 @@ class PerfCounterClock:
             Stav čítače, jehož rozdíl mezi voláními je uplynulý čas.
         """
         return perf_counter()
+
+
+@dataclass(frozen=True)
+class ProcessTimeClock:
+    """CPU čas procesu přes všechna vlákna, uživatelský i systémový."""
+
+    @staticmethod
+    def now() -> float:
+        """Přečte spotřebované CPU-sekundy procesu.
+
+        Returns:
+            CPU čas od začátku procesu.
+        """
+        return process_time()

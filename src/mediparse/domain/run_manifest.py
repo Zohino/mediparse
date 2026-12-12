@@ -137,6 +137,27 @@ class RunManifest(BaseModel):
         return self
 
 
+class InferenceManifest(BaseModel):
+    """Původ inference včetně identity souborů modelu a zapsaných predikcí."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    training_manifest_sha256: Sha256
+    model_files_sha256: Annotated[
+        Sha256,
+        Field(
+            description="otisk souborů adresáře modelu, identita běhu, ne kanonický otisk modelu (S92)"
+        ),
+    ]
+    predictions_sha256: Sha256
+    inference_sha256: Sha256
+    dataset_sha256: Sha256
+    lemmas_sha256: Sha256 | None
+    diagnostic_strip: DiagnosticStrip | None
+    decision_rule_sha256: Sha256
+    environment: Environment
+
+
 class EvaluatedFold(BaseModel):
     """Otisky vstupů jednoho ověřeného evaluačního foldu."""
 
@@ -204,28 +225,24 @@ def ensure_row_folds(trainings: Sequence[RunManifest], folds: int) -> RowId:
     return trainings[0].row_id
 
 
-def ensure_training_lineage(
-    training: RunManifest,
-    *,
-    predictions_sha256: str,
-    dataset_sha256: str,
-    split_sha256: str,
+def ensure_lineage(
+    manifest: BaseModel, expected: Mapping[str, object], *, subject: str
 ) -> None:
-    """Ověří, že vstupy evaluace pocházejí z dodaného tréninku.
+    """Ověří původ vstupů podle očekávaných polí manifestu.
 
     Raises:
-        InvalidInputError: Otisky nesedí; zpráva uvádí všechna pole s rozdílem.
+        ValueError: Očekávání odkazuje na neznámé pole, tedy chybu programu.
+        InvalidInputError: Pole nesedí; hláška obsahuje předmět a všechna rozdílná pole.
     """
-    actual = {
-        "predictions_sha256": predictions_sha256,
-        "dataset_sha256": dataset_sha256,
-        "split_sha256": split_sha256,
-    }
+    unknown = expected.keys() - type(manifest).model_fields.keys()
+    if unknown:
+        msg = f"Neznámá pole manifestu: {', '.join(sorted(unknown))}."
+        raise ValueError(msg)
     mismatched = [
-        field for field, digest in actual.items() if getattr(training, field) != digest
+        field for field, value in expected.items() if getattr(manifest, field) != value
     ]
     if mismatched:
-        msg = f"Vstupy evaluace neodpovídají tréninku: {', '.join(mismatched)}."
+        msg = f"{subject}: {', '.join(mismatched)}."
         raise InvalidInputError(msg)
 
 
@@ -287,40 +304,6 @@ class StageTuningManifest(BaseModel):
             raise ValueError(msg)
         _ensure_stage_text(self.text_preprocessing, self.text_normalization)
         return self
-
-
-# Jednotlivá pole odpovídají nezávislým vstupům provenance předkola.
-def ensure_stage_lineage(  # ruff: ignore[too-many-arguments]
-    manifest: StageTuningManifest,
-    *,
-    config_sha256: str,
-    results_sha256: str,
-    dataset_sha256: str,
-    split_sha256: str,
-    diagnostic_strip: DiagnosticStrip | None,
-    text_normalization: dict[str, TextNormalization | None],
-    best_trial: int,
-) -> None:
-    """Ověří vstupy a vítěze předkola před kontrolou kandidátů.
-
-    Raises:
-        InvalidInputError: Původ nesedí; zpráva uvádí všechna rozdílná pole.
-    """
-    actual = {
-        "config_sha256": config_sha256,
-        "results_sha256": results_sha256,
-        "dataset_sha256": dataset_sha256,
-        "split_sha256": split_sha256,
-        "diagnostic_strip": diagnostic_strip,
-        "text_normalization": text_normalization,
-        "best_trial": best_trial,
-    }
-    mismatched = [
-        field for field, value in actual.items() if getattr(manifest, field) != value
-    ]
-    if mismatched:
-        msg = f"Manifest předkola neodpovídá vstupům doladění: {', '.join(mismatched)}."
-        raise InvalidInputError(msg)
 
 
 class RefinementCandidate(BaseModel):
@@ -423,12 +406,7 @@ def ensure_refinement_lineage(
     }
     if data is not None:
         expected.update(dataset_sha256=data[0], split_sha256=data[1])
-    mismatched = [
-        field for field, value in expected.items() if getattr(manifest, field) != value
-    ]
-    if mismatched:
-        msg = f"Manifest doladění neodpovídá tréninku: {', '.join(mismatched)}."
-        raise InvalidInputError(msg)
+    ensure_lineage(manifest, expected, subject="Manifest doladění neodpovídá tréninku")
 
 
 class TransformerPilotManifest(BaseModel):

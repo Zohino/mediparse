@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.application.diagnostic_strip import DiagnosticStripTable
-from mediparse.application.ports.experiment import ModelCorpus
+from mediparse.application.ports.experiment import ModelCorpus, NoteCorpus
 from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.infrastructure.code_fingerprint import code_key
 from mediparse.infrastructure.file_digest import file_sha256
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
     from pathlib import Path
 
-    from mediparse.application.ports.experiment import InputTable, PatientNoteTable
+    from mediparse.application.ports.experiment import PatientNoteTable
     from mediparse.entrypoints.model_corpus_paths import (
         ModelCorpusPaths,
     )
@@ -35,55 +35,44 @@ def model_corpus(
     Raises:
         InvalidInputError: Kohorta chybí nebo lexikon není platný.
     """
-    table, strip = model_input_table(
+    corpus = note_corpus(
         cohort=paths.cohort,
         lemmas=paths.lemmas,
         lemmatized=lemmatized,
         strip_diagnostic_sections=strip_diagnostic_sections,
         lexicon=paths.lexicon,
     )
-    return ModelCorpus(
-        table=table,
-        strip=strip,
-        split=ParquetSplitTable(paths.split),
-        dataset_sha256=file_sha256(paths.cohort),
-        lemmas_sha256=file_sha256(paths.lemmas) if lemmatized else None,
-    )
+    return ModelCorpus(**vars(corpus), split=ParquetSplitTable(paths.split))
 
 
-def model_input_table(
+def note_corpus(
     *,
     cohort: Path,
     lemmas: Path,
+    lexicon: Path,
     lemmatized: bool,
     strip_diagnostic_sections: bool,
-    lexicon: Path,
-) -> tuple[PatientNoteTable, DiagnosticStrip | None]:
-    """Složí tabulku zpráv pro trénink, inferenci i ladění a záznam stripu pro manifest.
-
-    Trénink, ladění modelů i stupňů a inference používají stejné volby,
-    aby klasifikovaly týž text.
-
-    Args:
-        cohort: Cesta k tabulce kohorty.
-        lemmas: Cesta k lemmatizované tabulce kohorty.
-        lemmatized: Přepínač čtení lemmat.
-        strip_diagnostic_sections: Přepínač odstranění diagnostických sekcí.
-        lexicon: Cesta k lexikonu diagnostických sekcí.
+) -> NoteCorpus:
+    """Složí vstupní tabulku se stripem a otisky použitých dat.
 
     Returns:
-        Tabulka beze změny a ``None``, když přepínač stripu je vypnutý. Jinak tabulka bez
-        diagnostických sekcí a záznam s jejich seřazenými klíči a otiskem lexikonu.
+        Korpus bez splitu, s otiskem lemmat jen při jejich použití.
     """
-    table = ParquetNoteTable(lemmas if lemmatized else cohort)
-    if not strip_diagnostic_sections:
-        return table, None
-    sections = load_section_lexicon(lexicon)
-    record = DiagnosticStrip(
-        sections=tuple(sections.diagnostic_sections),
-        lexicon_sha256=file_sha256(lexicon),
+    table: PatientNoteTable = ParquetNoteTable(lemmas if lemmatized else cohort)
+    strip = None
+    if strip_diagnostic_sections:
+        sections = load_section_lexicon(lexicon)
+        strip = DiagnosticStrip(
+            sections=tuple(sections.diagnostic_sections),
+            lexicon_sha256=file_sha256(lexicon),
+        )
+        table = DiagnosticStripTable(table, sections)
+    return NoteCorpus(
+        table=table,
+        strip=strip,
+        dataset_sha256=file_sha256(cohort),
+        lemmas_sha256=file_sha256(lemmas) if lemmatized else None,
     )
-    return DiagnosticStripTable(table, sections), record
 
 
 def checkpoint_key(
@@ -136,16 +125,16 @@ class FileInputTables:
     lemmas: Path
     lexicon: Path
 
-    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> InputTable:
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> NoteCorpus:
         """Složí tabulku podle přepínačů lemmatized a strip_diagnostic_sections.
 
         Returns:
-            Tabulka vstupního textu.
+            Tabulka vstupního textu a její původ.
         """
-        return model_input_table(
+        return note_corpus(
             cohort=self.cohort,
             lemmas=self.lemmas,
             lemmatized=lemmatized,
             lexicon=self.lexicon,
             strip_diagnostic_sections=strip_diagnostic_sections,
-        )[0]
+        )

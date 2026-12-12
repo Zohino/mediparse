@@ -65,6 +65,7 @@ REPOSITORY_TABLES: Final = REPOSITORY / TABLES_PATH
 REPOSITORY_TRAINING_SETTINGS: Final = REPOSITORY / "config" / "training_synthetic.json"
 REPOSITORY_INPUT_CORPUS: Final = REPOSITORY / "config" / "input_corpus.json"
 REPOSITORY_SPLIT_CONFIG: Final = REPOSITORY / "config" / "split.json"
+REPOSITORY_DECISION_RULE: Final = REPOSITORY / "config" / "decision_rule.json"
 REPOSITORY_MIMIC_MANIFEST: Final = REPOSITORY / "results" / "mimic" / "manifest.json"
 REPOSITORY_SECTION_HEADERS: Final = REPOSITORY / "config" / "section_headers.json"
 REPOSITORY_DIAGNOSIS_CANDIDATES: Final = (
@@ -348,13 +349,19 @@ class FixedArtifact:
         return self.digest
 
 
-def logged(caplog: pytest.LogCaptureFixture, logger: str) -> list[str]:
-    """Vybere celé zprávy daného loggeru.
+def logged(
+    caplog: pytest.LogCaptureFixture, logger: str, level: int | None = None
+) -> list[str]:
+    """Vybere celé zprávy daného loggeru, případně jen zadané úrovně.
 
     Returns:
         Zprávy v pořadí vydání.
     """
-    return [record.getMessage() for record in caplog.records if record.name == logger]
+    return [
+        record.getMessage()
+        for record in caplog.records
+        if record.name == logger and (level is None or record.levelno == level)
+    ]
 
 
 def write_czech(root: Path, texts: Mapping[str, str]) -> None:

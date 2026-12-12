@@ -79,17 +79,21 @@ rule infer_model:
     input:
         lemmas="<resources>/lemmas-en.parquet",
         cohort="<resources>/cohort.parquet",
-        manifest="<results>/experiment/{row}/fold-{fold}/run_manifest.json",
+        training_manifest="<results>/experiment/{row}/fold-{fold}/run_manifest.json",
         lexicon="config/section_headers.json",
+        rule="config/decision_rule.json",
         model="<resources>/model-{row}-fold-{fold}",
         predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
     output:
         inference="<resources>/inference-{row}-fold-{fold}.parquet",
         costs="<results>/experiment/{row}/fold-{fold}/inference_costs.json",
+        manifest="<results>/experiment/{row}/fold-{fold}/inference_manifest.json",
     log:
         "<logs>/experiment/{row}/fold-{fold}/infer_model.log",
     benchmark:
         "<results>/experiment/{row}/fold-{fold}/benchmarks/infer_model.tsv"
+    # Měření využije všechna jádra a vyloučí souběžnou inferenci.
+    threads: workflow.cores
     params:
         code=code_fingerprint("workflow/scripts/infer_model.py"),
     script:

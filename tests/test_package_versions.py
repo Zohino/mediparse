@@ -14,16 +14,22 @@ from unittest.mock import Mock, call
 import pytest
 import sklearn
 
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure import package_versions
-from mediparse.infrastructure.package_versions import installed_versions, model_packages
+from mediparse.infrastructure.package_versions import (
+    TrainedModelEnvironment,
+    installed_versions,
+    model_packages,
+)
 from mediparse.infrastructure.stage_config import load_stage_config
+from tests.manifest_support import training_manifest
 from tests.stage_support import (
     network_stage_config,
     stage_config,
     transformer_stage_config,
     word2vec_stage_config,
 )
-from tests.support import REPOSITORY
+from tests.support import REPOSITORY, fixed_revision
 
 
 def test_reports_python_and_package_versions() -> None:
@@ -99,3 +105,25 @@ def test_model_packages_for_branch(
     monkeypatch.setattr(package_versions, "require_device", require)
     assert model_packages(config, branch) == expected
     assert require.call_args_list == [call(device) for device in devices]
+
+
+def test_trained_model_environment_captures_training_package_keys() -> None:
+    """Inference zachytí skutečné verze stejných knihoven jako trénink."""
+    training = training_manifest()
+    environment = TrainedModelEnvironment(fixed_revision).prepare(training)
+    assert environment.packages.keys() == training.environment.packages.keys()
+    assert environment.source == fixed_revision()
+
+
+def test_missing_training_package_is_invalid_input() -> None:
+    """Chybějící balíček dodaného manifestu je chyba vstupu se jménem knihovny."""
+    training = training_manifest()
+    training = training.model_copy(
+        update={
+            "environment": training.environment.model_copy(
+                update={"packages": {"mediparse-neexistuje": "1.0"}}
+            )
+        }
+    )
+    with pytest.raises(InvalidInputError, match="mediparse-neexistuje"):
+        TrainedModelEnvironment(fixed_revision).prepare(training)

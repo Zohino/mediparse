@@ -179,7 +179,8 @@ jobs:
   container-smoketest:
     name: Container smoketest
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # infer_model si zabere všechna jádra a 30 inferencí běží sériově (S87b), pipeline trvá ~20 min.
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:

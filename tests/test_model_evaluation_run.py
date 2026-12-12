@@ -41,7 +41,8 @@ def test_lineage_of_each_fold() -> None:
     """Neshoda druhého foldu zastaví evaluaci a jmenuje jeho manifest."""
     step = _step(changed=True)
     with pytest.raises(
-        InvalidInputError, match=r"Manifest fold-1\.json: .*predictions_sha256"
+        InvalidInputError,
+        match=r"^Manifest fold-1\.json: Vstupy evaluace neodpovídají tréninku: predictions_sha256\.$",
     ):
         step.run()
     cast("Mock", step.evaluation).run.assert_not_called()

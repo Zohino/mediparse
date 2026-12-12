@@ -68,6 +68,7 @@ from tests.model_support import (
 from tests.stage_support import network_stage_config, word2vec_stage_config
 from tests.support import (
     REPOSITORY,
+    REPOSITORY_DECISION_RULE,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_SECTION_HEADERS,
     REVISION,
@@ -981,10 +982,14 @@ def test_train_then_infer_embedding_and_network(
     costs = tmp_path / "inference.json"
     assert (
         model_inference.run(
+            revision=fixed_revision,
+            threads=2,
             paths=InferencePaths(
                 cohort=paths.corpus.cohort,
                 lemmas=paths.corpus.lemmas,
-                manifest=paths.manifest,
+                training_manifest=paths.manifest,
+                rule=REPOSITORY_DECISION_RULE,
+                manifest=tmp_path / "inference_manifest.json",
                 lexicon=paths.corpus.lexicon,
                 model=paths.model,
                 predictions=paths.predictions,
@@ -1088,4 +1093,15 @@ def test_training_checks_same_refinement_data(
     assert _run(paths) is (ExitCode.OK if mismatch is None else ExitCode.REFUSED)
     if mismatch is not None:
         assert _existing(paths) == []
-        assert mismatch in caplog.text
+        assert f"Manifest doladění neodpovídá tréninku: {mismatch}." in caplog.text
+
+
+def test_training_costs_carry_written_manifest_digest(tmp_path: Path) -> None:
+    """Náklady ukazují na skutečné bajty manifestu po jeho zápisu."""
+    paths = training_inputs(tmp_path, separable_notes(PATIENTS))
+    assert _run(paths) is ExitCode.OK
+    costs = TrainingCosts.model_validate_json(paths.costs.read_bytes())
+    assert (
+        costs.training_manifest_sha256
+        == hashlib.sha256(paths.manifest.read_bytes()).hexdigest()
+    )

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import platform
 from dataclasses import dataclass
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from typing import TYPE_CHECKING
 
 from mediparse.domain.environment import Environment
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.representation import Word2VecRepresentation
 from mediparse.infrastructure.hf_encoder import ENCODER_PACKAGES
 from mediparse.infrastructure.torch_device import NETWORK_PACKAGES, require_device
@@ -16,6 +17,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from mediparse.domain.environment import SourceRevision
+    from mediparse.domain.run_manifest import RunManifest
     from mediparse.domain.stage_tuning import Branch, StageTuningConfig
 
 
@@ -94,3 +96,27 @@ class InstalledModelEnvironment:
             tuple(dict.fromkeys((*self.packages, *model_packages(stage, branch)))),
             self.revision,
         ).capture()
+
+
+@dataclass(frozen=True)
+class TrainedModelEnvironment:
+    """Prostředí měření se stejnou sadou knihoven jako při tréninku modelu."""
+
+    revision: Callable[[], SourceRevision]
+
+    def prepare(self, config: RunManifest) -> Environment:
+        """Zachytí aktuální knihovny modelu a revizi před jeho načtením.
+
+        Returns:
+            Prostředí inference.
+
+        Raises:
+            InvalidInputError: Některá knihovna uvedená v tréninku není instalovaná.
+        """
+        try:
+            return InstalledEnvironment(
+                tuple(config.environment.packages), self.revision
+            ).capture()
+        except PackageNotFoundError as error:
+            msg = f"Chybí balíček prostředí tréninku: {error.name}."
+            raise InvalidInputError(msg) from error

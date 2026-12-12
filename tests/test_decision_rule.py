@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import json
 import math
-from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
 from mediparse.domain.decision_rule import DecisionRule
+from mediparse.domain.environment import GpuDevice, Hardware
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.decision_rule_file import load_decision_rule
+from tests.support import REPOSITORY_DECISION_RULE
 
 
 @pytest.fixture
@@ -20,8 +22,7 @@ def rule() -> DecisionRule:
     Returns:
         Validované pravidlo používané akceptačními příklady.
     """
-    path = Path(__file__).parents[1] / "config/decision_rule.json"
-    return DecisionRule.model_validate_json(path.read_text(encoding="utf-8"))
+    return load_decision_rule(REPOSITORY_DECISION_RULE)
 
 
 def test_repository_config_matches_protocol(rule: DecisionRule) -> None:
@@ -36,7 +37,7 @@ def test_repository_config_matches_protocol(rule: DecisionRule) -> None:
         "seed": 0,
         "seed_runs": 3,
         "seed_sensitivity_sd_multiple": 2.0,
-        "latency": {"warmup": 10, "samples": 1000},
+        "latency": {"warmup": 10, "samples": 1000, "seed": 0},
         "reference_cpu": "Intel(R) Core(TM) Ultra 9 185H",
         "reference_gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
         "cpu_watts_per_core": 2.8125,
@@ -291,3 +292,34 @@ def test_dominance_rejects_invalid_ratios(
     """Dominance odmítá neplatné poměry stejným kontraktem jako cenový verdikt."""
     with pytest.raises(InvalidInputError):
         rule.dominates(-0.015, -0.005, 276000, latency_ratio, energy_ratio)
+
+
+@pytest.mark.parametrize(
+    ("cpu", "gpus", "expected"),
+    [
+        (
+            "Intel(R) Core(TM) Ultra 9 185H",
+            ("NVIDIA GeForce RTX 4050 Laptop GPU",),
+            True,
+        ),
+        ("Other CPU", ("NVIDIA GeForce RTX 4050 Laptop GPU",), False),
+        ("Intel(R) Core(TM) Ultra 9 185H", (), False),
+        (
+            "Intel(R) Core(TM) Ultra 9 185H",
+            ("NVIDIA GeForce RTX 4050 Laptop GPU", "Other GPU"),
+            False,
+        ),
+    ],
+)
+def test_is_reference_machine(
+    rule: DecisionRule, cpu: str, gpus: tuple[str, ...], *, expected: bool
+) -> None:
+    """Referenční notebook má přesně jedno viditelné referenční GPU."""
+    hardware = Hardware(
+        cpu_model=cpu,
+        logical_cores=22,
+        available_cores=22,
+        memory_bytes=1024,
+        gpus=tuple(GpuDevice(name=name, memory_total_bytes=1024) for name in gpus),
+    )
+    assert rule.is_reference_machine(hardware) is expected

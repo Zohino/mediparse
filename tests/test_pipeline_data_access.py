@@ -34,6 +34,7 @@ from mediparse.synthetic.entrypoints import czech_cohort
 from tests.model_support import split_config_json
 from tests.support import (
     REPOSITORY,
+    REPOSITORY_DECISION_RULE,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_INPUT_CORPUS,
     REPOSITORY_SECTION_HEADERS,
@@ -193,10 +194,14 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         ),
         "model_inference": partial(
             model_inference.run,
+            revision=fixed_revision,
+            threads=2,
             paths=model_inference.InferencePaths(
                 lemmas=root / "lemmas-en.parquet",
                 cohort=notes,
-                manifest=root / "run_manifest.json",
+                training_manifest=root / "run_manifest.json",
+                rule=REPOSITORY_DECISION_RULE,
+                manifest=root / "inference_manifest.json",
                 lexicon=REPOSITORY_SECTION_HEADERS,
                 model=model,
                 predictions=predictions,

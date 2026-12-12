@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 def test_latency_plan_requires_at_least_one_sample() -> None:
     """Plán bez měřených vzorků nemá definovanou latenci."""
     with pytest.raises(ValidationError, match="samples"):
-        LatencyPlan(warmup=0, samples=0)
+        LatencyPlan(warmup=0, samples=0, seed=0)
 
 
 def test_nearest_rank_of_three_unsorted_values() -> None:
@@ -121,9 +121,11 @@ def _inference_costs(
     gpus: tuple[GpuDevice, ...], usages: tuple[GpuUsage, ...]
 ) -> InferenceCosts:
     return InferenceCosts(
-        plan=LatencyPlan(warmup=0, samples=1),
+        training_manifest_sha256="a" * 64,
+        threads=2,
+        plan=LatencyPlan(warmup=0, samples=1, seed=0),
         latency=latency([0.1]),
-        batch=BatchThroughput(notes=1, seconds=0.1),
+        batch=BatchThroughput(notes=1, seconds=0.1, cpu_seconds=0.0),
         hardware=Hardware(
             cpu_model="Synthetic CPU",
             logical_cores=2,
@@ -156,7 +158,10 @@ def test_inference_requires_exact_hardware_gpu_order(indices: tuple[int, ...]) -
 
 def test_training_costs_roundtrip() -> None:
     """Náklady tréninku jsou samostatně čitelným měřením GPU."""
-    costs = TrainingCosts(gpu=GpuMeasurement(seconds=1.0, devices=(_gpu_usage(),)))
+    costs = TrainingCosts(
+        training_manifest_sha256="a" * 64,
+        gpu=GpuMeasurement(seconds=1.0, devices=(_gpu_usage(),)),
+    )
     assert TrainingCosts.model_validate_json(costs.model_dump_json()) == costs
 
 
@@ -164,3 +169,22 @@ def test_negative_gpu_window_is_rejected() -> None:
     """Záporná délka okna nemůže vyjadřovat spotřebovaný čas GPU."""
     with pytest.raises(ValidationError, match="seconds"):
         GpuMeasurement(seconds=-1.0, devices=())
+
+
+def test_latency_plan_requires_seed() -> None:
+    """Bez seedu nelze reprodukovat výběr zpráv latence."""
+    with pytest.raises(ValidationError, match="seed"):
+        LatencyPlan.model_validate({"warmup": 0, "samples": 1})
+
+
+def test_negative_batch_cpu_seconds_is_refused() -> None:
+    """CPU čas dávky nesmí být záporný."""
+    with pytest.raises(ValidationError, match="cpu_seconds"):
+        BatchThroughput(notes=1, seconds=0.1, cpu_seconds=-1.0)
+
+
+def test_inference_requires_positive_threads() -> None:
+    """Nula vláken není měřitelná konfigurace inference."""
+    costs = _inference_costs((), ()).model_dump() | {"threads": 0}
+    with pytest.raises(ValidationError, match="threads"):
+        InferenceCosts.model_validate(costs)

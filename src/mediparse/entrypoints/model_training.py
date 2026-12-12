@@ -20,7 +20,11 @@ from mediparse.infrastructure.branch_model import BranchTrainers
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.diagnosis_candidates_file import CandidatesNormalizations
-from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
+from mediparse.infrastructure.file_digest import (
+    DirectoryArtifact,
+    FileArtifact,
+    LoadedFile,
+)
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.matrix_manifest import load_matrix
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
@@ -161,7 +165,8 @@ def run(  # ruff: ignore[too-many-arguments]
         predictions=ParquetPredictionTable(paths.predictions),
         hardware=MonitoredHardware(cuda_visible_devices, cuda_device_order),
         predictions_file=FileArtifact(paths.predictions),
-        model_file=FileArtifact(paths.model),
+        model_file=DirectoryArtifact(paths.model),
+        manifest_file=FileArtifact(paths.manifest),
         manifest=JsonModelFile(paths.manifest),
         costs=JsonModelFile(paths.costs),
     ).run()
