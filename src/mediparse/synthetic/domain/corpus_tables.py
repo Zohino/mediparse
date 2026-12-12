@@ -1,4 +1,4 @@
-"""Tabulky EDA s fakty syntetického korpusu, pokrytím a demografií."""
+"""Tabulky EDA s fakty syntetického korpusu, pokrytím, demografií a výkony."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def corpus_tables(
     diagnoses: Sequence[Mapping[str, str]],
     codes: DiagnosisCodes,
 ) -> dict[str, list[dict[str, str]]]:
-    """Doplní hotové řádky discharge a diagnoses_icd o pokrytí EDA, demografii a číselník.
+    """Doplní discharge a diagnoses_icd o pokrytí EDA, demografii, výkony a číselníky.
 
     Returns:
         Sedm tabulek EDA s korpusovými fakty a doplněným pokrytím.
