@@ -68,3 +68,16 @@ test_that("žebříček výkonů skryje devět zpráv a zveřejní deset s názv
   expect_equal(ranking$nazev, "Katetrizace")
   expect_equal(ranking$n, 10)
 })
+
+test_that("zpráva s NULL kódem diagnózy zůstává v celkové prevalenci výkonů", {
+  diagnoses <- data.frame(hadm_id = "h1", icd_code = NA_character_, icd_version = "10")
+  con <- mimic_con(discharge = notes_for(diagnoses), diagnoses_icd = diagnoses,
+    procedures_icd = data.frame(hadm_id = "h1", icd_code = "9604", icd_version = "9"))
+
+  prevalence <- ccs_prevalence(con, read_ccs())
+  row <- prevalence[prevalence$kandidat == "216", ]
+
+  expect_equal(row$n, 1)
+  expect_equal(c(row$n9, row$n10), c(0, 0))
+  expect_equal(c(row$celkem, row$celkem9, row$celkem10), c(1, 0, 0))
+})

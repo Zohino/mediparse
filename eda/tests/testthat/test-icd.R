@@ -21,18 +21,6 @@ ranking_fixture <- function(env = parent.frame()) {
   diag_con(codes, titles = titles, env = env)
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
 test_that("žebříček seskupí na tři znaky, seřadí podle zpráv a kódu a omezí na top", {
   con <- ranking_fixture()
 

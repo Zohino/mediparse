@@ -66,7 +66,7 @@ ccs_prevalence <- function(con, ccs) {
       count(DISTINCT p.note_id) FILTER (WHERE e.v9)::DOUBLE AS n9,
       count(DISTINCT p.note_id) FILTER (WHERE e.v10)::DOUBLE AS n10
     FROM %s p JOIN ccs_map m USING (code, version)
-    JOIN eras e USING (note_id)
+    LEFT JOIN eras e USING (note_id)
     GROUP BY m.kategorie
   ", diagnoses, codes))
   out <- merge(ccs$labels, found, by = "kategorie", all.x = TRUE, sort = FALSE)
