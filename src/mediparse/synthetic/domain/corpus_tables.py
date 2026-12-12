@@ -1,4 +1,4 @@
-"""Tabulky EDA s fakty syntetického korpusu, pokrytím, demografií a výkony."""
+"""Tabulky EDA s fakty syntetického korpusu, pokrytím, demografií, výkony a léky."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.domain.synthetic_coverage import coverage_diagnoses
+from mediparse.synthetic.domain.synthetic_drugs import drug_tables
 from mediparse.synthetic.domain.synthetic_mimic import TIMESTAMP
 from mediparse.synthetic.domain.synthetic_procedures import procedure_tables
 
@@ -27,10 +28,10 @@ def corpus_tables(
     diagnoses: Sequence[Mapping[str, str]],
     codes: DiagnosisCodes,
 ) -> dict[str, list[dict[str, str]]]:
-    """Doplní discharge a diagnoses_icd o pokrytí EDA, demografii, výkony a číselníky.
+    """Doplní discharge a diagnoses_icd o pokrytí EDA, demografii, výkony, léky a číselníky.
 
     Returns:
-        Sedm tabulek EDA s korpusovými fakty a doplněným pokrytím.
+        Devět tabulek EDA s korpusovými fakty a doplněným pokrytím.
 
     Raises:
         InvalidInputError: Plány neodpovídají zprávám, pohlaví pacienta se liší,
@@ -64,6 +65,7 @@ def corpus_tables(
     ]
     tables["d_icd_diagnoses"] = _dictionary(tables["diagnoses_icd"], codes)
     tables.update(procedure_tables(tables["discharge"], versions))
+    tables.update(drug_tables(tables["discharge"], versions))
     return tables
 
 

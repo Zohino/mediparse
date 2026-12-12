@@ -204,6 +204,11 @@ def test_diagnosis_without_discharge_is_refused() -> None:
         corpus_tables(PLANS, source["discharge"], diagnoses, codes)
 
 
-def test_corpus_contains_procedure_tables() -> None:
-    """Tabulky korpusu obsahují výkony i jejich číselník."""
-    assert repository_tables().keys() >= {"procedures_icd", "d_icd_procedures"}
+def test_corpus_contains_procedure_and_drug_tables() -> None:
+    """Tabulky korpusu obsahují výkony, jejich číselník i léky."""
+    assert repository_tables().keys() >= {
+        "procedures_icd",
+        "d_icd_procedures",
+        "prescriptions",
+        "pharmacy",
+    }

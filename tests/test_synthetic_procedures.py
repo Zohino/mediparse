@@ -4,8 +4,8 @@ from collections import Counter, defaultdict
 
 import pytest
 
-from mediparse.domain.icd import IcdVersion
 from mediparse.synthetic.domain.synthetic_procedures import procedure_tables
+from tests.synthetic_support import half_era_notes
 
 
 @pytest.fixture
@@ -15,13 +15,7 @@ def tables() -> dict[str, list[dict[str, str]]]:
     Returns:
         Výkony a jejich číselník.
     """
-    return procedure_tables(
-        [
-            {"note_id": f"n{k:03}", "subject_id": str(k), "hadm_id": str(k)}
-            for k in range(400)
-        ],
-        {k: IcdVersion.NINE if k < 200 else IcdVersion.TEN for k in range(400)},
-    )
+    return procedure_tables(*half_era_notes())
 
 
 def test_procedures_follow_patient_era(tables: dict[str, list[dict[str, str]]]) -> None:

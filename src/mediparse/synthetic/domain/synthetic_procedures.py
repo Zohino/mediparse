@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from operator import itemgetter
 from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.icd import IcdCode, IcdVersion
+from mediparse.synthetic.domain.synthetic_schedule import scheduled_notes
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -76,21 +76,25 @@ def procedure_tables(
     rows = []
     dictionary = {}
     sequences: dict[str, int] = {}
-    for index, note in enumerate(sorted(discharge, key=itemgetter("note_id"))):
-        version = versions[int(note["subject_id"])]
-        for step, nine, ten in _PROCEDURES:
-            if index % step:
-                continue
-            code, title = nine if version is IcdVersion.NINE else ten
-            hadm = note["hadm_id"]
-            sequences[hadm] = sequences.get(hadm, 0) + 1
-            pair = {"icd_code": code.code, "icd_version": str(code.version.value)}
-            rows.append({
-                **pair,
-                "subject_id": note["subject_id"],
-                "hadm_id": hadm,
-                "seq_num": str(sequences[hadm]),
-            })
-            # Chybějící titul doplní kanárek: render musí skrýt kód pod prahem i jeho název.
-            dictionary[code] = pair if title is None else {**pair, "long_title": title}
+    scheduled = []
+    for step, nine, ten in _PROCEDURES:
+        scheduled.extend(
+            (note, version, nine, ten)
+            for note, version in scheduled_notes(discharge, versions, step)
+        )
+    for note, version, nine, ten in sorted(
+        scheduled, key=lambda entry: entry[0]["note_id"]
+    ):
+        code, title = nine if version is IcdVersion.NINE else ten
+        hadm = note["hadm_id"]
+        sequences[hadm] = sequences.get(hadm, 0) + 1
+        pair = {"icd_code": code.code, "icd_version": str(code.version.value)}
+        rows.append({
+            **pair,
+            "subject_id": note["subject_id"],
+            "hadm_id": hadm,
+            "seq_num": str(sequences[hadm]),
+        })
+        # Chybějící titul doplní kanárek: render musí skrýt kód pod prahem i jeho název.
+        dictionary[code] = pair if title is None else {**pair, "long_title": title}
     return {"procedures_icd": rows, "d_icd_procedures": list(dictionary.values())}
