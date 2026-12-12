@@ -166,7 +166,7 @@ def test_translation_lineage_before_lemmatization(
 ) -> None:
     """Oba konzumenti odmítnou korpus rozšířený po ověření o jedinou zprávu."""
     workdir, source, cohort, translation = write_translation_corpus(tmp_path)
-    for directory in (tmp_path, workdir, source.parent, cohort.parent):
+    for directory in (workdir, source.parent, cohort.parent):
         mark_synthetic(directory)
     assert (
         run(
@@ -194,7 +194,7 @@ def test_translation_lineage_before_lemmatization(
             paths=ShardPaths(cohort=cohort, lemmas=lemmas, translation=translation),
         )
     else:
-        part = tmp_path / "part.parquet"
+        part = cohort.parent / "part.parquet"
         assert (
             run_shard(
                 environ={"CODEX_THREAD_ID": "test"},

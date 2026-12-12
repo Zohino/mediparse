@@ -72,15 +72,9 @@ class AssemblyPaths:
     translation: Path | None = None
 
 
-def _check_cohort(
-    environ: Mapping[str, str],
-    cohort: Path,
-    translation: Path | None,
-    language: Language,
+def _verify_translation(
+    cohort: Path, translation: Path | None, language: Language
 ) -> None:
-    check_inputs_access(
-        environ, (cohort,) if translation is None else (cohort, translation)
-    )
     if language is Language.CS:
         TranslatedCorpusLineage(
             manifest=LoadedFile(translation, load_translation_corpus_manifest)
@@ -145,14 +139,15 @@ def run_shard(
     language: str,
     scatteritem: str,
 ) -> ExitCode:
-    """Ověří přístup ke kohortě a zlemmatizuje její díl.
+    """Ověří přístup, provenanci českého korpusu a zlemmatizuje díl.
 
     Returns:
         OK po zápisu, REFUSED při neplatném nebo nepovoleném vstupu.
     """
     selected = _language_of(language)
     shard = shard_of(scatteritem)
-    _check_cohort(environ, paths.cohort, paths.translation, selected)
+    check_inputs_access(environ, (paths.cohort,))
+    _verify_translation(paths.cohort, paths.translation, selected)
     ShardLemmatization(
         language=selected,
         shard=shard,
@@ -190,14 +185,14 @@ def run_assembly(
     language: str,
     revision: Callable[[], SourceRevision],
 ) -> ExitCode:
-    """Ověří přístup ke všem datům a složí kohortu s manifestem.
+    """Ověří přístup, provenanci českého korpusu a složí kohortu s manifestem.
 
     Returns:
         OK po zápisu, REFUSED při neplatném nebo nepovoleném vstupu.
     """
     selected = _language_of(language)
-    check_inputs_access(environ, paths.parts)
-    _check_cohort(environ, paths.cohort, paths.translation, selected)
+    check_inputs_access(environ, (paths.cohort, *paths.parts))
+    _verify_translation(paths.cohort, paths.translation, selected)
     LemmaAssembly(
         language=selected,
         cohort=ParquetNoteTable(paths.cohort),
