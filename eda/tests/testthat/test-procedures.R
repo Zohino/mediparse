@@ -105,3 +105,14 @@ test_that("éry kategorií zůstávají odlišné a více kódů ICD-9 nezvýš�
   expect_equal(rows$celkem9, c(1, 1))
   expect_equal(rows$celkem10, c(1, 1))
 })
+
+test_that("prevalence dodává pořadí kategorií a podíl i pro prázdný korpus", {
+  rows <- ccs_prevalence(procedure_fixture(), read_ccs())
+  expect_equal(utils::head(rows$kandidat, 2), c("54", "216"))
+  expect_equal(utils::head(rows$podil, 2), c(0.5, 0.5))
+  expect_equal(rows$kandidat[rows$n == 0],
+    as.character(sort(as.integer(rows$kandidat[rows$n == 0]))))
+  empty <- ccs_prevalence(mimic_con(), read_ccs())
+  expect_length(empty$podil, 231L)
+  expect_true(all(is.na(empty$podil)))
+})

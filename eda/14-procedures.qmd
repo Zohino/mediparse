@@ -137,8 +137,7 @@ export_table(ccs_table(candidates),
 #| label: fig-ccs
 #| fig-cap: "Třicet nejčastějších kategorií CCS; svislá čára označuje hranici kandidáta 1 %."
 #| fig-height: 8
-drawn <- utils::head(prevalence[order(-prevalence$n, as.integer(prevalence$kandidat)), ], 30)
-drawn$podil <- if (summary$notes > 0) drawn$n / summary$notes else NA_real_
+drawn <- utils::head(prevalence, 30)
 drawn$popisek <- factor(paste(drawn$kandidat, drawn$nazev),
   levels = rev(paste(drawn$kandidat, drawn$nazev)))
 plot <- ggplot2::ggplot(drawn, ggplot2::aes(podil, popisek)) +

@@ -84,12 +84,17 @@ ccs_prevalence <- function(con, ccs) {
   out$celkem <- era$notes
   out$celkem9 <- era$n9
   out$celkem10 <- era$n10
-  out
+  ccs_ordered(out)
+}
+
+ccs_ordered <- function(rows) {
+  rows$podil <- ifelse(rows$celkem > 0, rows$n / rows$celkem, NA_real_)
+  rows[order(-rows$n, as.integer(rows$kandidat)), , drop = FALSE]
 }
 
 ccs_candidates <- function(prevalence) {
-  rows <- prevalence[prevalence$celkem > 0 & prevalence$n / prevalence$celkem >= CANDIDATE_SHARE, ]
-  rows[order(-rows$n, as.integer(rows$kandidat)), , drop = FALSE]
+  rows <- ccs_ordered(prevalence)
+  rows[!is.na(rows$podil) & rows$podil >= CANDIDATE_SHARE, , drop = FALSE]
 }
 
 ccs_table <- function(rows) {
