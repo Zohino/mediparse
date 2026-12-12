@@ -26,10 +26,16 @@ def tables() -> dict[str, list[dict[str, str]]]:
 
 def test_procedures_follow_patient_era(tables: dict[str, list[dict[str, str]]]) -> None:
     """Každý výkon patří hospitalizaci zprávy a éře pacienta."""
+    assert tables["procedures_icd"]
+    sequences: dict[str, list[str]] = defaultdict(list)
     for row in tables["procedures_icd"]:
+        sequences[row["hadm_id"]].append(row["seq_num"])
         subject = int(row["subject_id"])
         assert row["hadm_id"] == str(subject)
         assert row["icd_version"] == ("9" if subject < 200 else "10")
+
+    for numbers in sequences.values():
+        assert numbers == [str(index) for index in range(1, len(numbers) + 1)]
 
 
 def test_every_code_has_dictionary_row(tables: dict[str, list[dict[str, str]]]) -> None:
@@ -65,15 +71,16 @@ def test_assignment_covers_both_sides_of_rule(
     }
     by_category: dict[str, set[str]] = defaultdict(set)
     by_note: dict[str, set[str]] = defaultdict(set)
+    by_code: dict[str, set[str]] = defaultdict(set)
     for row in tables["procedures_icd"]:
         by_category[categories[row["icd_code"]]].add(row["hadm_id"])
         by_note[row["hadm_id"]].add(row["icd_code"])
+        by_code[row["icd_code"]].add(row["hadm_id"])
     assert len(by_category["216"]) / 400 >= 0.01
     assert len(by_category["47"]) == 3
     assert len(by_category["47"]) / 400 < 0.01
     assert len(by_note) < 400
-    for codes in by_note.values():
-        if "9671" in codes:
-            assert "9604" in codes
-        if "5A1955Z" in codes:
-            assert "0BH17EZ" in codes
+    assert by_code["9671"]
+    assert by_code["9671"] <= by_code["9604"]
+    assert by_code["5A1955Z"]
+    assert by_code["5A1955Z"] <= by_code["0BH17EZ"]
