@@ -1,25 +1,5 @@
 LONG <- strrep("x", SHORT_LIMIT)
 
-bulk <- function(code, version, n, tag = code) {
-  hadm <- paste0(tag, "-v", version, "-", seq_len(n))
-  data.frame(hadm_id = hadm, icd_code = code, icd_version = version, stringsAsFactors = FALSE)
-}
-
-notes_for <- function(codes) {
-  hadm <- unique(codes$hadm_id)
-  data.frame(
-    note_id = paste0("n-", hadm),
-    subject_id = paste0("s-", hadm),
-    hadm_id = hadm,
-    text = paste0(hadm, LONG),
-    stringsAsFactors = FALSE
-  )
-}
-
-diag_con <- function(codes, notes = notes_for(codes), titles = NULL, env = parent.frame()) {
-  mimic_con(discharge = notes, diagnoses_icd = codes, d_icd_diagnoses = titles, env = env)
-}
-
 candidate <- function(label, icd9, icd10, charlson = character()) {
   list(label_cs = label, icd9_prefixes = icd9, icd10_prefixes = icd10, charlson = charlson)
 }
@@ -140,99 +120,6 @@ test_that("charlson_counts nad prázdným korpusem vrátí 17 kategorií s nulou
   expect_true(all(out$n == 0))
 })
 
-ranking_fixture <- function(env = parent.frame()) {
-  codes <- rbind(
-    bulk("I10", "10", 30),
-    bulk("E119", "10", 12),
-    bulk("E1165", "10", 10),
-    bulk("K219", "10", 10),
-    bulk("K210", "10", 10),
-    bulk("Z99", "10", 3),
-    bulk("4019", "9", 5)
-  )
-  titles <- data.frame(
-    icd_code = c("I10", "E119", "E1165", "K219", "K210", "Z99", "4019"),
-    icd_version = c("10", "10", "10", "10", "10", "10", "9"),
-    long_title = c(
-      "Hypertenze", "Diabetes bez komplikací", "Diabetes s hyperglykemií",
-      "Reflux bez ezofagitidy", "Reflux s ezofagitidou", "Závislost na přístroji",
-      "Hypertenze v9"
-    ),
-    stringsAsFactors = FALSE
-  )
-  diag_con(codes, titles = titles, env = env)
-}
-
-test_that("žebříček seskupí na tři znaky, seřadí podle zpráv a kódu a omezí na top", {
-  con <- ranking_fixture()
-
-  out <- code_ranking(con, 10L, top = 2)
-
-  expect_equal(out$kod, c("I10", "E11"))
-  expect_equal(out$n, c(30, 22))
-  expect_equal(code_ranking(con, 10L)$kod, c("I10", "E11", "K21"))
-})
-
-test_that("žebříček má jmenovatele ze zpráv s kódem své verze", {
-  con <- ranking_fixture()
-
-  out <- code_ranking(con, 10L)
-
-  expect_equal(out$podil, c(30, 22, 20) / 75)
-})
-
-test_that("název skupiny je název nejčastějšího plného kódu, při shodě nejmenšího", {
-  con <- ranking_fixture()
-
-  out <- code_ranking(con, 10L)
-
-  expect_equal(out$nazev, c("Hypertenze", "Diabetes bez komplikací", "Reflux s ezofagitidou"))
-  expect_named(out, c("kod", "nazev", "n", "podil"))
-})
-
-test_that("filtr předpon vybere jen kapitolu R, resp. 780–799", {
-  codes <- rbind(
-    bulk("R079", "10", 12),
-    bulk("I10", "10", 20),
-    bulk("7806", "9", 12),
-    bulk("7999", "9", 11),
-    bulk("4019", "9", 20)
-  )
-  con <- diag_con(codes)
-
-  expect_equal(code_ranking(con, 10L, SYMPTOM_PREFIXES$icd10)$kod, "R07")
-  expect_equal(code_ranking(con, 9L, SYMPTOM_PREFIXES$icd9)$kod, c("780", "799"))
-})
-
-test_that("práh popisku vynechá devět zpráv, pustí deset a neomezuje doplněk", {
-  codes <- rbind(bulk("I10", "10", 30), bulk("Z99", "10", 9), bulk("E119", "10", 10))
-  titles <- data.frame(
-    icd_code = c("I10", "Z99", "E119"), icd_version = "10",
-    long_title = c("Hypertenze", "Závislost na přístroji", "Diabetes"),
-    stringsAsFactors = FALSE
-  )
-  con <- diag_con(codes, titles = titles)
-
-  out <- code_ranking(con, 10L)
-
-  expect_equal(out$kod, c("I10", "E11"))
-  expect_equal(out$n, c(30, 10))
-  expect_false(any(grepl("Z99|Závislost", unlist(out))))
-
-  tight <- diag_con(rbind(bulk("I10", "10", 40), bulk("Z99", "10", 2)))
-  tight_out <- code_ranking(tight, 10L)
-  expect_equal(tight_out$kod, "I10")
-  expect_equal(tight_out$n, 40)
-  expect_equal(tight_out$podil, 40 / 42)
-})
-
-test_that("žebříček prázdného korpusu je prázdná tabulka", {
-  out <- code_ranking(mimic_con(), 10L)
-
-  expect_equal(nrow(out), 0L)
-  expect_named(out, c("kod", "nazev", "n", "podil"))
-})
-
 test_that("kandidát bez zpráv má nulu a malý kandidát zachová počet", {
   codes <- rbind(bulk("I500", "10", 30), bulk("N189", "10", 3), bulk("I10", "10", 40))
   con <- diag_con(codes)
@@ -295,15 +182,6 @@ test_that("pásmo prevalence rozliší pod, v pásmu, nad a neznámé", {
   expect_equal(out, c("pod", "v", "v", "v", "nad", "nelze"))
 })
 
-published_prevalence <- function(n, total = 1000) {
-  keys <- names(n)
-  total <- rep_len(total, length(n))
-  data.frame(
-    kandidat = keys, n = n, n9 = n, n10 = n, celkem = total,
-    celkem9 = total, celkem10 = total, stringsAsFactors = FALSE
-  )
-}
-
 test_that("předvýběr pustí kandidáty v pásmu a ostatní jmenuje s důvodem", {
   published <- published_prevalence(c(hf = 300, dm = 20, ckd = 700, pn = 0))
 
@@ -344,24 +222,6 @@ test_that("dvojice s P(j | i) ≥ 0,5 se jmenují", {
   expect_equal(out$kind, "dvojice")
   expect_equal(out$pairs$radek, "hf")
   expect_equal(out$pairs$sloupec, "dm")
-})
-
-test_that("éry se liší, když je prevalence v jedné víc než 1,5krát větší", {
-  published <- data.frame(
-    kandidat = c("hf", "dm", "ckd", "pn", "ami"),
-    n = 100,
-    n9 = c(30, 15, 0, 5, 10),
-    n10 = c(10, 10, 20, 10, 10),
-    celkem = 1000,
-    celkem9 = 100,
-    celkem10 = 100,
-    stringsAsFactors = FALSE
-  )
-
-  out <- era_gaps(published)
-
-  expect_equal(out$kind, "rozdily")
-  expect_equal(out$gaps$kandidat, c("hf", "ckd", "pn"))
 })
 
 test_that("příznaky zachovají i čtyři zprávy ze sta", {
@@ -444,6 +304,7 @@ test_that("tabulka kandidátů uvádí české popisky a pásmo", {
 test_that("kód v izolovaném prostředí nepotřebuje demographics.R", {
   env <- new.env(parent = baseenv())
   sys.source("../../../R/thesis/dua.R", envir = env)
+  sys.source("../../R/icd.R", envir = env)
   sys.source("../../R/diagnoses.R", envir = env)
 
   expect_equal(env$UNKNOWN_LABEL, "neuvedeno")
@@ -466,38 +327,6 @@ test_that("souběh zachová oba směry i malý doplněk", {
 
   expect_equal(out$n_ij, c(25, 25))
   expect_equal(out$podil, c(0.25, 25 / 30))
-})
-
-test_that("název skupiny nepochází z kódu pod prahem, jinak je neuvedeno", {
-  codes <- rbind(
-    bulk("K210", "10", 3), bulk("K211", "10", 3), bulk("K212", "10", 3), bulk("K213", "10", 3),
-    bulk("I10", "10", 20)
-  )
-  titles <- data.frame(
-    icd_code = c("K210", "K211", "K212", "K213", "I10"), icd_version = "10",
-    long_title = c("Název A", "Název B", "Název C", "Název D", "Hypertenze"),
-    stringsAsFactors = FALSE
-  )
-  con <- diag_con(codes, titles = titles)
-
-  out <- code_ranking(con, 10L)
-
-  expect_equal(out$kod, c("I10", "K21"))
-  expect_equal(out$nazev, c("Hypertenze", "neuvedeno"))
-  expect_false(any(grepl("Název", unlist(out))))
-})
-
-test_that("E-kódy ICD-9 se seskupují na čtyři znaky", {
-  codes <- rbind(bulk("E8497", "9", 12), bulk("4019", "9", 20))
-  con <- diag_con(codes)
-
-  expect_equal(code_ranking(con, 9L)$kod, c("401", "E849"))
-})
-
-test_that("prázdný seznam předpon u žebříčku bere všechny kódy", {
-  con <- diag_con(rbind(bulk("I10", "10", 20), bulk("E119", "10", 12)))
-
-  expect_equal(code_ranking(con, 10L, character())$kod, c("I10", "E11"))
 })
 
 test_that("candidate_labels vrátí české popisky bez jmen v pořadí klíčů", {
@@ -530,14 +359,4 @@ test_that("audit prázdné tabulky Charlsonových kategorií nelze provést", {
   counts <- data.frame(kategorie = character(), n = numeric())
 
   expect_equal(uncovered_charlson(counts, POOL, 100)$kind, "nelze")
-})
-
-test_that("rozdíly ér bez zpráv ICD-9 nelze posoudit", {
-  prevalence <- published_prevalence(c(a = 3))
-  prevalence$n9 <- 0
-  prevalence$n10 <- 3
-  prevalence$celkem9 <- 0
-  prevalence$celkem10 <- 5
-
-  expect_equal(era_gaps(prevalence)$kind, "nelze")
 })
