@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.note import note_id
+from mediparse.entrypoints.translation_corpus import TranslationCorpusPaths
 from mediparse.infrastructure.note_table import SCHEMA
 from mediparse.infrastructure.parquet_file import write_table
 from tests.support import plan_header
@@ -339,7 +340,7 @@ def write_cohort(
     )
 
 
-def write_translation_corpus(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
+def write_translation_corpus(tmp_path: Path) -> TranslationCorpusPaths:
     """Dva shardy, tři originály, dvě české zprávy a jedna v karanténě.
 
     Returns:
@@ -371,4 +372,6 @@ def write_translation_corpus(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
     source, target = tmp_path / "source/en.parquet", tmp_path / "target/cs.parquet"
     write_cohort(source, dict.fromkeys(ids, "en"))
     write_cohort(target, dict.fromkeys((ids[0], ids[2]), "cs\n"), language="cs")
-    return root, source, target, tmp_path / "cohort.json"
+    return TranslationCorpusPaths(
+        workdir=root, source=source, target=target, out=tmp_path / "cohort.json"
+    )

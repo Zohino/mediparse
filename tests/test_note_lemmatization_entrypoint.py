@@ -20,7 +20,7 @@ from mediparse.entrypoints.note_lemmatization import (
     run_shard,
     shard_of,
 )
-from mediparse.entrypoints.translation_corpus import TranslationCorpusPaths, run
+from mediparse.entrypoints.translation_corpus import run
 from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from tests.support import REPOSITORY, fixed_revision, mark_synthetic
@@ -165,14 +165,13 @@ def test_translation_lineage_before_lemmatization(
     changed: bool,
 ) -> None:
     """Oba konzumenti odmítnou korpus rozšířený po ověření o jedinou zprávu."""
-    workdir, source, cohort, translation = write_translation_corpus(tmp_path)
-    for directory in (workdir, source.parent, cohort.parent):
+    paths = write_translation_corpus(tmp_path)
+    cohort, translation = paths.target, paths.out
+    for directory in (paths.workdir, paths.source.parent, cohort.parent):
         mark_synthetic(directory)
     assert (
         run(
-            paths=TranslationCorpusPaths(
-                workdir=workdir, source=source, target=cohort, out=translation
-            ),
+            paths=paths,
             environ={"CODEX_THREAD_ID": "test"},
             revision=fixed_revision,
         )
