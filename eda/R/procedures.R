@@ -93,7 +93,7 @@ ccs_ordered <- function(rows) {
 }
 
 ccs_candidates <- function(prevalence) {
-  rows <- ccs_ordered(prevalence)
+  rows <- if ("podil" %in% names(prevalence)) prevalence else ccs_ordered(prevalence)
   rows[!is.na(rows$podil) & rows$podil >= CANDIDATE_SHARE, , drop = FALSE]
 }
 
