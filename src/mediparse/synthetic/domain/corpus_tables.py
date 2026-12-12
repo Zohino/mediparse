@@ -9,6 +9,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.domain.synthetic_coverage import coverage_diagnoses
 from mediparse.synthetic.domain.synthetic_mimic import TIMESTAMP
+from mediparse.synthetic.domain.synthetic_procedures import procedure_tables
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -29,7 +30,7 @@ def corpus_tables(
     """Doplní hotové řádky discharge a diagnoses_icd o pokrytí EDA, demografii a číselník.
 
     Returns:
-        Pět tabulek EDA s korpusovými fakty a doplněným pokrytím.
+        Sedm tabulek EDA s korpusovými fakty a doplněným pokrytím.
 
     Raises:
         InvalidInputError: Plány neodpovídají zprávám, pohlaví pacienta se liší,
@@ -62,6 +63,7 @@ def corpus_tables(
         _admission(row, indices[int(row["subject_id"])]) for row in tables["discharge"]
     ]
     tables["d_icd_diagnoses"] = _dictionary(tables["diagnoses_icd"], codes)
+    tables.update(procedure_tables(tables["discharge"], versions))
     return tables
 
 
