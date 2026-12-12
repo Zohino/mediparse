@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import cast
 
@@ -79,20 +78,13 @@ def _planned_paths(
     Returns:
         Výstupy, logy a benchmarky podle jmen pravidel.
     """
-    result = dry_run(tmp_path, targets, mode)
-    assert result.returncode == 0, result.stderr + result.stdout
     jobs: dict[str, set[str]] = {}
     inputs: dict[str, set[str]] = {}
-    paths: set[str] = set()
-    rule = ""
-    for line in result.stdout.splitlines():
-        if match := re.fullmatch(r"(?:localrule|rule) (\w+):", line):
-            rule = match[1]
-            paths = jobs.setdefault(rule, set())
-        elif match := re.fullmatch(r"    (?:output|log|benchmark): (.+)", line):
-            paths.update(match[1].split(", "))
-        elif match := re.fullmatch(r"    input: (.+)", line):
-            inputs.setdefault(rule, set()).update(match[1].split(", "))
+    for job in planned_jobs(tmp_path, targets, mode):
+        rule = str(job["rule"])
+        for kind in ("output", "log", "benchmark"):
+            jobs.setdefault(rule, set()).update(cast("list[str]", job.get(kind, [])))
+        inputs.setdefault(rule, set()).update(cast("list[str]", job.get("input", [])))
     return jobs, inputs
 
 
