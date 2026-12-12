@@ -53,6 +53,14 @@ pathvars:
 COHORTS = {"en": "<resources>/cohort.parquet", "cs": "<resources>/cohort-cs.parquet"}
 
 
+def cohort_input(wildcards) -> dict[str, str]:
+    # D14 (6): česká kohorta MIMIC vzniká mimo pipeline, konzument čeká na ověření provenance.
+    inputs = {"cohort": COHORTS[wildcards.language]}
+    if MODE == "mimic" and wildcards.language == "cs":
+        inputs["translation"] = rules.translation_corpus.output[0]
+    return inputs
+
+
 scattergather:
     lemmas=20,
 
@@ -78,6 +86,7 @@ rule experiment:
 if MODE == "mimic":
 
     include: "rules/download.smk"
+    include: "rules/translation.smk"
 
 else:
 

@@ -52,7 +52,7 @@ def planned_jobs(
     """Přečte nároky a wildcardy jobů z dry-runu.
 
     Returns:
-        Pravidlo, wildcardy, vlákna a zdroje každého jobu.
+        Pravidlo, vstupy, wildcardy, vlákna a zdroje každého jobu.
     """
     result = dry_run(tmp_path, args, mode)
     assert result.returncode == 0, result.stderr + result.stdout
@@ -60,6 +60,8 @@ def planned_jobs(
     for line in result.stdout.splitlines():
         if match := re.fullmatch(r"(?:localrule|rule) (\w+):", line):
             jobs.append({"rule": match[1], "threads": 1})
+        elif match := re.fullmatch(r"    input: (.+)", line):
+            jobs[-1]["input"] = match[1].split(", ")
         elif match := re.fullmatch(r"    threads: (\d+)", line):
             jobs[-1]["threads"] = int(match[1])
         elif match := re.fullmatch(r"    (?:wildcards|resources): (.+)", line):

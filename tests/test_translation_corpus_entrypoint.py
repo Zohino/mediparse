@@ -11,7 +11,7 @@ import pytest
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note import note_id
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.entrypoints.translation_corpus import run
+from mediparse.entrypoints.translation_corpus import TranslationCorpusPaths, run
 from mediparse.infrastructure.collected_translation_workdir import (
     CollectedTranslationWorkdir,
 )
@@ -88,10 +88,9 @@ def test_corpus_manifest_and_access_guard(
         for path in (root, source.parent, target.parent):
             mark_synthetic(path)
     code = run(
-        workdir=root,
-        source=source,
-        target=target,
-        out=out,
+        paths=TranslationCorpusPaths(
+            workdir=root, source=source, target=target, out=out
+        ),
         environ={"CODEX_THREAD_ID": "x"} if agent else {},
         revision=fixed_revision,
     )
@@ -145,10 +144,9 @@ def test_access_guard_refuses_each_unmarked_input(
             mark_synthetic(path)
     assert (
         run(
-            workdir=root,
-            source=source,
-            target=target,
-            out=out,
+            paths=TranslationCorpusPaths(
+                workdir=root, source=source, target=target, out=out
+            ),
             environ={"CODEX_THREAD_ID": "x"},
             revision=fixed_revision,
         )
@@ -165,10 +163,9 @@ def test_incomplete_corpus_is_refused_without_output(
     write_cohort(target, {note_id(90000001, 1): "cs\n"}, language="cs")
     assert (
         run(
-            workdir=root,
-            source=source,
-            target=target,
-            out=out,
+            paths=TranslationCorpusPaths(
+                workdir=root, source=source, target=target, out=out
+            ),
             environ={},
             revision=fixed_revision,
         )
