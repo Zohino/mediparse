@@ -26,7 +26,6 @@ gaps <- era_gaps(candidates)
 ratio_text <- number_phrase(ERA_RATIO)
 label_of <- function(keys) prevalence$nazev[match(keys, prevalence$kandidat)]
 missing <- candidates$kandidat[candidates$kandidat %in% CCS_PCS_MISSING]
-selection <- list(kind = if (summary$notes > 0) "vyber" else "nelze")
 ```
 
 # Úvod {#sec-uvod}
@@ -153,11 +152,11 @@ export_figure(plot, height_cm = 20)
 
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
-- **Kandidáti extrakce pro S67.** `r switch(selection$kind, vyber = paste0("Pravidlo alespoň 1 % zpráv splňují: ", join_labels(candidates$nazev), ". S67 změří jejich zmínky v textu a p(icd|mention)."), nelze = "Kandidáty nelze vybrat: korpus je prázdný.")`
-- **Rozdíly ér.** `r switch(gaps$kind, rozdily = paste0("Poměr prevalencí větší než ", ratio_text, " mají kandidáti: ", join_labels(label_of(gaps$gaps$kandidat)), ". Rozdíl může odrážet beta mapu nebo kódovací praxi a populaci."), nelze = "Rozdíly nelze posoudit: chybí kandidáti nebo zprávy jedné éry.")`
-- **Kategorie bez PCS.** `r paste0("Kandidáti z kategorií bez protějšku PCS: ", join_labels(label_of(missing)), ". U nich je rozdíl ér daný mapou.")`
-- **Prázdný slot.** `r switch(selection$kind, vyber = paste0("Bez výkonu je ", percent_label(summary$notes - summary$with_procedure, summary$notes), " zpráv. Prázdný slot výkonu je u nich platný stav, ne chyba extrakce."), nelze = "Podíl zpráv bez výkonu nelze určit: korpus je prázdný.")`
-- **Nezmapované výkony.** `r if (nrow(coverage)) paste0(join_labels(paste0("ICD-", coverage$version, ": ", percent_label(coverage$rows - coverage$mapped, coverage$rows))), " řádků není zmapováno; S67 musí počítat s neúplností reference.") else "Pokrytí mapou nelze určit: nejsou řádky výkonů."`
+- **Kandidáti extrakce pro S67.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % zpráv splňují: ", join_labels(candidates$nazev), ". S67 změří jejich zmínky v textu a p(icd|mention).") else "Kandidáty nelze vybrat: korpus je prázdný."`
+- **Rozdíly ér.** `r switch(gaps$kind, rozdily = if (nrow(gaps$gaps) == 0L) paste0("Žádný kandidát nemá prevalenci v jedné éře víc než ", ratio_text, "krát větší než v druhé.") else paste0("Poměr prevalencí větší než ", ratio_text, " mají kandidáti: ", join_labels(label_of(gaps$gaps$kandidat)), ". Rozdíl může odrážet beta mapu nebo kódovací praxi a populaci."), nelze = "Rozdíly nelze posoudit: chybí kandidáti nebo zprávy jedné éry.")`
+- **Kategorie bez PCS.** `r if (length(missing) == 0L) "Žádný kandidát nepatří mezi kategorie bez protějšku PCS." else paste0("Kandidáti z kategorií bez protějšku PCS: ", join_labels(label_of(missing)), ". U nich je rozdíl ér daný mapou.")`
+- **Prázdný slot.** `r if (summary$notes > 0) paste0("Bez výkonu je ", percent_label(summary$notes - summary$with_procedure, summary$notes), " zpráv. Prázdný slot výkonu je u nich platný stav, ne chyba extrakce.") else "Podíl zpráv bez výkonu nelze určit: korpus je prázdný."`
+- **Nezmapované výkony.** `r if (nrow(coverage)) paste0(join_labels(paste0("ICD-", coverage$version, ": ", percent_label(coverage$rows - coverage$mapped, coverage$rows))), " řádků není zmapováno.", if (any(coverage$rows > coverage$mapped)) " S67 musí počítat s neúplností reference." else " Všechny řádky výkonů jsou zmapované.") else "Pokrytí mapou nelze určit: nejsou řádky výkonů."`
 
 # Omezení {#sec-omezeni}
 
