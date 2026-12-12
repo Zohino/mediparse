@@ -63,14 +63,9 @@ era_summary <- function(con) {
   symptom <- match_sql(con, SYMPTOM_PREFIXES$icd9, SYMPTOM_PREFIXES$icd10)
   row <- query_row(con, sprintf("
     WITH corpus AS (%s),
-    per_note AS (
-      SELECT
-        note_id,
-        coalesce(bool_or(version = 9), false) AS v9,
-        coalesce(bool_or(version = 10), false) AS v10,
-        bool_or(%s) AS symptom
-      FROM %s
-      GROUP BY note_id
+    symptoms AS (
+      SELECT note_id, bool_or(%s) AS symptom
+      FROM %s GROUP BY note_id
     )
     SELECT
       (SELECT count(*) FROM corpus) AS notes,
@@ -80,8 +75,8 @@ era_summary <- function(con) {
       count(*) FILTER (WHERE v9) AS n9,
       count(*) FILTER (WHERE v10) AS n10,
       count(*) FILTER (WHERE symptom) AS symptom
-    FROM per_note
-  ", input_corpus_sql(con), symptom, codes))
+    FROM %s LEFT JOIN symptoms USING (note_id)
+  ", input_corpus_sql(con), symptom, codes, note_eras(con, codes)))
   out <- lapply(row, as.numeric)
   out$neither <- out$notes - out$only9 - out$only10 - out$both
   out

@@ -53,22 +53,18 @@ ccs_coverage <- function(con, ccs) {
 
 ccs_prevalence <- function(con, ccs) {
   codes <- procedure_codes(con)
-  diagnoses <- diagnosis_codes(con)
+  eras <- note_eras(con, diagnosis_codes(con))
   era <- era_summary(con)
   DBI::dbWriteTable(con, "ccs_map", ccs$map, temporary = TRUE, overwrite = TRUE)
   found <- DBI::dbGetQuery(con, sprintf("
-    WITH eras AS (
-      SELECT note_id, bool_or(version = 9) AS v9, bool_or(version = 10) AS v10
-      FROM %s GROUP BY note_id
-    )
     SELECT m.kategorie,
       count(DISTINCT p.note_id)::DOUBLE AS n,
       count(DISTINCT p.note_id) FILTER (WHERE e.v9)::DOUBLE AS n9,
       count(DISTINCT p.note_id) FILTER (WHERE e.v10)::DOUBLE AS n10
     FROM %s p JOIN ccs_map m USING (code, version)
-    LEFT JOIN eras e USING (note_id)
+    LEFT JOIN %s e USING (note_id)
     GROUP BY m.kategorie
-  ", diagnoses, codes))
+  ", codes, eras))
   out <- merge(ccs$labels, found, by = "kategorie", all.x = TRUE, sort = FALSE)
   names(out)[names(out) == "kategorie"] <- "kandidat"
   for (column in c("n", "n9", "n10")) out[[column]][is.na(out[[column]])] <- 0

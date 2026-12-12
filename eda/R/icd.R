@@ -27,6 +27,19 @@ icd_codes <- function(con, source, target) {
   target
 }
 
+note_eras <- function(con, codes) {
+  target <- paste0(codes, "_eras")
+  if (target %in% DBI::dbListTables(con)) return(target)
+  DBI::dbExecute(con, sprintf("
+    CREATE TEMP TABLE %s AS
+    SELECT note_id,
+      coalesce(bool_or(version = 9), false) AS v9,
+      coalesce(bool_or(version = 10), false) AS v10
+    FROM %s GROUP BY note_id
+  ", target, codes))
+  target
+}
+
 GROUP_SQL <- "
   WITH scoped AS (
     SELECT note_id, code, version, %s AS grp
