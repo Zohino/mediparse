@@ -47,30 +47,37 @@ procedure_summary <- function(con) {
   ))
 }
 
+ccs_map_table <- function(con, ccs) {
+  target <- "ccs_map"
+  if (target %in% DBI::dbListTables(con)) return(target)
+  DBI::dbWriteTable(con, target, ccs$map, temporary = TRUE)
+  target
+}
+
 ccs_coverage <- function(con, ccs) {
   codes <- procedure_codes(con)
-  DBI::dbWriteTable(con, "ccs_map", ccs$map, temporary = TRUE, overwrite = TRUE)
+  map <- ccs_map_table(con, ccs)
   DBI::dbGetQuery(con, sprintf("
     SELECT p.version, count(*)::DOUBLE AS rows, count(m.code)::DOUBLE AS mapped
-    FROM %s p LEFT JOIN ccs_map m USING (code, version)
+    FROM %s p LEFT JOIN %s m USING (code, version)
     GROUP BY p.version ORDER BY p.version
-  ", codes))
+  ", codes, map))
 }
 
 ccs_prevalence <- function(con, ccs) {
   codes <- procedure_codes(con)
   eras <- note_eras(con, diagnosis_codes(con))
   era <- era_summary(con)
-  DBI::dbWriteTable(con, "ccs_map", ccs$map, temporary = TRUE, overwrite = TRUE)
+  map <- ccs_map_table(con, ccs)
   found <- DBI::dbGetQuery(con, sprintf("
     SELECT m.kategorie,
       count(DISTINCT p.note_id)::DOUBLE AS n,
       count(DISTINCT p.note_id) FILTER (WHERE e.v9)::DOUBLE AS n9,
       count(DISTINCT p.note_id) FILTER (WHERE e.v10)::DOUBLE AS n10
-    FROM %s p JOIN ccs_map m USING (code, version)
+    FROM %s p JOIN %s m USING (code, version)
     LEFT JOIN %s e USING (note_id)
     GROUP BY m.kategorie
-  ", codes, eras))
+  ", codes, map, eras))
   out <- merge(ccs$labels, found, by = "kategorie", all.x = TRUE, sort = FALSE)
   names(out)[names(out) == "kategorie"] <- "kandidat"
   for (column in c("n", "n9", "n10")) out[[column]][is.na(out[[column]])] <- 0
