@@ -20,7 +20,7 @@ class TranslatedCorpusLineage:
     corpus: Artifact
 
     def run(self) -> None:
-        """Ověří shodu otisku korpusu s manifestem překladu."""
+        """Ověří otisk korpusu podle manifestu překladu."""
         ensure_lineage(
             self.manifest.read().value,
             {"corpus_sha256": self.corpus.sha256()},
