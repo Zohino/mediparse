@@ -1,0 +1,156 @@
+---
+title: "Explorační analýza datové sady: léčiva"
+abstract: |
+  Patnáctý sešit popisuje nemocniční předpisy a výdeje léků vstupního korpusu. Měří pokrytí zpráv, variabilitu názvů, překryv tabulek prescriptions a pharmacy a složení předpisů. Předem stanoveným pravidlem alespoň 1 % a deseti zpráv vybírá kandidátní názvy pro extrakci a porovnává jejich prevalenci mezi érami.
+---
+
+```{r}
+#| include: false
+source("../R/thesis/dua.R")
+source("R/czech.R")
+source("R/db.R")
+source("R/patients.R")
+source("R/text.R")
+source("R/selection.R")
+source("R/icd.R")
+source("R/diagnoses.R")
+source("R/drugs.R")
+source("../R/thesis/export.R")
+con <- eda_connect()
+summary <- drug_summary(con)
+types <- drug_types(con)
+prevalence <- drug_prevalence(con)
+published <- drug_published(prevalence)
+candidates <- drug_candidates(prevalence)
+main <- drug_main_share(con)
+gaps <- era_gaps(candidates)
+ratio_text <- number_phrase(ERA_RATIO)
+low_main <- candidates$kandidat[main$main[match(candidates$kandidat, main$kandidat)] < 0.5]
+```
+
+# Úvod {#sec-uvod}
+
+Patnáctý sešit zjišťuje, které názvy léků mají nezávislý strukturovaný protějšek pro extrakci z propouštěcích zpráv. Předává kandidáty S67 pro měření zmínek a p(icd|mention), S68 pro konfiguraci entit a S72 pro normalizaci názvů. Výstupy obsahují jen agregáty; názvy z dat se zveřejňují až od deseti zpráv.
+
+# Data a metody {#sec-metody}
+
+Sešit čte `discharge`, `diagnoses_icd`, `prescriptions` a `pharmacy` přes DuckDB. Populací je vstupní korpus jako v sešitu 14: zprávy splňující definici v `input_corpus.json`, po odstranění duplicit textu a s kódem diagnózy. Léky se připojují přes `hadm_id`. Entitou je název z `prescriptions.drug` převedený na malá písmena, se sloučenými bílými znaky na jednu mezeru a odstraněnými krajními mezerami. Prázdné výsledky a `NULL` se vyřadí. Stejně se normalizuje `pharmacy.medication`. Každý normalizovaný název se v jedné zprávě počítá jednou.
+
+Éru zprávy určuje verze kódů **diagnóz**; zpráva s oběma verzemi patří do obou ér. Jmenovatelem prevalence jsou všechny zprávy korpusu, pro sloupce ér všechny zprávy dané éry včetně zpráv bez předpisu. Zpráva s řádkem předpisu bez platného názvu se za zprávu s předpisem nepovažuje.
+
+**Pravidlo kandidáta je stanoveno před reálným renderem:** normalizovaný název s alespoň 1 % všech zpráv korpusu a zároveň alespoň deseti zprávami postupuje do S67. Minimum deseti chrání popisek z dat mimo zveřejněný číselník; početní agregáty se zveřejňují přesně. Kandidáti pocházejí jen z `prescriptions`. Rozdíl ér hlásíme u kandidátů, pokud je jedna prevalence více než `r ratio_text`krát větší než druhá.
+
+[Dokumentace MIMIC-IV](https://mimic.mit.edu/docs/iv/modules/hosp/prescriptions.html) popisuje `drug` jako volný text a `drug_type` jako složku předpisu s hodnotami `MAIN`, `BASE`, `ADDITIVE`. Všechny typy vstupují do prevalence. Dokumentovaný výčet zveřejňujeme přesně, ostatní hodnoty včetně `NULL` slučujeme do „jiný nebo neuvedený“. Složení typů počítá všechny řádky v korpusu včetně těch bez názvu; podíl `MAIN` u názvu je podíl řádků, nikoli zpráv.
+
+# Výsledky {#sec-vysledky}
+
+## Pokrytí zpráv {#sec-souhrn}
+
+```{r}
+#| label: tbl-souhrn
+#| tbl-colwidths: [55, 25, 20]
+#| tbl-cap: "Pokrytí vstupního korpusu předpisy a výdeji s neprázdným názvem."
+counts <- c(summary$notes, summary$with_rx, summary$with_pharmacy,
+  summary$pharmacy_without_rx, summary$notes - summary$with_rx)
+export_table(data.frame(
+  ukazatel = c("Zprávy korpusu", "S předpisem", "S výdejem", "S výdejem bez předpisu", "Bez předpisu"),
+  n = number_text(counts), podil = percent_text(counts, summary$notes)
+), col.names = c("Ukazatel", "Zprávy", "Podíl (%)"), align = "lrr")
+```
+
+*Zdroj:* `discharge`, `diagnoses_icd`, `prescriptions`, `pharmacy`.
+
+```{r}
+#| include: false
+n_drugs <- summary$per_note$n_drugs
+size <- if (length(n_drugs)) {
+  paste0("Medián je ", format_number(stats::median(n_drugs)), ", 90. percentil ",
+    format_number(stats::quantile(n_drugs, 0.9)), " a maximum ", format_number(max(n_drugs)), ".")
+} else "Počet léků nelze shrnout: žádná zpráva nemá předpis s platným názvem."
+```
+
+`r size` @fig-pocet zachycuje počet různých normalizovaných názvů mezi zprávami s předpisem.
+
+```{r}
+#| label: fig-pocet
+#| fig-cap: "Počet různých normalizovaných názvů léků na zprávu s předpisem."
+plot <- ggplot2::ggplot(summary$per_note, ggplot2::aes(n_drugs)) +
+  ggplot2::geom_histogram(binwidth = 1, boundary = 0.5) +
+  ggplot2::labs(x = "Různé léky na zprávu", y = "Zprávy") + theme_thesis()
+export_figure(plot, height_cm = 10)
+```
+
+## Variabilita a překryv názvů {#sec-nazvy}
+
+```{r}
+#| label: tbl-nazvy
+#| tbl-colwidths: [75, 25]
+#| tbl-cap: "Variabilita názvů a překryv normalizovaných názvů mezi tabulkami."
+export_table(data.frame(
+  ukazatel = c("Surové názvy prescriptions", "Normalizované názvy prescriptions",
+    "Normalizované názvy pharmacy", "Průnik názvů", "Jen prescriptions", "Jen pharmacy",
+    "Jaccardův index (%)"),
+  hodnota = c(number_text(c(summary$raw_names, summary$names, summary$pharmacy_names,
+    summary$shared, summary$names - summary$shared, summary$pharmacy_names - summary$shared)),
+    percent_text(summary$shared, summary$names + summary$pharmacy_names - summary$shared))
+), col.names = c("Ukazatel", "Hodnota"), align = "lr")
+```
+
+Surové názvy počítají jen řádky s neprázdnou normalizací. Překryv je množinový nad celým vstupním korpusem; Jaccardův index je průnik dělený sjednocením. Prázdné sjednocení má nedefinovaný index („–“).
+
+## Složení předpisů {#sec-typy}
+
+```{r}
+#| label: tbl-typy
+#| tbl-colwidths: [28, 18, 18, 18, 18]
+#| tbl-cap: "Složky předpisů včetně řádků bez názvu; zpráva může patřit více typům."
+export_table(data.frame(typ = types$typ, radky = number_text(types$rows),
+  radky_podil = percent_text(types$rows, sum(types$rows)), zpravy = number_text(types$notes),
+  zpravy_podil = percent_text(types$notes, summary$notes)),
+  col.names = c("Typ", "Řádky", "Řádky (%)", "Zprávy", "Korpus (%)"), align = "lrrrr")
+```
+
+*Zdroj:* `prescriptions`; dokumentované typy podle MIMIC-IV.
+
+## Kandidáti extrakce {#sec-kandidati}
+
+Pravidlo splňuje `r count_phrase(nrow(candidates), c("název", "názvy", "názvů"))`.
+
+```{r}
+#| label: tbl-kandidati
+#| tbl-colwidths: [30, 14, 14, 14, 14, 14]
+#| tbl-cap: "Kandidáti pro S67: alespoň 1 % korpusu a deset zpráv; MAIN je podíl řádků názvu."
+export_table(drug_table(candidates, main),
+  col.names = c("Název", "Zprávy", "Korpus (%)", "Éra ICD-9 (%)", "Éra ICD-10 (%)", "MAIN (%)"),
+  align = "lrrrrr")
+```
+
+```{r}
+#| label: fig-leky
+#| fig-cap: "Nejvýše třicet nejčastějších zveřejnitelných názvů; čára označuje hranici 1 %."
+#| fig-height: 8
+drawn <- utils::head(published, 30)
+drawn$popisek <- factor(drawn$kandidat, levels = rev(drawn$kandidat))
+plot <- ggplot2::ggplot(drawn, ggplot2::aes(podil, popisek)) + ggplot2::geom_col() +
+  ggplot2::geom_vline(xintercept = CANDIDATE_SHARE, linetype = "dashed") +
+  ggplot2::scale_x_continuous(labels = percent_axis) +
+  ggplot2::labs(x = "Podíl zpráv korpusu", y = NULL) + theme_thesis()
+export_figure(plot, height_cm = 20)
+```
+
+*Zdroj:* `prescriptions`; éry z `diagnoses_icd`. Graf obsahuje jen názvy s alespoň deseti zprávami.
+
+# Shrnutí a rozhodnutí {#sec-shrnuti}
+
+- **Kandidáti pro S67.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % a deseti zpráv splňují: ", join_labels(candidates$kandidat), ". S67 změří zmínky v textu a p(icd|mention).") else "Kandidáty nelze vybrat: korpus je prázdný."`
+- **Rozdíly ér.** `r switch(gaps$kind, rozdily = if (nrow(gaps$gaps) == 0L) paste0("Žádný kandidát nemá prevalenci v jedné éře víc než ", ratio_text, "krát větší než v druhé.") else paste0("Poměr prevalencí větší než ", ratio_text, " mají kandidáti: ", join_labels(gaps$gaps$kandidat), ". Rozdíl může odrážet nabídku nebo pojmenování lékárny a populaci."), nelze = "Rozdíly nelze posoudit: chybí kandidáti nebo zprávy jedné éry.")`
+- **Reference prescriptions.** `r if (summary$notes > 0) paste0("Pharmacy by proti prescriptions přidala ", percent_label(summary$pharmacy_without_rx, summary$notes), " zpráv korpusu. Referencí pro S68 zůstává prescriptions; kandidáti se z pharmacy nevybírají.") else "Přínos pharmacy nelze určit: korpus je prázdný. Referencí pro S68 zůstává prescriptions."`
+- **Prázdný slot.** `r if (summary$notes > 0) paste0("Bez předpisu s platným názvem je ", percent_label(summary$notes - summary$with_rx, summary$notes), " zpráv. Prázdný slot léku je platný stav, ne chyba extrakce.") else "Podíl zpráv bez předpisu nelze určit: korpus je prázdný."`
+- **Normalizace pro S72.** `r if (summary$raw_names > 0) paste0("Sjednocení písmen a mezer snížilo počet názvů o ", number_text(summary$raw_names - summary$names), " (", percent_label(summary$raw_names - summary$names, summary$raw_names), ").") else "Snížení počtu názvů nelze posoudit: nejsou platné názvy."` Sůl, léková forma a obchodní název zůstávají úkolem S72.
+- **Nosné roztoky a přísady.** `r if (sum(types$rows) > 0) paste0("BASE a ADDITIVE tvoří dohromady ", percent_label(sum(types$rows[types$typ %in% c("BASE", "ADDITIVE")]), sum(types$rows)), " řádků. Kandidáti s MAIN pod 50 %: ", join_labels(low_main), ". O jejich vyřazení rozhodne S67/S68.") else "Složení předpisů nelze posoudit: nejsou řádky. O vyřazení nosných roztoků a přísad rozhodne S67/S68."`
+
+# Omezení {#sec-omezeni}
+
+`prescriptions` zachycuje nemocniční předpisy, nikoli domácí medikaci ani léky při propuštění. Míru neshody tabulka–text změří S80. Názvy jsou volný text a normalizace písmen a mezer nesjednocuje účinné látky, soli, formy ani obchodní názvy. Tabulka `emar` se nestahuje. Éra podle diagnóz je jen přibližné období a nedokládá datum změny nabídky lékárny. Podíl `MAIN` popisuje strukturu řádků, nikoli klinický význam léku.
+
+{{< include _partials/appendix.qmd >}}
