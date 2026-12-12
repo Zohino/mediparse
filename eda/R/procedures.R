@@ -66,7 +66,7 @@ ccs_prevalence <- function(con, ccs) {
   codes <- procedure_codes(con)
   map <- ccs_map_table(con, ccs)
   pairs <- sprintf("(SELECT p.note_id, m.kategorie AS kandidat
-    FROM %s p JOIN %s m USING (code, version)) pairs", codes, map)
+    FROM %s p JOIN %s m USING (code, version))", codes, map)
   out <- era_prevalence(con, pairs, keys = ccs$labels$kategorie)
   out$nazev <- ccs$labels$nazev
   ccs_ordered(out)

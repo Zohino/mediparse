@@ -96,7 +96,7 @@ era_prevalence <- function(con, pairs, keys = NULL) {
       count(DISTINCT p.note_id)::DOUBLE AS n,
       count(DISTINCT p.note_id) FILTER (WHERE e.v9)::DOUBLE AS n9,
       count(DISTINCT p.note_id) FILTER (WHERE e.v10)::DOUBLE AS n10
-    FROM (SELECT * FROM %s) p LEFT JOIN %s e USING (note_id)
+    FROM %s p LEFT JOIN %s e USING (note_id)
     GROUP BY kandidat
   ", pairs, note_eras(con, diagnosis_codes(con))))
   if (is.null(keys)) keys <- found$kandidat
