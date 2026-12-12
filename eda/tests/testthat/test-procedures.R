@@ -1,0 +1,70 @@
+test_that("mapy CCS zachovávají počty, normalizované kódy a oficiální popisky", {
+  ccs <- read_ccs()
+  expect_equal(sum(ccs$map$version == 9L), 3948)
+  expect_equal(sum(ccs$map$version == 10L), 80492)
+  expect_equal(nrow(ccs$labels), 231L)
+  expect_equal(ccs$map$kategorie[ccs$map$code == "9604" & ccs$map$version == 9L], "216")
+  expect_equal(ccs$map$kategorie[ccs$map$code == "0BH17EZ" & ccs$map$version == 10L], "216")
+  expect_equal(ccs$labels$nazev[ccs$labels$kategorie == "216"],
+    "Respiratory intubation and mechanical ventilation")
+  expect_false(any(grepl("'|^ | $", c(ccs$map$code, ccs$map$kategorie))))
+})
+
+procedure_fixture <- function(env = parent.frame()) {
+  diagnoses <- data.frame(hadm_id = paste0("h", 1:4), icd_code = "I10",
+    icd_version = c("9", "10", "10", "10"))
+  procedures <- data.frame(hadm_id = rep(paste0("h", 1:3), each = 2),
+    icd_code = c("9604", "3893", "0BH17EZ", "5A1955Z", "02HV33Z", "ZZZZZZZ"),
+    icd_version = c("9", "9", rep("10", 4)))
+  mimic_con(discharge = notes_for(diagnoses), diagnoses_icd = diagnoses,
+    procedures_icd = procedures, env = env)
+}
+
+test_that("prevalence počítá kategorii jednou a éry podle diagnóz včetně zpráv bez výkonu", {
+  con <- procedure_fixture()
+  ccs <- read_ccs()
+  summary <- procedure_summary(con)
+  expect_equal(unlist(summary[c("notes", "with_procedure", "n9", "n10")]),
+    c(notes = 4, with_procedure = 3, n9 = 1, n10 = 2))
+  expect_equal(summary$per_note$n_codes, c(2, 2, 2))
+  prevalence <- ccs_prevalence(con, ccs)
+  expect_equal(nrow(prevalence), 231L)
+  selected <- prevalence[prevalence$kandidat %in% c("216", "54"), ]
+  expect_equal(selected$n, c(2, 2))
+  expect_equal(selected$n9, c(1, 1))
+  expect_equal(selected$n10, c(1, 1))
+  expect_equal(selected$celkem, c(4, 4))
+  expect_equal(selected$celkem9, c(1, 1))
+  expect_equal(selected$celkem10, c(3, 3))
+  expect_true(all(prevalence$n[!prevalence$kandidat %in% c("216", "54")] == 0))
+  coverage <- ccs_coverage(con, ccs)
+  expect_equal(coverage$version, c(9L, 10L))
+  expect_equal(coverage$rows, c(2, 4))
+  expect_equal(coverage$mapped, c(2, 3))
+  gaps <- era_gaps(selected)
+  expect_setequal(gaps$gaps$kandidat, c("216", "54"))
+  expect_equal(gaps$gaps$podil9, c(1, 1))
+  expect_equal(gaps$gaps$podil10, c(1/3, 1/3))
+})
+
+test_that("kandidáty vybírá přesná hranice jednoho procenta bez minima počtu", {
+  rows <- data.frame(kandidat = c("54", "216", "47", "58"),
+    n = c(25, 10, 10, 9), celkem = 1000)
+  expect_equal(ccs_candidates(rows)$kandidat, c("54", "47", "216"))
+  expect_equal(ccs_candidates(data.frame(kandidat = "16", n = 9, celkem = 500))$kandidat, "16")
+  expect_equal(nrow(ccs_candidates(data.frame(kandidat = "16", n = 0, celkem = 0))), 0L)
+})
+
+test_that("žebříček výkonů skryje devět zpráv a zveřejní deset s názvem", {
+  procedures <- rbind(bulk("9604", "9", 9), bulk("3893", "9", 10))
+  diagnoses <- procedures
+  diagnoses$icd_code <- "4019"
+  titles <- data.frame(icd_code = c("9604", "3893"), icd_version = "9",
+    long_title = c("Intubace", "Katetrizace"))
+  con <- mimic_con(discharge = notes_for(diagnoses), diagnoses_icd = diagnoses,
+    procedures_icd = procedures, d_icd_procedures = titles)
+  ranking <- code_ranking(con, procedure_codes(con), "d_icd_procedures", 9L)
+  expect_equal(ranking$kod, "3893")
+  expect_equal(ranking$nazev, "Katetrizace")
+  expect_equal(ranking$n, 10)
+})

@@ -1,6 +1,8 @@
 EMPTY_TABLES <- list(
   discharge = c("note_id", "subject_id", "hadm_id", "text"),
   radiology = c("note_id", "subject_id", "hadm_id", "text"),
+  procedures_icd = c("hadm_id", "icd_code", "icd_version"),
+  d_icd_procedures = c("icd_code", "icd_version", "long_title"),
   diagnoses_icd = c("hadm_id", "icd_code", "icd_version"),
   `mimic-iv-bhc` = c("note_id", "target"),
   d_icd_diagnoses = c("icd_code", "icd_version", "long_title"),
