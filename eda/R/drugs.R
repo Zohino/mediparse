@@ -78,7 +78,7 @@ drug_published <- function(prevalence) {
 
 drug_candidates <- function(prevalence) share_candidates(drug_published(prevalence))
 
-drug_table <- function(rows, main) {
+drug_table <- function(rows) {
   data.frame(nazev = rows$kandidat, era_share_text(rows),
-    main = percent_text(main$main[match(rows$kandidat, main$kandidat)], 1))
+    main = percent_text(rows$main, 1))
 }

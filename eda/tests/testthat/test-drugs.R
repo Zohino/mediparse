@@ -72,14 +72,16 @@ test_that("prázdný korpus dává nulové souhrny a prázdné kandidáty", {
   expect_length(summary$per_note$n_drugs, 0)
   expect_equal(nrow(drug_candidates(drug_prevalence(con))), 0L)
   expect_equal(drug_types(con)$rows, rep(0, 4))
-  expect_equal(nrow(drug_table(drug_prevalence(con), drug_main_share(con))), 0L)
+  rows <- drug_prevalence(con)
+  rows$main <- numeric()
+  expect_equal(nrow(drug_table(rows)), 0L)
 })
 
-test_that("tabulka léků přiřazuje MAIN podle názvu při odlišném pořadí", {
+test_that("tabulka léků formátuje již připojený podíl MAIN", {
   con <- drug_fixture()
   rows <- drug_prevalence(con)
-  main <- drug_main_share(con)
-  table <- drug_table(rows, main[rev(seq_len(nrow(main))), ])
+  rows$main <- c(1, 1, 0, 0)
+  table <- drug_table(rows)
   expect_equal(table$nazev, rows$kandidat)
   expect_equal(table$main, c("100,0", "100,0", "0,0", "0,0"))
   expect_equal(table$korpus, c("50,0", "25,0", "25,0", "25,0"))

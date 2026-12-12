@@ -24,9 +24,10 @@ prevalence <- drug_prevalence(con)
 published <- drug_published(prevalence)
 candidates <- drug_candidates(prevalence)
 main <- drug_main_share(con)
+candidates$main <- main$main[match(candidates$kandidat, main$kandidat)]
 gaps <- era_gaps(candidates)
 ratio_text <- number_phrase(ERA_RATIO)
-low_main <- candidates$kandidat[main$main[match(candidates$kandidat, main$kandidat)] < 0.5]
+low_main <- candidates$kandidat[candidates$main < 0.5]
 ```
 
 # Úvod {#sec-uvod}
@@ -116,7 +117,7 @@ Pravidlo splňuje `r count_phrase(nrow(candidates), c("název", "názvy", "názv
 #| label: tbl-kandidati
 #| tbl-colwidths: [30, 14, 14, 14, 14, 14]
 #| tbl-cap: "Kandidáti pro S67: alespoň 1 % korpusu a deset zpráv; MAIN je podíl řádků názvu."
-export_table(drug_table(candidates, main),
+export_table(drug_table(candidates),
   col.names = c("Název", "Zprávy", "Korpus (%)", "Éra ICD-9 (%)", "Éra ICD-10 (%)", "MAIN (%)"),
   align = "lrrrrr")
 ```
