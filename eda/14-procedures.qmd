@@ -103,7 +103,7 @@ export_table(data.frame(verze = coverage$version, radky = number_text(coverage$r
 #| label: tbl-icd9-top
 #| tbl-colwidths: [12, 46, 14, 28]
 #| tbl-cap: "Nejčastější plné kódy výkonů ICD-9-CM."
-export_table(ranking_table(code_ranking(con, procedure_codes(con), "d_icd_procedures", 9L)),
+export_table(ranking_table(procedure_ranking(con, 9L)),
   col.names = c("Kód", "Název", "Zprávy", "Podíl ze zpráv s výkonem ICD-9 (%)"),
   align = "llrr", code = "kod")
 ```
@@ -112,7 +112,7 @@ export_table(ranking_table(code_ranking(con, procedure_codes(con), "d_icd_proced
 #| label: tbl-icd10-top
 #| tbl-colwidths: [12, 46, 14, 28]
 #| tbl-cap: "Nejčastější plné kódy výkonů ICD-10-PCS."
-export_table(ranking_table(code_ranking(con, procedure_codes(con), "d_icd_procedures", 10L)),
+export_table(ranking_table(procedure_ranking(con, 10L)),
   col.names = c("Kód", "Název", "Zprávy", "Podíl ze zpráv s výkonem ICD-10 (%)"),
   align = "llrr", code = "kod")
 ```

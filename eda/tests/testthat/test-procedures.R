@@ -63,7 +63,7 @@ test_that("žebříček výkonů skryje devět zpráv a zveřejní deset s názv
     long_title = c("Intubace", "Katetrizace"))
   con <- mimic_con(discharge = notes_for(diagnoses), diagnoses_icd = diagnoses,
     procedures_icd = procedures, d_icd_procedures = titles)
-  ranking <- code_ranking(con, procedure_codes(con), "d_icd_procedures", 9L)
+  ranking <- procedure_ranking(con, 9L)
   expect_equal(ranking$kod, "3893")
   expect_equal(ranking$nazev, "Katetrizace")
   expect_equal(ranking$n, 10)

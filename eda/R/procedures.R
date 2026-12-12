@@ -28,6 +28,10 @@ read_ccs <- function(paths = ccs_paths()) {
 
 procedure_codes <- function(con) icd_codes(con, "procedures_icd", "procedure_codes_input")
 
+procedure_ranking <- function(con, version) {
+  code_ranking(con, procedure_codes(con), "d_icd_procedures", version)
+}
+
 procedure_summary <- function(con) {
   codes <- procedure_codes(con)
   row <- query_row(con, sprintf("
