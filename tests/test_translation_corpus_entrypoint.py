@@ -16,16 +16,7 @@ from mediparse.infrastructure.collected_translation_workdir import (
     CollectedTranslationWorkdir,
 )
 from tests.support import fixed_revision, mark_synthetic
-from tests.workdir_support import (
-    LAST_START,
-    batch_line,
-    output,
-    request,
-    run_line,
-    write_cohort,
-    write_lines,
-    write_workdir,
-)
+from tests.workdir_support import write_cohort, write_translation_corpus
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -33,38 +24,12 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def corpus_files(tmp_path: Path) -> tuple[Path, Path, Path, Path]:
-    """Dva shardy, tři originály, dvě české zprávy a jedna v karanténě.
+    """Připraví dva shardy s jednou zprávou v karanténě.
 
     Returns:
         Pracovní adresář, zdroj, korpus a veřejný výstup.
     """
-    root = tmp_path / "work"
-    ids = [note_id(90000001, k) for k in (1, 2, 3)]
-    write_workdir(root, [request(n, n, "en") for n in ids], [], [])
-    (root / "outputs.jsonl").unlink()
-    (root / "runs.jsonl").unlink()
-    for i, group in enumerate((ids[:2], ids[2:])):
-        write_lines(
-            root / f"outputs.{i}-of-2.jsonl",
-            (output(n, "cs", LAST_START) for n in group),
-        )
-        write_lines(
-            root / f"runs.{i}-of-2.jsonl",
-            [run_line(LAST_START, "0" * 64, loaded_seconds=180.0)],
-        )
-        write_lines(
-            root / f"batches.{i}-of-2.jsonl",
-            [batch_line(LAST_START, len(group), 1620.0)],
-        )
-    quarantine = root / "quarantine"
-    quarantine.mkdir()
-    (quarantine / "defects.json").write_text(
-        json.dumps({ids[1]: {"Uříznutý překlad": ["část"]}}), encoding="utf-8"
-    )
-    source, target = tmp_path / "source/en.parquet", tmp_path / "target/cs.parquet"
-    write_cohort(source, dict.fromkeys(ids, "en"))
-    write_cohort(target, dict.fromkeys((ids[0], ids[2]), "cs\n"), language="cs")
-    return root, source, target, tmp_path / "cohort.json"
+    return write_translation_corpus(tmp_path)
 
 
 @pytest.mark.parametrize(

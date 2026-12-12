@@ -9,13 +9,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from mediparse.application.note_lemmatization import LemmaAssembly, ShardLemmatization
+from mediparse.application.translated_corpus_lineage import TranslatedCorpusLineage
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.lemmatization import Shard
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.data_access_guard import check_inputs_access
-from mediparse.infrastructure.file_digest import FileArtifact
+from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.morphodita_lemmatizer import MorphoditaLemmatizer
 from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
@@ -29,6 +30,9 @@ from mediparse.infrastructure.spacy_lemmatizer import (
     MODEL_NAME,
     MODEL_PACKAGE,
     SpacyLemmatizer,
+)
+from mediparse.infrastructure.translation_corpus_manifest import (
+    load_translation_corpus_manifest,
 )
 
 if TYPE_CHECKING:
@@ -53,6 +57,7 @@ class ShardPaths:
 
     cohort: Path
     lemmas: Path
+    translation: Path | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -63,6 +68,20 @@ class AssemblyPaths:
     parts: tuple[Path, ...]
     lemmas: Path
     manifest: Path
+    translation: Path | None = None
+
+
+def _check_cohort(
+    environ: Mapping[str, str], cohort: Path, translation: Path | None
+) -> None:
+    check_inputs_access(
+        environ, (cohort,) if translation is None else (cohort, translation)
+    )
+    if translation is not None:
+        TranslatedCorpusLineage(
+            LoadedFile(translation, load_translation_corpus_manifest),
+            FileArtifact(cohort),
+        ).run()
 
 
 def shard_of(scatteritem: str) -> Shard:
@@ -126,7 +145,7 @@ def run_shard(
     """
     selected = _language_of(language)
     shard = shard_of(scatteritem)
-    check_inputs_access(environ, (paths.cohort,))
+    _check_cohort(environ, paths.cohort, paths.translation)
     ShardLemmatization(
         language=selected,
         shard=shard,
@@ -170,7 +189,8 @@ def run_assembly(
         OK po zápisu, REFUSED při neplatném nebo nepovoleném vstupu.
     """
     selected = _language_of(language)
-    check_inputs_access(environ, (paths.cohort, *paths.parts))
+    check_inputs_access(environ, paths.parts)
+    _check_cohort(environ, paths.cohort, paths.translation)
     LemmaAssembly(
         language=selected,
         cohort=ParquetNoteTable(paths.cohort),

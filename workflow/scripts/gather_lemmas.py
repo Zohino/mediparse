@@ -9,6 +9,7 @@ from mediparse.entrypoints.note_lemmatization import (
 
 paths = AssemblyPaths(
     cohort=Path(snakemake.input.cohort),
+    translation=Path(p) if (p := snakemake.input.get("translation")) else None,
     parts=tuple(Path(p) for p in snakemake.input.parts),
     lemmas=Path(snakemake.output.lemmas),
     manifest=Path(snakemake.output.manifest),
