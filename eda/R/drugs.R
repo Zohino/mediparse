@@ -1,17 +1,27 @@
 DRUG_NAME_SQL <- "lower(trim(regexp_replace(%s, '\\s+', ' ', 'g')))"
 DRUG_TYPES <- c("MAIN", "BASE", "ADDITIVE")
 
+drug_rows <- function(con, table = "prescriptions", column = "drug") {
+  target <- paste0("drug_rows_", table)
+  if (target %in% DBI::dbListTables(con)) return(target)
+  raw <- DBI::dbQuoteIdentifier(con, column)
+  DBI::dbExecute(con, sprintf("
+    CREATE TEMP TABLE %s AS
+    SELECT note_id, %s AS raw_name, %s AS kandidat%s
+    FROM (%s) corpus JOIN %s USING (hadm_id)
+  ", DBI::dbQuoteIdentifier(con, target), raw, sprintf(DRUG_NAME_SQL, raw),
+    if (table == "prescriptions") ", drug_type" else "", input_corpus_sql(con),
+    DBI::dbQuoteIdentifier(con, table)))
+  target
+}
+
 drug_pairs <- function(con, table = "prescriptions", column = "drug") {
   target <- paste0("drug_pairs_", table)
   if (target %in% DBI::dbListTables(con)) return(target)
-  name <- sprintf(DRUG_NAME_SQL, DBI::dbQuoteIdentifier(con, column))
   DBI::dbExecute(con, sprintf("
     CREATE TEMP TABLE %s AS
-    SELECT DISTINCT note_id, %s AS kandidat
-    FROM (%s) corpus JOIN %s USING (hadm_id)
-    WHERE %s <> ''
-  ", DBI::dbQuoteIdentifier(con, target), name, input_corpus_sql(con),
-    DBI::dbQuoteIdentifier(con, table), name))
+    SELECT DISTINCT note_id, kandidat FROM %s WHERE kandidat <> ''
+  ", DBI::dbQuoteIdentifier(con, target), drug_rows(con, table, column)))
   target
 }
 
@@ -24,13 +34,12 @@ drug_summary <- function(con) {
       (SELECT count(DISTINCT note_id) FROM %s) AS with_pharmacy,
       (SELECT count(DISTINCT note_id) FROM %s
         WHERE note_id NOT IN (SELECT note_id FROM %s)) AS pharmacy_without_rx,
-      (SELECT count(DISTINCT drug) FROM (%s) corpus JOIN prescriptions USING (hadm_id)
-        WHERE %s <> '') AS raw_names,
+      (SELECT count(DISTINCT raw_name) FROM %s WHERE kandidat <> '') AS raw_names,
       (SELECT count(DISTINCT kandidat) FROM %s) AS names,
       (SELECT count(DISTINCT kandidat) FROM %s) AS pharmacy_names,
       (SELECT count(*) FROM (SELECT kandidat FROM %s INTERSECT
         SELECT kandidat FROM %s) shared_names) AS shared
-  ", rx, pharmacy, pharmacy, rx, input_corpus_sql(con), sprintf(DRUG_NAME_SQL, "drug"),
+  ", rx, pharmacy, pharmacy, rx, drug_rows(con),
     rx, pharmacy, rx, pharmacy))
   c(list(notes = era_summary(con)$notes), lapply(row, as.numeric), list(
     per_note = DBI::dbGetQuery(con, sprintf(
@@ -43,8 +52,8 @@ drug_types <- function(con) {
   found <- DBI::dbGetQuery(con, sprintf("
     SELECT CASE WHEN drug_type IN (%s) THEN drug_type ELSE 'jiný nebo neuvedený' END AS typ,
       count(*)::DOUBLE AS rows, count(DISTINCT note_id)::DOUBLE AS notes
-    FROM (%s) corpus JOIN prescriptions USING (hadm_id) GROUP BY typ
-  ", types, input_corpus_sql(con)))
+    FROM %s GROUP BY typ
+  ", types, drug_rows(con)))
   keys <- c(DRUG_TYPES, "jiný nebo neuvedený")
   out <- data.frame(typ = keys, found[match(keys, found$typ), c("rows", "notes")], row.names = NULL)
   out$rows[is.na(out$rows)] <- 0
@@ -53,13 +62,11 @@ drug_types <- function(con) {
 }
 
 drug_main_share <- function(con) {
-  name <- sprintf(DRUG_NAME_SQL, "drug")
   DBI::dbGetQuery(con, sprintf("
-    SELECT %s AS kandidat,
+    SELECT kandidat,
       count(*) FILTER (WHERE drug_type = 'MAIN')::DOUBLE / count(*) AS main
-    FROM (%s) corpus JOIN prescriptions USING (hadm_id)
-    WHERE %s <> '' GROUP BY kandidat
-  ", name, input_corpus_sql(con), name))
+    FROM %s WHERE kandidat <> '' GROUP BY kandidat
+  ", drug_rows(con)))
 }
 
 drug_prevalence <- function(con) {
