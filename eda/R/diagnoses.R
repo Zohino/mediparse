@@ -82,12 +82,6 @@ era_summary <- function(con) {
   out
 }
 
-CANDIDATE_SHARE <- 0.01
-
-share_candidates <- function(rows) {
-  rows[!is.na(rows$podil) & rows$podil >= CANDIDATE_SHARE, , drop = FALSE]
-}
-
 era_prevalence <- function(con, pairs, keys = NULL) {
   era <- era_summary(con)
   found <- DBI::dbGetQuery(con, sprintf("
