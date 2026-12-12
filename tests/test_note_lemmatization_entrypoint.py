@@ -20,9 +20,11 @@ from mediparse.entrypoints.note_lemmatization import (
     run_shard,
     shard_of,
 )
+from mediparse.entrypoints.translation_corpus import run
 from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from tests.support import REPOSITORY, fixed_revision, mark_synthetic
+from tests.workdir_support import write_cohort, write_translation_corpus
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -151,3 +153,122 @@ def test_assembly_refuses_invalid_language(
     )
     assert "Jazyk lemmatizace" in caplog.text
     assert not paths.manifest.exists()
+
+
+@pytest.mark.parametrize("consumer", ["shard", "assembly"])
+@pytest.mark.parametrize("changed", [False, True])
+def test_translation_lineage_before_lemmatization(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    consumer: str,
+    *,
+    changed: bool,
+) -> None:
+    """Oba konzumenti odmítnou korpus rozšířený po ověření o jedinou zprávu."""
+    paths = write_translation_corpus(tmp_path)
+    cohort, translation = paths.target, paths.out
+    for directory in (paths.workdir, paths.source.parent, cohort.parent):
+        mark_synthetic(directory)
+    assert (
+        run(
+            paths=paths,
+            environ={"CODEX_THREAD_ID": "test"},
+            revision=fixed_revision,
+        )
+        is ExitCode.OK
+    )
+    if changed:
+        write_cohort(
+            cohort,
+            {"90000001-DS-1": "cs\n", "90000001-DS-3": "cs\n", "90000001-DS-4": "cs\n"},
+            language="cs",
+        )
+    lemmas = tmp_path / "lemmas.parquet"
+    if consumer == "shard":
+        code = run_shard(
+            environ={"CODEX_THREAD_ID": "test"},
+            root=REPOSITORY,
+            language="cs",
+            scatteritem="1-of-1",
+            paths=ShardPaths(cohort=cohort, lemmas=lemmas, translation=translation),
+        )
+    else:
+        part = cohort.parent / "part.parquet"
+        assert (
+            run_shard(
+                environ={"CODEX_THREAD_ID": "test"},
+                root=REPOSITORY,
+                language="cs",
+                scatteritem="1-of-1",
+                paths=ShardPaths(cohort=cohort, lemmas=part),
+            )
+            is ExitCode.OK
+        )
+        code = run_assembly(
+            environ={"CODEX_THREAD_ID": "test"},
+            root=REPOSITORY,
+            language="cs",
+            revision=fixed_revision,
+            paths=AssemblyPaths(
+                cohort=cohort,
+                parts=(part,),
+                lemmas=lemmas,
+                manifest=tmp_path / "lemmas.json",
+                translation=translation,
+            ),
+        )
+    assert code is (ExitCode.REFUSED if changed else ExitCode.OK)
+    if changed:
+        assert not lemmas.exists()
+        assert "corpus_sha256" in caplog.text
+    else:
+        assert ParquetNoteTable(lemmas).count() == 2
+
+
+@pytest.mark.parametrize("consumer", ["shard", "assembly"])
+@pytest.mark.parametrize("synthetic", [False, True])
+def test_czech_corpus_without_manifest_requires_synthetic_origin(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    consumer: str,
+    *,
+    synthetic: bool,
+) -> None:
+    """Chybějící manifest smí oba konzumenti přijmout jen se značkou syntetiky."""
+    cohort = tmp_path / "cohort.parquet"
+    ParquetNoteTable(cohort).write([
+        InputNote("1-DS-1", 1, Language.CS, "Syntetická zpráva.", frozenset())
+    ])
+    if synthetic:
+        mark_synthetic(tmp_path)
+    lemmas = tmp_path / "lemmas.parquet"
+    if consumer == "shard":
+        code = run_shard(
+            environ={},
+            root=REPOSITORY,
+            language="cs",
+            scatteritem="1-of-1",
+            paths=ShardPaths(cohort=cohort, lemmas=lemmas),
+        )
+    else:
+        code = run_assembly(
+            environ={},
+            root=REPOSITORY,
+            language="cs",
+            revision=fixed_revision,
+            paths=AssemblyPaths(
+                cohort=cohort,
+                parts=(cohort,),
+                lemmas=lemmas,
+                manifest=tmp_path / "manifest.json",
+            ),
+        )
+    assert code is (ExitCode.OK if synthetic else ExitCode.REFUSED)
+    if synthetic:
+        assert ParquetNoteTable(lemmas).count() == 1
+    else:
+        assert not lemmas.exists()
+        assert (
+            "Český korpus bez značky syntetiky nemá ověřenou provenanci překladu."
+            in caplog.text
+        )

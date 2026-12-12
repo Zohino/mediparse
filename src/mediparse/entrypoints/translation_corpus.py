@@ -1,25 +1,17 @@
-"""Provenance českého korpusu; nad MIMIC spouští jen uživatel.
+"""Krok Snakemake: provenance českého korpusu; nad MIMIC spouští jen uživatel.
 
-Spuštění z kořene repa: pixi run --frozen mediparse-translation-corpus
-Veřejný agregát se uloží do translation/cohort.json pod --results (results).
+Spuštění: pixi run --frozen snakemake --config mode=mimic results/translation/cohort.json
 """
 
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Final
-
-import typer
+from typing import TYPE_CHECKING, Final
 
 from mediparse.application.translation_corpus import TranslationCorpusProvenance
-from mediparse.entrypoints.cli import (
-    ResultsOption,
-    command,
-    configure_logging,
-    invoke,
-    refusing_invalid_input,
-)
+from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.collected_translation_workdir import (
     CollectedTranslationWorkdir,
@@ -29,11 +21,6 @@ from mediparse.infrastructure.file_digest import FileArtifact
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.package_versions import InstalledEnvironment
-from mediparse.infrastructure.repository_layout import (
-    CZECH_COHORT,
-    DATA_ROOT,
-    RESULTS_ROOT,
-)
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.translation_workdir import REQUESTS_NAME
 
@@ -45,47 +32,34 @@ if TYPE_CHECKING:
 PACKAGES: Final = ("python", "pyarrow", "pydantic")
 
 
-def main() -> ExitCode:
-    """Načte cesty a nastaví logování.
+@dataclass(frozen=True, kw_only=True)
+class TranslationCorpusPaths:
+    """Cesty plánu, korpusů a veřejného manifestu."""
+
+    workdir: Path
+    source: Path
+    target: Path
+    out: Path
+
+
+def main(*, paths: TranslationCorpusPaths, log: Path) -> ExitCode:
+    """Nastaví log kroku a předá cesty ověření.
 
     Returns:
         Návratový kód ověření korpusu.
     """
-    configure_logging()
-    return invoke(_command, description=__doc__)
-
-
-@command
-def _command(
-    *,
-    workdir: Annotated[Path, typer.Option()] = DATA_ROOT / "translation/cohort",
-    source: Annotated[Path, typer.Option()] = DATA_ROOT / "cohort.parquet",
-    target: Annotated[Path, typer.Option()] = CZECH_COHORT,
-    results: ResultsOption = RESULTS_ROOT,
-) -> ExitCode:
-    """Předá cesty korpusu a konvenčního veřejného výstupu.
-
-    Returns:
-        Návratový kód ověření korpusu.
-    """
+    configure_logging(log)
     return run(
-        workdir=workdir,
-        source=source,
-        target=target,
-        out=results / "translation/cohort.json",
+        paths=paths,
         environ=os.environ,
         revision=revision_source(os.environ, Path.cwd()),
     )
 
 
-# Cesty, prostředí a poskytovatel revize jsou nezávislé vstupy composition rootu.
 @refusing_invalid_input
-def run(  # ruff: ignore[too-many-arguments]
+def run(
     *,
-    workdir: Path,
-    source: Path,
-    target: Path,
-    out: Path,
+    paths: TranslationCorpusPaths,
     environ: Mapping[str, str],
     revision: Callable[[], SourceRevision],
 ) -> ExitCode:
@@ -94,14 +68,16 @@ def run(  # ruff: ignore[too-many-arguments]
     Returns:
         OK po zápisu, REFUSED pro neplatný korpus či zakázaný přístup.
     """
-    check_inputs_access(environ, [workdir / REQUESTS_NAME, source, target])
+    check_inputs_access(
+        environ, [paths.workdir / REQUESTS_NAME, paths.source, paths.target]
+    )
     TranslationCorpusProvenance(
-        plan=CollectedTranslationWorkdir(workdir),
-        english=ParquetNoteTable(source),
-        czech=ParquetNoteTable(target),
-        source=FileArtifact(source),
-        corpus=FileArtifact(target),
+        plan=CollectedTranslationWorkdir(paths.workdir),
+        english=ParquetNoteTable(paths.source),
+        czech=ParquetNoteTable(paths.target),
+        source=FileArtifact(paths.source),
+        corpus=FileArtifact(paths.target),
         environment=InstalledEnvironment(PACKAGES, revision),
-        manifest=JsonModelFile(out),
+        manifest=JsonModelFile(paths.out),
     ).run()
     return ExitCode.OK

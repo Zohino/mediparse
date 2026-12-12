@@ -23,7 +23,7 @@ from mediparse.domain.translation_corpus import restored_markers
 from mediparse.domain.translation_pilot import DefectCount, pilot_rows
 from mediparse.domain.translation_plan import Filling, Masking
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.entrypoints.translation_corpus import run
+from mediparse.entrypoints.translation_corpus import TranslationCorpusPaths, run
 from mediparse.infrastructure.collected_translation_workdir import (
     CollectedTranslationWorkdir,
 )
@@ -717,10 +717,9 @@ def test_collect_quarantine_feeds_corpus_summary(
     out = tmp_path / "cohort.json"
     assert (
         run(
-            workdir=root,
-            source=source,
-            target=target,
-            out=out,
+            paths=TranslationCorpusPaths(
+                workdir=root, source=source, target=target, out=out
+            ),
             environ={},
             revision=fixed_revision,
         )

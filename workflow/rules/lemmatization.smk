@@ -1,6 +1,6 @@
 rule lemmatize_shard:
     input:
-        cohort=lambda wildcards: COHORTS[wildcards.language],
+        unpack(cohort_input),
         model=lambda wildcards: lemmatizer_files(wildcards.language),
     output:
         temp("<resources>/lemmas-{language}-{scatteritem}.parquet"),
@@ -16,7 +16,7 @@ rule lemmatize_shard:
 
 rule gather_lemmas:
     input:
-        cohort=lambda wildcards: COHORTS[wildcards.language],
+        unpack(cohort_input),
         model=lambda wildcards: lemmatizer_files(wildcards.language),
         parts=gather.lemmas("<resources>/lemmas-{{language}}-{scatteritem}.parquet"),
     output:

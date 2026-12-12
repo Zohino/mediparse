@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -78,20 +78,13 @@ def _planned_paths(
     Returns:
         Výstupy, logy a benchmarky podle jmen pravidel.
     """
-    result = dry_run(tmp_path, targets, mode)
-    assert result.returncode == 0, result.stderr + result.stdout
     jobs: dict[str, set[str]] = {}
     inputs: dict[str, set[str]] = {}
-    paths: set[str] = set()
-    rule = ""
-    for line in result.stdout.splitlines():
-        if match := re.fullmatch(r"(?:localrule|rule) (\w+):", line):
-            rule = match[1]
-            paths = jobs.setdefault(rule, set())
-        elif match := re.fullmatch(r"    (?:output|log|benchmark): (.+)", line):
-            paths.update(match[1].split(", "))
-        elif match := re.fullmatch(r"    input: (.+)", line):
-            inputs.setdefault(rule, set()).update(match[1].split(", "))
+    for job in planned_jobs(tmp_path, targets, mode):
+        rule = str(job["rule"])
+        for kind in ("output", "log", "benchmark"):
+            jobs.setdefault(rule, set()).update(cast("list[str]", job.get(kind, [])))
+        inputs.setdefault(rule, set()).update(cast("list[str]", job.get("input", [])))
     return jobs, inputs
 
 
@@ -266,3 +259,42 @@ def test_experiment_resources_sit_in_marked_root(
     data = {Path(path) for path in paths if path.startswith(prefixes)}
     assert len(data) == 90
     assert {path.parent for path in data} == {Path(resources)}
+
+
+@pytest.mark.parametrize("mode", ["mimic", "synthetic"])
+def test_czech_cohort_consumers_require_translation_provenance(
+    tmp_path: Path, mode: str
+) -> None:
+    """Každý konzument české kohorty MIMIC čeká na ověření provenance."""
+    if mode == "mimic":
+        for relative in (
+            "cohort-cs.parquet",
+            "translation/cohort/requests.jsonl",
+            "translation/cohort/quarantine/defects.json",
+        ):
+            path = tmp_path / "resources/mimic" / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        targets = [
+            "resources/mimic/lemmas-cs.parquet",
+            "resources/mimic/lemmas-en.parquet",
+            "experiment",
+        ]
+    else:
+        targets = ["build/smoketest/lemmas-cs.parquet"]
+    jobs = planned_jobs(tmp_path, targets, mode)
+    manifest = "results/translation/cohort.json"
+    resources = "resources/mimic" if mode == "mimic" else "build/smoketest"
+    consumers = [
+        job
+        for job in jobs
+        if job["rule"] != "translation_corpus"
+        and f"{resources}/cohort-cs.parquet" in cast("list[str]", job.get("input", []))
+    ]
+    assert len(consumers) >= 21
+    if mode == "synthetic":
+        assert all(
+            manifest not in cast("list[str]", job.get("input", [])) for job in jobs
+        )
+        return
+    assert all(manifest in cast("list[str]", job["input"]) for job in consumers)
