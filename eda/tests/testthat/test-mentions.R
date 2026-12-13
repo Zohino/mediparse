@@ -546,7 +546,6 @@ test_that("agreement_points vynechá nedefinované podíly a zachová všechny �
 })
 
 
-
 test_that("selection_text popíše výběr, doplnění, neúplnost i větev nelze", {
   pool <- list(
     dm = list(label_cs = "Diabetes"), hf = list(label_cs = "Srdeční selhání"),
@@ -587,7 +586,6 @@ test_that("noise_text skloňuje počet kandidátů s nízkým P(ICD+ | zmínka) 
   expect_match(noise_text(agreement_row(kandidat = "pn"), CASES), "Žádný kandidát", fixed = TRUE)
   expect_match(noise_text(empty, CASES), "nelze posoudit", fixed = TRUE)
 })
-
 
 PARAMETER_POOL <- list(
   dm = list(keywords_en = c("diabetes", "diabetic"), acronyms_en = c("DM", "DM2")),
