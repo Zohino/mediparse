@@ -754,7 +754,9 @@ test_that("léky slučují názvy jedné látky a oddělují kombinace a soli", 
     c("heparin", "heparin sodium"),
     c("metoprolol tartrate", "metoprolol succinate xl"),
     c("potassium chloride", "potassium chloride (powder)"),
-    c("phosphorus", "neutra-phos")
+    c("phosphorus", "neutra-phos"),
+    c("influenza vaccine quadrivalent", "influenza virus vaccine"),
+    c("multivitamins", "multivitamins w/minerals")
   )
   different <- list(
     c("oxycodone (immediate release)", "oxycodone-acetaminophen"),

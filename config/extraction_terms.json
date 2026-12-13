@@ -1955,24 +1955,32 @@
       ],
       "acronyms_en": []
     },
-    "influenza vaccine quadrivalent": {
+    "influenza vaccine": {
       "names": [
-        "influenza vaccine quadrivalent"
+        "influenza vaccine quadrivalent",
+        "influenza virus vaccine"
       ],
       "keywords_en": [
-        "influenza vaccine quadrivalent",
-        "quadrivalent influenza vaccine",
-        "quadrivalent flu vaccine"
+        "influenza vaccine",
+        "influenza virus vaccine",
+        "flu vaccine",
+        "flu shot",
+        "quadrivalent influenza vaccine"
       ],
       "acronyms_en": []
     },
     "multivitamins": {
       "names": [
-        "multivitamins"
+        "multivitamins",
+        "multivitamins w/minerals"
       ],
       "keywords_en": [
         "multivitamins",
-        "multivitamin"
+        "multivitamin",
+        "multivitamins-minerals",
+        "multivitamin with minerals",
+        "multivitamins with minerals",
+        "centrum"
       ],
       "acronyms_en": []
     },
@@ -2008,18 +2016,6 @@
         "proair",
         "proventil",
         "ventolin"
-      ],
-      "acronyms_en": []
-    },
-    "influenza vaccine": {
-      "names": [
-        "influenza virus vaccine"
-      ],
-      "keywords_en": [
-        "influenza vaccine",
-        "influenza virus vaccine",
-        "flu vaccine",
-        "flu shot"
       ],
       "acronyms_en": []
     },
@@ -2917,18 +2913,6 @@
         "readi-cat",
         "readicat",
         "barium sulphate"
-      ],
-      "acronyms_en": []
-    },
-    "multivitamins-minerals": {
-      "names": [
-        "multivitamins w/minerals"
-      ],
-      "keywords_en": [
-        "multivitamins-minerals",
-        "multivitamin with minerals",
-        "multivitamins with minerals",
-        "centrum"
       ],
       "acronyms_en": []
     },
