@@ -2,7 +2,7 @@ ADMISSION_TYPES <- c(
   "AMBULATORY OBSERVATION", "DIRECT EMER.", "DIRECT OBSERVATION", "ELECTIVE",
   "EU OBSERVATION", "EW EMER.", "OBSERVATION ADMIT", "SURGICAL SAME DAY ADMISSION", "URGENT"
 )
-HIDDEN_LABEL <- "jiná hodnota (méně než 10 zpráv)"
+HIDDEN_LABEL <- paste0("jiná hodnota (méně než ", LABEL_MIN_NOTES, " zpráv)")
 DEATH_WINDOW_DAYS <- 365L
 
 admission_notes <- function(con) {
