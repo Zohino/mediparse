@@ -1,5 +1,9 @@
 """Deterministické výsledky přijetí a data úmrtí syntetických pacientů."""
 
+from typing import Final
+
+_IN_HOSPITAL_DEATH_OFFSET: Final = 3
+
 
 def admission_outcome(note_index: int) -> dict[str, str]:
     """Přiřadí výsledky přijetí podle pozice zprávy.
@@ -7,7 +11,7 @@ def admission_outcome(note_index: int) -> dict[str, str]:
     Returns:
         Sloupce přijetí včetně volitelného místa propuštění.
     """
-    died = note_index % 40 == 3  # ruff: ignore[magic-value-comparison] — konstanta by zbytečně rozdělila zápis rozvrhu.
+    died = note_index % 40 == _IN_HOSPITAL_DEATH_OFFSET
     row = {
         "dischtime": f"2155-01-0{1 + note_index % 7} 12:00:00",
         "admission_type": ("EW EMER.", "URGENT", "ELECTIVE")[note_index % 3],
