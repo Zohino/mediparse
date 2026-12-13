@@ -2,7 +2,7 @@ text_mentions_path <- function() config_path("text_mentions.json")
 
 extraction_terms_path <- function() config_path("extraction_terms.json")
 
-extraction_entry <- function(entry, kind, path) {
+extraction_entry <- function(entry, kind, invalid) {
   arrays <- c("keywords_en", "acronyms_en", if (kind == "drugs") "names")
   fields <- c(arrays, if (kind == "symptoms") "label_en")
   valid <- object_keys(entry, fields) && all(vapply(arrays, function(field) {
@@ -13,21 +13,21 @@ extraction_entry <- function(entry, kind, path) {
   }, logical(1)))
   if (kind == "symptoms") valid <- valid && scalar_text(entry$label_en)
   if (kind == "drugs") valid <- valid && !anyDuplicated(entry$names)
-  if (!valid) stop("Neplatný config extraction_terms.json: ", path, call. = FALSE)
+  if (!valid) invalid()
   entry[arrays] <- lapply(entry[arrays], function(value) as.character(unlist(value, use.names = FALSE)))
   entry
 }
 
 read_extraction_terms <- function(path) {
   invalid <- function() stop("Neplatný config extraction_terms.json: ", path, call. = FALSE)
-  raw <- tryCatch(jsonlite::fromJSON(path, simplifyVector = FALSE), error = function(error) invalid())
+  raw <- tryCatch(jsonlite::read_json(path), error = function(error) invalid())
   kinds <- c("diagnoses", "symptoms", "procedures", "drugs")
   if (!object_keys(raw, kinds)) invalid()
   out <- lapply(kinds, function(kind) {
     entries <- raw[[kind]]
     if (!is.list(entries) || is.null(names(entries)) ||
         any(!nzchar(names(entries))) || anyDuplicated(names(entries))) invalid()
-    lapply(entries, extraction_entry, kind = kind, path = path)
+    lapply(entries, extraction_entry, kind = kind, invalid = invalid)
   })
   stats::setNames(out, kinds)
 }
