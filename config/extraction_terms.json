@@ -92,6 +92,24 @@
         "MDD"
       ]
     },
+    "95": {
+      "keywords_en": [
+        "peripheral neuropathy",
+        "polyneuropathy",
+        "myopathy",
+        "myasthenia gravis",
+        "guillain-barre syndrome",
+        "encephalopathy",
+        "hydrocephalus",
+        "secondary parkinsonism",
+        "trigeminal neuralgia",
+        "bell's palsy",
+        "narcolepsy",
+        "complex regional pain syndrome",
+        "chronic pain"
+      ],
+      "acronyms_en": []
+    },
     "99": {
       "keywords_en": [
         "secondary hypertension",
@@ -116,6 +134,24 @@
         "SVT",
         "PVC"
       ]
+    },
+    "58": {
+      "keywords_en": [
+        "obesity",
+        "morbid obesity",
+        "overweight",
+        "hypocalcemia",
+        "hypercalcemia",
+        "hypomagnesemia",
+        "hypermagnesemia",
+        "hypophosphatemia",
+        "hyperphosphatemia",
+        "amyloidosis",
+        "hemochromatosis",
+        "wilson disease",
+        "porphyria"
+      ],
+      "acronyms_en": []
     },
     "48": {
       "keywords_en": [
@@ -145,6 +181,36 @@
         "OCD"
       ]
     },
+    "155": {
+      "keywords_en": [
+        "celiac disease",
+        "irritable bowel syndrome",
+        "constipation",
+        "fecal impaction",
+        "toxic megacolon",
+        "intestinal fistula",
+        "intestinal malabsorption",
+        "hemoperitoneum",
+        "peritoneal adhesions",
+        "noninfectious gastroenteritis"
+      ],
+      "acronyms_en": []
+    },
+    "211": {
+      "keywords_en": [
+        "polymyalgia rheumatica",
+        "fibromyalgia",
+        "rhabdomyolysis",
+        "myositis",
+        "bursitis",
+        "tendinitis",
+        "tendonitis",
+        "tenosynovitis",
+        "necrotizing fasciitis",
+        "plantar fasciitis"
+      ],
+      "acronyms_en": []
+    },
     "238": {
       "keywords_en": [
         "postoperative complication",
@@ -158,6 +224,19 @@
       "acronyms_en": [
         "TRALI"
       ]
+    },
+    "117": {
+      "keywords_en": [
+        "hypotension",
+        "orthostatic hypotension",
+        "raynaud's syndrome",
+        "raynaud phenomenon",
+        "arteritis",
+        "aortitis",
+        "erythromelalgia",
+        "fibromuscular dysplasia"
+      ],
+      "acronyms_en": []
     },
     "205": {
       "keywords_en": [
@@ -281,6 +360,22 @@
         "alcohol withdrawal",
         "delirium tremens",
         "alcohol use disorder"
+      ],
+      "acronyms_en": []
+    },
+    "151": {
+      "keywords_en": [
+        "cirrhosis",
+        "hepatic encephalopathy",
+        "portal hypertension",
+        "hepatic failure",
+        "liver failure",
+        "hepatic fibrosis",
+        "hepatic steatosis",
+        "nonalcoholic fatty liver",
+        "liver abscess",
+        "biliary cirrhosis",
+        "hepatic coma"
       ],
       "acronyms_en": []
     },
@@ -495,6 +590,22 @@
       ],
       "acronyms_en": []
     },
+    "244": {
+      "keywords_en": [
+        "hypothermia",
+        "heatstroke",
+        "heat stroke",
+        "heat exhaustion",
+        "frostbite",
+        "air embolism",
+        "fat embolism",
+        "foreign body aspiration",
+        "corneal foreign body",
+        "brachial plexus injury",
+        "radiation injury"
+      ],
+      "acronyms_en": []
+    },
     "83": {
       "keywords_en": [
         "epilepsy",
@@ -523,6 +634,34 @@
       ],
       "acronyms_en": []
     },
+    "51": {
+      "keywords_en": [
+        "hypoglycemia",
+        "hyperparathyroidism",
+        "hypoparathyroidism",
+        "adrenal insufficiency",
+        "addison's disease",
+        "cushing's syndrome",
+        "hyperaldosteronism",
+        "hyperprolactinemia",
+        "diabetes insipidus",
+        "acromegaly"
+      ],
+      "acronyms_en": []
+    },
+    "212": {
+      "keywords_en": [
+        "scoliosis",
+        "osteonecrosis",
+        "avascular necrosis",
+        "osteochondritis dissecans",
+        "osteolysis",
+        "osteochondrosis",
+        "paget's disease of bone",
+        "osteitis deformans"
+      ],
+      "acronyms_en": []
+    },
     "153": {
       "keywords_en": [
         "gastrointestinal bleeding",
@@ -536,6 +675,47 @@
       "acronyms_en": [
         "GIB"
       ]
+    },
+    "47": {
+      "keywords_en": [
+        "lipoma",
+        "lipomas",
+        "hemangioma",
+        "lymphangioma",
+        "fibroadenoma",
+        "colonic adenoma",
+        "benign neoplasm of breast",
+        "benign neoplasm of colon"
+      ],
+      "acronyms_en": []
+    },
+    "133": {
+      "keywords_en": [
+        "interstitial lung disease",
+        "pulmonary fibrosis",
+        "idiopathic pulmonary fibrosis",
+        "pulmonary edema",
+        "pulmonary eosinophilia",
+        "alveolar proteinosis",
+        "lung abscess",
+        "mediastinal abscess",
+        "lymphangioleiomyomatosis",
+        "diaphragmatic paralysis"
+      ],
+      "acronyms_en": []
+    },
+    "204": {
+      "keywords_en": [
+        "joint pain",
+        "polyarthritis",
+        "ankylosis",
+        "joint contracture",
+        "enteropathic arthritis",
+        "charcot joint",
+        "charcot's joint",
+        "hemophilic arthropathy"
+      ],
+      "acronyms_en": []
     },
     "29": {
       "keywords_en": [
@@ -566,6 +746,35 @@
       ],
       "acronyms_en": []
     },
+    "81": {
+      "keywords_en": [
+        "amyotrophic lateral sclerosis",
+        "motor neuron disease",
+        "huntington's disease",
+        "dystonia",
+        "essential tremor",
+        "myoclonus",
+        "hereditary ataxia",
+        "cerebellar ataxia",
+        "progressive supranuclear palsy",
+        "primary lateral sclerosis",
+        "autonomic dysreflexia",
+        "autonomic neuropathy"
+      ],
+      "acronyms_en": []
+    },
+    "141": {
+      "keywords_en": [
+        "gastroparesis",
+        "functional dyspepsia",
+        "dyspepsia",
+        "achlorhydria",
+        "gastric atony",
+        "adult pyloric stenosis",
+        "gastric outlet obstruction"
+      ],
+      "acronyms_en": []
+    },
     "143": {
       "keywords_en": [
         "inguinal hernia",
@@ -575,6 +784,20 @@
         "ventral hernia",
         "hiatal hernia",
         "abdominal hernia"
+      ],
+      "acronyms_en": []
+    },
+    "161": {
+      "keywords_en": [
+        "hydronephrosis",
+        "hydroureter",
+        "hydroureteronephrosis",
+        "renal cyst",
+        "renal cysts",
+        "acquired renal cyst",
+        "renal osteodystrophy",
+        "nephrogenic diabetes insipidus",
+        "ureteral stricture"
       ],
       "acronyms_en": []
     },
@@ -649,6 +872,17 @@
         "DLBCL"
       ]
     },
+    "23": {
+      "keywords_en": [
+        "basal cell carcinoma",
+        "squamous cell carcinoma of the skin",
+        "squamous cell carcinoma of skin",
+        "cutaneous squamous cell carcinoma",
+        "merkel cell carcinoma",
+        "nonmelanoma skin cancer"
+      ],
+      "acronyms_en": []
+    },
     "4": {
       "keywords_en": [
         "candidiasis",
@@ -672,6 +906,21 @@
       ],
       "acronyms_en": []
     },
+    "231": {
+      "keywords_en": [
+        "pelvic fracture",
+        "pelvic fractures",
+        "rib fracture",
+        "rib fractures",
+        "vertebral fracture",
+        "vertebral fractures",
+        "sacral fracture",
+        "vertebral compression fracture",
+        "sternal fracture",
+        "flail chest"
+      ],
+      "acronyms_en": []
+    },
     "87": {
       "keywords_en": [
         "retinal detachment",
@@ -683,6 +932,34 @@
       ],
       "acronyms_en": []
     },
+    "121": {
+      "keywords_en": [
+        "venous insufficiency",
+        "chronic venous insufficiency",
+        "varicose veins",
+        "varicosities",
+        "lymphedema",
+        "lymphangitis",
+        "postphlebitic syndrome",
+        "postthrombotic syndrome",
+        "venous stasis"
+      ],
+      "acronyms_en": []
+    },
+    "198": {
+      "keywords_en": [
+        "psoriasis",
+        "bullous pemphigoid",
+        "pemphigus vulgaris",
+        "seborrheic dermatitis",
+        "intertrigo",
+        "pruritus",
+        "lichen planus",
+        "pityriasis rosea",
+        "dermatitis herpetiformis"
+      ],
+      "acronyms_en": []
+    },
     "144": {
       "keywords_en": [
         "crohn's disease",
@@ -690,6 +967,21 @@
         "ulcerative colitis",
         "ulcerative proctitis",
         "regional enteritis"
+      ],
+      "acronyms_en": []
+    },
+    "134": {
+      "keywords_en": [
+        "allergic rhinitis",
+        "chronic rhinitis",
+        "chronic pharyngitis",
+        "nasal polyp",
+        "nasal polyps",
+        "deviated nasal septum",
+        "vocal cord paralysis",
+        "laryngeal spasm",
+        "bronchospasm",
+        "mediastinitis"
       ],
       "acronyms_en": []
     },
@@ -888,6 +1180,17 @@
       ],
       "acronyms_en": []
     },
+    "162": {
+      "keywords_en": [
+        "neurogenic bladder",
+        "overactive bladder",
+        "bladder diverticulum",
+        "urethral stricture",
+        "urethral fistula",
+        "urethral caruncle"
+      ],
+      "acronyms_en": []
+    },
     "160": {
       "keywords_en": [
         "nephrolithiasis",
@@ -914,6 +1217,20 @@
       ],
       "acronyms_en": []
     },
+    "94": {
+      "keywords_en": [
+        "tinnitus",
+        "hearing loss",
+        "sensorineural hearing loss",
+        "conductive hearing loss",
+        "otitis externa",
+        "cholesteatoma",
+        "impacted cerumen",
+        "eardrum perforation",
+        "tympanic membrane perforation"
+      ],
+      "acronyms_en": []
+    },
     "239": {
       "keywords_en": [
         "contusion",
@@ -922,6 +1239,36 @@
         "abrasions",
         "superficial injury",
         "superficial injuries"
+      ],
+      "acronyms_en": []
+    },
+    "126": {
+      "keywords_en": [
+        "sinusitis",
+        "acute sinusitis",
+        "chronic sinusitis",
+        "pharyngitis",
+        "tonsillitis",
+        "acute laryngitis",
+        "epiglottitis",
+        "upper respiratory infection",
+        "common cold",
+        "croup"
+      ],
+      "acronyms_en": []
+    },
+    "8": {
+      "keywords_en": [
+        "lyme disease",
+        "babesiosis",
+        "malaria",
+        "strongyloidiasis",
+        "toxoplasmosis",
+        "schistosomiasis",
+        "scabies",
+        "trichomoniasis",
+        "leptospirosis",
+        "ehrlichiosis"
       ],
       "acronyms_en": []
     },
@@ -935,6 +1282,21 @@
       "acronyms_en": [
         "HCC"
       ]
+    },
+    "91": {
+      "keywords_en": [
+        "macular degeneration",
+        "vitreous hemorrhage",
+        "vitreous detachment",
+        "papilledema",
+        "strabismus",
+        "nystagmus",
+        "optic atrophy",
+        "corneal scar",
+        "chalazion",
+        "dry eye"
+      ],
+      "acronyms_en": []
     },
     "33": {
       "keywords_en": [
@@ -999,6 +1361,23 @@
       ],
       "acronyms_en": []
     },
+    "200": {
+      "keywords_en": [
+        "localized scleroderma",
+        "morphea",
+        "actinic keratosis",
+        "seborrheic keratosis",
+        "alopecia",
+        "vitiligo",
+        "acanthosis nigricans",
+        "hidradenitis suppurativa",
+        "xerosis",
+        "acne",
+        "epidermal cyst",
+        "keloid"
+      ],
+      "acronyms_en": []
+    },
     "148": {
       "keywords_en": [
         "peritonitis",
@@ -1055,6 +1434,19 @@
         "pathologic fracture",
         "pathological fractures",
         "pathologic fractures"
+      ],
+      "acronyms_en": []
+    },
+    "181": {
+      "keywords_en": [
+        "hyperemesis gravidarum",
+        "hydatidiform mole",
+        "molar pregnancy",
+        "missed abortion",
+        "placenta accreta",
+        "gestational edema",
+        "anemia complicating pregnancy",
+        "cervical incompetence"
       ],
       "acronyms_en": []
     },
