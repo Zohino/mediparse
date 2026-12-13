@@ -19,6 +19,9 @@ def test_outcome_schedule() -> None:
         assert datetime.fromisoformat(row["dischtime"]) >= datetime.fromisoformat(
             "2155-01-01 00:00:00"
         )
+    assert {row["dischtime"][:10] for row in rows} == {
+        f"2155-01-0{day}" for day in range(1, 8)
+    }
     assert {row["admission_type"] for row in rows} <= {
         "AMBULATORY OBSERVATION",
         "DIRECT EMER.",

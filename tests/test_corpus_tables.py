@@ -208,6 +208,7 @@ def test_diagnosis_without_discharge_is_refused() -> None:
 
 def test_corpus_contains_procedure_and_drug_tables() -> None:
     """Tabulky korpusu obsahují výkony, léky a měření `omr`."""
+    assert repository_tables()["omr"]
     assert repository_tables().keys() >= {
         "procedures_icd",
         "d_icd_procedures",
