@@ -279,7 +279,6 @@
         "alcohol abuse",
         "alcohol dependence",
         "alcohol withdrawal",
-        "alcoholic",
         "delirium tremens",
         "alcohol use disorder"
       ],
@@ -654,7 +653,6 @@
       "keywords_en": [
         "candidiasis",
         "thrush",
-        "mycosis",
         "mycoses",
         "aspergillosis",
         "cryptococcosis",
@@ -884,7 +882,7 @@
         "glomerulonephritis",
         "nephrotic syndrome",
         "nephritic syndrome",
-        "nephritis",
+        "lupus nephritis",
         "nephrosis",
         "nephrosclerosis"
       ],
@@ -1123,7 +1121,8 @@
         "orthopnea",
         "wheezing",
         "stridor",
-        "apnea",
+        "central apnea",
+        "apneic episode",
         "dyspnea on exertion"
       ],
       "acronyms_en": [
@@ -1333,7 +1332,6 @@
       "keywords_en": [
         "fever",
         "febrile",
-        "pyrexia",
         "febrile nonhemolytic transfusion reaction"
       ],
       "acronyms_en": []
@@ -2644,10 +2642,10 @@
         "nicotine patch"
       ],
       "keywords_en": [
-        "nicotine",
         "nicoderm",
         "nicotine patch",
-        "nicorette"
+        "nicorette",
+        "nicotine replacement"
       ],
       "acronyms_en": []
     },
