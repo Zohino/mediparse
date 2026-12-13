@@ -1,3 +1,48 @@
+MINIMAL_EXTRACTION_JSON <- '{
+  "diagnoses": {"98": {"keywords_en": ["hypertension"], "acronyms_en": ["HTN"]}},
+  "symptoms": {"R55": {"label_en": "Syncope and collapse", "keywords_en": ["syncope"], "acronyms_en": []}},
+  "procedures": {"44": {"keywords_en": ["coronary artery bypass"], "acronyms_en": ["CABG"]}},
+  "drugs": {"heparin": {"names": ["heparin", "heparin sodium"], "keywords_en": ["heparin"], "acronyms_en": []}}
+}'
+
+test_that("read_extraction_terms načte platný minimální config", {
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(MINIMAL_EXTRACTION_JSON, path)
+
+  terms <- read_extraction_terms(path)
+
+  expect_equal(terms$drugs$heparin$names, c("heparin", "heparin sodium"))
+  expect_equal(terms$symptoms$R55$label_en, "Syncope and collapse")
+  expect_equal(terms$diagnoses[["98"]]$acronyms_en, "HTN")
+  expect_equal(terms$symptoms$R55$acronyms_en, character())
+})
+
+test_that("read_extraction_terms odmítne neplatný config", {
+  replacements <- list(
+    c('"diagnoses":', '"extra": {}, "diagnoses":'),
+    c('"keywords_en": ["hypertension"], ', ''),
+    c('"acronyms_en": ["HTN"]', '"acronyms_en": ["HTN"], "extra": true'),
+    c('"98": {', '"98": {"keywords_en": ["x"], "acronyms_en": []}, "98": {'),
+    c('["heparin", "heparin sodium"]', '["heparin", "heparin"]'),
+    c('["hypertension"]', '[]'),
+    c('["hypertension"]', '[null]'),
+    c('["hypertension"]', '"hypertension"'),
+    c('["HTN"]', '{}'),
+    c('["HTN"]', '[1]'),
+    c('"Syncope and collapse"', '""'),
+    c('["heparin", "heparin sodium"]', '[]'),
+    c('"98": {', '"": {'),
+    c('"diagnoses": {"98": {"keywords_en": ["hypertension"], "acronyms_en": ["HTN"]}}', '"diagnoses": []')
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  for (replacement in replacements) {
+    writeLines(sub(replacement[[1]], replacement[[2]], MINIMAL_EXTRACTION_JSON, fixed = TRUE), path)
+    expect_error(read_extraction_terms(path), "Neplatný config extraction_terms.json", info = replacement[[2]])
+  }
+  writeLines('{', path)
+  expect_error(read_extraction_terms(path), "Neplatný config extraction_terms.json")
+})
+
 test_that("read_candidates načte kapitolu, fráze a zkratky", {
   pool <- read_candidates(candidates_path())
 
@@ -675,4 +720,123 @@ test_that("výběr nelze a prázdný výběr dají prázdné objekty", {
       expect_false(is.null(names(out[[name]])))
     }
   }
+})
+
+extraction_records <- function() unlist(read_extraction_terms(extraction_terms_path()), recursive = FALSE)
+
+extraction_pool_match <- function(codes, version) {
+  pool <- read_candidates(candidates_path())
+  field <- if (version == 9L) "icd9_prefixes" else "icd10_prefixes"
+  prefixes <- unlist(lapply(pool, `[[`, field), use.names = FALSE)
+  grepl(sprintf("^(%s)", paste(prefixes, collapse = "|")), codes)
+}
+
+test_that("read_extraction_terms načte čtyři třídy a jejich počty", {
+  terms <- read_extraction_terms(extraction_terms_path())
+
+  expect_named(terms, c("diagnoses", "symptoms", "procedures", "drugs"))
+  expect_length(terms$diagnoses, 121L)
+  expect_length(terms$symptoms, 28L)
+  expect_length(terms$procedures, 36L)
+  drug_names <- unlist(lapply(terms$drugs, `[[`, "names"), use.names = FALSE)
+  expect_length(unique(drug_names), 270L)
+  expect_equal(anyDuplicated(drug_names), 0L)
+  expect_true(all(c("98", "163", "151") %in% names(terms$diagnoses)))
+  expect_true("R57" %in% names(terms$symptoms))
+  expect_true(all(c("216", "54") %in% names(terms$procedures)))
+})
+
+test_that("léky slučují názvy jedné látky a oddělují kombinace a soli", {
+  drugs <- read_extraction_terms(extraction_terms_path())$drugs
+  drug_names <- lapply(drugs, `[[`, "names")
+  owners <- stats::setNames(rep(names(drugs), lengths(drug_names)), unlist(drug_names, use.names = FALSE))
+  same <- list(
+    c("heparin", "heparin sodium"),
+    c("metoprolol tartrate", "metoprolol succinate xl"),
+    c("potassium chloride", "potassium chloride (powder)"),
+    c("phosphorus", "neutra-phos"),
+    c("influenza vaccine quadrivalent", "influenza virus vaccine"),
+    c("multivitamins", "multivitamins w/minerals")
+  )
+  different <- list(
+    c("oxycodone (immediate release)", "oxycodone-acetaminophen"),
+    c("magnesium sulfate", "magnesium oxide", "magnesium citrate", "milk of magnesia"),
+    c("calcium carbonate", "calcium gluconate", "calcium acetate"),
+    c("potassium chloride", "potassium phosphate"),
+    c("sodium bicarbonate", "sodium phosphate", "sodium polystyrene sulfonate"),
+    c("ferrous sulfate", "ferric gluconate")
+  )
+  expect_false(anyNA(owners[unlist(c(same, different), use.names = FALSE)]))
+  for (group in same) expect_length(unique(owners[group]), 1L)
+  for (group in different) expect_length(unique(owners[group]), length(group))
+})
+
+test_that("diagnózy splňují vyřazovací pravidla nad mapami CCS", {
+  keys <- names(read_extraction_terms(extraction_terms_path())$diagnoses)
+  ccs <- read_ccs("diagnoses")
+  labels <- ccs$labels$nazev[match(keys, ccs$labels$kategorie)]
+  expect_false(anyNA(labels))
+  expect_false(any(grepl("^E Codes", labels)))
+  expect_false("259" %in% keys)
+  gems <- utils::read.table(project_path("resources", "icd", "2018_I9gem.txt"), colClasses = "character")
+  symptom9 <- gems$V1[startsWith(gems$V2, "R")]
+  map <- ccs$map
+  symptom <- (map$version == 9L & map$code %in% symptom9) |
+    (map$version == 10L & startsWith(map$code, "R"))
+  map <- map[!symptom & map$kategorie %in% keys, ]
+  for (key in keys) {
+    rows <- map[map$kategorie == key, ]
+    expect_gt(nrow(rows), 0L, label = key)
+    shares <- vapply(unique(rows$version), function(version) {
+      mean(extraction_pool_match(rows$code[rows$version == version], version))
+    }, numeric(1))
+    expect_true(all(shares < 0.5), info = key)
+    administrative <- ifelse(rows$version == 9L, grepl("^[VE]", rows$code), grepl("^[V-Z]", rows$code))
+    expect_lt(mean(administrative), 0.5, label = key)
+  }
+})
+
+test_that("symptomy splňují vyřazovací pravidla", {
+  keys <- names(read_extraction_terms(extraction_terms_path())$symptoms)
+  expect_true(all(grepl("^R[0-6][0-9]$", keys)))
+  map <- read_ccs("diagnoses")$map
+  for (key in keys) {
+    codes <- map$code[map$version == 10L & startsWith(map$code, key)]
+    expect_gt(length(codes), 0L, label = key)
+    expect_lt(mean(extraction_pool_match(codes, 10L)), 0.5, label = key)
+  }
+})
+
+test_that("výkony splňují vyřazovací pravidla", {
+  keys <- names(read_extraction_terms(extraction_terms_path())$procedures)
+  labels <- read_ccs("procedures")$labels
+  titles <- labels$nazev[match(keys, labels$kategorie)]
+  expect_false(anyNA(titles))
+})
+
+test_that("výrazy jsou jedinečné napříč třídami a poolem", {
+  fields <- c("keywords_en", "acronyms_en")
+  terms <- unlist(lapply(extraction_records(), `[`, fields), use.names = FALSE)
+  pool <- jsonlite::read_json(candidates_path())$candidates
+  pool_terms <- lapply(pool, function(entry) {
+    unique(tolower(unlist(entry[c(fields, "variants_en")], use.names = FALSE)))
+  })
+  expect_equal(anyDuplicated(c(tolower(terms), unlist(pool_terms, use.names = FALSE))), 0L)
+})
+
+test_that("výrazy mají tvar fráze a zkratky", {
+  records <- extraction_records()
+  keywords <- unlist(lapply(records, `[[`, "keywords_en"), use.names = FALSE)
+  acronyms <- unlist(lapply(records, `[[`, "acronyms_en"), use.names = FALSE)
+  expect_equal(keywords, tolower(keywords))
+  expect_equal(keywords, gsub("[[:space:]]+", " ", trimws(keywords)))
+  expect_false(any(grepl("\\s", acronyms)))
+  expect_true(all(grepl("[A-Z]", acronyms)))
+  expect_true(all(grepl("^[[:alnum:]](.*[[:alnum:]])?$", c(keywords, acronyms))))
+  analytes <- c(
+    "albumin", "glucose", "dextrose", "sodium", "potassium", "chloride", "bicarbonate",
+    "magnesium", "calcium", "phosphate", "phosphorus", "iron", "vitamin b12", "b12",
+    "folate", "vitamin d"
+  )
+  expect_length(intersect(keywords, analytes), 0L)
 })

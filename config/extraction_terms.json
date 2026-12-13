@@ -1,0 +1,4758 @@
+{
+  "diagnoses": {
+    "98": {
+      "keywords_en": [
+        "hypertension",
+        "essential hypertension",
+        "primary hypertension"
+      ],
+      "acronyms_en": [
+        "HTN"
+      ]
+    },
+    "53": {
+      "keywords_en": [
+        "hyperlipidemia",
+        "hypercholesterolemia",
+        "hypertriglyceridemia",
+        "dyslipidemia"
+      ],
+      "acronyms_en": [
+        "HLD"
+      ]
+    },
+    "138": {
+      "keywords_en": [
+        "gastroesophageal reflux",
+        "gastro-esophageal reflux",
+        "esophagitis",
+        "esophageal stricture",
+        "achalasia",
+        "barrett's esophagus",
+        "esophageal varices"
+      ],
+      "acronyms_en": [
+        "GERD"
+      ]
+    },
+    "59": {
+      "keywords_en": [
+        "anemia",
+        "iron deficiency anemia",
+        "pernicious anemia",
+        "hemolytic anemia",
+        "aplastic anemia",
+        "thalassemia",
+        "anemia of chronic disease"
+      ],
+      "acronyms_en": [
+        "IDA"
+      ]
+    },
+    "101": {
+      "keywords_en": [
+        "coronary artery disease",
+        "coronary atherosclerosis",
+        "ischemic heart disease",
+        "angina",
+        "ischemic cardiomyopathy",
+        "old myocardial infarction"
+      ],
+      "acronyms_en": [
+        "CAD"
+      ]
+    },
+    "55": {
+      "keywords_en": [
+        "hyponatremia",
+        "hypernatremia",
+        "hypokalemia",
+        "hyperkalemia",
+        "dehydration",
+        "acidosis",
+        "alkalosis",
+        "fluid overload",
+        "volume overload",
+        "hypovolemia",
+        "volume depletion"
+      ],
+      "acronyms_en": []
+    },
+    "657": {
+      "keywords_en": [
+        "depression",
+        "depressive disorder",
+        "bipolar disorder",
+        "bipolar",
+        "mania",
+        "dysthymia",
+        "major depression"
+      ],
+      "acronyms_en": [
+        "MDD"
+      ]
+    },
+    "95": {
+      "keywords_en": [
+        "peripheral neuropathy",
+        "polyneuropathy",
+        "myopathy",
+        "myasthenia gravis",
+        "guillain-barre syndrome",
+        "metabolic encephalopathy",
+        "acquired hydrocephalus",
+        "secondary parkinsonism",
+        "trigeminal neuralgia",
+        "bell's palsy",
+        "narcolepsy",
+        "complex regional pain syndrome",
+        "chronic pain"
+      ],
+      "acronyms_en": []
+    },
+    "99": {
+      "keywords_en": [
+        "secondary hypertension",
+        "renovascular hypertension",
+        "hypertensive heart disease",
+        "hypertensive urgency",
+        "hypertensive emergency",
+        "malignant hypertension"
+      ],
+      "acronyms_en": []
+    },
+    "106": {
+      "keywords_en": [
+        "arrhythmia",
+        "arrhythmias",
+        "ventricular tachycardia",
+        "supraventricular tachycardia",
+        "premature ventricular contractions",
+        "sick sinus syndrome"
+      ],
+      "acronyms_en": [
+        "SVT",
+        "PVC"
+      ]
+    },
+    "58": {
+      "keywords_en": [
+        "obesity",
+        "morbid obesity",
+        "overweight",
+        "hypocalcemia",
+        "hypercalcemia",
+        "hypomagnesemia",
+        "hypermagnesemia",
+        "hypophosphatemia",
+        "hyperphosphatemia",
+        "amyloidosis",
+        "hemochromatosis",
+        "wilson disease",
+        "porphyria"
+      ],
+      "acronyms_en": []
+    },
+    "48": {
+      "keywords_en": [
+        "hypothyroidism",
+        "hyperthyroidism",
+        "thyrotoxicosis",
+        "thyroiditis",
+        "goiter",
+        "thyroid nodule",
+        "hashimoto's thyroiditis",
+        "graves' disease"
+      ],
+      "acronyms_en": []
+    },
+    "651": {
+      "keywords_en": [
+        "anxiety",
+        "generalized anxiety disorder",
+        "panic disorder",
+        "posttraumatic stress disorder",
+        "post-traumatic stress disorder",
+        "obsessive compulsive disorder",
+        "phobia"
+      ],
+      "acronyms_en": [
+        "PTSD",
+        "OCD"
+      ]
+    },
+    "155": {
+      "keywords_en": [
+        "celiac disease",
+        "irritable bowel syndrome",
+        "constipation",
+        "toxic megacolon",
+        "intestinal fistula",
+        "intestinal malabsorption",
+        "hemoperitoneum",
+        "peritoneal adhesions",
+        "noninfectious gastroenteritis"
+      ],
+      "acronyms_en": []
+    },
+    "211": {
+      "keywords_en": [
+        "polymyalgia rheumatica",
+        "fibromyalgia",
+        "rhabdomyolysis",
+        "myositis",
+        "bursitis",
+        "tendinitis",
+        "tendonitis",
+        "tenosynovitis",
+        "necrotizing fasciitis",
+        "plantar fasciitis"
+      ],
+      "acronyms_en": []
+    },
+    "238": {
+      "keywords_en": [
+        "postoperative complication",
+        "postoperative complications",
+        "surgical site infection",
+        "wound dehiscence",
+        "postoperative ileus",
+        "tumor lysis syndrome",
+        "transfusion related acute lung injury"
+      ],
+      "acronyms_en": [
+        "TRALI"
+      ]
+    },
+    "117": {
+      "keywords_en": [
+        "hypotension",
+        "orthostatic hypotension",
+        "raynaud's syndrome",
+        "raynaud phenomenon",
+        "arteritis",
+        "aortitis",
+        "erythromelalgia",
+        "fibromuscular dysplasia"
+      ],
+      "acronyms_en": []
+    },
+    "205": {
+      "keywords_en": [
+        "spondylosis",
+        "spinal stenosis",
+        "degenerative disc disease",
+        "herniated disc",
+        "intervertebral disc disorder",
+        "lumbago",
+        "sciatica",
+        "back pain",
+        "discitis"
+      ],
+      "acronyms_en": []
+    },
+    "128": {
+      "keywords_en": [
+        "asthma",
+        "asthmatic",
+        "status asthmaticus",
+        "asthma exacerbation"
+      ],
+      "acronyms_en": []
+    },
+    "3": {
+      "keywords_en": [
+        "bacterial infection",
+        "staphylococcal infection",
+        "streptococcal infection",
+        "mrsa infection",
+        "mssa infection",
+        "listeriosis",
+        "pertussis",
+        "gas gangrene"
+      ],
+      "acronyms_en": []
+    },
+    "159": {
+      "keywords_en": [
+        "urinary tract infection",
+        "urinary tract infections",
+        "pyelonephritis",
+        "cystitis",
+        "urethritis",
+        "pyonephrosis"
+      ],
+      "acronyms_en": [
+        "UTI"
+      ]
+    },
+    "62": {
+      "keywords_en": [
+        "coagulopathy",
+        "thrombocytopenia",
+        "hemophilia",
+        "disseminated intravascular coagulation",
+        "von willebrand disease",
+        "heparin induced thrombocytopenia"
+      ],
+      "acronyms_en": [
+        "DIC",
+        "HIT"
+      ]
+    },
+    "96": {
+      "keywords_en": [
+        "aortic stenosis",
+        "aortic regurgitation",
+        "mitral stenosis",
+        "mitral regurgitation",
+        "mitral valve prolapse",
+        "tricuspid regurgitation",
+        "pulmonic stenosis",
+        "valvular heart disease"
+      ],
+      "acronyms_en": []
+    },
+    "661": {
+      "keywords_en": [
+        "opioid dependence",
+        "opioid abuse",
+        "substance abuse",
+        "drug dependence",
+        "cocaine abuse",
+        "nicotine dependence",
+        "opioid withdrawal",
+        "substance use disorder"
+      ],
+      "acronyms_en": []
+    },
+    "118": {
+      "keywords_en": [
+        "deep vein thrombosis",
+        "deep venous thrombosis",
+        "venous thrombosis",
+        "thrombophlebitis",
+        "phlebitis",
+        "portal vein thrombosis",
+        "budd-chiari syndrome"
+      ],
+      "acronyms_en": [
+        "DVT"
+      ]
+    },
+    "103": {
+      "keywords_en": [
+        "pulmonary embolism",
+        "pulmonary emboli",
+        "pulmonary hypertension",
+        "cor pulmonale",
+        "pulmonary arterial hypertension"
+      ],
+      "acronyms_en": [
+        "PAH"
+      ]
+    },
+    "660": {
+      "keywords_en": [
+        "alcohol abuse",
+        "alcohol dependence",
+        "alcohol withdrawal",
+        "delirium tremens",
+        "alcohol use disorder"
+      ],
+      "acronyms_en": []
+    },
+    "151": {
+      "keywords_en": [
+        "cirrhosis",
+        "hepatic encephalopathy",
+        "portal hypertension",
+        "hepatic failure",
+        "liver failure",
+        "hepatic fibrosis",
+        "hepatic steatosis",
+        "nonalcoholic fatty liver",
+        "liver abscess",
+        "biliary cirrhosis",
+        "hepatorenal syndrome",
+        "end-stage liver disease"
+      ],
+      "acronyms_en": [
+        "ESLD"
+      ]
+    },
+    "237": {
+      "keywords_en": [
+        "graft-versus-host disease",
+        "graft versus host disease",
+        "catheter infection",
+        "device infection",
+        "prosthetic joint infection",
+        "graft failure",
+        "device malfunction",
+        "colostomy complication"
+      ],
+      "acronyms_en": [
+        "GVHD"
+      ]
+    },
+    "131": {
+      "keywords_en": [
+        "respiratory failure",
+        "respiratory insufficiency",
+        "acute respiratory distress syndrome",
+        "oxygen dependence"
+      ],
+      "acronyms_en": [
+        "ARDS"
+      ]
+    },
+    "105": {
+      "keywords_en": [
+        "heart block",
+        "atrioventricular block",
+        "bundle branch block",
+        "long qt syndrome",
+        "bifascicular block",
+        "fascicular block"
+      ],
+      "acronyms_en": [
+        "LBBB",
+        "RBBB"
+      ]
+    },
+    "52": {
+      "keywords_en": [
+        "malnutrition",
+        "protein calorie malnutrition",
+        "protein-calorie malnutrition",
+        "vitamin deficiency",
+        "thiamine deficiency",
+        "vitamin d deficiency",
+        "kwashiorkor",
+        "beriberi"
+      ],
+      "acronyms_en": []
+    },
+    "653": {
+      "keywords_en": [
+        "delirium",
+        "dementia",
+        "alzheimer's disease",
+        "alzheimer disease",
+        "vascular dementia",
+        "amnestic disorder",
+        "postconcussional syndrome"
+      ],
+      "acronyms_en": []
+    },
+    "203": {
+      "keywords_en": [
+        "osteoarthritis",
+        "osteoarthrosis",
+        "degenerative joint disease"
+      ],
+      "acronyms_en": [
+        "DJD"
+      ]
+    },
+    "164": {
+      "keywords_en": [
+        "benign prostatic hyperplasia",
+        "benign prostatic hypertrophy",
+        "prostatic hyperplasia",
+        "enlarged prostate"
+      ],
+      "acronyms_en": [
+        "BPH"
+      ]
+    },
+    "42": {
+      "keywords_en": [
+        "metastatic",
+        "metastases",
+        "metastasis",
+        "secondary malignancy",
+        "secondary malignant neoplasm",
+        "carcinomatosis"
+      ],
+      "acronyms_en": []
+    },
+    "63": {
+      "keywords_en": [
+        "leukocytosis",
+        "leukopenia",
+        "neutropenia",
+        "eosinophilia",
+        "agranulocytosis",
+        "bandemia"
+      ],
+      "acronyms_en": []
+    },
+    "60": {
+      "keywords_en": [
+        "acute blood loss anemia",
+        "posthemorrhagic anemia",
+        "post-hemorrhagic anemia"
+      ],
+      "acronyms_en": []
+    },
+    "6": {
+      "keywords_en": [
+        "hepatitis",
+        "hepatitis a",
+        "hepatitis b",
+        "hepatitis c",
+        "autoimmune hepatitis",
+        "chronic hepatitis"
+      ],
+      "acronyms_en": [
+        "HBV",
+        "HCV"
+      ]
+    },
+    "114": {
+      "keywords_en": [
+        "peripheral vascular disease",
+        "peripheral arterial disease",
+        "atherosclerosis of aorta",
+        "mesenteric ischemia",
+        "ischemic bowel"
+      ],
+      "acronyms_en": [
+        "PVD",
+        "PAD"
+      ]
+    },
+    "54": {
+      "keywords_en": [
+        "gout",
+        "gouty",
+        "pseudogout",
+        "calcium pyrophosphate deposition",
+        "crystal arthropathy"
+      ],
+      "acronyms_en": [
+        "CPPD"
+      ]
+    },
+    "206": {
+      "keywords_en": [
+        "osteoporosis",
+        "osteoporotic",
+        "senile osteoporosis"
+      ],
+      "acronyms_en": []
+    },
+    "149": {
+      "keywords_en": [
+        "cholelithiasis",
+        "choledocholithiasis",
+        "cholecystitis",
+        "cholangitis",
+        "biliary obstruction",
+        "gallstones"
+      ],
+      "acronyms_en": []
+    },
+    "199": {
+      "keywords_en": [
+        "pressure ulcer",
+        "pressure ulcers",
+        "decubitus ulcer",
+        "decubitus ulcers",
+        "chronic skin ulcer",
+        "venous stasis ulcer",
+        "pressure injury"
+      ],
+      "acronyms_en": []
+    },
+    "130": {
+      "keywords_en": [
+        "pleural effusion",
+        "pleural effusions",
+        "pneumothorax",
+        "atelectasis",
+        "empyema",
+        "hemothorax",
+        "pulmonary collapse"
+      ],
+      "acronyms_en": []
+    },
+    "197": {
+      "keywords_en": [
+        "cellulitis",
+        "cutaneous abscess",
+        "skin abscess",
+        "erysipelas",
+        "impetigo",
+        "furuncle",
+        "carbuncle",
+        "pilonidal abscess"
+      ],
+      "acronyms_en": []
+    },
+    "244": {
+      "keywords_en": [
+        "hypothermia",
+        "heatstroke",
+        "heat stroke",
+        "heat exhaustion",
+        "frostbite",
+        "air embolism",
+        "fat embolism",
+        "foreign body aspiration",
+        "corneal foreign body",
+        "brachial plexus injury",
+        "radiation injury"
+      ],
+      "acronyms_en": []
+    },
+    "83": {
+      "keywords_en": [
+        "epilepsy",
+        "epileptic",
+        "status epilepticus"
+      ],
+      "acronyms_en": []
+    },
+    "97": {
+      "keywords_en": [
+        "pericarditis",
+        "endocarditis",
+        "myocarditis",
+        "cardiomyopathy",
+        "pericardial effusion",
+        "cardiac tamponade"
+      ],
+      "acronyms_en": []
+    },
+    "24": {
+      "keywords_en": [
+        "breast cancer",
+        "breast carcinoma",
+        "carcinoma of breast",
+        "malignant neoplasm of breast"
+      ],
+      "acronyms_en": []
+    },
+    "51": {
+      "keywords_en": [
+        "hypoglycemia",
+        "hyperparathyroidism",
+        "hypoparathyroidism",
+        "adrenal insufficiency",
+        "addison's disease",
+        "cushing's syndrome",
+        "hyperaldosteronism",
+        "hyperprolactinemia",
+        "diabetes insipidus",
+        "acromegaly"
+      ],
+      "acronyms_en": []
+    },
+    "212": {
+      "keywords_en": [
+        "idiopathic scoliosis",
+        "osteonecrosis",
+        "avascular necrosis",
+        "osteochondritis dissecans",
+        "osteolysis",
+        "osteochondrosis",
+        "paget's disease of bone",
+        "osteitis deformans"
+      ],
+      "acronyms_en": []
+    },
+    "153": {
+      "keywords_en": [
+        "gastrointestinal bleeding",
+        "gastrointestinal hemorrhage",
+        "gi bleed",
+        "melena",
+        "hematochezia",
+        "mallory-weiss tear",
+        "bleeding esophageal varices"
+      ],
+      "acronyms_en": [
+        "GIB"
+      ]
+    },
+    "47": {
+      "keywords_en": [
+        "lipoma",
+        "lipomas",
+        "hemangioma",
+        "lymphangioma",
+        "fibroadenoma",
+        "colonic adenoma",
+        "benign neoplasm of breast",
+        "benign neoplasm of colon"
+      ],
+      "acronyms_en": []
+    },
+    "133": {
+      "keywords_en": [
+        "interstitial lung disease",
+        "pulmonary fibrosis",
+        "idiopathic pulmonary fibrosis",
+        "pulmonary edema",
+        "pulmonary eosinophilia",
+        "alveolar proteinosis",
+        "lung abscess",
+        "mediastinal abscess",
+        "lymphangioleiomyomatosis",
+        "diaphragmatic paralysis"
+      ],
+      "acronyms_en": [
+        "ILD"
+      ]
+    },
+    "204": {
+      "keywords_en": [
+        "joint pain",
+        "polyarthritis",
+        "ankylosis",
+        "enteropathic arthritis",
+        "charcot joint",
+        "charcot's joint",
+        "hemophilic arthropathy"
+      ],
+      "acronyms_en": []
+    },
+    "29": {
+      "keywords_en": [
+        "prostate cancer",
+        "prostatic cancer",
+        "prostate carcinoma",
+        "prostatic adenocarcinoma"
+      ],
+      "acronyms_en": []
+    },
+    "152": {
+      "keywords_en": [
+        "pancreatitis",
+        "pancreatic pseudocyst",
+        "pancreatic insufficiency",
+        "pancreatic cyst"
+      ],
+      "acronyms_en": []
+    },
+    "84": {
+      "keywords_en": [
+        "migraine",
+        "migraines",
+        "migrainous",
+        "cluster headache",
+        "tension headache",
+        "hypnic headache"
+      ],
+      "acronyms_en": []
+    },
+    "81": {
+      "keywords_en": [
+        "amyotrophic lateral sclerosis",
+        "motor neuron disease",
+        "huntington's disease",
+        "dystonia",
+        "essential tremor",
+        "myoclonus",
+        "hereditary ataxia",
+        "cerebellar ataxia",
+        "progressive supranuclear palsy",
+        "primary lateral sclerosis",
+        "autonomic dysreflexia",
+        "autonomic neuropathy"
+      ],
+      "acronyms_en": []
+    },
+    "141": {
+      "keywords_en": [
+        "gastroparesis",
+        "functional dyspepsia",
+        "dyspepsia",
+        "achlorhydria",
+        "gastric atony",
+        "adult pyloric stenosis",
+        "gastric outlet obstruction"
+      ],
+      "acronyms_en": []
+    },
+    "143": {
+      "keywords_en": [
+        "inguinal hernia",
+        "femoral hernia",
+        "umbilical hernia",
+        "incisional hernia",
+        "ventral hernia",
+        "hiatal hernia",
+        "abdominal hernia"
+      ],
+      "acronyms_en": []
+    },
+    "161": {
+      "keywords_en": [
+        "hydronephrosis",
+        "hydroureter",
+        "hydroureteronephrosis",
+        "acquired renal cyst",
+        "renal osteodystrophy",
+        "nephrogenic diabetes insipidus",
+        "ureteral stricture",
+        "acquired renal cysts"
+      ],
+      "acronyms_en": []
+    },
+    "146": {
+      "keywords_en": [
+        "diverticulosis",
+        "diverticulitis",
+        "diverticular disease"
+      ],
+      "acronyms_en": []
+    },
+    "135": {
+      "keywords_en": [
+        "infectious colitis",
+        "clostridium difficile",
+        "clostridioides difficile",
+        "c difficile",
+        "c. difficile",
+        "infectious gastroenteritis",
+        "salmonella enteritis",
+        "campylobacter enteritis",
+        "c. diff",
+        "c diff"
+      ],
+      "acronyms_en": []
+    },
+    "145": {
+      "keywords_en": [
+        "bowel obstruction",
+        "intestinal obstruction",
+        "ileus",
+        "volvulus",
+        "intussusception",
+        "small bowel obstruction",
+        "fecal impaction"
+      ],
+      "acronyms_en": [
+        "SBO"
+      ]
+    },
+    "88": {
+      "keywords_en": [
+        "glaucoma",
+        "open angle glaucoma",
+        "angle closure glaucoma"
+      ],
+      "acronyms_en": []
+    },
+    "19": {
+      "keywords_en": [
+        "lung cancer",
+        "lung carcinoma",
+        "bronchogenic carcinoma",
+        "non-small cell lung cancer",
+        "small cell lung cancer"
+      ],
+      "acronyms_en": [
+        "NSCLC",
+        "SCLC"
+      ]
+    },
+    "38": {
+      "keywords_en": [
+        "non-hodgkin lymphoma",
+        "non-hodgkin's lymphoma",
+        "follicular lymphoma",
+        "diffuse large b-cell lymphoma",
+        "burkitt lymphoma",
+        "mantle cell lymphoma"
+      ],
+      "acronyms_en": [
+        "NHL",
+        "DLBCL"
+      ]
+    },
+    "23": {
+      "keywords_en": [
+        "basal cell carcinoma",
+        "squamous cell carcinoma of the skin",
+        "squamous cell carcinoma of skin",
+        "cutaneous squamous cell carcinoma",
+        "merkel cell carcinoma",
+        "nonmelanoma skin cancer"
+      ],
+      "acronyms_en": []
+    },
+    "4": {
+      "keywords_en": [
+        "candidiasis",
+        "thrush",
+        "mycoses",
+        "aspergillosis",
+        "cryptococcosis",
+        "histoplasmosis",
+        "tinea"
+      ],
+      "acronyms_en": []
+    },
+    "253": {
+      "keywords_en": [
+        "allergic reaction",
+        "allergic reactions",
+        "anaphylaxis",
+        "urticaria",
+        "contact dermatitis",
+        "eczema"
+      ],
+      "acronyms_en": []
+    },
+    "231": {
+      "keywords_en": [
+        "pelvic fracture",
+        "pelvic fractures",
+        "rib fracture",
+        "rib fractures",
+        "vertebral fracture",
+        "vertebral fractures",
+        "sacral fracture",
+        "sternal fracture",
+        "flail chest"
+      ],
+      "acronyms_en": []
+    },
+    "87": {
+      "keywords_en": [
+        "retinal detachment",
+        "retinopathy",
+        "retinal vein occlusion",
+        "retinal artery occlusion",
+        "retinal tear",
+        "retinal edema",
+        "macular degeneration"
+      ],
+      "acronyms_en": []
+    },
+    "121": {
+      "keywords_en": [
+        "venous insufficiency",
+        "chronic venous insufficiency",
+        "lymphedema",
+        "chronic lymphangitis",
+        "postphlebitic syndrome",
+        "postthrombotic syndrome",
+        "venous stasis",
+        "pelvic varices",
+        "scrotal varices",
+        "vulval varices"
+      ],
+      "acronyms_en": []
+    },
+    "198": {
+      "keywords_en": [
+        "psoriasis",
+        "bullous pemphigoid",
+        "pemphigus vulgaris",
+        "seborrheic dermatitis",
+        "intertrigo",
+        "pruritus",
+        "lichen planus",
+        "pityriasis rosea",
+        "dermatitis herpetiformis"
+      ],
+      "acronyms_en": []
+    },
+    "144": {
+      "keywords_en": [
+        "crohn's disease",
+        "crohn disease",
+        "ulcerative colitis",
+        "ulcerative proctitis",
+        "regional enteritis"
+      ],
+      "acronyms_en": []
+    },
+    "134": {
+      "keywords_en": [
+        "allergic rhinitis",
+        "chronic rhinitis",
+        "chronic pharyngitis",
+        "nasal polyp",
+        "nasal polyps",
+        "deviated nasal septum",
+        "vocal cord paralysis",
+        "laryngeal spasm",
+        "bronchospasm",
+        "mediastinitis"
+      ],
+      "acronyms_en": []
+    },
+    "89": {
+      "keywords_en": [
+        "blindness",
+        "vision loss",
+        "visual impairment",
+        "myopia",
+        "hyperopia",
+        "presbyopia",
+        "astigmatism"
+      ],
+      "acronyms_en": []
+    },
+    "115": {
+      "keywords_en": [
+        "aortic aneurysm",
+        "abdominal aortic aneurysm",
+        "thoracic aortic aneurysm",
+        "aortic dissection",
+        "iliac artery aneurysm",
+        "visceral artery aneurysm"
+      ],
+      "acronyms_en": [
+        "AAA"
+      ]
+    },
+    "82": {
+      "keywords_en": [
+        "hemiplegia",
+        "hemiparesis",
+        "paraplegia",
+        "quadriplegia",
+        "tetraplegia",
+        "paralysis",
+        "cerebral palsy",
+        "locked-in syndrome"
+      ],
+      "acronyms_en": []
+    },
+    "163": {
+      "keywords_en": [
+        "urge incontinence",
+        "obstructive uropathy",
+        "reflux uropathy",
+        "urethral disorder",
+        "cystostomy status",
+        "urogenital implant"
+      ],
+      "acronyms_en": []
+    },
+    "233": {
+      "keywords_en": [
+        "traumatic brain injury",
+        "concussion",
+        "brain contusion",
+        "traumatic subdural hematoma",
+        "traumatic subarachnoid hemorrhage",
+        "diffuse axonal injury"
+      ],
+      "acronyms_en": [
+        "TBI"
+      ]
+    },
+    "659": {
+      "keywords_en": [
+        "schizophrenia",
+        "schizoaffective disorder",
+        "psychosis",
+        "psychotic",
+        "delusional disorder",
+        "paranoia"
+      ],
+      "acronyms_en": []
+    },
+    "129": {
+      "keywords_en": [
+        "aspiration pneumonitis",
+        "aspiration pneumonia",
+        "food aspiration",
+        "vomitus aspiration"
+      ],
+      "acronyms_en": []
+    },
+    "202": {
+      "keywords_en": [
+        "rheumatoid arthritis",
+        "ankylosing spondylitis",
+        "juvenile rheumatoid arthritis",
+        "felty's syndrome",
+        "still's disease"
+      ],
+      "acronyms_en": []
+    },
+    "44": {
+      "keywords_en": [
+        "neoplasm of uncertain behavior",
+        "neoplasm of unspecified behavior",
+        "polycythemia vera",
+        "myelodysplastic syndrome",
+        "myelodysplasia",
+        "essential thrombocythemia",
+        "mastocytoma"
+      ],
+      "acronyms_en": [
+        "MDS"
+      ]
+    },
+    "5": {
+      "keywords_en": [
+        "human immunodeficiency virus",
+        "acquired immunodeficiency syndrome",
+        "hiv infection",
+        "hiv positive"
+      ],
+      "acronyms_en": [
+        "HIV",
+        "AIDS"
+      ]
+    },
+    "14": {
+      "keywords_en": [
+        "colon cancer",
+        "colon carcinoma",
+        "colonic adenocarcinoma",
+        "cecal cancer",
+        "malignant neoplasm of colon"
+      ],
+      "acronyms_en": []
+    },
+    "201": {
+      "keywords_en": [
+        "septic arthritis",
+        "infectious arthritis",
+        "osteomyelitis",
+        "infective arthritis"
+      ],
+      "acronyms_en": []
+    },
+    "39": {
+      "keywords_en": [
+        "leukemia",
+        "leukaemia",
+        "acute myeloid leukemia",
+        "acute lymphoblastic leukemia",
+        "chronic lymphocytic leukemia",
+        "chronic myeloid leukemia"
+      ],
+      "acronyms_en": [
+        "AML",
+        "CLL",
+        "CML"
+      ]
+    },
+    "140": {
+      "keywords_en": [
+        "gastritis",
+        "duodenitis",
+        "gastroduodenitis"
+      ],
+      "acronyms_en": []
+    },
+    "7": {
+      "keywords_en": [
+        "viral infection",
+        "herpes zoster",
+        "shingles",
+        "herpes simplex",
+        "cytomegalovirus infection",
+        "infectious mononucleosis",
+        "varicella"
+      ],
+      "acronyms_en": []
+    },
+    "139": {
+      "keywords_en": [
+        "peptic ulcer",
+        "gastric ulcer",
+        "duodenal ulcer",
+        "gastroduodenal ulcer",
+        "gastrojejunal ulcer"
+      ],
+      "acronyms_en": [
+        "PUD"
+      ]
+    },
+    "156": {
+      "keywords_en": [
+        "glomerulonephritis",
+        "nephrotic syndrome",
+        "nephritic syndrome",
+        "lupus nephritis",
+        "nephrosis",
+        "nephrosclerosis"
+      ],
+      "acronyms_en": []
+    },
+    "162": {
+      "keywords_en": [
+        "neurogenic bladder",
+        "overactive bladder",
+        "bladder diverticulum",
+        "urethral stricture",
+        "urethral fistula",
+        "urethral caruncle"
+      ],
+      "acronyms_en": []
+    },
+    "160": {
+      "keywords_en": [
+        "nephrolithiasis",
+        "urolithiasis",
+        "renal calculus",
+        "renal calculi",
+        "kidney stone",
+        "kidney stones",
+        "ureteral stone",
+        "renal colic"
+      ],
+      "acronyms_en": []
+    },
+    "230": {
+      "keywords_en": [
+        "hip fracture",
+        "femur fracture",
+        "femoral fracture",
+        "tibial fracture",
+        "ankle fracture",
+        "foot fracture",
+        "lower extremity fracture",
+        "lower limb fracture"
+      ],
+      "acronyms_en": []
+    },
+    "94": {
+      "keywords_en": [
+        "tinnitus",
+        "hearing loss",
+        "sensorineural hearing loss",
+        "conductive hearing loss",
+        "otitis externa",
+        "cholesteatoma",
+        "impacted cerumen",
+        "eardrum perforation",
+        "tympanic membrane perforation"
+      ],
+      "acronyms_en": []
+    },
+    "239": {
+      "keywords_en": [
+        "contusion",
+        "contusions",
+        "abrasion",
+        "abrasions",
+        "superficial injury",
+        "superficial injuries"
+      ],
+      "acronyms_en": []
+    },
+    "126": {
+      "keywords_en": [
+        "sinusitis",
+        "acute sinusitis",
+        "chronic sinusitis",
+        "pharyngitis",
+        "streptococcal tonsillitis",
+        "acute laryngitis",
+        "epiglottitis",
+        "upper respiratory infection",
+        "common cold",
+        "croup"
+      ],
+      "acronyms_en": [
+        "URI"
+      ]
+    },
+    "8": {
+      "keywords_en": [
+        "lyme disease",
+        "babesiosis",
+        "malaria",
+        "strongyloidiasis",
+        "toxoplasmosis",
+        "schistosomiasis",
+        "scabies",
+        "trichomoniasis",
+        "leptospirosis",
+        "ehrlichiosis"
+      ],
+      "acronyms_en": []
+    },
+    "16": {
+      "keywords_en": [
+        "hepatocellular carcinoma",
+        "liver cancer",
+        "hepatic carcinoma",
+        "intrahepatic cholangiocarcinoma"
+      ],
+      "acronyms_en": [
+        "HCC"
+      ]
+    },
+    "91": {
+      "keywords_en": [
+        "vitreous hemorrhage",
+        "vitreous detachment",
+        "papilledema",
+        "strabismus",
+        "nystagmus",
+        "optic atrophy",
+        "corneal scar",
+        "chalazion",
+        "dry eye"
+      ],
+      "acronyms_en": []
+    },
+    "33": {
+      "keywords_en": [
+        "renal cell carcinoma",
+        "kidney cancer",
+        "renal pelvis cancer",
+        "renal carcinoma"
+      ],
+      "acronyms_en": [
+        "RCC"
+      ]
+    },
+    "229": {
+      "keywords_en": [
+        "humerus fracture",
+        "humeral fracture",
+        "radius fracture",
+        "radial fracture",
+        "ulna fracture",
+        "clavicle fracture",
+        "upper extremity fracture",
+        "upper limb fracture"
+      ],
+      "acronyms_en": []
+    },
+    "213": {
+      "keywords_en": [
+        "congenital heart disease",
+        "atrial septal defect",
+        "ventricular septal defect",
+        "patent ductus arteriosus",
+        "tetralogy of fallot",
+        "coarctation of aorta",
+        "patent foramen ovale"
+      ],
+      "acronyms_en": [
+        "ASD",
+        "VSD",
+        "PFO"
+      ]
+    },
+    "210": {
+      "keywords_en": [
+        "systemic lupus erythematosus",
+        "lupus",
+        "systemic sclerosis",
+        "dermatomyositis",
+        "polymyositis",
+        "sjogren's syndrome",
+        "mixed connective tissue disease"
+      ],
+      "acronyms_en": [
+        "SLE",
+        "MCTD"
+      ]
+    },
+    "120": {
+      "keywords_en": [
+        "hemorrhoids",
+        "hemorrhoid",
+        "haemorrhoids"
+      ],
+      "acronyms_en": []
+    },
+    "200": {
+      "keywords_en": [
+        "localized scleroderma",
+        "morphea",
+        "actinic keratosis",
+        "seborrheic keratosis",
+        "alopecia",
+        "vitiligo",
+        "acanthosis nigricans",
+        "hidradenitis suppurativa",
+        "xerosis cutis",
+        "acne",
+        "epidermal cyst",
+        "keloid"
+      ],
+      "acronyms_en": []
+    },
+    "148": {
+      "keywords_en": [
+        "peritonitis",
+        "peritoneal abscess",
+        "intestinal abscess",
+        "intra-abdominal abscess",
+        "retroperitoneal abscess"
+      ],
+      "acronyms_en": []
+    },
+    "32": {
+      "keywords_en": [
+        "bladder cancer",
+        "bladder carcinoma",
+        "malignant neoplasm of bladder"
+      ],
+      "acronyms_en": []
+    },
+    "670": {
+      "keywords_en": [
+        "primary insomnia",
+        "eating disorder",
+        "bulimia nervosa",
+        "anorexia nervosa",
+        "somatoform disorder",
+        "hypochondriasis",
+        "dissociative disorder"
+      ],
+      "acronyms_en": []
+    },
+    "22": {
+      "keywords_en": [
+        "melanoma",
+        "malignant melanoma",
+        "melanoma in situ"
+      ],
+      "acronyms_en": []
+    },
+    "234": {
+      "keywords_en": [
+        "crush injury",
+        "crushing injury",
+        "internal injury",
+        "splenic laceration",
+        "liver laceration",
+        "renal laceration",
+        "pulmonary contusion"
+      ],
+      "acronyms_en": []
+    },
+    "207": {
+      "keywords_en": [
+        "pathological fracture",
+        "pathologic fracture",
+        "pathological fractures",
+        "pathologic fractures"
+      ],
+      "acronyms_en": []
+    },
+    "181": {
+      "keywords_en": [
+        "hyperemesis gravidarum",
+        "hydatidiform mole",
+        "missed abortion",
+        "placenta accreta",
+        "gestational edema",
+        "anemia complicating pregnancy",
+        "cervical incompetence"
+      ],
+      "acronyms_en": []
+    },
+    "235": {
+      "keywords_en": [
+        "open wound of head",
+        "open wound of neck",
+        "open wound of chest",
+        "open wound of abdomen",
+        "scalp laceration",
+        "facial laceration",
+        "penetrating chest wound"
+      ],
+      "acronyms_en": []
+    },
+    "79": {
+      "keywords_en": [
+        "parkinson's disease",
+        "parkinson disease",
+        "paralysis agitans"
+      ],
+      "acronyms_en": []
+    },
+    "652": {
+      "keywords_en": [
+        "attention deficit hyperactivity disorder",
+        "attention-deficit hyperactivity disorder",
+        "attention deficit disorder",
+        "conduct disorder",
+        "oppositional defiant disorder"
+      ],
+      "acronyms_en": [
+        "ADHD"
+      ]
+    },
+    "17": {
+      "keywords_en": [
+        "pancreatic cancer",
+        "pancreatic adenocarcinoma",
+        "pancreatic carcinoma",
+        "malignant neoplasm of pancreas"
+      ],
+      "acronyms_en": []
+    }
+  },
+  "symptoms": {
+    "R00": {
+      "label_en": "Abnormalities of heart beat",
+      "keywords_en": [
+        "palpitations",
+        "palpitation",
+        "tachycardia",
+        "bradycardia",
+        "abnormal heartbeat"
+      ],
+      "acronyms_en": []
+    },
+    "R06": {
+      "label_en": "Abnormalities of breathing",
+      "keywords_en": [
+        "dyspnea",
+        "dyspnoea",
+        "shortness of breath",
+        "orthopnea",
+        "wheezing",
+        "stridor",
+        "central apnea",
+        "apneic episode",
+        "dyspnea on exertion"
+      ],
+      "acronyms_en": [
+        "SOB",
+        "DOE"
+      ]
+    },
+    "R07": {
+      "label_en": "Pain in throat and chest",
+      "keywords_en": [
+        "chest pain",
+        "throat pain",
+        "precordial pain",
+        "pleuritic pain",
+        "pleurodynia"
+      ],
+      "acronyms_en": []
+    },
+    "R09": {
+      "label_en": "Other symptoms and signs involving the circulatory and respiratory system",
+      "keywords_en": [
+        "hypoxemia",
+        "hypoxaemia",
+        "respiratory arrest",
+        "asphyxia",
+        "nasal congestion",
+        "postnasal drip",
+        "pleurisy"
+      ],
+      "acronyms_en": []
+    },
+    "R10": {
+      "label_en": "Abdominal and pelvic pain",
+      "keywords_en": [
+        "abdominal pain",
+        "pelvic pain",
+        "epigastric pain",
+        "right upper quadrant pain",
+        "right lower quadrant pain",
+        "left lower quadrant pain",
+        "acute abdomen"
+      ],
+      "acronyms_en": []
+    },
+    "R11": {
+      "label_en": "Nausea and vomiting",
+      "keywords_en": [
+        "nausea",
+        "vomiting",
+        "emesis",
+        "vomited",
+        "bilious vomiting"
+      ],
+      "acronyms_en": []
+    },
+    "R13": {
+      "label_en": "Aphagia and dysphagia",
+      "keywords_en": [
+        "dysphagia",
+        "aphagia",
+        "difficulty swallowing",
+        "swallowing difficulty"
+      ],
+      "acronyms_en": []
+    },
+    "R18": {
+      "label_en": "Ascites",
+      "keywords_en": [
+        "ascites",
+        "ascitic",
+        "peritoneal effusion"
+      ],
+      "acronyms_en": []
+    },
+    "R19": {
+      "label_en": "Other symptoms and signs involving the digestive system and abdomen",
+      "keywords_en": [
+        "diarrhea",
+        "diarrhoea",
+        "abdominal mass",
+        "change in bowel habits",
+        "abnormal bowel sounds",
+        "fecal occult blood",
+        "halitosis"
+      ],
+      "acronyms_en": []
+    },
+    "R26": {
+      "label_en": "Abnormalities of gait and mobility",
+      "keywords_en": [
+        "abnormal gait",
+        "gait abnormality",
+        "ataxic gait",
+        "unsteady gait",
+        "unsteadiness",
+        "difficulty walking"
+      ],
+      "acronyms_en": []
+    },
+    "R29": {
+      "label_en": "Other symptoms and signs involving the nervous and musculoskeletal systems",
+      "keywords_en": [
+        "tetany",
+        "meningismus",
+        "abnormal reflex",
+        "abnormal reflexes",
+        "facial weakness",
+        "repeated falls"
+      ],
+      "acronyms_en": []
+    },
+    "R31": {
+      "label_en": "Hematuria",
+      "keywords_en": [
+        "hematuria",
+        "haematuria",
+        "gross hematuria",
+        "microscopic hematuria"
+      ],
+      "acronyms_en": []
+    },
+    "R32": {
+      "label_en": "Unspecified urinary incontinence",
+      "keywords_en": [
+        "urinary incontinence",
+        "incontinent of urine",
+        "incontinence of urine"
+      ],
+      "acronyms_en": []
+    },
+    "R33": {
+      "label_en": "Retention of urine",
+      "keywords_en": [
+        "urinary retention",
+        "retention of urine",
+        "unable to void"
+      ],
+      "acronyms_en": []
+    },
+    "R40": {
+      "label_en": "Somnolence, stupor and coma",
+      "keywords_en": [
+        "somnolence",
+        "somnolent",
+        "stupor",
+        "stuporous",
+        "coma",
+        "comatose",
+        "vegetative state"
+      ],
+      "acronyms_en": []
+    },
+    "R41": {
+      "label_en": "Other symptoms and signs involving cognitive functions and awareness",
+      "keywords_en": [
+        "altered mental status",
+        "confusion",
+        "confused",
+        "disorientation",
+        "disoriented",
+        "amnesia",
+        "memory loss"
+      ],
+      "acronyms_en": [
+        "AMS"
+      ]
+    },
+    "R42": {
+      "label_en": "Dizziness and giddiness",
+      "keywords_en": [
+        "dizziness",
+        "dizzy",
+        "giddiness",
+        "lightheadedness",
+        "light-headedness"
+      ],
+      "acronyms_en": []
+    },
+    "R45": {
+      "label_en": "Symptoms and signs involving emotional state",
+      "keywords_en": [
+        "agitation",
+        "agitated",
+        "irritability",
+        "suicidal ideation",
+        "homicidal ideation",
+        "emotional lability",
+        "nervousness",
+        "anhedonia"
+      ],
+      "acronyms_en": []
+    },
+    "R47": {
+      "label_en": "Speech disturbances, not elsewhere classified",
+      "keywords_en": [
+        "aphasia",
+        "dysphasia",
+        "dysarthria",
+        "anarthria",
+        "slurred speech",
+        "speech disturbance"
+      ],
+      "acronyms_en": []
+    },
+    "R50": {
+      "label_en": "Fever of other and unknown origin",
+      "keywords_en": [
+        "fever",
+        "febrile",
+        "febrile nonhemolytic transfusion reaction"
+      ],
+      "acronyms_en": []
+    },
+    "R51": {
+      "label_en": "Headache",
+      "keywords_en": [
+        "headache",
+        "headaches",
+        "head pain"
+      ],
+      "acronyms_en": []
+    },
+    "R53": {
+      "label_en": "Malaise and fatigue",
+      "keywords_en": [
+        "fatigue",
+        "malaise",
+        "weakness",
+        "debility",
+        "functional quadriplegia"
+      ],
+      "acronyms_en": []
+    },
+    "R55": {
+      "label_en": "Syncope and collapse",
+      "keywords_en": [
+        "syncope",
+        "syncopal",
+        "syncopal episode",
+        "fainting"
+      ],
+      "acronyms_en": []
+    },
+    "R56": {
+      "label_en": "Convulsions, not elsewhere classified",
+      "keywords_en": [
+        "seizure",
+        "seizures",
+        "convulsion",
+        "convulsions",
+        "febrile seizure"
+      ],
+      "acronyms_en": []
+    },
+    "R57": {
+      "label_en": "Shock, not elsewhere classified",
+      "keywords_en": [
+        "shock",
+        "cardiogenic shock",
+        "hypovolemic shock"
+      ],
+      "acronyms_en": []
+    },
+    "R60": {
+      "label_en": "Edema, not elsewhere classified",
+      "keywords_en": [
+        "edema",
+        "oedema",
+        "anasarca"
+      ],
+      "acronyms_en": []
+    },
+    "R62": {
+      "label_en": "Lack of expected normal physiological development in childhood and adults",
+      "keywords_en": [
+        "failure to thrive",
+        "delayed milestone",
+        "developmental delay",
+        "short stature"
+      ],
+      "acronyms_en": [
+        "FTT"
+      ]
+    },
+    "R63": {
+      "label_en": "Symptoms and signs concerning food and fluid intake",
+      "keywords_en": [
+        "anorexia",
+        "poor appetite",
+        "decreased appetite",
+        "weight loss",
+        "weight gain",
+        "underweight",
+        "polydipsia",
+        "polyphagia"
+      ],
+      "acronyms_en": []
+    }
+  },
+  "procedures": {
+    "54": {
+      "keywords_en": [
+        "central venous catheter",
+        "central line",
+        "arterial line",
+        "arterial catheter",
+        "peripherally inserted central catheter",
+        "umbilical venous catheter"
+      ],
+      "acronyms_en": [
+        "PICC"
+      ]
+    },
+    "216": {
+      "keywords_en": [
+        "intubation",
+        "intubated",
+        "endotracheal tube",
+        "mechanical ventilation",
+        "mechanically ventilated",
+        "noninvasive ventilation",
+        "continuous positive airway pressure"
+      ],
+      "acronyms_en": []
+    },
+    "223": {
+      "keywords_en": [
+        "enteral nutrition",
+        "parenteral nutrition",
+        "total parenteral nutrition",
+        "tube feeding",
+        "tube feeds"
+      ],
+      "acronyms_en": [
+        "TPN"
+      ]
+    },
+    "61": {
+      "keywords_en": [
+        "peripheral angioplasty",
+        "noncoronary angioplasty",
+        "noncoronary stent",
+        "vascular stenting",
+        "vascular patch repair",
+        "uterine artery embolization"
+      ],
+      "acronyms_en": []
+    },
+    "47": {
+      "keywords_en": [
+        "cardiac catheterization",
+        "cardiac cath",
+        "coronary angiography",
+        "coronary arteriography",
+        "left heart catheterization",
+        "right heart catheterization"
+      ],
+      "acronyms_en": [
+        "LHC",
+        "RHC"
+      ]
+    },
+    "231": {
+      "keywords_en": [
+        "hyperbaric oxygen",
+        "therapeutic hypothermia",
+        "wound irrigation",
+        "catheter irrigation",
+        "stereotactic radiosurgery",
+        "intracranial pressure monitoring",
+        "therapeutic plasma exchange",
+        "plasmapheresis",
+        "photopheresis",
+        "inhaled nitric oxide",
+        "thrombolysis",
+        "thrombolytic infusion"
+      ],
+      "acronyms_en": []
+    },
+    "70": {
+      "keywords_en": [
+        "upper endoscopy",
+        "upper gastrointestinal endoscopy",
+        "esophagogastroduodenoscopy",
+        "gastroscopy",
+        "esophagoscopy"
+      ],
+      "acronyms_en": [
+        "EGD"
+      ]
+    },
+    "58": {
+      "keywords_en": [
+        "hemodialysis",
+        "haemodialysis",
+        "continuous venovenous hemofiltration",
+        "continuous renal replacement therapy"
+      ],
+      "acronyms_en": [
+        "CVVH",
+        "CVVHD",
+        "CRRT"
+      ]
+    },
+    "98": {
+      "keywords_en": [
+        "endoscopic sphincterotomy",
+        "biliary stent",
+        "pancreatic stent",
+        "percutaneous cholecystostomy",
+        "biliary tube irrigation",
+        "pancreatic duct dilation",
+        "endoscopic bile stone removal",
+        "nasobiliary tube"
+      ],
+      "acronyms_en": []
+    },
+    "63": {
+      "keywords_en": [
+        "pericardiocentesis",
+        "venous cutdown",
+        "pericardial drain"
+      ],
+      "acronyms_en": []
+    },
+    "224": {
+      "keywords_en": [
+        "chemotherapy",
+        "antineoplastic therapy",
+        "antineoplastic immunotherapy"
+      ],
+      "acronyms_en": []
+    },
+    "50": {
+      "keywords_en": [
+        "cardiopulmonary bypass",
+        "extracorporeal circulation",
+        "extracorporeal membrane oxygenation",
+        "cardioplegia"
+      ],
+      "acronyms_en": [
+        "ECMO",
+        "CPB"
+      ]
+    },
+    "37": {
+      "keywords_en": [
+        "bronchoscopy",
+        "bronchoscopic",
+        "bronchial biopsy",
+        "transbronchial biopsy"
+      ],
+      "acronyms_en": []
+    },
+    "88": {
+      "keywords_en": [
+        "paracentesis",
+        "abdominal paracentesis",
+        "peritoneal tap"
+      ],
+      "acronyms_en": []
+    },
+    "39": {
+      "keywords_en": [
+        "thoracentesis",
+        "chest tube",
+        "pleural drainage",
+        "intercostal drain",
+        "tube thoracostomy"
+      ],
+      "acronyms_en": []
+    },
+    "44": {
+      "keywords_en": [
+        "coronary artery bypass graft",
+        "coronary artery bypass",
+        "coronary bypass",
+        "aortocoronary bypass"
+      ],
+      "acronyms_en": [
+        "CABG"
+      ]
+    },
+    "4": {
+      "keywords_en": [
+        "lumbar puncture",
+        "spinal tap",
+        "diagnostic spinal puncture"
+      ],
+      "acronyms_en": []
+    },
+    "45": {
+      "keywords_en": [
+        "coronary angioplasty",
+        "percutaneous coronary intervention",
+        "percutaneous transluminal coronary angioplasty",
+        "coronary atherectomy",
+        "coronary stent",
+        "coronary stenting",
+        "coronary drug-eluting stent"
+      ],
+      "acronyms_en": [
+        "PCI",
+        "PTCA"
+      ]
+    },
+    "99": {
+      "keywords_en": [
+        "pancreatectomy",
+        "hepatectomy",
+        "liver resection",
+        "hepatic lobectomy",
+        "hepaticojejunostomy",
+        "choledochojejunostomy",
+        "pancreaticojejunostomy",
+        "pancreaticoduodenectomy",
+        "whipple procedure"
+      ],
+      "acronyms_en": []
+    },
+    "227": {
+      "keywords_en": [
+        "central venous pressure monitoring",
+        "fractional flow reserve",
+        "pacemaker interrogation",
+        "tonometry",
+        "polysomnography",
+        "esophageal manometry"
+      ],
+      "acronyms_en": []
+    },
+    "43": {
+      "keywords_en": [
+        "valve replacement",
+        "valve repair",
+        "valvuloplasty",
+        "valvotomy",
+        "transcatheter aortic valve replacement"
+      ],
+      "acronyms_en": [
+        "TAVR"
+      ]
+    },
+    "67": {
+      "keywords_en": [
+        "lymph node biopsy",
+        "lymph node excision",
+        "lymphadenectomy",
+        "lymph node dissection",
+        "splenic biopsy",
+        "spleen biopsy",
+        "thoracic duct ligation",
+        "donor bone marrow aspiration"
+      ],
+      "acronyms_en": []
+    },
+    "76": {
+      "keywords_en": [
+        "colonoscopy",
+        "colonoscopic",
+        "colonic biopsy"
+      ],
+      "acronyms_en": []
+    },
+    "97": {
+      "keywords_en": [
+        "laparoscopic liver biopsy",
+        "pancreatic biopsy",
+        "peritoneal biopsy",
+        "abdominal wall biopsy",
+        "biliary biopsy",
+        "bile duct biopsy",
+        "sphincter of oddi manometry",
+        "diagnostic peritoneal lavage"
+      ],
+      "acronyms_en": []
+    },
+    "160": {
+      "keywords_en": [
+        "fasciotomy",
+        "fasciectomy",
+        "tenotomy",
+        "tenolysis",
+        "tendon repair",
+        "tendon transfer",
+        "rotator cuff repair",
+        "bursectomy",
+        "achilles tenotomy",
+        "adductor tenotomy"
+      ],
+      "acronyms_en": []
+    },
+    "222": {
+      "keywords_en": [
+        "blood transfusion",
+        "transfused",
+        "transfusion",
+        "packed red blood cells",
+        "platelet transfusion",
+        "fresh frozen plasma"
+      ],
+      "acronyms_en": [
+        "PRBC",
+        "PRBCs",
+        "FFP"
+      ]
+    },
+    "142": {
+      "keywords_en": [
+        "partial bone excision",
+        "bone resection",
+        "partial ostectomy",
+        "facial bone sequestrectomy",
+        "bone debridement",
+        "mandibulectomy"
+      ],
+      "acronyms_en": []
+    },
+    "158": {
+      "keywords_en": [
+        "spinal fusion",
+        "cervical fusion",
+        "lumbar fusion",
+        "lumbosacral fusion",
+        "spinal arthrodesis"
+      ],
+      "acronyms_en": []
+    },
+    "96": {
+      "keywords_en": [
+        "enterotomy",
+        "colotomy",
+        "anal fistulotomy",
+        "anal fistulectomy",
+        "anal sphincterotomy",
+        "rectopexy",
+        "rectal prolapse repair",
+        "colostomy revision",
+        "ileostomy revision",
+        "intestinal anastomosis revision"
+      ],
+      "acronyms_en": []
+    },
+    "84": {
+      "keywords_en": [
+        "cholecystectomy",
+        "laparoscopic cholecystectomy",
+        "common bile duct exploration",
+        "common duct exploration"
+      ],
+      "acronyms_en": []
+    },
+    "9": {
+      "keywords_en": [
+        "cranioplasty",
+        "duraplasty",
+        "nerve repair",
+        "neuroplasty",
+        "sympathectomy",
+        "spinal cord stimulator",
+        "deep brain stimulator",
+        "external ventricular drain",
+        "ventriculostomy"
+      ],
+      "acronyms_en": []
+    },
+    "193": {
+      "keywords_en": [
+        "echocardiogram",
+        "echocardiography",
+        "transthoracic echo",
+        "transesophageal echo",
+        "cardiac ultrasound",
+        "intravascular coronary ultrasound"
+      ],
+      "acronyms_en": [
+        "TTE",
+        "TEE"
+      ]
+    },
+    "191": {
+      "keywords_en": [
+        "arteriogram",
+        "arteriography",
+        "venogram",
+        "venography",
+        "peripheral angiography",
+        "pulmonary angiography"
+      ],
+      "acronyms_en": []
+    },
+    "3": {
+      "keywords_en": [
+        "laminectomy",
+        "laminotomy",
+        "discectomy",
+        "diskectomy",
+        "intervertebral disc excision"
+      ],
+      "acronyms_en": []
+    },
+    "225": {
+      "keywords_en": [
+        "cardioversion",
+        "cardioverted",
+        "defibrillation",
+        "cardiopulmonary resuscitation",
+        "chest compressions"
+      ],
+      "acronyms_en": [
+        "DCCV"
+      ]
+    },
+    "49": {
+      "keywords_en": [
+        "pericardial window",
+        "pericardiotomy",
+        "pericardiectomy",
+        "intra-aortic balloon pump",
+        "ventricular assist device",
+        "left ventricular assist device",
+        "cardiac ablation",
+        "atrial septal defect repair",
+        "ventricular septal defect repair",
+        "annuloplasty"
+      ],
+      "acronyms_en": [
+        "IABP",
+        "LVAD"
+      ]
+    }
+  },
+  "drugs": {
+    "acetaminophen": {
+      "names": [
+        "acetaminophen",
+        "acetaminophen iv",
+        "acetaminophen (liquid)"
+      ],
+      "keywords_en": [
+        "acetaminophen",
+        "tylenol",
+        "paracetamol"
+      ],
+      "acronyms_en": []
+    },
+    "heparin": {
+      "names": [
+        "heparin",
+        "heparin sodium"
+      ],
+      "keywords_en": [
+        "heparin",
+        "heparin sodium"
+      ],
+      "acronyms_en": [
+        "UFH"
+      ]
+    },
+    "docusate": {
+      "names": [
+        "docusate sodium",
+        "docusate sodium (liquid)"
+      ],
+      "keywords_en": [
+        "docusate",
+        "docusate sodium",
+        "colace"
+      ],
+      "acronyms_en": []
+    },
+    "senna": {
+      "names": [
+        "senna"
+      ],
+      "keywords_en": [
+        "senna",
+        "senokot",
+        "sennosides"
+      ],
+      "acronyms_en": []
+    },
+    "ondansetron": {
+      "names": [
+        "ondansetron",
+        "ondansetron odt"
+      ],
+      "keywords_en": [
+        "ondansetron",
+        "zofran"
+      ],
+      "acronyms_en": []
+    },
+    "aspirin": {
+      "names": [
+        "aspirin",
+        "aspirin ec"
+      ],
+      "keywords_en": [
+        "aspirin",
+        "acetylsalicylic acid"
+      ],
+      "acronyms_en": [
+        "ASA"
+      ]
+    },
+    "oxycodone": {
+      "names": [
+        "oxycodone (immediate release)",
+        "oxycodone sr (oxycontin)",
+        "oxycodone liquid"
+      ],
+      "keywords_en": [
+        "oxycodone",
+        "oxycontin",
+        "roxicodone"
+      ],
+      "acronyms_en": []
+    },
+    "insulin": {
+      "names": [
+        "insulin"
+      ],
+      "keywords_en": [
+        "insulin",
+        "insulin therapy"
+      ],
+      "acronyms_en": []
+    },
+    "magnesium sulfate": {
+      "names": [
+        "magnesium sulfate"
+      ],
+      "keywords_en": [
+        "magnesium sulfate",
+        "magnesium sulphate",
+        "mag sulfate"
+      ],
+      "acronyms_en": [
+        "MgSO4"
+      ]
+    },
+    "potassium chloride": {
+      "names": [
+        "potassium chloride",
+        "potassium chloride replacement (critical care and oncology)",
+        "potassium chloride (powder)",
+        "potassium chloride replacement (oncology)"
+      ],
+      "keywords_en": [
+        "potassium chloride",
+        "potassium cl",
+        "k-dur",
+        "klor-con"
+      ],
+      "acronyms_en": [
+        "KCl"
+      ]
+    },
+    "dextrose": {
+      "names": [
+        "dextrose 50%",
+        "glucose gel"
+      ],
+      "keywords_en": [
+        "dextrose 50",
+        "glucose gel",
+        "dextrose gel"
+      ],
+      "acronyms_en": [
+        "D50",
+        "D50W"
+      ]
+    },
+    "glucagon": {
+      "names": [
+        "glucagon"
+      ],
+      "keywords_en": [
+        "glucagon",
+        "glucagen"
+      ],
+      "acronyms_en": []
+    },
+    "lorazepam": {
+      "names": [
+        "lorazepam"
+      ],
+      "keywords_en": [
+        "lorazepam",
+        "ativan"
+      ],
+      "acronyms_en": []
+    },
+    "bisacodyl": {
+      "names": [
+        "bisacodyl"
+      ],
+      "keywords_en": [
+        "bisacodyl",
+        "dulcolax"
+      ],
+      "acronyms_en": []
+    },
+    "hydromorphone": {
+      "names": [
+        "hydromorphone (dilaudid)",
+        "hydromorphone"
+      ],
+      "keywords_en": [
+        "hydromorphone",
+        "dilaudid"
+      ],
+      "acronyms_en": []
+    },
+    "furosemide": {
+      "names": [
+        "furosemide"
+      ],
+      "keywords_en": [
+        "furosemide",
+        "lasix"
+      ],
+      "acronyms_en": []
+    },
+    "metoprolol": {
+      "names": [
+        "metoprolol tartrate",
+        "metoprolol succinate xl"
+      ],
+      "keywords_en": [
+        "metoprolol",
+        "lopressor",
+        "toprol",
+        "metoprolol tartrate",
+        "metoprolol succinate"
+      ],
+      "acronyms_en": []
+    },
+    "omeprazole": {
+      "names": [
+        "omeprazole"
+      ],
+      "keywords_en": [
+        "omeprazole",
+        "prilosec"
+      ],
+      "acronyms_en": []
+    },
+    "pantoprazole": {
+      "names": [
+        "pantoprazole",
+        "pantoprazole sodium"
+      ],
+      "keywords_en": [
+        "pantoprazole",
+        "protonix",
+        "pantoprazole sodium"
+      ],
+      "acronyms_en": []
+    },
+    "morphine": {
+      "names": [
+        "morphine sulfate",
+        "morphine sr (ms contin)",
+        "morphine sulfate ir"
+      ],
+      "keywords_en": [
+        "morphine",
+        "morphine sulfate",
+        "ms contin",
+        "roxanol"
+      ],
+      "acronyms_en": []
+    },
+    "vancomycin": {
+      "names": [
+        "vancomycin",
+        "vancomycin oral liquid"
+      ],
+      "keywords_en": [
+        "vancomycin",
+        "vancocin"
+      ],
+      "acronyms_en": []
+    },
+    "atorvastatin": {
+      "names": [
+        "atorvastatin"
+      ],
+      "keywords_en": [
+        "atorvastatin",
+        "lipitor"
+      ],
+      "acronyms_en": []
+    },
+    "polyethylene glycol": {
+      "names": [
+        "polyethylene glycol"
+      ],
+      "keywords_en": [
+        "polyethylene glycol",
+        "miralax",
+        "polyethylene glycol 3350"
+      ],
+      "acronyms_en": []
+    },
+    "lisinopril": {
+      "names": [
+        "lisinopril"
+      ],
+      "keywords_en": [
+        "lisinopril",
+        "zestril",
+        "prinivil"
+      ],
+      "acronyms_en": []
+    },
+    "influenza vaccine": {
+      "names": [
+        "influenza vaccine quadrivalent",
+        "influenza virus vaccine"
+      ],
+      "keywords_en": [
+        "influenza vaccine",
+        "influenza virus vaccine",
+        "flu vaccine",
+        "flu shot",
+        "quadrivalent influenza vaccine"
+      ],
+      "acronyms_en": []
+    },
+    "multivitamins": {
+      "names": [
+        "multivitamins",
+        "multivitamins w/minerals"
+      ],
+      "keywords_en": [
+        "multivitamins",
+        "multivitamin",
+        "multivitamins-minerals",
+        "multivitamin with minerals",
+        "multivitamins with minerals",
+        "centrum"
+      ],
+      "acronyms_en": []
+    },
+    "vitamin d": {
+      "names": [
+        "vitamin d"
+      ],
+      "keywords_en": [
+        "vitamin d supplement",
+        "vitamin d supplementation",
+        "vitamin d replacement",
+        "cholecalciferol",
+        "ergocalciferol",
+        "vitamin d3"
+      ],
+      "acronyms_en": []
+    },
+    "calcium carbonate": {
+      "names": [
+        "calcium carbonate"
+      ],
+      "keywords_en": [
+        "calcium carbonate",
+        "tums",
+        "os-cal"
+      ],
+      "acronyms_en": []
+    },
+    "albuterol": {
+      "names": [
+        "albuterol 0.083% neb soln",
+        "albuterol inhaler"
+      ],
+      "keywords_en": [
+        "albuterol",
+        "proair",
+        "proventil",
+        "ventolin"
+      ],
+      "acronyms_en": []
+    },
+    "gabapentin": {
+      "names": [
+        "gabapentin"
+      ],
+      "keywords_en": [
+        "gabapentin",
+        "neurontin"
+      ],
+      "acronyms_en": []
+    },
+    "levothyroxine": {
+      "names": [
+        "levothyroxine sodium"
+      ],
+      "keywords_en": [
+        "levothyroxine",
+        "synthroid",
+        "levoxyl",
+        "levothyroxine sodium"
+      ],
+      "acronyms_en": []
+    },
+    "calcium gluconate": {
+      "names": [
+        "calcium gluconate"
+      ],
+      "keywords_en": [
+        "calcium gluconate",
+        "calcium gluconate injection"
+      ],
+      "acronyms_en": []
+    },
+    "trazodone": {
+      "names": [
+        "trazodone"
+      ],
+      "keywords_en": [
+        "trazodone",
+        "desyrel"
+      ],
+      "acronyms_en": []
+    },
+    "amlodipine": {
+      "names": [
+        "amlodipine"
+      ],
+      "keywords_en": [
+        "amlodipine",
+        "norvasc"
+      ],
+      "acronyms_en": []
+    },
+    "simvastatin": {
+      "names": [
+        "simvastatin"
+      ],
+      "keywords_en": [
+        "simvastatin",
+        "zocor"
+      ],
+      "acronyms_en": []
+    },
+    "cefazolin": {
+      "names": [
+        "cefazolin"
+      ],
+      "keywords_en": [
+        "cefazolin",
+        "ancef",
+        "kefzol"
+      ],
+      "acronyms_en": []
+    },
+    "warfarin": {
+      "names": [
+        "warfarin"
+      ],
+      "keywords_en": [
+        "warfarin",
+        "coumadin",
+        "jantoven"
+      ],
+      "acronyms_en": []
+    },
+    "hydralazine": {
+      "names": [
+        "hydralazine"
+      ],
+      "keywords_en": [
+        "hydralazine",
+        "apresoline"
+      ],
+      "acronyms_en": []
+    },
+    "ceftriaxone": {
+      "names": [
+        "ceftriaxone"
+      ],
+      "keywords_en": [
+        "ceftriaxone",
+        "rocephin"
+      ],
+      "acronyms_en": []
+    },
+    "potassium phosphate-sodium phosphate": {
+      "names": [
+        "neutra-phos",
+        "phosphorus"
+      ],
+      "keywords_en": [
+        "neutra-phos",
+        "neutra phos",
+        "k-phos neutral",
+        "k phos neutral",
+        "phos-nak",
+        "potassium and sodium phosphates"
+      ],
+      "acronyms_en": []
+    },
+    "folic acid": {
+      "names": [
+        "folic acid"
+      ],
+      "keywords_en": [
+        "folic acid",
+        "folate supplement",
+        "folvite"
+      ],
+      "acronyms_en": []
+    },
+    "prednisone": {
+      "names": [
+        "prednisone"
+      ],
+      "keywords_en": [
+        "prednisone",
+        "deltasone",
+        "rayos"
+      ],
+      "acronyms_en": []
+    },
+    "diphenhydramine": {
+      "names": [
+        "diphenhydramine"
+      ],
+      "keywords_en": [
+        "diphenhydramine",
+        "benadryl"
+      ],
+      "acronyms_en": []
+    },
+    "famotidine": {
+      "names": [
+        "famotidine"
+      ],
+      "keywords_en": [
+        "famotidine",
+        "pepcid"
+      ],
+      "acronyms_en": []
+    },
+    "magnesium hydroxide": {
+      "names": [
+        "milk of magnesia"
+      ],
+      "keywords_en": [
+        "magnesium hydroxide",
+        "milk of magnesia"
+      ],
+      "acronyms_en": []
+    },
+    "enoxaparin": {
+      "names": [
+        "enoxaparin sodium"
+      ],
+      "keywords_en": [
+        "enoxaparin",
+        "lovenox",
+        "enoxaparin sodium"
+      ],
+      "acronyms_en": []
+    },
+    "ciprofloxacin": {
+      "names": [
+        "ciprofloxacin hcl",
+        "ciprofloxacin iv"
+      ],
+      "keywords_en": [
+        "ciprofloxacin",
+        "cipro",
+        "ciprofloxacin hcl"
+      ],
+      "acronyms_en": []
+    },
+    "ranitidine": {
+      "names": [
+        "ranitidine"
+      ],
+      "keywords_en": [
+        "ranitidine",
+        "zantac"
+      ],
+      "acronyms_en": []
+    },
+    "pneumococcal polysaccharide vaccine": {
+      "names": [
+        "pneumococcal vac polyvalent",
+        "pneumococcal 23-valent polysaccharide vaccine"
+      ],
+      "keywords_en": [
+        "pneumococcal polysaccharide vaccine",
+        "pneumovax",
+        "pneumovax 23",
+        "pneumococcal vaccine polyvalent"
+      ],
+      "acronyms_en": [
+        "PPSV23"
+      ]
+    },
+    "clopidogrel": {
+      "names": [
+        "clopidogrel"
+      ],
+      "keywords_en": [
+        "clopidogrel",
+        "plavix"
+      ],
+      "acronyms_en": []
+    },
+    "ibuprofen": {
+      "names": [
+        "ibuprofen"
+      ],
+      "keywords_en": [
+        "ibuprofen",
+        "motrin",
+        "advil"
+      ],
+      "acronyms_en": []
+    },
+    "ipratropium": {
+      "names": [
+        "ipratropium bromide neb",
+        "ipratropium bromide mdi"
+      ],
+      "keywords_en": [
+        "ipratropium",
+        "atrovent",
+        "ipratropium bromide"
+      ],
+      "acronyms_en": []
+    },
+    "lidocaine": {
+      "names": [
+        "lidocaine 5% patch",
+        "lidocaine 1%",
+        "lidocaine 1% (for picc/midline insertions)",
+        "lidocaine jelly 2% (urojet)",
+        "lidocaine jelly 2% (glydo)",
+        "lidocaine viscous 2%"
+      ],
+      "keywords_en": [
+        "lidocaine",
+        "xylocaine",
+        "lidoderm",
+        "urojet",
+        "glydo"
+      ],
+      "acronyms_en": []
+    },
+    "ketorolac": {
+      "names": [
+        "ketorolac"
+      ],
+      "keywords_en": [
+        "ketorolac",
+        "toradol"
+      ],
+      "acronyms_en": []
+    },
+    "cefepime": {
+      "names": [
+        "cefepime"
+      ],
+      "keywords_en": [
+        "cefepime",
+        "maxipime"
+      ],
+      "acronyms_en": []
+    },
+    "prochlorperazine": {
+      "names": [
+        "prochlorperazine"
+      ],
+      "keywords_en": [
+        "prochlorperazine",
+        "compazine"
+      ],
+      "acronyms_en": []
+    },
+    "lactulose": {
+      "names": [
+        "lactulose"
+      ],
+      "keywords_en": [
+        "lactulose",
+        "chronulac",
+        "enulose"
+      ],
+      "acronyms_en": []
+    },
+    "propofol": {
+      "names": [
+        "propofol"
+      ],
+      "keywords_en": [
+        "propofol",
+        "diprivan"
+      ],
+      "acronyms_en": []
+    },
+    "tamsulosin": {
+      "names": [
+        "tamsulosin"
+      ],
+      "keywords_en": [
+        "tamsulosin",
+        "flomax"
+      ],
+      "acronyms_en": []
+    },
+    "fentanyl": {
+      "names": [
+        "fentanyl citrate",
+        "fentanyl patch"
+      ],
+      "keywords_en": [
+        "fentanyl",
+        "duragesic",
+        "sublimaze",
+        "fentanyl citrate"
+      ],
+      "acronyms_en": []
+    },
+    "metoclopramide": {
+      "names": [
+        "metoclopramide"
+      ],
+      "keywords_en": [
+        "metoclopramide",
+        "reglan"
+      ],
+      "acronyms_en": []
+    },
+    "chlorhexidine": {
+      "names": [
+        "chlorhexidine gluconate 0.12% oral rinse"
+      ],
+      "keywords_en": [
+        "chlorhexidine",
+        "peridex",
+        "chlorhexidine gluconate"
+      ],
+      "acronyms_en": []
+    },
+    "thiamine": {
+      "names": [
+        "thiamine"
+      ],
+      "keywords_en": [
+        "thiamine",
+        "thiamine hydrochloride",
+        "vitamin b1"
+      ],
+      "acronyms_en": []
+    },
+    "metronidazole": {
+      "names": [
+        "metronidazole (flagyl)",
+        "metronidazole"
+      ],
+      "keywords_en": [
+        "metronidazole",
+        "flagyl"
+      ],
+      "acronyms_en": []
+    },
+    "magnesium oxide": {
+      "names": [
+        "magnesium oxide"
+      ],
+      "keywords_en": [
+        "magnesium oxide",
+        "mag-ox",
+        "mag oxide"
+      ],
+      "acronyms_en": []
+    },
+    "ferrous sulfate": {
+      "names": [
+        "ferrous sulfate"
+      ],
+      "keywords_en": [
+        "ferrous sulfate",
+        "ferrous sulphate",
+        "feosol"
+      ],
+      "acronyms_en": []
+    },
+    "hydrochlorothiazide": {
+      "names": [
+        "hydrochlorothiazide"
+      ],
+      "keywords_en": [
+        "hydrochlorothiazide",
+        "microzide"
+      ],
+      "acronyms_en": [
+        "HCTZ"
+      ]
+    },
+    "aluminum hydroxide-magnesium hydroxide-simethicone": {
+      "names": [
+        "aluminum-magnesium hydrox.-simethicone"
+      ],
+      "keywords_en": [
+        "aluminum hydroxide-magnesium hydroxide-simethicone",
+        "maalox",
+        "aluminum-magnesium hydroxide-simethicone"
+      ],
+      "acronyms_en": []
+    },
+    "levofloxacin": {
+      "names": [
+        "levofloxacin"
+      ],
+      "keywords_en": [
+        "levofloxacin",
+        "levaquin"
+      ],
+      "acronyms_en": []
+    },
+    "simethicone": {
+      "names": [
+        "simethicone"
+      ],
+      "keywords_en": [
+        "simethicone",
+        "mylicon",
+        "gas-x"
+      ],
+      "acronyms_en": []
+    },
+    "diazepam": {
+      "names": [
+        "diazepam"
+      ],
+      "keywords_en": [
+        "diazepam",
+        "valium"
+      ],
+      "acronyms_en": []
+    },
+    "phenylephrine": {
+      "names": [
+        "phenylephrine"
+      ],
+      "keywords_en": [
+        "phenylephrine",
+        "neo-synephrine",
+        "neosynephrine"
+      ],
+      "acronyms_en": []
+    },
+    "tramadol": {
+      "names": [
+        "tramadol (ultram)",
+        "tramadol"
+      ],
+      "keywords_en": [
+        "tramadol",
+        "ultram"
+      ],
+      "acronyms_en": []
+    },
+    "zolpidem": {
+      "names": [
+        "zolpidem tartrate"
+      ],
+      "keywords_en": [
+        "zolpidem",
+        "ambien",
+        "zolpidem tartrate"
+      ],
+      "acronyms_en": []
+    },
+    "piperacillin-tazobactam": {
+      "names": [
+        "piperacillin-tazobactam"
+      ],
+      "keywords_en": [
+        "piperacillin-tazobactam",
+        "zosyn",
+        "piperacillin/tazobactam"
+      ],
+      "acronyms_en": []
+    },
+    "oxycodone-acetaminophen": {
+      "names": [
+        "oxycodone-acetaminophen",
+        "oxycodone-acetaminophen (5mg-325mg)"
+      ],
+      "keywords_en": [
+        "oxycodone-acetaminophen",
+        "percocet",
+        "oxycodone/acetaminophen",
+        "oxycodone acetaminophen"
+      ],
+      "acronyms_en": []
+    },
+    "atenolol": {
+      "names": [
+        "atenolol"
+      ],
+      "keywords_en": [
+        "atenolol",
+        "tenormin"
+      ],
+      "acronyms_en": []
+    },
+    "allopurinol": {
+      "names": [
+        "allopurinol"
+      ],
+      "keywords_en": [
+        "allopurinol",
+        "zyloprim"
+      ],
+      "acronyms_en": []
+    },
+    "quetiapine": {
+      "names": [
+        "quetiapine fumarate"
+      ],
+      "keywords_en": [
+        "quetiapine",
+        "seroquel",
+        "quetiapine fumarate"
+      ],
+      "acronyms_en": []
+    },
+    "fluticasone": {
+      "names": [
+        "fluticasone propionate nasal",
+        "fluticasone propionate 110mcg"
+      ],
+      "keywords_en": [
+        "fluticasone",
+        "flonase",
+        "flovent",
+        "fluticasone propionate"
+      ],
+      "acronyms_en": []
+    },
+    "levetiracetam": {
+      "names": [
+        "levetiracetam"
+      ],
+      "keywords_en": [
+        "levetiracetam",
+        "keppra"
+      ],
+      "acronyms_en": []
+    },
+    "potassium phosphate": {
+      "names": [
+        "potassium phosphate"
+      ],
+      "keywords_en": [
+        "potassium phosphate",
+        "potassium phosphates",
+        "potassium phos"
+      ],
+      "acronyms_en": []
+    },
+    "labetalol": {
+      "names": [
+        "labetalol"
+      ],
+      "keywords_en": [
+        "labetalol",
+        "trandate",
+        "normodyne"
+      ],
+      "acronyms_en": []
+    },
+    "clonazepam": {
+      "names": [
+        "clonazepam"
+      ],
+      "keywords_en": [
+        "clonazepam",
+        "klonopin"
+      ],
+      "acronyms_en": []
+    },
+    "nicotine": {
+      "names": [
+        "nicotine patch"
+      ],
+      "keywords_en": [
+        "nicoderm",
+        "nicotine patch",
+        "nicorette",
+        "nicotine replacement"
+      ],
+      "acronyms_en": []
+    },
+    "sertraline": {
+      "names": [
+        "sertraline"
+      ],
+      "keywords_en": [
+        "sertraline",
+        "zoloft"
+      ],
+      "acronyms_en": []
+    },
+    "sodium bicarbonate": {
+      "names": [
+        "sodium bicarbonate"
+      ],
+      "keywords_en": [
+        "sodium bicarbonate",
+        "sodium bicarb",
+        "nahco3"
+      ],
+      "acronyms_en": []
+    },
+    "losartan": {
+      "names": [
+        "losartan potassium"
+      ],
+      "keywords_en": [
+        "losartan",
+        "cozaar",
+        "losartan potassium"
+      ],
+      "acronyms_en": []
+    },
+    "azithromycin": {
+      "names": [
+        "azithromycin"
+      ],
+      "keywords_en": [
+        "azithromycin",
+        "zithromax",
+        "z-pak"
+      ],
+      "acronyms_en": []
+    },
+    "ipratropium-albuterol": {
+      "names": [
+        "ipratropium-albuterol neb"
+      ],
+      "keywords_en": [
+        "ipratropium-albuterol",
+        "duoneb",
+        "combivent",
+        "ipratropium/albuterol"
+      ],
+      "acronyms_en": []
+    },
+    "carvedilol": {
+      "names": [
+        "carvedilol"
+      ],
+      "keywords_en": [
+        "carvedilol",
+        "coreg"
+      ],
+      "acronyms_en": []
+    },
+    "nitroglycerin": {
+      "names": [
+        "nitroglycerin",
+        "nitroglycerin sl"
+      ],
+      "keywords_en": [
+        "nitroglycerin",
+        "nitrostat",
+        "nitro-bid"
+      ],
+      "acronyms_en": [
+        "NTG"
+      ]
+    },
+    "citalopram": {
+      "names": [
+        "citalopram",
+        "citalopram hydrobromide"
+      ],
+      "keywords_en": [
+        "citalopram",
+        "celexa",
+        "citalopram hydrobromide"
+      ],
+      "acronyms_en": []
+    },
+    "spironolactone": {
+      "names": [
+        "spironolactone"
+      ],
+      "keywords_en": [
+        "spironolactone",
+        "aldactone"
+      ],
+      "acronyms_en": []
+    },
+    "cyanocobalamin": {
+      "names": [
+        "cyanocobalamin"
+      ],
+      "keywords_en": [
+        "cyanocobalamin",
+        "cyanocobalamine",
+        "vitamin b12 supplement",
+        "b12 supplementation"
+      ],
+      "acronyms_en": []
+    },
+    "haloperidol": {
+      "names": [
+        "haloperidol"
+      ],
+      "keywords_en": [
+        "haloperidol",
+        "haldol"
+      ],
+      "acronyms_en": []
+    },
+    "acyclovir": {
+      "names": [
+        "acyclovir"
+      ],
+      "keywords_en": [
+        "acyclovir",
+        "zovirax"
+      ],
+      "acronyms_en": []
+    },
+    "dexamethasone": {
+      "names": [
+        "dexamethasone"
+      ],
+      "keywords_en": [
+        "dexamethasone",
+        "decadron"
+      ],
+      "acronyms_en": []
+    },
+    "camphor-menthol": {
+      "names": [
+        "sarna lotion"
+      ],
+      "keywords_en": [
+        "camphor-menthol",
+        "sarna",
+        "camphor/menthol"
+      ],
+      "acronyms_en": []
+    },
+    "phytonadione": {
+      "names": [
+        "phytonadione"
+      ],
+      "keywords_en": [
+        "phytonadione",
+        "vitamin k",
+        "vitamin k1",
+        "mephyton"
+      ],
+      "acronyms_en": []
+    },
+    "amiodarone": {
+      "names": [
+        "amiodarone"
+      ],
+      "keywords_en": [
+        "amiodarone",
+        "cordarone",
+        "pacerone"
+      ],
+      "acronyms_en": []
+    },
+    "pravastatin": {
+      "names": [
+        "pravastatin"
+      ],
+      "keywords_en": [
+        "pravastatin",
+        "pravachol"
+      ],
+      "acronyms_en": []
+    },
+    "torsemide": {
+      "names": [
+        "torsemide"
+      ],
+      "keywords_en": [
+        "torsemide",
+        "demadex"
+      ],
+      "acronyms_en": []
+    },
+    "insulin human regular": {
+      "names": [
+        "insulin human regular"
+      ],
+      "keywords_en": [
+        "insulin human regular",
+        "regular insulin",
+        "humulin r",
+        "novolin r"
+      ],
+      "acronyms_en": []
+    },
+    "mirtazapine": {
+      "names": [
+        "mirtazapine"
+      ],
+      "keywords_en": [
+        "mirtazapine",
+        "remeron"
+      ],
+      "acronyms_en": []
+    },
+    "sulfamethoxazole-trimethoprim": {
+      "names": [
+        "sulfameth/trimethoprim ds",
+        "sulfameth/trimethoprim ss"
+      ],
+      "keywords_en": [
+        "sulfamethoxazole-trimethoprim",
+        "bactrim",
+        "septra",
+        "sulfamethoxazole/trimethoprim",
+        "trimethoprim-sulfamethoxazole"
+      ],
+      "acronyms_en": [
+        "TMP-SMX"
+      ]
+    },
+    "norepinephrine": {
+      "names": [
+        "norepinephrine"
+      ],
+      "keywords_en": [
+        "norepinephrine",
+        "levophed",
+        "noradrenaline"
+      ],
+      "acronyms_en": []
+    },
+    "ramelteon": {
+      "names": [
+        "ramelteon"
+      ],
+      "keywords_en": [
+        "ramelteon",
+        "rozerem"
+      ],
+      "acronyms_en": []
+    },
+    "isosorbide mononitrate": {
+      "names": [
+        "isosorbide mononitrate (extended release)"
+      ],
+      "keywords_en": [
+        "isosorbide mononitrate",
+        "imdur",
+        "ismo"
+      ],
+      "acronyms_en": []
+    },
+    "barium sulfate": {
+      "names": [
+        "readi-cat 2 (barium sulfate 2% suspension)"
+      ],
+      "keywords_en": [
+        "barium sulfate",
+        "readi-cat",
+        "readicat",
+        "barium sulphate"
+      ],
+      "acronyms_en": []
+    },
+    "guaifenesin": {
+      "names": [
+        "guaifenesin",
+        "guaifenesin er"
+      ],
+      "keywords_en": [
+        "guaifenesin",
+        "mucinex",
+        "robitussin"
+      ],
+      "acronyms_en": []
+    },
+    "fluoxetine": {
+      "names": [
+        "fluoxetine"
+      ],
+      "keywords_en": [
+        "fluoxetine",
+        "prozac",
+        "sarafem"
+      ],
+      "acronyms_en": []
+    },
+    "fluticasone-salmeterol": {
+      "names": [
+        "fluticasone-salmeterol diskus (250/50)",
+        "fluticasone-salmeterol diskus (500/50)"
+      ],
+      "keywords_en": [
+        "fluticasone-salmeterol",
+        "advair",
+        "fluticasone/salmeterol"
+      ],
+      "acronyms_en": []
+    },
+    "midazolam": {
+      "names": [
+        "midazolam"
+      ],
+      "keywords_en": [
+        "midazolam",
+        "versed"
+      ],
+      "acronyms_en": []
+    },
+    "tiotropium": {
+      "names": [
+        "tiotropium bromide"
+      ],
+      "keywords_en": [
+        "tiotropium",
+        "spiriva",
+        "tiotropium bromide"
+      ],
+      "acronyms_en": []
+    },
+    "rosuvastatin": {
+      "names": [
+        "rosuvastatin calcium"
+      ],
+      "keywords_en": [
+        "rosuvastatin",
+        "crestor",
+        "rosuvastatin calcium"
+      ],
+      "acronyms_en": []
+    },
+    "metformin": {
+      "names": [
+        "metformin (glucophage)"
+      ],
+      "keywords_en": [
+        "metformin",
+        "glucophage"
+      ],
+      "acronyms_en": []
+    },
+    "benzonatate": {
+      "names": [
+        "benzonatate"
+      ],
+      "keywords_en": [
+        "benzonatate",
+        "tessalon"
+      ],
+      "acronyms_en": []
+    },
+    "ampicillin-sulbactam": {
+      "names": [
+        "ampicillin-sulbactam"
+      ],
+      "keywords_en": [
+        "ampicillin-sulbactam",
+        "unasyn",
+        "ampicillin/sulbactam"
+      ],
+      "acronyms_en": []
+    },
+    "sodium phosphate": {
+      "names": [
+        "sodium phosphate"
+      ],
+      "keywords_en": [
+        "sodium phosphate",
+        "sodium phosphates",
+        "sodium phos"
+      ],
+      "acronyms_en": []
+    },
+    "methylprednisolone": {
+      "names": [
+        "methylprednisolone sodium succ"
+      ],
+      "keywords_en": [
+        "methylprednisolone",
+        "solu-medrol",
+        "medrol"
+      ],
+      "acronyms_en": []
+    },
+    "loperamide": {
+      "names": [
+        "loperamide"
+      ],
+      "keywords_en": [
+        "loperamide",
+        "imodium"
+      ],
+      "acronyms_en": []
+    },
+    "diltiazem": {
+      "names": [
+        "diltiazem",
+        "diltiazem extended-release"
+      ],
+      "keywords_en": [
+        "diltiazem",
+        "cardizem",
+        "tiazac",
+        "cartia"
+      ],
+      "acronyms_en": []
+    },
+    "albumin": {
+      "names": [
+        "albumin 25% (12.5g / 50ml)",
+        "albumin 5% (12.5g / 250ml)",
+        "albumin 5% (25g / 500ml)"
+      ],
+      "keywords_en": [
+        "human albumin",
+        "albumin human",
+        "albumin 5",
+        "albumin 25",
+        "albutein",
+        "albuminar"
+      ],
+      "acronyms_en": []
+    },
+    "sodium chloride": {
+      "names": [
+        "sodium chloride nasal"
+      ],
+      "keywords_en": [
+        "sodium chloride nasal",
+        "saline nasal spray",
+        "nasal saline",
+        "ocean nasal spray"
+      ],
+      "acronyms_en": []
+    },
+    "latanoprost": {
+      "names": [
+        "latanoprost 0.005% ophth. soln."
+      ],
+      "keywords_en": [
+        "latanoprost",
+        "xalatan"
+      ],
+      "acronyms_en": []
+    },
+    "nystatin": {
+      "names": [
+        "nystatin oral suspension"
+      ],
+      "keywords_en": [
+        "nystatin",
+        "mycostatin",
+        "nystop"
+      ],
+      "acronyms_en": []
+    },
+    "glycopyrrolate": {
+      "names": [
+        "glycopyrrolate"
+      ],
+      "keywords_en": [
+        "glycopyrrolate",
+        "robinul"
+      ],
+      "acronyms_en": []
+    },
+    "vitamin b complex-vitamin c-folic acid": {
+      "names": [
+        "nephrocaps"
+      ],
+      "keywords_en": [
+        "vitamin b complex-vitamin c-folic acid",
+        "nephrocaps",
+        "b complex with c and folic acid",
+        "renal multivitamin"
+      ],
+      "acronyms_en": []
+    },
+    "artificial tears": {
+      "names": [
+        "artificial tears"
+      ],
+      "keywords_en": [
+        "artificial tears",
+        "artificial tear",
+        "lubricating eye drops",
+        "ocular lubricant"
+      ],
+      "acronyms_en": []
+    },
+    "miconazole": {
+      "names": [
+        "miconazole powder 2%"
+      ],
+      "keywords_en": [
+        "miconazole",
+        "micotin",
+        "monistat"
+      ],
+      "acronyms_en": []
+    },
+    "fluconazole": {
+      "names": [
+        "fluconazole"
+      ],
+      "keywords_en": [
+        "fluconazole",
+        "diflucan"
+      ],
+      "acronyms_en": []
+    },
+    "hydroxyzine": {
+      "names": [
+        "hydroxyzine"
+      ],
+      "keywords_en": [
+        "hydroxyzine",
+        "atarax",
+        "vistaril"
+      ],
+      "acronyms_en": []
+    },
+    "finasteride": {
+      "names": [
+        "finasteride"
+      ],
+      "keywords_en": [
+        "finasteride",
+        "proscar",
+        "propecia"
+      ],
+      "acronyms_en": []
+    },
+    "valsartan": {
+      "names": [
+        "valsartan"
+      ],
+      "keywords_en": [
+        "valsartan",
+        "diovan"
+      ],
+      "acronyms_en": []
+    },
+    "ascorbic acid": {
+      "names": [
+        "ascorbic acid"
+      ],
+      "keywords_en": [
+        "ascorbic acid",
+        "vitamin c"
+      ],
+      "acronyms_en": []
+    },
+    "digoxin": {
+      "names": [
+        "digoxin"
+      ],
+      "keywords_en": [
+        "digoxin",
+        "lanoxin",
+        "digitek"
+      ],
+      "acronyms_en": []
+    },
+    "lansoprazole": {
+      "names": [
+        "lansoprazole oral disintegrating tab"
+      ],
+      "keywords_en": [
+        "lansoprazole",
+        "prevacid"
+      ],
+      "acronyms_en": []
+    },
+    "amoxicillin-clavulanic acid": {
+      "names": [
+        "amoxicillin-clavulanic acid"
+      ],
+      "keywords_en": [
+        "amoxicillin-clavulanic acid",
+        "augmentin",
+        "amoxicillin-clavulanate",
+        "amoxicillin/clavulanate"
+      ],
+      "acronyms_en": []
+    },
+    "tacrolimus": {
+      "names": [
+        "tacrolimus"
+      ],
+      "keywords_en": [
+        "tacrolimus",
+        "prograf",
+        "protopic"
+      ],
+      "acronyms_en": []
+    },
+    "duloxetine": {
+      "names": [
+        "duloxetine"
+      ],
+      "keywords_en": [
+        "duloxetine",
+        "cymbalta"
+      ],
+      "acronyms_en": []
+    },
+    "meropenem": {
+      "names": [
+        "meropenem"
+      ],
+      "keywords_en": [
+        "meropenem",
+        "merrem"
+      ],
+      "acronyms_en": []
+    },
+    "sucralfate": {
+      "names": [
+        "sucralfate"
+      ],
+      "keywords_en": [
+        "sucralfate",
+        "carafate"
+      ],
+      "acronyms_en": []
+    },
+    "olanzapine": {
+      "names": [
+        "olanzapine (disintegrating tablet)",
+        "olanzapine"
+      ],
+      "keywords_en": [
+        "olanzapine",
+        "zyprexa"
+      ],
+      "acronyms_en": []
+    },
+    "cyclobenzaprine": {
+      "names": [
+        "cyclobenzaprine"
+      ],
+      "keywords_en": [
+        "cyclobenzaprine",
+        "flexeril",
+        "amrix"
+      ],
+      "acronyms_en": []
+    },
+    "clindamycin": {
+      "names": [
+        "clindamycin"
+      ],
+      "keywords_en": [
+        "clindamycin",
+        "cleocin"
+      ],
+      "acronyms_en": []
+    },
+    "sevelamer": {
+      "names": [
+        "sevelamer carbonate"
+      ],
+      "keywords_en": [
+        "sevelamer",
+        "renvela",
+        "renagel",
+        "sevelamer carbonate",
+        "sevelamer hydrochloride"
+      ],
+      "acronyms_en": []
+    },
+    "apixaban": {
+      "names": [
+        "apixaban"
+      ],
+      "keywords_en": [
+        "apixaban",
+        "eliquis"
+      ],
+      "acronyms_en": []
+    },
+    "rifaximin": {
+      "names": [
+        "rifaximin"
+      ],
+      "keywords_en": [
+        "rifaximin",
+        "xifaxan"
+      ],
+      "acronyms_en": []
+    },
+    "alprazolam": {
+      "names": [
+        "alprazolam"
+      ],
+      "keywords_en": [
+        "alprazolam",
+        "xanax"
+      ],
+      "acronyms_en": []
+    },
+    "bupropion": {
+      "names": [
+        "bupropion (sustained release)"
+      ],
+      "keywords_en": [
+        "bupropion",
+        "wellbutrin",
+        "zyban"
+      ],
+      "acronyms_en": []
+    },
+    "promethazine": {
+      "names": [
+        "promethazine"
+      ],
+      "keywords_en": [
+        "promethazine",
+        "phenergan"
+      ],
+      "acronyms_en": []
+    },
+    "calcitriol": {
+      "names": [
+        "calcitriol"
+      ],
+      "keywords_en": [
+        "calcitriol",
+        "rocaltrol",
+        "calcijex"
+      ],
+      "acronyms_en": []
+    },
+    "cephalexin": {
+      "names": [
+        "cephalexin"
+      ],
+      "keywords_en": [
+        "cephalexin",
+        "keflex"
+      ],
+      "acronyms_en": []
+    },
+    "dexmedetomidine": {
+      "names": [
+        "dexmedetomidine"
+      ],
+      "keywords_en": [
+        "dexmedetomidine",
+        "precedex"
+      ],
+      "acronyms_en": []
+    },
+    "pregabalin": {
+      "names": [
+        "pregabalin"
+      ],
+      "keywords_en": [
+        "pregabalin",
+        "lyrica"
+      ],
+      "acronyms_en": []
+    },
+    "acetaminophen-caffeine-butalbital": {
+      "names": [
+        "acetaminophen-caff-butalbital"
+      ],
+      "keywords_en": [
+        "acetaminophen-caffeine-butalbital",
+        "fioricet",
+        "butalbital-acetaminophen-caffeine"
+      ],
+      "acronyms_en": []
+    },
+    "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine": {
+      "names": [
+        "maalox/diphenhydramine/lidocaine"
+      ],
+      "keywords_en": [
+        "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine",
+        "maalox/diphenhydramine/lidocaine",
+        "maalox benadryl lidocaine",
+        "magic mouthwash"
+      ],
+      "acronyms_en": []
+    },
+    "mycophenolic acid": {
+      "names": [
+        "mycophenolate mofetil"
+      ],
+      "keywords_en": [
+        "mycophenolic acid",
+        "mycophenolate",
+        "mycophenolate mofetil",
+        "cellcept",
+        "myfortic"
+      ],
+      "acronyms_en": [
+        "MMF"
+      ]
+    },
+    "lamotrigine": {
+      "names": [
+        "lamotrigine"
+      ],
+      "keywords_en": [
+        "lamotrigine",
+        "lamictal"
+      ],
+      "acronyms_en": []
+    },
+    "clonidine": {
+      "names": [
+        "clonidine"
+      ],
+      "keywords_en": [
+        "clonidine",
+        "catapres"
+      ],
+      "acronyms_en": []
+    },
+    "scopolamine": {
+      "names": [
+        "scopolamine patch"
+      ],
+      "keywords_en": [
+        "scopolamine",
+        "transderm scop",
+        "scopolamine patch"
+      ],
+      "acronyms_en": []
+    },
+    "venlafaxine": {
+      "names": [
+        "venlafaxine xr"
+      ],
+      "keywords_en": [
+        "venlafaxine",
+        "effexor"
+      ],
+      "acronyms_en": []
+    },
+    "sodium polystyrene sulfonate": {
+      "names": [
+        "sodium polystyrene sulfonate"
+      ],
+      "keywords_en": [
+        "sodium polystyrene sulfonate",
+        "kayexalate",
+        "kionex"
+      ],
+      "acronyms_en": []
+    },
+    "escitalopram": {
+      "names": [
+        "escitalopram oxalate"
+      ],
+      "keywords_en": [
+        "escitalopram",
+        "lexapro",
+        "escitalopram oxalate"
+      ],
+      "acronyms_en": []
+    },
+    "phenol": {
+      "names": [
+        "chloraseptic throat spray"
+      ],
+      "keywords_en": [
+        "phenol",
+        "chloraseptic",
+        "phenol throat spray"
+      ],
+      "acronyms_en": []
+    },
+    "fexofenadine": {
+      "names": [
+        "fexofenadine"
+      ],
+      "keywords_en": [
+        "fexofenadine",
+        "allegra"
+      ],
+      "acronyms_en": []
+    },
+    "ursodiol": {
+      "names": [
+        "ursodiol"
+      ],
+      "keywords_en": [
+        "ursodiol",
+        "actigall",
+        "urso"
+      ],
+      "acronyms_en": []
+    },
+    "neostigmine": {
+      "names": [
+        "neostigmine"
+      ],
+      "keywords_en": [
+        "neostigmine",
+        "prostigmin"
+      ],
+      "acronyms_en": []
+    },
+    "meperidine": {
+      "names": [
+        "meperidine"
+      ],
+      "keywords_en": [
+        "meperidine",
+        "demerol"
+      ],
+      "acronyms_en": []
+    },
+    "acetylcysteine": {
+      "names": [
+        "acetylcysteine 20%"
+      ],
+      "keywords_en": [
+        "acetylcysteine",
+        "n-acetylcysteine",
+        "mucomyst",
+        "acetadote"
+      ],
+      "acronyms_en": [
+        "NAC"
+      ]
+    },
+    "epoetin alfa": {
+      "names": [
+        "epoetin alfa"
+      ],
+      "keywords_en": [
+        "epoetin alfa",
+        "epogen",
+        "procrit"
+      ],
+      "acronyms_en": []
+    },
+    "hydrocortisone": {
+      "names": [
+        "hydrocortisone na succ."
+      ],
+      "keywords_en": [
+        "hydrocortisone",
+        "solu-cortef",
+        "cortef",
+        "hydrocortisone sodium succinate"
+      ],
+      "acronyms_en": []
+    },
+    "paroxetine": {
+      "names": [
+        "paroxetine"
+      ],
+      "keywords_en": [
+        "paroxetine",
+        "paxil",
+        "pexeva"
+      ],
+      "acronyms_en": []
+    },
+    "doxycycline": {
+      "names": [
+        "doxycycline hyclate"
+      ],
+      "keywords_en": [
+        "doxycycline",
+        "vibramycin",
+        "doxycycline hyclate"
+      ],
+      "acronyms_en": []
+    },
+    "magnesium citrate": {
+      "names": [
+        "magnesium citrate"
+      ],
+      "keywords_en": [
+        "magnesium citrate",
+        "mag citrate",
+        "citroma"
+      ],
+      "acronyms_en": []
+    },
+    "menthol": {
+      "names": [
+        "cepacol (menthol)"
+      ],
+      "keywords_en": [
+        "menthol",
+        "menthol lozenge",
+        "cepacol menthol"
+      ],
+      "acronyms_en": []
+    },
+    "methadone": {
+      "names": [
+        "methadone"
+      ],
+      "keywords_en": [
+        "methadone",
+        "dolophine",
+        "methadose"
+      ],
+      "acronyms_en": []
+    },
+    "amitriptyline": {
+      "names": [
+        "amitriptyline"
+      ],
+      "keywords_en": [
+        "amitriptyline",
+        "elavil"
+      ],
+      "acronyms_en": []
+    },
+    "omega-3 fatty acids": {
+      "names": [
+        "fish oil (omega 3)"
+      ],
+      "keywords_en": [
+        "omega-3 fatty acids",
+        "fish oil",
+        "omega 3 fatty acids",
+        "lovaza"
+      ],
+      "acronyms_en": []
+    },
+    "nifedipine": {
+      "names": [
+        "nifedipine cr"
+      ],
+      "keywords_en": [
+        "nifedipine",
+        "procardia",
+        "adalat"
+      ],
+      "acronyms_en": []
+    },
+    "benzocaine-menthol": {
+      "names": [
+        "cepacol (sore throat lozenge)"
+      ],
+      "keywords_en": [
+        "benzocaine-menthol",
+        "benzocaine/menthol",
+        "cepacol sore throat"
+      ],
+      "acronyms_en": []
+    },
+    "donepezil": {
+      "names": [
+        "donepezil"
+      ],
+      "keywords_en": [
+        "donepezil",
+        "aricept"
+      ],
+      "acronyms_en": []
+    },
+    "atropine": {
+      "names": [
+        "atropine sulfate"
+      ],
+      "keywords_en": [
+        "atropine",
+        "atropine sulfate"
+      ],
+      "acronyms_en": []
+    },
+    "nicardipine": {
+      "names": [
+        "nicardipine iv"
+      ],
+      "keywords_en": [
+        "nicardipine",
+        "cardene"
+      ],
+      "acronyms_en": []
+    },
+    "midodrine": {
+      "names": [
+        "midodrine"
+      ],
+      "keywords_en": [
+        "midodrine",
+        "proamatine"
+      ],
+      "acronyms_en": []
+    },
+    "risperidone": {
+      "names": [
+        "risperidone"
+      ],
+      "keywords_en": [
+        "risperidone",
+        "risperdal"
+      ],
+      "acronyms_en": []
+    },
+    "loratadine": {
+      "names": [
+        "loratadine"
+      ],
+      "keywords_en": [
+        "loratadine",
+        "claritin"
+      ],
+      "acronyms_en": []
+    },
+    "guaifenesin-dextromethorphan": {
+      "names": [
+        "guaifenesin-dextromethorphan"
+      ],
+      "keywords_en": [
+        "guaifenesin-dextromethorphan",
+        "robitussin dm",
+        "mucinex dm",
+        "guaifenesin/dextromethorphan"
+      ],
+      "acronyms_en": []
+    },
+    "captopril": {
+      "names": [
+        "captopril"
+      ],
+      "keywords_en": [
+        "captopril",
+        "capoten"
+      ],
+      "acronyms_en": []
+    },
+    "ceftazidime": {
+      "names": [
+        "ceftazidime"
+      ],
+      "keywords_en": [
+        "ceftazidime",
+        "fortaz",
+        "tazicef"
+      ],
+      "acronyms_en": []
+    },
+    "colchicine": {
+      "names": [
+        "colchicine"
+      ],
+      "keywords_en": [
+        "colchicine",
+        "colcrys",
+        "mitigare"
+      ],
+      "acronyms_en": []
+    },
+    "vasopressin": {
+      "names": [
+        "vasopressin"
+      ],
+      "keywords_en": [
+        "vasopressin",
+        "pitressin",
+        "vasostrict"
+      ],
+      "acronyms_en": []
+    },
+    "montelukast": {
+      "names": [
+        "montelukast",
+        "montelukast sodium"
+      ],
+      "keywords_en": [
+        "montelukast",
+        "singulair",
+        "montelukast sodium"
+      ],
+      "acronyms_en": []
+    },
+    "nadolol": {
+      "names": [
+        "nadolol"
+      ],
+      "keywords_en": [
+        "nadolol",
+        "corgard"
+      ],
+      "acronyms_en": []
+    },
+    "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid": {
+      "names": [
+        "moviprep"
+      ],
+      "keywords_en": [
+        "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid",
+        "moviprep",
+        "movi prep"
+      ],
+      "acronyms_en": []
+    },
+    "metolazone": {
+      "names": [
+        "metolazone"
+      ],
+      "keywords_en": [
+        "metolazone",
+        "zaroxolyn"
+      ],
+      "acronyms_en": []
+    },
+    "baclofen": {
+      "names": [
+        "baclofen"
+      ],
+      "keywords_en": [
+        "baclofen",
+        "lioresal"
+      ],
+      "acronyms_en": []
+    },
+    "mupirocin": {
+      "names": [
+        "mupirocin ointment 2%"
+      ],
+      "keywords_en": [
+        "mupirocin",
+        "bactroban",
+        "centany"
+      ],
+      "acronyms_en": []
+    },
+    "tizanidine": {
+      "names": [
+        "tizanidine"
+      ],
+      "keywords_en": [
+        "tizanidine",
+        "zanaflex"
+      ],
+      "acronyms_en": []
+    },
+    "naloxone": {
+      "names": [
+        "naloxone"
+      ],
+      "keywords_en": [
+        "naloxone",
+        "narcan"
+      ],
+      "acronyms_en": []
+    },
+    "topiramate": {
+      "names": [
+        "topiramate (topamax)"
+      ],
+      "keywords_en": [
+        "topiramate",
+        "topamax"
+      ],
+      "acronyms_en": []
+    },
+    "oxybutynin": {
+      "names": [
+        "oxybutynin"
+      ],
+      "keywords_en": [
+        "oxybutynin",
+        "ditropan",
+        "oxytrol"
+      ],
+      "acronyms_en": []
+    },
+    "cefpodoxime": {
+      "names": [
+        "cefpodoxime proxetil"
+      ],
+      "keywords_en": [
+        "cefpodoxime",
+        "vantin",
+        "cefpodoxime proxetil"
+      ],
+      "acronyms_en": []
+    },
+    "brimonidine": {
+      "names": [
+        "brimonidine tartrate 0.15% ophth."
+      ],
+      "keywords_en": [
+        "brimonidine",
+        "alphagan",
+        "brimonidine tartrate"
+      ],
+      "acronyms_en": []
+    },
+    "aripiprazole": {
+      "names": [
+        "aripiprazole"
+      ],
+      "keywords_en": [
+        "aripiprazole",
+        "abilify"
+      ],
+      "acronyms_en": []
+    },
+    "rivaroxaban": {
+      "names": [
+        "rivaroxaban"
+      ],
+      "keywords_en": [
+        "rivaroxaban",
+        "xarelto"
+      ],
+      "acronyms_en": []
+    },
+    "calcium acetate": {
+      "names": [
+        "calcium acetate"
+      ],
+      "keywords_en": [
+        "calcium acetate",
+        "phoslo",
+        "eliphos"
+      ],
+      "acronyms_en": []
+    },
+    "neomycin-polymyxin b-bacitracin": {
+      "names": [
+        "neomycin-polymyxin-bacitracin"
+      ],
+      "keywords_en": [
+        "neomycin-polymyxin b-bacitracin",
+        "neosporin",
+        "neomycin/polymyxin/bacitracin",
+        "triple antibiotic ointment"
+      ],
+      "acronyms_en": []
+    },
+    "hydrocodone-acetaminophen": {
+      "names": [
+        "hydrocodone-acetaminophen"
+      ],
+      "keywords_en": [
+        "hydrocodone-acetaminophen",
+        "vicodin",
+        "norco",
+        "lortab",
+        "hydrocodone/acetaminophen"
+      ],
+      "acronyms_en": []
+    },
+    "cetirizine": {
+      "names": [
+        "cetirizine"
+      ],
+      "keywords_en": [
+        "cetirizine",
+        "zyrtec"
+      ],
+      "acronyms_en": []
+    },
+    "isosorbide dinitrate": {
+      "names": [
+        "isosorbide dinitrate"
+      ],
+      "keywords_en": [
+        "isosorbide dinitrate",
+        "isordil",
+        "dilatrate"
+      ],
+      "acronyms_en": []
+    },
+    "tuberculin purified protein derivative": {
+      "names": [
+        "tuberculin protein"
+      ],
+      "keywords_en": [
+        "tuberculin purified protein derivative",
+        "purified protein derivative",
+        "tuberculin skin test",
+        "tuberculin",
+        "tubersol",
+        "aplisol"
+      ],
+      "acronyms_en": []
+    },
+    "octreotide": {
+      "names": [
+        "octreotide acetate"
+      ],
+      "keywords_en": [
+        "octreotide",
+        "sandostatin",
+        "octreotide acetate"
+      ],
+      "acronyms_en": []
+    },
+    "atovaquone": {
+      "names": [
+        "atovaquone suspension"
+      ],
+      "keywords_en": [
+        "atovaquone",
+        "mepron"
+      ],
+      "acronyms_en": []
+    },
+    "ezetimibe": {
+      "names": [
+        "ezetimibe"
+      ],
+      "keywords_en": [
+        "ezetimibe",
+        "zetia"
+      ],
+      "acronyms_en": []
+    },
+    "naproxen": {
+      "names": [
+        "naproxen"
+      ],
+      "keywords_en": [
+        "naproxen",
+        "naprosyn",
+        "aleve"
+      ],
+      "acronyms_en": []
+    },
+    "pancrelipase": {
+      "names": [
+        "creon 12"
+      ],
+      "keywords_en": [
+        "pancrelipase",
+        "creon",
+        "pancreaze",
+        "zenpep"
+      ],
+      "acronyms_en": []
+    },
+    "doxazosin": {
+      "names": [
+        "doxazosin"
+      ],
+      "keywords_en": [
+        "doxazosin",
+        "cardura"
+      ],
+      "acronyms_en": []
+    },
+    "timolol": {
+      "names": [
+        "timolol maleate 0.5%"
+      ],
+      "keywords_en": [
+        "timolol",
+        "timoptic",
+        "timolol maleate"
+      ],
+      "acronyms_en": []
+    },
+    "ferric gluconate": {
+      "names": [
+        "ferric gluconate"
+      ],
+      "keywords_en": [
+        "ferric gluconate",
+        "ferrlecit",
+        "sodium ferric gluconate"
+      ],
+      "acronyms_en": []
+    },
+    "guaifenesin-codeine": {
+      "names": [
+        "guaifenesin-codeine phosphate"
+      ],
+      "keywords_en": [
+        "guaifenesin-codeine",
+        "robitussin ac",
+        "guaifenesin/codeine",
+        "guaifenesin-codeine phosphate"
+      ],
+      "acronyms_en": []
+    },
+    "glipizide": {
+      "names": [
+        "glipizide"
+      ],
+      "keywords_en": [
+        "glipizide",
+        "glucotrol"
+      ],
+      "acronyms_en": []
+    },
+    "insulin glargine": {
+      "names": [
+        "insulin glargine (cvicu protocol)"
+      ],
+      "keywords_en": [
+        "insulin glargine",
+        "lantus",
+        "basaglar",
+        "toujeo"
+      ],
+      "acronyms_en": []
+    },
+    "epinephrine": {
+      "names": [
+        "epinephrine"
+      ],
+      "keywords_en": [
+        "epinephrine",
+        "adrenaline",
+        "epipen"
+      ],
+      "acronyms_en": []
+    }
+  }
+}
