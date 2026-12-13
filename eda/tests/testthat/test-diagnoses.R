@@ -432,3 +432,12 @@ test_that("počet řádků bez GEMs zahrne jen chybějící kódy 780–799", {
     icd_code = c("7806", "78650", "4019", "78650"), icd_version = "9")
   expect_equal(gems_missing_rows(diag_con(codes)), 1)
 })
+
+test_that("názvy skupin R zahrnou všechny zveřejnitelné kódy a doplní neuvedeno", {
+  codes <- rbind(bulk("R0789", "10", 10), bulk("7197", "9", 1), bulk("R51", "10", 11))
+  titles <- data.frame(icd_code = c("R0789", "R51"), icd_version = "10",
+    long_title = c("Other chest pain", "Headache"))
+  rows <- symptom_prevalence(diag_con(codes, titles = titles))
+  expect_equal(rows$nazev[rows$kandidat == "R07"], "Other chest pain")
+  expect_equal(rows$nazev[rows$kandidat == "R26"], "neuvedeno")
+})
