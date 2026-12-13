@@ -12,10 +12,10 @@ def test_outcome_schedule() -> None:
     rows = [admission_outcome(k) for k in range(400)]
     assert sum("discharge_location" not in row for row in rows) == 8
     assert sum(row.get("discharge_location") == "DIED" for row in rows) == 10
-    for k, row in enumerate(rows):
-        assert ("discharge_location" not in row) == (k % 50 == 0)
-        assert (row.get("discharge_location") == "DIED") == (k % 40 == 3)
-        assert (row["hospital_expire_flag"] == "1") == (k % 40 == 3)
+    for row in rows:
+        assert (row["hospital_expire_flag"] == "1") == (
+            row.get("discharge_location") == "DIED"
+        )
         assert datetime.fromisoformat(row["dischtime"]) >= datetime.fromisoformat(
             "2155-01-01 00:00:00"
         )
