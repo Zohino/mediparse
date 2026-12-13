@@ -151,7 +151,6 @@ test_that("rozdíly ér bez zpráv ICD-9 nelze posoudit", {
   expect_equal(era_gaps(prevalence)$kind, "nelze")
 })
 
-
 test_that("mapa CCS diagnóz zachovává počty, kategorie a oficiální popisky", {
   ccs <- read_ccs("diagnoses")
   expect_equal(sum(ccs$map$version == 9L), 15072)

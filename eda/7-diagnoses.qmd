@@ -90,7 +90,6 @@ Pojmy a jednotky jsou tyto:
 - *pásmo prevalence* `r band_text` zpráv je první kritérium výběru štítků a je stanoveno předem. Dolní mez zajišťuje dost pozitivních zpráv v každé části křížové validace, horní vyřazuje diagnózy tak časté, že klasifikace ztrácí rozlišovací smysl. Hodnoty pocházejí z pravidla stanoveného před měřením; měnit je po pohledu na data by bylo cherry-picking. Sešit pásmo jen aplikuje,
 - *souběh* je matice podílů P(sloupec | řádek), tedy podíl zpráv s kandidátem řádku, které mají i kandidáta sloupce.
 
-
 Pro extrakci rozlišujeme disjunktní třídy na úrovni kódu. Symptomový je kód ICD-10 začínající R nebo libovolný kód ICD-9 s alespoň jedním cílem GEMs 2018 [@cms2017gems] začínajícím R. Kandidátní jednotkou symptomu je tříznaková skupina R. Kód ICD-9 se započte do každé různé skupiny R svých cílů, nejvýš jednou na zprávu. Ostatní kódy patří diagnózám.
 
 Diagnózy seskupujeme přes HCUP CCS Single Level 2015 pro ICD-9-CM [@hcup2015ccs] a CCS for ICD-10-CM v2019.1 [@hcup2019ccsdx]. Mapa ICD-10-CM je beta a končí FY2019. Pro obě éry používáme stejné popisky z `dxlabel 2015.csv`; každá kategorie se v jedné zprávě počítá jednou. Pokrytí je podíl nesymptomových řádků diagnóz zmapovaných do CCS, zvlášť pro obě verze. Jmenovatelem prevalence je celý vstupní korpus, u ér všechny zprávy s diagnózou příslušné verze.
