@@ -397,14 +397,16 @@ test_that("pokrytí mapou CCS počítá jen nesymptomové řádky", {
 })
 
 test_that("překryv s poolem jmenuje kandidáta od poloviny zpráv a shodu rozhodne config", {
-  con <- diag_con(data.frame(hadm_id = paste0("h", 1:7),
-    icd_code = c("I509", "I509", "I509", "I214", "I509", "I10", "I10"), icd_version = "10"))
+  con <- diag_con(data.frame(hadm_id = c(paste0("h", 1:8), "h8", "h9"),
+    icd_code = c("I509", "I509", "I509", "I214", "I509", "I10", "I10", "4280", "I509", "I10"),
+    icd_version = c(rep("10", 7), "9", "10", "10")))
   pairs <- "(VALUES ('n-h1', 'X'), ('n-h2', 'X'), ('n-h3', 'Y'), ('n-h4', 'Y'),
-    ('n-h5', 'Z'), ('n-h6', 'Z'), ('n-h7', 'Z'), ('n-h6', 'W'), ('n-h7', 'W')) AS p(note_id, kandidat)"
-  rows <- pool_overlap(con, pairs, c("X", "Y", "Z", "W"), read_candidates(candidates_path()))
-  expect_equal(rows$kandidat, c("X", "Y", "Z", "W"))
-  expect_equal(rows$pool, c("heart_failure", "heart_failure", NA, NA))
-  expect_equal(rows$podil, c(1, 0.5, NA, NA))
+    ('n-h5', 'Z'), ('n-h6', 'Z'), ('n-h7', 'Z'), ('n-h6', 'W'), ('n-h7', 'W'),
+    ('n-h8', 'V'), ('n-h9', 'V')) AS p(note_id, kandidat)"
+  rows <- pool_overlap(con, pairs, c("X", "Y", "Z", "W", "V"), read_candidates(candidates_path()))
+  expect_equal(rows$kandidat, c("X", "Y", "Z", "W", "V"))
+  expect_equal(rows$pool, c("heart_failure", "heart_failure", NA, NA, "heart_failure"))
+  expect_equal(rows$podil, c(1, 0.5, NA, NA, 0.5))
 })
 
 test_that("GEMs symptomů mají 428 dvojic", {
