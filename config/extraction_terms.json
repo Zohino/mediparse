@@ -912,7 +912,6 @@
         "vertebral fracture",
         "vertebral fractures",
         "sacral fracture",
-        "vertebral compression fracture",
         "sternal fracture",
         "flail chest"
       ],
@@ -1856,8 +1855,6 @@
         "noncoronary stent",
         "vascular stenting",
         "vascular patch repair",
-        "vein ligation",
-        "varicose vein stripping",
         "uterine artery embolization"
       ],
       "acronyms_en": []
@@ -1934,8 +1931,6 @@
     "63": {
       "keywords_en": [
         "pericardiocentesis",
-        "dialysis catheter",
-        "hemodialysis catheter",
         "venous cutdown",
         "pericardial drain"
       ],
