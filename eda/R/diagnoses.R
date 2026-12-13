@@ -360,7 +360,7 @@ symptom_prevalence <- function(con) {
   rows$nazev <- labels$nazev[match(rows$kandidat, labels$kod)]
   rows$nazev[is.na(rows$nazev)] <- UNKNOWN_LABEL
   rows$podil <- rows$n / rows$celkem
-  ranked(rows, identity)
+  ranked(rows, rows$kandidat)
 }
 
 symptom_candidates <- function(prevalence) {

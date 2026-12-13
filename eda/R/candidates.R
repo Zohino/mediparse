@@ -30,6 +30,6 @@ era_gap_text <- function(gaps, labels, explanation) {
   )
 }
 
-ranked <- function(rows, key_order) {
-  rows[order(-rows$n, key_order(rows$kandidat), method = "radix"), , drop = FALSE]
+ranked <- function(rows, keys) {
+  rows[order(-rows$n, keys, method = "radix"), , drop = FALSE]
 }

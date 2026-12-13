@@ -48,15 +48,15 @@ admission_categories <- function(con) {
   do.call(rbind, lapply(names(attributes), function(attribute) {
     column <- attributes[[attribute]]
     rows <- DBI::dbGetQuery(con, sprintf(
-      "SELECT %s AS kandidat, count(*)::DOUBLE AS n FROM %s GROUP BY 1",
+      "SELECT %s AS kategorie, count(*)::DOUBLE AS n FROM %s GROUP BY 1",
       column, admission_notes(con)))
-    public <- !is.na(rows$kandidat) & (rows$n >= LABEL_MIN_NOTES |
-      (column == "admission_type" & rows$kandidat %in% ADMISSION_TYPES))
+    public <- !is.na(rows$kategorie) & (rows$n >= LABEL_MIN_NOTES |
+      (column == "admission_type" & rows$kategorie %in% ADMISSION_TYPES))
     known <- rows[public, , drop = FALSE]
-    known <- ranked(known, identity)
-    bins <- data.frame(kandidat = c(HIDDEN_LABEL, UNKNOWN_LABEL),
-      n = c(sum(rows$n[!public & !is.na(rows$kandidat)]), sum(rows$n[is.na(rows$kandidat)])))
+    known <- ranked(known, known$kategorie)
+    bins <- data.frame(kategorie = c(HIDDEN_LABEL, UNKNOWN_LABEL),
+      n = c(sum(rows$n[!public & !is.na(rows$kategorie)]), sum(rows$n[is.na(rows$kategorie)])))
     out <- rbind(known, bins[bins$n > 0, , drop = FALSE])
-    data.frame(atribut = rep(attribute, nrow(out)), kategorie = out$kandidat, n = out$n, row.names = NULL)
+    data.frame(atribut = rep(attribute, nrow(out)), out, row.names = NULL)
   }))
 }

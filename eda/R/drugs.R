@@ -69,7 +69,7 @@ drug_main_share <- function(con) {
 drug_prevalence <- function(con) {
   rows <- era_prevalence(con, drug_pairs(con))
   rows$podil <- rows$n / rows$celkem
-  ranked(rows, identity)
+  ranked(rows, rows$kandidat)
 }
 
 drug_published <- function(prevalence) {

@@ -83,7 +83,7 @@ code_ranking <- function(con, codes, dictionary, version, group_key = "code", pr
   rows$n <- as.numeric(rows$n)
   rows$total <- as.numeric(rows$total)
   rows <- rows[rows$n >= LABEL_MIN_NOTES, , drop = FALSE]
-  rows <- rows[order(-rows$n, rows$kod), , drop = FALSE]
+  rows <- ranked(rows, rows$kod)
   rows <- utils::head(rows, top)
   data.frame(
     kod = rows$kod,
@@ -177,12 +177,12 @@ ccs_prevalence <- function(con, ccs, codes) {
   out <- era_prevalence(con, ccs_pairs(con, ccs, codes), keys = ccs$labels$kategorie)
   out$nazev <- ccs$labels$nazev
   out$podil <- out$n / out$celkem
-  ranked(out, as.integer)
+  ranked(out, as.integer(out$kandidat))
 }
 
 ccs_candidates <- function(prevalence) {
   prevalence$podil <- prevalence$n / prevalence$celkem
-  share_candidates(ranked(prevalence, as.integer))
+  share_candidates(ranked(prevalence, as.integer(prevalence$kandidat)))
 }
 
 ccs_table <- function(rows) {
