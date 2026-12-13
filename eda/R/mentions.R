@@ -130,17 +130,18 @@ mention_agreement <- function(con, entities, negation, coded, table) {
   selects <- vapply(seq_along(entities), function(index) {
     key <- DBI::dbQuoteString(con, names(entities)[[index]])
     column <- terms[[index]]$column
-    within <- sprintf("note_id IN (SELECT note_id FROM %s WHERE kandidat = %s)", notes, key)
+    within <- "c.note_id IS NOT NULL"
     all <- count_flags(column)
     coded_counts <- count_flags(column, within)
     sprintf("
       SELECT %s AS kandidat, count(*) FILTER (WHERE %s) AS icd,
         %s AS zminka, %s AS tvrzeni, %s AS icd_zminka, %s AS icd_tvrzeni,
         count(*) AS celkem
-      FROM %s
-    ", key, within, all$zminka, all$tvrzeni, coded_counts$zminka, coded_counts$tvrzeni, flags)
+      FROM %s f LEFT JOIN (SELECT note_id FROM %s WHERE kandidat = %s) c USING (note_id)
+    ", key, within, all$zminka, all$tvrzeni, coded_counts$zminka, coded_counts$tvrzeni, flags, notes, key)
   }, character(1))
-  out <- DBI::dbGetQuery(con, paste(selects, collapse = " UNION ALL "))
+  # Samostatné dotazy uvolní hash tabulky kódů před další entitou.
+  out <- do.call(rbind, lapply(selects, function(sql) DBI::dbGetQuery(con, sql)))
   out[names(out) != "kandidat"] <- lapply(out[names(out) != "kandidat"], as.numeric)
   out[match(names(entities), out$kandidat), , drop = FALSE]
 }

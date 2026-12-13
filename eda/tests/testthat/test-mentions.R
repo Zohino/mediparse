@@ -831,3 +831,20 @@ test_that("mention_agreement počítá čtyři počty nad libovolnou relací kó
   expect_equal(out, data.frame(kandidat = "x", icd = 3, zminka = 3, tvrzeni = 2,
     icd_zminka = 2, icd_tvrzeni = 1, celkem = 4))
 })
+
+test_that("mention_agreement vystačí s malou pamětí i při velkých relacích kódů", {
+  con <- corpus_con(rep("Foo here.", 4000))
+  entities <- stats::setNames(
+    rep(list(list(keywords_en = "foo", acronyms_en = character())), 32), paste0("x", 1:32)
+  )
+  DBI::dbWriteTable(con, "memory_entity_keys", data.frame(kandidat = names(entities)), temporary = TRUE)
+  coded <- "(SELECT note_id, kandidat FROM discharge CROSS JOIN memory_entity_keys)"
+  DBI::dbExecute(con, "SET threads = 1")
+  DBI::dbExecute(con, "SET temp_directory = ''")
+  DBI::dbExecute(con, "SET memory_limit = '64MB'")
+
+  out <- mention_agreement(con, entities, MENTIONS$negation, coded, "mention_flags_memory")
+
+  expect_equal(out, data.frame(kandidat = names(entities), icd = 4000, zminka = 4000,
+    tvrzeni = 4000, icd_zminka = 4000, icd_tvrzeni = 4000, celkem = 4000))
+})
