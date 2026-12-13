@@ -37,14 +37,15 @@ ranked <- function(rows, keys) {
 ccs_prevalence <- function(con, ccs, codes) {
   out <- era_prevalence(con, ccs_pairs(con, ccs, codes), keys = ccs$labels$kategorie)
   out$nazev <- ccs$labels$nazev
-  out$podil <- out$n / out$celkem
-  ranked(out, as.integer(out$kandidat))
+  ccs_ranked(out)
 }
 
-ccs_candidates <- function(prevalence) {
-  prevalence$podil <- prevalence$n / prevalence$celkem
-  share_candidates(ranked(prevalence, as.integer(prevalence$kandidat)))
+ccs_ranked <- function(rows) {
+  rows$podil <- rows$n / rows$celkem
+  ranked(rows, as.integer(rows$kandidat))
 }
+
+ccs_candidates <- function(prevalence) share_candidates(ccs_ranked(prevalence))
 
 era_candidate_table <- function(rows) {
   data.frame(
