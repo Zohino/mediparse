@@ -22,3 +22,66 @@ test_that("lék má kód z kteréhokoli názvu a počítá se jednou", {
   out <- DBI::dbGetQuery(con, paste("SELECT * FROM", drug_entity_pairs(con, drugs), "ORDER BY note_id"))
   expect_equal(out, data.frame(note_id = c("n1", "n2"), kandidat = c("heparin", "aspirin")))
 })
+
+entity_fixture <- function() {
+  data.frame(kandidat = c("a", "b", "c"), stitek = c("A", "B", "C"),
+    icd = c(2, 0, 1), zminka = c(5, 5, 0), tvrzeni = c(5, 5, 0),
+    icd_zminka = c(1, 3, 0), icd_tvrzeni = c(1, 3, 0), celkem = 10)
+}
+
+four_classes <- function(df) {
+  list(diagnoses = df, symptoms = df[0, ], procedures = df[0, ], drugs = df[0, ])
+}
+
+test_that("entity_agreement vrátí čtyři třídy seřazené podle P(kód+ | zmínka)", {
+  con <- corpus_con(c("SVT seen.", "Hypertension.", "Hypertension again.", "Nothing."),
+    codes = c("I471", "I10", "Z99", "I10"),
+    prescriptions = data.frame(hadm_id = "h1", drug = "Heparin", drug_type = "MAIN"))
+  terms <- read_extraction_terms(extraction_terms_path())
+  terms$diagnoses <- terms$diagnoses[c("98", "106", "151")]
+  terms$diagnoses[["98"]] <- list(keywords_en = "hypertension", acronyms_en = character())
+  terms$diagnoses[["106"]] <- list(keywords_en = "supraventricular tachycardia", acronyms_en = "SVT")
+  terms$diagnoses[["151"]] <- list(keywords_en = "cirrhosis", acronyms_en = character())
+  terms$symptoms <- list(R55 = list(keywords_en = "syncope", acronyms_en = character(), label_en = "Syncope and collapse"))
+  terms$procedures <- list(`44` = list(keywords_en = "coronary artery bypass", acronyms_en = character()))
+  terms$drugs <- list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character()))
+  out <- entity_agreement(con, terms, read_candidates(candidates_path()),
+    read_text_mentions(text_mentions_path())$negation)
+  expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "drugs"))
+  expect_equal(out$diagnoses$kandidat, c("106", "98", "151"))
+  expect_equal(out$diagnoses$stitek[1], "106 Cardiac dysrhythmias")
+  expect_equal(out$diagnoses$icd_zminka / out$diagnoses$zminka, c(1, 0.5, NaN))
+  expect_equal(out$symptoms$stitek, "R55 Syncope and collapse")
+  expect_equal(out$drugs$stitek, "heparin")
+  expect_equal(c(out$drugs$icd, out$drugs$zminka), c(1, 0))
+})
+
+test_that("entity_summary spočítá entity, bez zmínky a mediány definovaných podílů", {
+  out <- entity_summary(four_classes(entity_fixture()))
+  expect_equal(out$entit, c(3, 0, 0, 0))
+  expect_equal(out$bez_zminky, c(1, 0, 0, 0))
+  expect_equal(out$median_p_icd_zminka, c(0.4, NA, NA, NA))
+  expect_equal(out$median_p_zminka_icd, c(0.25, NA, NA, NA))
+})
+
+test_that("entity_points vynechá entity s nedefinovaným podílem", {
+  out <- entity_points(four_classes(entity_fixture()))
+  expect_equal(nrow(out), 1L)
+  expect_equal(out$p_zminka_icd, 0.5)
+  expect_equal(out$p_icd_zminka, 0.2)
+  expect_equal(as.character(out$trida), "Diagnózy")
+  expect_equal(levels(out$trida), c("Diagnózy", "Symptomy", "Výkony", "Léky"))
+})
+
+test_that("entity_export zachová celé počty a klíče tříd", {
+  df <- data.frame(kandidat = "106", stitek = "106 Cardiac dysrhythmias",
+    icd = 50, zminka = 40, tvrzeni = 30, icd_zminka = 9, icd_tvrzeni = 6, celkem = 200)
+  out <- entity_export(four_classes(df))
+  expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "drugs"))
+  expect_equal(out$diagnoses[[1]]$klic, "106")
+  expect_equal(out$diagnoses[[1]]$icd, 50)
+  expect_equal(out$diagnoses[[1]]$icd_tvrzeni, 6)
+  expect_equal(out$diagnoses[[1]]$celkem, 200)
+  expect_match(jsonlite::toJSON(out, auto_unbox = TRUE), '"icd":50', fixed = TRUE)
+  expect_length(out$symptoms, 0L)
+})

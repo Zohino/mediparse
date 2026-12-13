@@ -1,0 +1,166 @@
+---
+title: "Explorační analýza datové sady: shoda kódu a zmínky entit"
+abstract: |
+  Dokument měří shodu strukturovaného kódu a textové zmínky pro diagnózy, symptomy, výkony a léky. Používá slovník zapsaný před měřením a stejnou definici zmínky a negace jako sešit 8. Zveřejňuje počty a podmíněné podíly v obou směrech, souhrn tříd a strojově čitelný vstup pro výběr entit v S68.
+---
+
+```{r}
+#| include: false
+source("../R/thesis/dua.R")
+source("R/czech.R")
+source("R/db.R")
+source("R/patients.R")
+source("R/text.R")
+source("R/selection.R")
+source("R/icd.R")
+source("R/diagnoses.R")
+source("R/mentions.R")
+source("R/procedures.R")
+source("R/drugs.R")
+source("R/entities.R")
+source("../R/thesis/export.R")
+con <- eda_connect()
+terms <- read_extraction_terms(extraction_terms_path())
+negation <- read_text_mentions(text_mentions_path())$negation
+agreement <- entity_agreement(con, terms, read_candidates(candidates_path()), negation)
+summary <- entity_summary(agreement)
+notes_text <- count_phrase(era_summary(con)$notes, c("zpráva", "zprávy", "zpráv"))
+```
+
+# Úvod
+
+Tento sešit je sedmnáctým z řady sešitů explorační analýzy. Pro extrakci z textu potřebujeme entity, které zpráva zmiňuje a mají nezávislý strukturovaný protějšek. Kandidáty určily předchozí sešity a slovník vznikl v S67b před měřením. Sešit zjišťuje shodu kódu a zmínky pro čtyři třídy a připravuje podklad pro výběr entit v S68. Práh ani výběr zde nestanovuje. Shodu poolu diagnóz a srovnání s předchozím projektem pokrývá [sešit 8](8-mentions.qmd).
+
+Data pocházejí z MIMIC-IV [@mimiciv; @johnson2023] a MIMIC-IV-Note [@mimicivnote] pod smlouvou DUA. Dokument zveřejňuje jen agregáty.
+
+# Data a metody {#sec-data}
+
+Populací je vstupní korpus jako v sešitu 8: propouštěcí zprávy s kódem ICD, splňující minimální délku z `config/input_corpus.json`, bez přesných duplicit. Tvoří jej `r notes_text`. Jednotkou je zpráva. Jmenovatelem zůstává celý korpus i u léků a výkonů; zpráva bez předpisu nebo kódu výkonu je platný kód−.
+
+Slovník `config/extraction_terms.json` obsahuje `r length(terms$diagnoses)` diagnóz, `r length(terms$symptoms)` symptomů, `r length(terms$procedures)` výkonů a `r length(terms$drugs)` lékových entit. Výrazy byly zapsány před měřením v S67b a podle výsledků se nemění.
+
+*Zmínka* a *tvrzení* mají stejnou definici jako v sešitu 8. Fráze se hledají bez ohledu na velikost písmen, mezera odpovídá libovolnému bílému znaku včetně zalomení řádku; zkratky rozlišují velikost. Hledá se na hranicích slov. Tvrzení je zmínka nalezená po vyříznutí negovaných úseků podle `config/text_mentions.json`: negační výraz a nejvýš `r negation$window_chars` znaků ke zmínce, bez překročení tečky, středníku nebo konce řádku. Entity se hledají nezávisle: fráze obsažená v delší frázi jiné entity se započte oběma. DuckDB vytvoří jednu dočasnou tabulku příznaků na třídu, tedy čtyři průchody textem.
+
+Strukturované protějšky jsou tyto:
+
+- **Diagnóza:** nesymptomový kód mapovaný do CCS, po odečtení všech kódů pod předponami poolu z `config/diagnosis_candidates.json` v příslušné verzi ICD. Například I48 patří poolu fibrilace síní a nezvedá zde kód arytmie 106.
+- **Symptom:** skupina R podle `symptom_pairs`, u ICD-9 přes GEMs, stejně jako v sešitu diagnóz.
+- **Výkon:** kategorie CCS z `procedures_icd`, stejně jako v sešitu 14.
+- **Lék:** předpis kteréhokoli názvu entity z pole `names` v `prescriptions`, bez omezení `drug_type`, stejně jako prevalence v sešitu 15. Názvy se převádějí na malá písmena, mezery se slučují a okraje ořezávají. Více názvů téže entity v jedné zprávě se počítá jednou.
+
+Počítají se zprávy s kódem, se zmínkou, s tvrzením, s kódem a zmínkou a s kódem a tvrzením. Z nich vznikají P(kód+ | zmínka), P(zmínka | kód+), P(tvrzení | kód+) a P(kód+ | tvrzení). Nulový jmenovatel znamená nedefinovaný podíl, v tabulce „–“. Všechny počty se omezují na vstupní korpus. Entity se řadí sestupně podle P(kód+ | zmínka), nedefinované na konec a při shodě podle pořadí v configu.
+
+Štítky pocházejí z configu nebo veřejných map CCS, proto se na ně práh popisků z dat nevztahuje. Počty se zveřejňují přesně. Souhrn uvádí mediány jen z definovaných podílů, graf vynechává entity s nedefinovanou osou.
+
+# Výsledky {#sec-vysledky}
+
+## Souhrn tříd
+
+@tbl-souhrn popisuje pokrytí tříd. @fig-shoda ukazuje oba směry shody bez stanovení prahu.
+
+```{r}
+#| label: tbl-souhrn
+#| tbl-cap: "Souhrn shody kódu a zmínky podle tříd entit."
+export_table(data.frame(
+  trida = summary$trida, entit = number_text(summary$entit),
+  bez_zminky = number_text(summary$bez_zminky),
+  median_p_icd_zminka = percent_text(summary$median_p_icd_zminka, 1),
+  median_p_zminka_icd = percent_text(summary$median_p_zminka_icd, 1)),
+  col.names = c("Třída", "Entit", "Bez zmínky", "Medián P(kód+ | zmínka) (%)", "Medián P(zmínka | kód+) (%)"),
+  align = "lrrrr")
+```
+
+*Zdroj:* shoda slovníku `config/extraction_terms.json` s kódy a textem vstupního korpusu.
+
+```{r}
+#| label: fig-shoda
+#| fig-cap: "Shoda kódu a zmínky entit v obou směrech podle tříd."
+#| fig-width: 6.5
+#| fig-height: 5.5
+plot <- ggplot2::ggplot(entity_points(agreement), ggplot2::aes(p_zminka_icd, p_icd_zminka)) +
+  ggplot2::geom_point(alpha = 0.6) +
+  ggplot2::facet_wrap(~trida, ncol = 2, drop = FALSE) +
+  ggplot2::scale_x_continuous(limits = c(0, 1), labels = percent_axis) +
+  ggplot2::scale_y_continuous(limits = c(0, 1), labels = percent_axis) +
+  ggplot2::labs(x = "P(zmínka | kód+)", y = "P(kód+ | zmínka)") +
+  theme_thesis()
+export_figure(plot, height_cm = 14)
+```
+
+## Diagnózy
+
+```{r}
+#| label: tbl-diagnozy
+#| tbl-cap: "Diagnózy: shoda kódu a zmínky."
+#| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
+export_table(agreement_table(agreement$diagnoses, agreement$diagnoses$stitek),
+  col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
+    "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
+  align = "lrrrrrrr")
+```
+
+*Zdroj:* nesymptomové diagnózy CCS mimo předpony poolu a text `discharge`; štítky z configu a veřejných map.
+
+## Symptomy
+
+```{r}
+#| label: tbl-symptomy
+#| tbl-cap: "Symptomy: shoda kódu a zmínky."
+#| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
+export_table(agreement_table(agreement$symptoms, agreement$symptoms$stitek),
+  col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
+    "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
+  align = "lrrrrrrr")
+```
+
+*Zdroj:* skupiny R včetně mapování ICD-9 přes GEMs a text `discharge`; štítky z configu a veřejných map.
+
+## Výkony
+
+```{r}
+#| label: tbl-vykony
+#| tbl-cap: "Výkony: shoda kódu a zmínky."
+#| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
+export_table(agreement_table(agreement$procedures, agreement$procedures$stitek),
+  col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
+    "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
+  align = "lrrrrrrr")
+```
+
+*Zdroj:* kategorie CCS výkonů z `procedures_icd` a text `discharge`; štítky z configu a veřejných map.
+
+## Léky
+
+```{r}
+#| label: tbl-leky
+#| tbl-cap: "Léky: shoda kódu a zmínky."
+#| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
+export_table(agreement_table(agreement$drugs, agreement$drugs$stitek),
+  col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
+    "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
+  align = "lrrrrrrr")
+```
+
+*Zdroj:* předpisy z `prescriptions` podle názvů entit a text `discharge`; štítky z configu a veřejných map.
+
+# Shrnutí a rozhodnutí {#sec-shrnuti}
+
+Mediány P(kód+ | zmínka) jsou pro diagnózy `r percent_label(summary$median_p_icd_zminka[1], 1)`, symptomy `r percent_label(summary$median_p_icd_zminka[2], 1)`, výkony `r percent_label(summary$median_p_icd_zminka[3], 1)` a léky `r percent_label(summary$median_p_icd_zminka[4], 1)`. Mediány P(zmínka | kód+) jsou ve stejném pořadí `r percent_label(summary$median_p_zminka_icd[1], 1)`, `r percent_label(summary$median_p_zminka_icd[2], 1)`, `r percent_label(summary$median_p_zminka_icd[3], 1)` a `r percent_label(summary$median_p_zminka_icd[4], 1)`.
+
+Počty všech entit se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. S68 nad nimi zvolí práh P(kód+ | zmínka) a vybere entity extrakce. Tento sešit práh nestanovuje. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
+
+# Omezení {#sec-omezeni}
+
+Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | kód+). Léky v textu zahrnují domácí a propouštěcí medikaci bez předpisu v hospitalizaci, což snižuje P(kód+ | zmínka). Výkon v textu může patřit dřívější hospitalizaci. Symptomy se kódují neúplně, takže P(kód+ | zmínka) podhodnocuje přesnost zmínky; S68 to musí při výběru zohlednit.
+
+Výrazy napsal jazykový model z definic, nejsou z validovaného lexikonu. Zkratky jsou víceznačné. Oddíl Allergies jmenuje léky bez negačního výrazu a typicky bez předpisu, takže snižuje P(kód+ | zmínka) i P(kód+ | tvrzení), hlavně u antibiotik a opioidů. U kategorií s kódy pod předponami poolu snižuje odečet poolu i P(kód+ | zmínka) obecných výrazů: „arrhythmia“ u zprávy jen s fibrilací síní zůstává zmínkou bez kódu této entity, protože entita je pojmově užší než slovo.
+
+Negace je dolní odhad jako v sešitu 8: nepozná negaci za termínem, hypotézy ani časovost; hladové okno může naopak vyříznout i kladnou zmínku. Měří se celý vstupní korpus včetně evaluačních pacientů, takže výběr entit v S68 je vidí (riziko D41). Výrazy se po měření nemění.
+
+```{r}
+#| label: shoda-entit
+#| include: false
+export_json(entity_export(agreement))
+```
+
+{{< include _partials/appendix.qmd >}}
