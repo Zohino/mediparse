@@ -6,6 +6,7 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.icd import IcdVersion
 from mediparse.domain.language import Language
 from mediparse.domain.section_headers import LexiconSection, SectionLexicon
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
@@ -230,3 +231,18 @@ def mimic_rows_of(
         Řádky discharge a diagnoses_icd bez doplnění EDA.
     """
     return synthetic_mimic_rows(notes, codes, read_manifest(REPOSITORY_MIMIC_MANIFEST))
+
+
+def half_era_notes() -> tuple[list[dict[str, str]], dict[int, IcdVersion]]:
+    """Připraví 400 zpráv s polovinou pacientů v každé éře.
+
+    Returns:
+        Zprávy a verze ICD jejich pacientů.
+    """
+    return (
+        [
+            {"note_id": f"n{k:03}", "subject_id": str(k), "hadm_id": str(k)}
+            for k in range(400)
+        ],
+        {k: IcdVersion.NINE if k < 200 else IcdVersion.TEN for k in range(400)},
+    )

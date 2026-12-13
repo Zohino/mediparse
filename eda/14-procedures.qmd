@@ -14,6 +14,7 @@ source("R/text.R")
 source("R/selection.R")
 source("R/icd.R")
 source("R/diagnoses.R")
+source("R/candidates.R")
 source("R/procedures.R")
 source("../R/thesis/export.R")
 con <- eda_connect()
@@ -64,11 +65,8 @@ export_table(data.frame(
 
 ```{r}
 #| include: false
-n_codes <- summary$per_note$n_codes
-size <- if (length(n_codes)) {
-  paste0("Medián je ", format_number(stats::median(n_codes)), ", 90. percentil ",
-    format_number(stats::quantile(n_codes, 0.9)), " a maximum ", format_number(max(n_codes)), ".")
-} else "Počet kódů nelze shrnout: žádná zpráva nemá výkon."
+size <- per_note_text(summary$per_note$n_codes,
+  "Počet kódů nelze shrnout: žádná zpráva nemá výkon.")
 ```
 
 `r size` @fig-pocet zachycuje počet kódů mezi zprávami s výkonem.
@@ -76,9 +74,7 @@ size <- if (length(n_codes)) {
 ```{r}
 #| label: fig-pocet
 #| fig-cap: "Počet různých kódů výkonů na zprávu s výkonem."
-plot <- ggplot2::ggplot(summary$per_note, ggplot2::aes(n_codes)) +
-  ggplot2::geom_histogram(binwidth = 1, boundary = 0.5) +
-  ggplot2::labs(x = "Kódy výkonů na zprávu", y = "Zprávy") + theme_thesis()
+plot <- per_note_figure(summary$per_note, "n_codes", "Kódy výkonů na zprávu")
 export_figure(plot, height_cm = 10)
 ```
 
@@ -152,7 +148,7 @@ export_figure(plot, height_cm = 20)
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
 - **Kandidáti extrakce pro S67.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % zpráv splňují: ", join_labels(candidates$nazev), ". S67 změří jejich zmínky v textu a p(icd|mention).") else "Kandidáty nelze vybrat: korpus je prázdný."`
-- **Rozdíly ér.** `r switch(gaps$kind, rozdily = if (nrow(gaps$gaps) == 0L) paste0("Žádný kandidát nemá prevalenci v jedné éře víc než ", ratio_text, "krát větší než v druhé.") else paste0("Poměr prevalencí větší než ", ratio_text, " mají kandidáti: ", join_labels(label_of(gaps$gaps$kandidat)), ". Rozdíl může odrážet beta mapu nebo kódovací praxi a populaci."), nelze = "Rozdíly nelze posoudit: chybí kandidáti nebo zprávy jedné éry.")`
+- **Rozdíly ér.** `r era_gap_text(gaps, label_of(gaps$gaps$kandidat), "beta mapu nebo kódovací praxi a populaci")`
 - **Kategorie bez PCS.** `r if (length(missing) == 0L) "Žádný kandidát nepatří mezi kategorie bez protějšku PCS." else paste0("Kandidáti z kategorií bez protějšku PCS: ", join_labels(label_of(missing)), ". U nich je rozdíl ér daný mapou.")`
 - **Prázdný slot.** `r if (summary$notes > 0) paste0("Bez výkonu je ", percent_label(summary$notes - summary$with_procedure, summary$notes), " zpráv. Prázdný slot výkonu je u nich platný stav, ne chyba extrakce.") else "Podíl zpráv bez výkonu nelze určit: korpus je prázdný."`
 - **Nezmapované výkony.** `r if (nrow(coverage)) paste0(join_labels(paste0("ICD-", coverage$version, ": ", percent_label(coverage$rows - coverage$mapped, coverage$rows))), " řádků není zmapováno.", if (any(coverage$rows > coverage$mapped)) " S67 musí počítat s neúplností reference." else " Všechny řádky výkonů jsou zmapované.") else "Pokrytí mapou nelze určit: nejsou řádky výkonů."`

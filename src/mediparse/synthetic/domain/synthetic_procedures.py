@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from operator import itemgetter
 from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.icd import IcdCode, IcdVersion
+from mediparse.synthetic.domain.synthetic_schedule import scheduled_notes
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -76,11 +76,8 @@ def procedure_tables(
     rows = []
     dictionary = {}
     sequences: dict[str, int] = {}
-    for index, note in enumerate(sorted(discharge, key=itemgetter("note_id"))):
-        version = versions[int(note["subject_id"])]
-        for step, nine, ten in _PROCEDURES:
-            if index % step:
-                continue
+    for step, nine, ten in _PROCEDURES:
+        for note, version in scheduled_notes(discharge, versions, step):
             code, title = nine if version is IcdVersion.NINE else ten
             hadm = note["hadm_id"]
             sequences[hadm] = sequences.get(hadm, 0) + 1

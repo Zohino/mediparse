@@ -1,5 +1,3 @@
-CANDIDATE_SHARE <- 0.01
-
 ccs_paths <- function() {
   list(
     icd9 = project_path("resources", "icd", "Single_Level_CCS_2015.zip"),
@@ -66,24 +64,11 @@ ccs_coverage <- function(con, ccs) {
 
 ccs_prevalence <- function(con, ccs) {
   codes <- procedure_codes(con)
-  eras <- note_eras(con, diagnosis_codes(con))
-  era <- era_summary(con)
   map <- ccs_map_table(con, ccs)
-  found <- DBI::dbGetQuery(con, sprintf("
-    SELECT m.kategorie,
-      count(DISTINCT p.note_id)::DOUBLE AS n,
-      count(DISTINCT p.note_id) FILTER (WHERE e.v9)::DOUBLE AS n9,
-      count(DISTINCT p.note_id) FILTER (WHERE e.v10)::DOUBLE AS n10
-    FROM %s p JOIN %s m USING (code, version)
-    LEFT JOIN %s e USING (note_id)
-    GROUP BY m.kategorie
-  ", codes, map, eras))
-  out <- merge(ccs$labels, found, by = "kategorie", all.x = TRUE, sort = FALSE)
-  names(out)[names(out) == "kategorie"] <- "kandidat"
-  for (column in c("n", "n9", "n10")) out[[column]][is.na(out[[column]])] <- 0
-  out$celkem <- era$notes
-  out$celkem9 <- era$n9
-  out$celkem10 <- era$n10
+  pairs <- sprintf("(SELECT p.note_id, m.kategorie AS kandidat
+    FROM %s p JOIN %s m USING (code, version))", codes, map)
+  out <- era_prevalence(con, pairs, keys = ccs$labels$kategorie)
+  out$nazev <- ccs$labels$nazev
   ccs_ordered(out)
 }
 
@@ -94,14 +79,11 @@ ccs_ordered <- function(rows) {
 
 ccs_candidates <- function(prevalence) {
   rows <- if ("podil" %in% names(prevalence)) prevalence else ccs_ordered(prevalence)
-  rows[!is.na(rows$podil) & rows$podil >= CANDIDATE_SHARE, , drop = FALSE]
+  share_candidates(rows)
 }
 
 ccs_table <- function(rows) {
   data.frame(
-    kategorie = rows$kandidat, nazev = rows$nazev, n = number_text(rows$n),
-    podil = percent_text(rows$n, rows$celkem),
-    icd9 = percent_text(rows$n9, rows$celkem9),
-    icd10 = percent_text(rows$n10, rows$celkem10)
+    kategorie = rows$kandidat, nazev = rows$nazev, era_share_text(rows)
   )
 }
