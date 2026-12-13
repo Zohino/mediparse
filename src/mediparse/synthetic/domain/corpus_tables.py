@@ -31,7 +31,9 @@ def corpus_tables(
     diagnoses: Sequence[Mapping[str, str]],
     codes: DiagnosisCodes,
 ) -> dict[str, list[dict[str, str]]]:
-    """Doplní discharge a diagnoses_icd o pokrytí EDA, demografii, výkony, léky a číselníky.
+    """Doplní discharge a diagnoses_icd o pokrytí EDA a syntetické charakteristiky.
+
+    Přidá demografii, výsledky přijetí, úmrtí, měření omr, výkony, léky a číselníky.
 
     Returns:
         Deset tabulek EDA s korpusovými fakty a doplněným pokrytím.
