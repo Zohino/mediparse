@@ -37,8 +37,11 @@ read_extraction_terms <- function(path) {
 read_text_mentions <- function(path) {
   invalid <- function() stop("Neplatný config text_mentions.json: ", path, call. = FALSE)
   raw <- tryCatch(jsonlite::read_json(path), error = function(error) invalid())
-  if (!object_keys(raw, "negation") ||
-      !object_keys(raw$negation, c("cues", "window_chars"))) invalid()
+  valid <- object_keys(raw, "negation") &&
+    object_keys(raw$negation, c("cues", "window_chars")) &&
+    is.integer(raw$negation$window_chars) && length(raw$negation$window_chars) == 1L &&
+    raw$negation$window_chars >= 0L && all(vapply(raw$negation$cues, scalar_text, logical(1)))
+  if (!valid) invalid()
   list(negation = list(
     cues = as.character(unlist(raw$negation$cues)),
     window_chars = as.integer(raw$negation$window_chars)

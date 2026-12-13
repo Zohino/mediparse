@@ -812,7 +812,12 @@ test_that("výrazy mají tvar fráze a zkratky", {
 test_that("read_text_mentions odmítne neplatný tvar", {
   path <- withr::local_tempfile(fileext = ".json")
   for (raw in c('{"negation":{"cues":["no"],"window_chars":40},"symptoms":{}}',
-                '{"negation":{"cues":["no"]}}')) {
+                '{"negation":{"cues":["no"]}}',
+                '{"negation":{"cues":["no"],"window_chars":"40"}}',
+                '{"negation":{"cues":["no"],"window_chars":40.5}}',
+                '{"negation":{"cues":["no"],"window_chars":-1}}',
+                '{"negation":{"cues":["no"],"window_chars":[40,41]}}',
+                '{"negation":{"cues":[1],"window_chars":40}}')) {
     writeLines(raw, path)
     expect_error(read_text_mentions(path), "Neplatný config text_mentions.json")
   }
