@@ -64,3 +64,14 @@ test_that("kvantily devíti řádků se skryjí", {
   rows <- omr_names(con)
   expect_true(all(is.na(rows[c("median", "q1", "q3")])))
 })
+
+test_that("text přírůstků oken uvádí rozdíly v procentních bodech", {
+  rows <- omr_prevalence(outcome_fixture())
+  expect_equal(window_gain_text(rows, 5), paste0(
+    "krevní tlak: od 30 dní před přijetím +0,0 procentního bodu, kdykoli +40,0 procentního bodu proti hospitalizaci; ",
+    "hmotnost: od 30 dní před přijetím +0,0 procentního bodu, kdykoli +20,0 procentního bodu proti hospitalizaci; ",
+    "výška: od 30 dní před přijetím +0,0 procentního bodu, kdykoli +40,0 procentního bodu proti hospitalizaci; ",
+    "BMI: od 30 dní před přijetím +20,0 procentního bodu, kdykoli +20,0 procentního bodu proti hospitalizaci; ",
+    "eGFR: od 30 dní před přijetím +0,0 procentního bodu, kdykoli +0,0 procentního bodu proti hospitalizaci"
+  ))
+})

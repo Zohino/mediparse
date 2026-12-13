@@ -71,3 +71,10 @@ omr_table <- function(rows) {
     okno30 = percent_text(rows$okno30, rows$celkem),
     kdykoli = percent_text(rows$kdykoli, rows$celkem))
 }
+
+window_gain_text <- function(rows, notes) {
+  paste0(rows$kandidat, ": od 30 dní před přijetím +",
+    percent_text(rows$okno30 - rows$n, notes), " procentního bodu, kdykoli +",
+    percent_text(rows$kdykoli - rows$n, notes), " procentního bodu proti hospitalizaci",
+    collapse = "; ")
+}
