@@ -70,7 +70,11 @@
         "hyperkalemia",
         "dehydration",
         "acidosis",
-        "alkalosis"
+        "alkalosis",
+        "fluid overload",
+        "volume overload",
+        "hypovolemia",
+        "volume depletion"
       ],
       "acronyms_en": []
     },
@@ -81,9 +85,12 @@
         "bipolar disorder",
         "bipolar",
         "mania",
-        "dysthymia"
+        "dysthymia",
+        "major depression"
       ],
-      "acronyms_en": []
+      "acronyms_en": [
+        "MDD"
+      ]
     },
     "99": {
       "keywords_en": [
@@ -589,7 +596,9 @@
         "c. difficile",
         "infectious gastroenteritis",
         "salmonella enteritis",
-        "campylobacter enteritis"
+        "campylobacter enteritis",
+        "c. diff",
+        "c diff"
       ],
       "acronyms_en": []
     },
@@ -1790,7 +1799,9 @@
       ],
       "keywords_en": [
         "potassium chloride",
-        "potassium cl"
+        "potassium cl",
+        "k-dur",
+        "klor-con"
       ],
       "acronyms_en": [
         "KCl"
@@ -1991,7 +2002,10 @@
       "keywords_en": [
         "vitamin d supplement",
         "vitamin d supplementation",
-        "vitamin d replacement"
+        "vitamin d replacement",
+        "cholecalciferol",
+        "ergocalciferol",
+        "vitamin d3"
       ],
       "acronyms_en": []
     },
@@ -4034,7 +4048,9 @@
         "tubersol",
         "aplisol"
       ],
-      "acronyms_en": []
+      "acronyms_en": [
+        "PPD"
+      ]
     },
     "octreotide": {
       "names": [
