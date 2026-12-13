@@ -46,11 +46,6 @@ entity_points <- function(agreement) {
 }
 
 entity_export <- function(agreement) {
-  lapply(agreement, function(rows) {
-    lapply(seq_len(nrow(rows)), function(index) {
-      row <- rows[index, ]
-      c(list(klic = row$kandidat, stitek = row$stitek),
-        as.list(row[c("icd", "zminka", "tvrzeni", "icd_zminka", "icd_tvrzeni", "celkem")]))
-    })
-  })
+  lapply(agreement, function(rows) data.frame(klic = rows$kandidat,
+    rows[c("stitek", "icd", "zminka", "tvrzeni", "icd_zminka", "icd_tvrzeni", "celkem")]))
 }
