@@ -1815,6 +1815,19 @@
     }
   },
   "procedures": {
+    "54": {
+      "keywords_en": [
+        "central venous catheter",
+        "central line",
+        "arterial line",
+        "arterial catheter",
+        "peripherally inserted central catheter",
+        "umbilical venous catheter"
+      ],
+      "acronyms_en": [
+        "PICC"
+      ]
+    },
     "216": {
       "keywords_en": [
         "intubation",
@@ -1839,6 +1852,19 @@
         "TPN"
       ]
     },
+    "61": {
+      "keywords_en": [
+        "peripheral angioplasty",
+        "noncoronary angioplasty",
+        "noncoronary stent",
+        "vascular stenting",
+        "vascular patch repair",
+        "vein ligation",
+        "varicose vein stripping",
+        "uterine artery embolization"
+      ],
+      "acronyms_en": []
+    },
     "47": {
       "keywords_en": [
         "cardiac catheterization",
@@ -1852,6 +1878,23 @@
         "LHC",
         "RHC"
       ]
+    },
+    "231": {
+      "keywords_en": [
+        "hyperbaric oxygen",
+        "therapeutic hypothermia",
+        "wound irrigation",
+        "catheter irrigation",
+        "stereotactic radiosurgery",
+        "intracranial pressure monitoring",
+        "therapeutic plasma exchange",
+        "plasmapheresis",
+        "photopheresis",
+        "inhaled nitric oxide",
+        "thrombolysis",
+        "thrombolytic infusion"
+      ],
+      "acronyms_en": []
     },
     "70": {
       "keywords_en": [
@@ -1877,6 +1920,32 @@
         "CVVHD",
         "CRRT"
       ]
+    },
+    "98": {
+      "keywords_en": [
+        "endoscopic sphincterotomy",
+        "biliary stent",
+        "pancreatic stent",
+        "percutaneous cholecystostomy",
+        "biliary tube irrigation",
+        "pancreatic duct dilation",
+        "endoscopic bile stone removal",
+        "nasobiliary tube"
+      ],
+      "acronyms_en": []
+    },
+    "63": {
+      "keywords_en": [
+        "pericardiocentesis",
+        "coronary stent",
+        "coronary stenting",
+        "coronary drug-eluting stent",
+        "dialysis catheter",
+        "hemodialysis catheter",
+        "venous cutdown",
+        "pericardial drain"
+      ],
+      "acronyms_en": []
     },
     "224": {
       "keywords_en": [
@@ -1956,6 +2025,33 @@
         "PTCA"
       ]
     },
+    "99": {
+      "keywords_en": [
+        "pancreatectomy",
+        "hepatectomy",
+        "liver resection",
+        "hepatic lobectomy",
+        "hepaticojejunostomy",
+        "choledochojejunostomy",
+        "pancreaticojejunostomy",
+        "pancreaticoduodenectomy",
+        "whipple procedure"
+      ],
+      "acronyms_en": []
+    },
+    "227": {
+      "keywords_en": [
+        "pulmonary artery catheter",
+        "swan-ganz catheter",
+        "central venous pressure monitoring",
+        "fractional flow reserve",
+        "pacemaker interrogation",
+        "tonometry",
+        "polysomnography",
+        "esophageal manometry"
+      ],
+      "acronyms_en": []
+    },
     "43": {
       "keywords_en": [
         "valve replacement",
@@ -1969,11 +2065,52 @@
         "TAVR"
       ]
     },
+    "67": {
+      "keywords_en": [
+        "lymph node biopsy",
+        "lymph node excision",
+        "lymphadenectomy",
+        "lymph node dissection",
+        "splenic biopsy",
+        "spleen biopsy",
+        "thoracic duct ligation",
+        "donor bone marrow aspiration"
+      ],
+      "acronyms_en": []
+    },
     "76": {
       "keywords_en": [
         "colonoscopy",
         "colonoscopic",
         "colonic biopsy"
+      ],
+      "acronyms_en": []
+    },
+    "97": {
+      "keywords_en": [
+        "laparoscopic liver biopsy",
+        "pancreatic biopsy",
+        "peritoneal biopsy",
+        "abdominal wall biopsy",
+        "biliary biopsy",
+        "bile duct biopsy",
+        "sphincter of oddi manometry",
+        "diagnostic peritoneal lavage"
+      ],
+      "acronyms_en": []
+    },
+    "160": {
+      "keywords_en": [
+        "fasciotomy",
+        "fasciectomy",
+        "tenotomy",
+        "tenolysis",
+        "tendon repair",
+        "tendon transfer",
+        "rotator cuff repair",
+        "bursectomy",
+        "achilles tenotomy",
+        "adductor tenotomy"
       ],
       "acronyms_en": []
     },
@@ -2013,12 +2150,41 @@
       ],
       "acronyms_en": []
     },
+    "96": {
+      "keywords_en": [
+        "enterotomy",
+        "colotomy",
+        "anal fistulotomy",
+        "anal fistulectomy",
+        "anal sphincterotomy",
+        "rectopexy",
+        "rectal prolapse repair",
+        "colostomy revision",
+        "ileostomy revision",
+        "intestinal anastomosis revision"
+      ],
+      "acronyms_en": []
+    },
     "84": {
       "keywords_en": [
         "cholecystectomy",
         "laparoscopic cholecystectomy",
         "common bile duct exploration",
         "common duct exploration"
+      ],
+      "acronyms_en": []
+    },
+    "9": {
+      "keywords_en": [
+        "cranioplasty",
+        "duraplasty",
+        "nerve repair",
+        "neuroplasty",
+        "sympathectomy",
+        "spinal cord stimulator",
+        "deep brain stimulator",
+        "external ventricular drain",
+        "ventriculostomy"
       ],
       "acronyms_en": []
     },
@@ -2067,6 +2233,23 @@
       ],
       "acronyms_en": [
         "DCCV"
+      ]
+    },
+    "49": {
+      "keywords_en": [
+        "pericardial window",
+        "pericardiotomy",
+        "pericardiectomy",
+        "intra-aortic balloon pump",
+        "ventricular assist device",
+        "left ventricular assist device",
+        "cardiac ablation",
+        "atrial septal defect repair",
+        "ventricular septal defect repair"
+      ],
+      "acronyms_en": [
+        "IABP",
+        "LVAD"
       ]
     }
   },
