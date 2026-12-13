@@ -82,3 +82,12 @@ drug_table <- function(rows) {
   data.frame(nazev = rows$kandidat, era_share_text(rows),
     main = percent_text(rows$main, 1))
 }
+
+drug_entity_pairs <- function(con, drugs) {
+  drug_names <- lapply(drugs, `[[`, "names")
+  DBI::dbWriteTable(con, "drug_entity_names", data.frame(
+    name = unlist(drug_names, use.names = FALSE), kandidat = rep(names(drugs), lengths(drug_names))
+  ), temporary = TRUE, overwrite = TRUE)
+  sprintf("(SELECT DISTINCT p.note_id, n.kandidat FROM %s p
+    JOIN drug_entity_names n ON p.kandidat = n.name)", drug_pairs(con))
+}
