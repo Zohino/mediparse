@@ -224,14 +224,6 @@ test_that("dvojice s P(j | i) ≥ 0,5 se jmenují", {
   expect_equal(out$pairs$sloupec, "dm")
 })
 
-test_that("příznaky zachovají i čtyři zprávy ze sta", {
-  out <- symptom_share(list(notes = 100, symptom = 4))
-
-  expect_equal(out$kind, "share")
-  expect_equal(out$n, 4)
-  expect_equal(out$share, 0.04)
-})
-
 test_that("tabulka éry uvede nulu příznaků i pro prázdný korpus", {
   era <- list(notes = 0, only9 = 0, only10 = 0, both = 0, neither = 0, symptom = 0)
 
@@ -265,7 +257,6 @@ test_that("prázdný korpus vede do větví nelze", {
   expect_equal(uncovered_charlson(counts, pool, era$notes)$kind, "nelze")
   expect_equal(redundant_pairs(cells)$kind, "nelze")
   expect_equal(era_gaps(published)$kind, "nelze")
-  expect_equal(symptom_share(era)$kind, "nelze")
 })
 
 test_that("read_candidates načte reálný config a každý kandidát je úplný", {
@@ -359,4 +350,85 @@ test_that("audit prázdné tabulky Charlsonových kategorií nelze provést", {
   counts <- data.frame(kategorie = character(), n = numeric())
 
   expect_equal(uncovered_charlson(counts, POOL, 100)$kind, "nelze")
+})
+
+extraction_fixture <- function(env = parent.frame()) {
+  diag_con(data.frame(hadm_id = rep(paste0("h", 1:5), each = 2),
+    icd_code = c("R0789", "I10", "78650", "4019", "7840", "78050", "R51", "U071", "78499", "7197"),
+    icd_version = rep(c("10", "9", "9", "10", "9"), each = 2)), env = env)
+}
+
+test_that("symptomy se seskupují do skupin R a ICD-9 přes GEMs", {
+  rows <- symptom_prevalence(extraction_fixture())
+  expect_equal(rows$kandidat, c("R07", "R51", "R06", "R19", "R26"))
+  expect_equal(rows$n, c(2, 2, 1, 1, 1))
+  expect_equal(rows$n9, c(1, 1, 1, 1, 1))
+  expect_equal(rows$n10, c(1, 1, 0, 0, 0))
+  expect_true(all(rows$celkem == 5))
+  expect_true(all(rows$celkem9 == 3))
+  expect_true(all(rows$celkem10 == 2))
+})
+
+test_that("kategorie CCS diagnóz vynechávají symptomové kódy", {
+  con <- extraction_fixture()
+  rows <- ccs_prevalence(con, read_ccs("diagnoses"), nonsymptom_codes(con))
+  expect_equal(nrow(rows), 285L)
+  selected <- rows[match(c("98", "259", "102", "84", "204"), rows$kandidat), ]
+  expect_equal(selected$n, c(2, 1, 0, 0, 0))
+  expect_equal(selected$n9, c(1, 1, 0, 0, 0))
+  expect_equal(selected$n10, c(1, 0, 0, 0, 0))
+})
+
+test_that("pokrytí mapou CCS počítá jen nesymptomové řádky", {
+  con <- extraction_fixture()
+  rows <- ccs_coverage(con, read_ccs("diagnoses"), nonsymptom_codes(con))
+  expect_equal(rows$version, c(9L, 10L))
+  expect_equal(rows$rows, c(2, 2))
+  expect_equal(rows$mapped, c(2, 1))
+})
+
+test_that("překryv s poolem jmenuje kandidáta od poloviny zpráv a shodu rozhodne config", {
+  con <- diag_con(data.frame(hadm_id = c(paste0("h", 1:8), "h8", "h9"),
+    icd_code = c("I509", "I509", "I509", "I214", "I509", "I10", "I10", "4280", "I509", "I10"),
+    icd_version = c(rep("10", 7), "9", "10", "10")))
+  pairs <- "(VALUES ('n-h1', 'X'), ('n-h2', 'X'), ('n-h3', 'Y'), ('n-h4', 'Y'),
+    ('n-h5', 'Z'), ('n-h6', 'Z'), ('n-h7', 'Z'), ('n-h6', 'W'), ('n-h7', 'W'),
+    ('n-h8', 'V'), ('n-h9', 'V')) AS p(note_id, kandidat)"
+  rows <- pool_overlap(con, pairs, c("X", "Y", "Z", "W", "V"), read_candidates(candidates_path()))
+  expect_equal(rows$kandidat, c("X", "Y", "Z", "W", "V"))
+  expect_equal(rows$pool, c("heart_failure", "heart_failure", NA, NA, "heart_failure"))
+  expect_equal(rows$podil, c(1, 0.5, NA, NA, 0.5))
+})
+
+test_that("GEMs symptomů mají 428 dvojic", {
+  con <- mimic_con()
+  rows <- DBI::dbReadTable(con, symptom_gems(con))
+  expect_equal(nrow(rows), 428L)
+  expect_equal(length(unique(rows$code)), 418L)
+  expect_equal(length(unique(rows$grp)), 86L)
+  pairs <- paste(rows$code, rows$grp)
+  expect_true(all(c("7840 R51", "7197 R26", "99592 R65") %in% pairs))
+  expect_false("7840 G44" %in% pairs)
+  expect_false("78050" %in% rows$code)
+})
+
+test_that("skupina R s devíti zprávami se nezveřejní", {
+  rows <- published_prevalence(c(R55 = 9, R07 = 10), total = 500)
+  rows$podil <- rows$n / rows$celkem
+  expect_equal(symptom_candidates(rows)$kandidat, "R07")
+})
+
+test_that("počet řádků bez GEMs zahrne jen chybějící kódy 780–799", {
+  codes <- data.frame(hadm_id = paste0("h", 1:4),
+    icd_code = c("7806", "78650", "4019", "78650"), icd_version = "9")
+  expect_equal(gems_missing_rows(diag_con(codes)), 1)
+})
+
+test_that("názvy skupin R zahrnou všechny zveřejnitelné kódy a doplní neuvedeno", {
+  codes <- rbind(bulk("R0789", "10", 10), bulk("7197", "9", 1), bulk("R51", "10", 11))
+  titles <- data.frame(icd_code = c("R0789", "R51"), icd_version = "10",
+    long_title = c("Other chest pain", "Headache"))
+  rows <- symptom_prevalence(diag_con(codes, titles = titles))
+  expect_equal(rows$nazev[rows$kandidat == "R07"], "Other chest pain")
+  expect_equal(rows$nazev[rows$kandidat == "R26"], "neuvedeno")
 })

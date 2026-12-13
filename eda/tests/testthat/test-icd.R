@@ -150,3 +150,15 @@ test_that("rozdíly ér bez zpráv ICD-9 nelze posoudit", {
 
   expect_equal(era_gaps(prevalence)$kind, "nelze")
 })
+
+test_that("mapa CCS diagnóz zachovává počty, kategorie a oficiální popisky", {
+  ccs <- read_ccs("diagnoses")
+  expect_equal(sum(ccs$map$version == 9L), 15072)
+  expect_equal(sum(ccs$map$version == 10L), 72446)
+  expect_equal(nrow(ccs$labels), 285L)
+  expect_equal(ccs$icd10_missing, c("150", "260"))
+  expect_equal(ccs$map$kategorie[ccs$map$code == "4019" & ccs$map$version == 9L], "98")
+  expect_equal(ccs$map$kategorie[ccs$map$code == "I10" & ccs$map$version == 10L], "98")
+  expect_equal(ccs$labels$nazev[ccs$labels$kategorie == "98"], "Essential hypertension")
+  expect_false(any(grepl("'|^ | $", c(ccs$map$code, ccs$map$kategorie))))
+})

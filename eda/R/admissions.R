@@ -53,7 +53,7 @@ admission_categories <- function(con) {
     public <- !is.na(rows$kategorie) & (rows$n >= LABEL_MIN_NOTES |
       (column == "admission_type" & rows$kategorie %in% ADMISSION_TYPES))
     known <- rows[public, , drop = FALSE]
-    known <- known[order(-known$n, known$kategorie, method = "radix"), , drop = FALSE]
+    known <- ranked(known, known$kategorie)
     bins <- data.frame(kategorie = c(HIDDEN_LABEL, UNKNOWN_LABEL),
       n = c(sum(rows$n[!public & !is.na(rows$kategorie)]), sum(rows$n[is.na(rows$kategorie)])))
     out <- rbind(known, bins[bins$n > 0, , drop = FALSE])

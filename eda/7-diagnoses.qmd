@@ -1,7 +1,7 @@
 ---
 title: "Explorační analýza datové sady: krajina diagnóz"
 abstract: |
-  Dokument popisuje, jaké diagnózy nese vstupní korpus propouštěcích zpráv, a vychází jen z tabulky diagnóz ICD, bez textu zpráv. Uvádí zastoupení Charlsonových kategorií komorbidit, nejčastější tříznakové kódy zvlášť pro ICD-9 a ICD-10, prevalenci a souběh deseti kandidátních diagnóz a kódy kapitoly příznaků a symptomů. Z prevalence vybírá kandidáty v předem stanoveném pásmu, ověřuje, zda pool nevynechal častou kategorii, a jmenuje rizika pro mapování ICD-9 na ICD-10 a pro diverzitu štítků.
+  Dokument popisuje, jaké diagnózy nese vstupní korpus propouštěcích zpráv, a vychází jen z tabulky diagnóz ICD, bez textu zpráv. Uvádí zastoupení Charlsonových kategorií komorbidit, nejčastější tříznakové kódy zvlášť pro ICD-9 a ICD-10, prevalenci a souběh deseti kandidátních diagnóz a kódy kapitoly příznaků a symptomů. Pro S67 vybírá kandidáty extrakce diagnóz v kategoriích CCS a symptomů ve skupinách R. Z prevalence vybírá kandidáty poolu v předem stanoveném pásmu, ověřuje, zda pool nevynechal častou kategorii, a jmenuje rizika pro mapování ICD-9 na ICD-10 a pro diverzitu štítků.
 ---
 
 ```{r}
@@ -14,11 +14,11 @@ source("R/text.R")
 source("R/selection.R")
 source("R/icd.R")
 source("R/diagnoses.R")
+source("R/candidates.R")
 source("../R/thesis/export.R")
 con <- eda_connect()
 candidates <- read_candidates(candidates_path())
 era <- era_summary(con)
-symptom <- symptom_share(era)
 charlson_raw <- charlson_counts(con)
 charlson <- charlson_labelled(charlson_raw)
 ranking10 <- diagnosis_ranking(con, 10L)
@@ -36,6 +36,28 @@ band_text <- sprintf(
 )
 ratio_text <- format(ERA_RATIO, decimal.mark = ",")
 label_of <- function(keys) unname(vapply(keys, function(key) candidates[[key]]$label_cs, character(1)))
+ccs <- read_ccs("diagnoses")
+diagnosis_ccs_codes <- nonsymptom_codes(con)
+coverage_ccs <- ccs_coverage(con, ccs, diagnosis_ccs_codes)
+missing_gems <- gems_missing_rows(con)
+prevalence_ccs <- ccs_prevalence(con, ccs, diagnosis_ccs_codes)
+candidates_ccs <- ccs_candidates(prevalence_ccs)
+prevalence_r <- symptom_prevalence(con)
+candidates_r <- symptom_candidates(prevalence_r)
+overlap_ccs <- pool_overlap(con, ccs_pairs(con, ccs, diagnosis_ccs_codes),
+  candidates_ccs$kandidat, candidates)
+overlap_r <- pool_overlap(con, symptom_pairs(con), candidates_r$kandidat, candidates)
+gaps_ccs <- era_gaps(candidates_ccs)
+gaps_r <- era_gaps(candidates_r)
+extraction_table <- function(rows, overlap) {
+  labels <- candidate_labels(names(candidates), candidates)[match(overlap$pool, names(candidates))]
+  data.frame(era_candidate_table(rows), pool = ifelse(is.na(overlap$pool), "–",
+    paste0(labels, " (", percent_text(overlap$podil, 1), " %)")))
+}
+extraction_ccs <- extraction_table(candidates_ccs, overlap_ccs)
+extraction_r <- extraction_table(candidates_r, overlap_r)
+overlap_labels <- c(paste0(candidates_ccs$kandidat, " → ", extraction_ccs$pool)[!is.na(overlap_ccs$pool)],
+  paste0(candidates_r$kandidat, " → ", extraction_r$pool)[!is.na(overlap_r$pool)])
 ```
 
 # Úvod
@@ -45,7 +67,8 @@ Tento sešit je sedmým z řady sešitů explorační analýzy. Předchozí seš
 - popsat krajinu komorbidit podle Charlsonových kategorií,
 - uvést nejčastější tříznakové kódy zvlášť pro ICD-9 a ICD-10,
 - změřit prevalenci a souběh deseti kandidátních diagnóz a vybrat z nich kandidáty podle předem stanoveného pásma,
-- spočítat kódy kapitoly příznaků a symptomů jako první odhad rozsahu extrakce symptomů.
+- popsat kódy kapitoly příznaků a symptomů,
+- vybrat kandidáty extrakce diagnóz a symptomů pro S67.
 
 Sešit pracuje jen s tabulkou diagnóz ICD. Zmínky diagnóz v textu zpráv, jejich shodu s kódy a výběr pětice diagnóz řeší následující sešit; tento sešit mu předává kandidáty a rizika.
 
@@ -66,6 +89,16 @@ Pojmy a jednotky jsou tyto:
 - *žebříček* seskupuje kódy na první tři znaky (kódy ICD-9 začínající E na první čtyři) a řadí skupiny podle počtu zpráv, při shodě podle kódu. Jmenovatelem podílu je počet zpráv vstupního korpusu s aspoň jedním kódem dané verze; zpráva s kódy obou verzí patří do obou jmenovatelů. Název skupiny je název jejího nejčastějšího plného kódu s aspoň deseti zprávami z číselníku `d_icd_diagnoses`; nemá-li skupina takový kód, název je „neuvedeno“. Při shodě počtu rozhoduje nejmenší kód. Skupiny s méně než deseti zprávami se v žebříčku neukazují, protože jejich kód je popisek z dat,
 - *pásmo prevalence* `r band_text` zpráv je první kritérium výběru štítků a je stanoveno předem. Dolní mez zajišťuje dost pozitivních zpráv v každé části křížové validace, horní vyřazuje diagnózy tak časté, že klasifikace ztrácí rozlišovací smysl. Hodnoty pocházejí z pravidla stanoveného před měřením; měnit je po pohledu na data by bylo cherry-picking. Sešit pásmo jen aplikuje,
 - *souběh* je matice podílů P(sloupec | řádek), tedy podíl zpráv s kandidátem řádku, které mají i kandidáta sloupce.
+
+Pro extrakci rozlišujeme disjunktní třídy na úrovni kódu. Symptomový je kód ICD-10 začínající R nebo libovolný kód ICD-9 s alespoň jedním cílem GEMs 2018 [@cms2017gems] začínajícím R. Kandidátní jednotkou symptomu je tříznaková skupina R. Kód ICD-9 se započte do každé různé skupiny R svých cílů, nejvýš jednou na zprávu. Ostatní kódy patří diagnózám.
+
+Diagnózy seskupujeme přes HCUP CCS Single Level 2015 pro ICD-9-CM [@hcup2015ccs] a CCS for ICD-10-CM v2019.1 [@hcup2019ccsdx]. Mapa ICD-10-CM je beta a končí FY2019. Pro obě éry používáme stejné popisky z `dxlabel 2015.csv`; každá kategorie se v jedné zprávě počítá jednou. Pokrytí je podíl nesymptomových řádků diagnóz zmapovaných do CCS, zvlášť pro obě verze. Jmenovatelem prevalence je celý vstupní korpus, u ér všechny zprávy s diagnózou příslušné verze.
+
+**Pravidlo kandidáta je stanoveno před reálným renderem:** kategorie nebo skupina s alespoň 1 % zpráv korpusu postupuje do S67. Skupiny R navíc vyžadují alespoň deset zpráv kvůli zveřejnění kódu. Jejich názvy přebírají konvenci žebříčku ICD-10; chybí-li zveřejnitelný plný kód, název je „neuvedeno“. Veřejný číselník CCS práh deseti zpráv nepotřebuje. Vyřazovací pravidla a hledané výrazy určí S67b před měřením zmínek.
+
+Překryv entity s poolem je podíl jejích zpráv, které mají i kód kandidáta poolu. Uvádíme nejlepšího kandidáta a podíl, jen když dosahuje alespoň poloviny zpráv entity; při shodě rozhoduje pořadí konfigurace. Rozdíly ér kandidátů hlásíme při poměru prevalencí větším než `r number_phrase(ERA_RATIO)`.
+
+Řádek příznaků v @tbl-souhrn a žebříčky @tbl-priznaky-icd10 a @tbl-priznaky-icd9 jsou popisné: zahrnují R a všechny kódy `78*`/`79*`. Pro extrakci platí definice z @sec-extrakce.
 
 # Výsledky {#sec-vysledky}
 
@@ -197,7 +230,7 @@ export_figure(plot, height_cm = 12)
 
 ## Příznaky a symptomy {#sec-priznaky}
 
-Kapitola R mezinárodní klasifikace ICD-10 a kódy 780–799 klasifikace ICD-9 označují příznaky a symptomy. @tbl-priznaky-icd10 a @tbl-priznaky-icd9 uvádějí jejich nejčastější tříznakové skupiny. Slouží jako reference symptomů pro extrakci; zmínky symptomů v textu měří následující sešit.
+Kapitola R mezinárodní klasifikace ICD-10 a kódy 780–799 klasifikace ICD-9 označují příznaky a symptomy. @tbl-priznaky-icd10 a @tbl-priznaky-icd9 uvádějí jejich nejčastější tříznakové skupiny. Popisují obě éry zvlášť; kandidáty symptomů pro extrakci vymezuje @sec-extrakce.
 
 ```{r}
 #| label: tbl-priznaky-icd10
@@ -227,6 +260,46 @@ export_table(
 
 *Zdroj:* `diagnoses_icd` a `d_icd_diagnoses`; jmenovatelem je počet zpráv s aspoň jedním kódem ICD-9.
 
+## Kandidáti extrakce {#sec-extrakce}
+
+@tbl-ccs-pokryti uvádí pokrytí nesymptomových diagnóz mapami CCS. Počet řádků kódů ICD-9 780–799 bez záznamu v GEMs je `r format_number(missing_gems)`; tyto kódy zůstávají diagnózami.
+
+```{r}
+#| label: tbl-ccs-pokryti
+#| tbl-cap: "Pokrytí nesymptomových řádků diagnóz mapami CCS podle verze ICD."
+#| tbl-colwidths: [25, 25, 25, 25]
+export_table(data.frame(verze = coverage_ccs$version, radky = number_text(coverage_ccs$rows),
+  zmapovano = number_text(coverage_ccs$mapped),
+  podil = percent_text(coverage_ccs$mapped, coverage_ccs$rows)),
+  col.names = c("Verze ICD", "Řádky", "Zmapováno", "Podíl (%)"), align = "lrrr")
+```
+
+*Zdroj:* `diagnoses_icd`, GEMs 2018 a mapy HCUP CCS.
+
+@tbl-ccs a @tbl-symptomy uvádějí kandidáty pro S67 podle pravidla alespoň 1 % zpráv korpusu. Poslední sloupec jmenuje kandidáta poolu s překryvem alespoň 50 % zpráv entity.
+
+```{r}
+#| label: tbl-ccs
+#| tbl-cap: "Kandidáti diagnóz pro S67: kategorie CCS bez symptomových kódů s alespoň 1 % zpráv korpusu."
+#| tbl-colwidths: [8, 28, 10, 10, 12, 12, 20]
+export_table(extraction_ccs,
+  col.names = c("Kategorie", "Název", "Zprávy", "Korpus (%)", "Éra ICD-9 (%)", "Éra ICD-10 (%)",
+    "Kandidát poolu (překryv %)"), align = "llrrrrl")
+```
+
+*Zdroj:* `diagnoses_icd`, mapy a popisky HCUP CCS; symptomové kódy vymezené pomocí GEMs 2018 a kapitoly R jsou vynechány.
+
+```{r}
+#| label: tbl-symptomy
+#| tbl-cap: "Kandidáti symptomů pro S67: skupiny R s alespoň 1 % korpusu a deseti zprávami, ICD-9 převedeno přes GEMs."
+#| tbl-colwidths: [8, 28, 10, 10, 12, 12, 20]
+export_table(extraction_r,
+  col.names = c("Skupina", "Název nejčastějšího kódu skupiny", "Zprávy", "Korpus (%)", "Éra ICD-9 (%)",
+    "Éra ICD-10 (%)", "Kandidát poolu (překryv %)"), align = "llrrrrl", code = "kategorie")
+```
+
+*Zdroj:* `diagnoses_icd`, `d_icd_diagnoses` a GEMs 2018; éry podle verzí diagnóz.
+
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
 Dokument popsal krajinu diagnóz vstupního korpusu. Pro další práci z toho plyne:
@@ -235,10 +308,16 @@ Dokument popsal krajinu diagnóz vstupního korpusu. Pro další práci z toho p
 - **Audit proti cherry-pickingu.** `r switch(audit$kind, audit = if (length(audit$categories) == 0L) paste0("Žádná Charlsonova kategorie v pásmu ", band_text, " není mimo pool: pool pokrývá krajinu komorbidit. Následující sešit je přesto posoudí podle stejné rubriky.") else paste0("Charlsonovy kategorie v pásmu ", band_text, ", které nepokrývá žádný kandidát: ", join_labels(unname(CHARLSON_LABELS[audit$categories])), ". Následující sešit je posoudí podle stejné rubriky, aby výběr nevynechal častou diagnózu."), nelze = "Audit nelze provést: korpus nebo tabulka Charlsonových kategorií je prázdná.")`
 - **Redundance kandidátů.** `r switch(redundancy$kind, dvojice = if (nrow(redundancy$pairs) == 0L) "Žádná dvojice kandidátů nemá P(sloupec | řádek) aspoň 0,5." else paste0("Dvojice s P(sloupec | řádek) aspoň 0,5 jsou riziko pro kritérium diverzity, protože většina zpráv s prvním kandidátem má i druhého: ", join_labels(paste0(label_of(redundancy$pairs$radek), " → ", label_of(redundancy$pairs$sloupec))), "."), nelze = "Redundanci nelze posoudit: tabulka souběhu je prázdná nebo mají všechny buňky nulový jmenovatel.")`
 - **Rozdíly mezi érami.** `r switch(gaps$kind, rozdily = if (nrow(gaps$gaps) == 0L) paste0("Žádný kandidát nemá prevalenci v jedné éře víc než ", ratio_text, "krát větší než v druhé.") else paste0("Prevalence v jedné éře je víc než ", ratio_text, "krát větší než v druhé u kandidátů: ", join_labels(label_of(gaps$gaps$kandidat)), ". Předpony diabetu, CHOPN, chronického onemocnění ledvin, pneumonie a fibrilace síní jsou mezi érami sladěné podle GEMs (viz metody), takže jejich zbylý rozdíl odráží kódovací praxi nebo populaci; předpony ostatních kandidátů sladěné nejsou a rozdíl u nich může vzniknout i odlišným významem předpon."), nelze = "Rozdíly mezi érami nelze posoudit: chybějí zprávy s kódy jedné z verzí ICD nebo je tabulka kandidátů prázdná.")`
-- **Příznaky.** `r switch(symptom$kind, share = paste0("Referencí symptomů pro extrakci jsou kódy kapitoly R a 780–799, které má ", percent_label(symptom$n, symptom$total), " zpráv korpusu. Zmínky symptomů v textu měří následující sešit, který z nich odhadne rozsah úlohy."), nelze = "Podíl zpráv s kódem kapitoly příznaků nelze vypočítat: korpus je prázdný. Zmínky symptomů v textu měří následující sešit.")`
+- **Kandidáti symptomů pro S67.** `r if (era$notes > 0) paste0("Podle definice z kapitoly Kandidáti extrakce postupují skupiny R: ", join_labels(candidates_r$kandidat), ". Zmínky v textu změří S67c.") else "Kandidáty symptomů nelze vybrat: korpus je prázdný."` Definici uvádí @sec-extrakce.
+- **Kandidáti diagnóz pro S67.** `r if (era$notes > 0) paste0("Pravidlo alespoň 1 % zpráv splňují kategorie CCS: ", join_labels(candidates_ccs$nazev), ". Vyřazovací pravidla určí S67b.") else "Kandidáty diagnóz nelze vybrat: korpus je prázdný."`
+- **Překryv s poolem.** `r if (era$notes > 0) paste0("Překryv alespoň poloviny zpráv entity mají: ", join_labels(overlap_labels), ". S67b zohlední tuto redundanci.") else "Překryv nelze posoudit: korpus je prázdný."`
+- **Rozdíly ér kandidátů.** Diagnózy: `r era_gap_text(gaps_ccs, prevalence_ccs$nazev[match(gaps_ccs$gaps$kandidat, prevalence_ccs$kandidat)], "mapu CCS, kódovací praxi nebo populaci")` Symptomy: `r era_gap_text(gaps_r, gaps_r$gaps$kandidat, "přibližnost GEMs, kódovací praxi nebo populaci")`
+- **Nezmapované diagnózy.** `r if (nrow(coverage_ccs)) paste0(join_labels(paste0("ICD-", coverage_ccs$version, ": ", percent_label(coverage_ccs$rows - coverage_ccs$mapped, coverage_ccs$rows))), " nesymptomových řádků není zmapováno.") else "Pokrytí mapou nelze určit: nejsou nesymptomové řádky diagnóz."`
 
 # Omezení {#sec-omezeni}
 
 Kód ICD říká, že hospitalizace měla diagnózu, ne že ji zpráva zmiňuje; shodu s textem měří následující sešit. Prevalence se počítá nad vstupním korpusem, a proto nejsou srovnatelné s hodnotami nad všemi propouštěcími zprávami. Prevalence v různých érách ICD mohou odrážet změnu kódovací praxe i změnu populace, sešit je od sebe neodliší. Předpony pěti diagnóz, ze kterých se vybírají štítky (diabetes, CHOPN, chronické onemocnění ledvin, pneumonie a fibrilace síní), jsou sladěné mezi ICD-9 a ICD-10 podle GEMs, předpony ostatních pěti kandidátů jsou ruční mapování z konfigurace předchozího projektu; GEMs jsou z velké části přibližné, takže předpony nemusí odpovídat klinické představě o diagnóze. Charlsonovy kategorie vycházejí z map Quan 2005, které se omezují na komorbidity a nepokrývají všechny časté diagnózy. Skupiny kódů s méně než deseti zprávami nejsou v žebříčcích vidět, protože práh chrání popisky z dat. Název skupiny je název jejího nejčastějšího plného kódu a nemusí vystihovat celou skupinu.
+
+CCS pro ICD-10-CM je beta a končí FY2019, takže novější kódy mohou zůstat nezmapované. Kategorie CCS jsou široké a nemusejí odpovídat jediné extrahovatelné entitě. GEMs jsou přibližné; kód ICD-9 s více skupinami R se počítá v každé. Kód ICD-9 780–799 bez záznamu v GEMs zůstává diagnózou. Symptomem naopak může být i kód jiné kapitoly ICD-9 s cílem v R, například těžká sepse. Skupiny R zahrnují i abnormální nálezy R70–R94; o jejich vyřazení rozhodne S67b.
 
 {{< include _partials/appendix.qmd >}}

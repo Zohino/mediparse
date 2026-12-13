@@ -1,6 +1,7 @@
 PREVALENCE_BAND <- c(low = 0.05, high = 0.60)
 REDUNDANCY_THRESHOLD <- 0.5
 CODES_TABLE <- "diagnosis_codes_input"
+GEMS_TABLE <- "gems_icd9_input"
 CANDIDATES_TABLE <- "candidate_notes"
 GROUP_KEY <- "substr(code, 1, CASE WHEN version = 9 AND starts_with(code, 'E') THEN 4 ELSE 3 END)"
 
@@ -255,14 +256,6 @@ redundant_pairs <- function(cells) {
   list(kind = "dvojice", pairs = pairs)
 }
 
-symptom_share <- function(era) {
-  n <- era$symptom
-  if (era$notes <= 0) {
-    return(list(kind = "nelze"))
-  }
-  list(kind = "share", n = n, total = era$notes, share = n / era$notes)
-}
-
 era_table <- function(era) {
   data.frame(
     ukazatel = c(
@@ -311,4 +304,81 @@ diagnosis_codes <- function(con) icd_codes(con, "diagnoses_icd", CODES_TABLE)
 
 diagnosis_ranking <- function(con, version, prefixes = NULL, top = 20L) {
   code_ranking(con, diagnosis_codes(con), "d_icd_diagnoses", version, GROUP_KEY, prefixes, top)
+}
+
+symptom_gems <- function(con) {
+  target <- "symptom_gems"
+  if (target %in% DBI::dbListTables(con)) return(target)
+  DBI::dbWriteTable(con, GEMS_TABLE,
+    utils::read.table(project_path("resources", "icd", "2018_I9gem.txt"),
+      colClasses = "character"), temporary = TRUE)
+  DBI::dbExecute(con, sprintf("
+    CREATE TEMP TABLE %s AS
+    SELECT DISTINCT V1 AS code, substr(V2, 1, 3) AS grp FROM %s
+    WHERE starts_with(V2, %s)
+  ", target, GEMS_TABLE, DBI::dbQuoteString(con, SYMPTOM_PREFIXES$icd10)))
+  target
+}
+
+symptom_codes <- function(con) {
+  target <- "symptom_codes"
+  if (target %in% DBI::dbListTables(con)) return(target)
+  DBI::dbExecute(con, sprintf("
+    CREATE TEMP TABLE %s AS
+    SELECT note_id, code, version, substr(code, 1, 3) AS grp FROM %s WHERE %s
+    UNION
+    SELECT d.note_id, d.code, d.version, g.grp FROM %s d JOIN %s g USING (code)
+    WHERE d.version = 9
+  ", target, diagnosis_codes(con), version_clause(con, 10L, SYMPTOM_PREFIXES$icd10),
+    diagnosis_codes(con), symptom_gems(con)))
+  target
+}
+
+nonsymptom_codes <- function(con) {
+  target <- "nonsymptom_codes"
+  if (target %in% DBI::dbListTables(con)) return(target)
+  DBI::dbExecute(con, sprintf("
+    CREATE TEMP TABLE %s AS SELECT d.* FROM %s d
+    ANTI JOIN %s s USING (note_id, code, version)
+  ", target, diagnosis_codes(con), symptom_codes(con)))
+  target
+}
+
+gems_missing_rows <- function(con) {
+  symptom_gems(con)
+  as.numeric(query_row(con, sprintf("
+    SELECT count(*) AS n FROM %s WHERE %s
+    AND code NOT IN (SELECT V1 FROM %s)
+  ", diagnosis_codes(con), version_clause(con, 9L, SYMPTOM_PREFIXES$icd9), GEMS_TABLE))$n)
+}
+
+symptom_pairs <- function(con) {
+  sprintf("(SELECT DISTINCT note_id, grp AS kandidat FROM %s)", symptom_codes(con))
+}
+
+symptom_prevalence <- function(con) {
+  rows <- era_prevalence(con, symptom_pairs(con))
+  labels <- diagnosis_ranking(con, 10L, SYMPTOM_PREFIXES$icd10, top = Inf)
+  rows$nazev <- labels$nazev[match(rows$kandidat, labels$kod)]
+  rows$nazev[is.na(rows$nazev)] <- UNKNOWN_LABEL
+  rows$podil <- rows$n / rows$celkem
+  ranked(rows, rows$kandidat)
+}
+
+symptom_candidates <- function(prevalence) {
+  share_candidates(prevalence[prevalence$n >= LABEL_MIN_NOTES, , drop = FALSE])
+}
+
+pool_overlap <- function(con, pairs, keys, candidates) {
+  found <- DBI::dbGetQuery(con, sprintf("
+    WITH entities AS (SELECT DISTINCT note_id, kandidat FROM %s),
+    totals AS (SELECT kandidat, count(*)::DOUBLE AS n FROM entities GROUP BY kandidat)
+    SELECT e.kandidat, p.kandidat AS pool, count(DISTINCT e.note_id) / t.n AS podil
+    FROM entities e JOIN %s p USING (note_id) JOIN totals t ON e.kandidat = t.kandidat
+    GROUP BY e.kandidat, p.kandidat, t.n
+  ", pairs, candidate_notes(con, candidates)))
+  found <- found[order(-found$podil, match(found$pool, names(candidates))), , drop = FALSE]
+  found <- found[found$podil >= REDUNDANCY_THRESHOLD, , drop = FALSE]
+  data.frame(kandidat = keys, found[match(keys, found$kandidat), c("pool", "podil"), drop = FALSE],
+    row.names = NULL)
 }

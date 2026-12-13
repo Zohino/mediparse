@@ -7,12 +7,14 @@ from typing import Final
 
 import pytest
 
+from mediparse.domain.icd import IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
 from mediparse.synthetic.domain.corpus_tables import corpus_tables
 from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.domain.synthetic_mimic import input_notes
+from mediparse.synthetic.domain.synthetic_symptoms import symptom_tables
 from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES
 from tests.synthetic_support import (
     EDA_NOTES,
@@ -112,13 +114,25 @@ def test_manual_demography() -> None:
 
 
 def test_dictionary_has_each_used_pair_once() -> None:
-    """Číselník popisuje všechny použité kódy včetně výplně a obou verzí."""
+    """Číselník mimo rozvrh symptomů popisuje výplň a diagnózy obou verzí."""
     tables = corpus_tables_of(
         EDA_PLANS,
         EDA_NOTES,
         load_diagnosis_codes(REPOSITORY_DIAGNOSIS_CANDIDATES),
     )
-    assert tables["d_icd_diagnoses"] == [
+    versions = {
+        int(row["subject_id"]): IcdVersion(int(row["icd_version"]))
+        for row in tables["diagnoses_icd"]
+    }
+    symptoms = symptom_tables(tables["discharge"], versions, tables["diagnoses_icd"])
+    symptom_pairs = {
+        (row["icd_code"], row["icd_version"]) for row in symptoms["d_icd_diagnoses"]
+    }
+    assert [
+        row
+        for row in tables["d_icd_diagnoses"]
+        if (row["icd_code"], row["icd_version"]) not in symptom_pairs
+    ] == [
         {"icd_code": "249", "icd_version": "9", "long_title": "diabetes ICD-9"},
         {"icd_code": "491", "icd_version": "9", "long_title": "copd ICD-9"},
         {"icd_code": "E08", "icd_version": "10", "long_title": "diabetes ICD-10"},

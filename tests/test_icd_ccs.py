@@ -1,4 +1,4 @@
-"""Otisky původních archivů HCUP CCS pro výkony."""
+"""Otisky původních archivů HCUP CCS pro výkony a diagnózy."""
 
 import hashlib
 
@@ -17,6 +17,10 @@ from tests.support import REPOSITORY
         (
             "ccs_pr_icd10pcs_2020_1.zip",
             "12f2527615e62f4beef0f1ae244b832e8e72d82ed06fffa7adbf9bcb9645c44d",
+        ),
+        (
+            "ccs_dx_icd10cm_2019_1.zip",
+            "0322901d31bb6c94fedb7a6095bf485b5bc9a2e060d5035d57ad6a1d0432dd26",
         ),
     ],
 )

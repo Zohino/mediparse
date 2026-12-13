@@ -29,3 +29,26 @@ era_gap_text <- function(gaps, labels, explanation) {
     nelze = "Rozdíly nelze posoudit: chybí kandidáti nebo zprávy jedné éry."
   )
 }
+
+ranked <- function(rows, keys) {
+  rows[order(-rows$n, keys, method = "radix"), , drop = FALSE]
+}
+
+ccs_prevalence <- function(con, ccs, codes) {
+  out <- era_prevalence(con, ccs_pairs(con, ccs, codes), keys = ccs$labels$kategorie)
+  out$nazev <- ccs$labels$nazev
+  ccs_ranked(out)
+}
+
+ccs_ranked <- function(rows) {
+  rows$podil <- rows$n / rows$celkem
+  ranked(rows, as.integer(rows$kandidat))
+}
+
+ccs_candidates <- function(prevalence) share_candidates(ccs_ranked(prevalence))
+
+era_candidate_table <- function(rows) {
+  data.frame(
+    kategorie = rows$kandidat, nazev = rows$nazev, era_share_text(rows)
+  )
+}
