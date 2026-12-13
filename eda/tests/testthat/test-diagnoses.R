@@ -426,3 +426,9 @@ test_that("skupina R s devíti zprávami se nezveřejní", {
   rows$podil <- rows$n / rows$celkem
   expect_equal(symptom_candidates(rows)$kandidat, "R07")
 })
+
+test_that("počet řádků bez GEMs zahrne jen chybějící kódy 780–799", {
+  codes <- data.frame(hadm_id = paste0("h", 1:4),
+    icd_code = c("7806", "78650", "4019", "78650"), icd_version = "9")
+  expect_equal(gems_missing_rows(diag_con(codes)), 1)
+})
