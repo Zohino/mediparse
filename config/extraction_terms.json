@@ -1,0 +1,1442 @@
+{
+  "diagnoses": {
+    "98": {
+      "keywords_en": [
+        "hypertension",
+        "essential hypertension",
+        "primary hypertension"
+      ],
+      "acronyms_en": [
+        "HTN"
+      ]
+    },
+    "53": {
+      "keywords_en": [
+        "hyperlipidemia",
+        "hypercholesterolemia",
+        "hypertriglyceridemia",
+        "dyslipidemia"
+      ],
+      "acronyms_en": [
+        "HLD"
+      ]
+    },
+    "138": {
+      "keywords_en": [
+        "gastroesophageal reflux",
+        "gastro-esophageal reflux",
+        "esophagitis",
+        "esophageal stricture",
+        "achalasia",
+        "barrett's esophagus",
+        "esophageal varices"
+      ],
+      "acronyms_en": [
+        "GERD"
+      ]
+    },
+    "59": {
+      "keywords_en": [
+        "anemia",
+        "iron deficiency anemia",
+        "pernicious anemia",
+        "hemolytic anemia",
+        "aplastic anemia",
+        "thalassemia",
+        "anemia of chronic disease"
+      ],
+      "acronyms_en": [
+        "IDA"
+      ]
+    },
+    "101": {
+      "keywords_en": [
+        "coronary artery disease",
+        "coronary atherosclerosis",
+        "ischemic heart disease",
+        "angina",
+        "ischemic cardiomyopathy",
+        "old myocardial infarction"
+      ],
+      "acronyms_en": [
+        "CAD"
+      ]
+    },
+    "55": {
+      "keywords_en": [
+        "hyponatremia",
+        "hypernatremia",
+        "hypokalemia",
+        "hyperkalemia",
+        "hypomagnesemia",
+        "dehydration",
+        "acidosis",
+        "alkalosis"
+      ],
+      "acronyms_en": []
+    },
+    "657": {
+      "keywords_en": [
+        "depression",
+        "depressive disorder",
+        "bipolar disorder",
+        "bipolar",
+        "mania",
+        "dysthymia"
+      ],
+      "acronyms_en": []
+    },
+    "99": {
+      "keywords_en": [
+        "secondary hypertension",
+        "renovascular hypertension",
+        "hypertensive heart disease",
+        "hypertensive urgency",
+        "hypertensive emergency",
+        "malignant hypertension"
+      ],
+      "acronyms_en": []
+    },
+    "106": {
+      "keywords_en": [
+        "arrhythmia",
+        "arrhythmias",
+        "ventricular tachycardia",
+        "ventricular fibrillation",
+        "supraventricular tachycardia",
+        "premature ventricular contractions",
+        "sick sinus syndrome"
+      ],
+      "acronyms_en": [
+        "VT",
+        "VF",
+        "SVT",
+        "PVC"
+      ]
+    },
+    "48": {
+      "keywords_en": [
+        "hypothyroidism",
+        "hyperthyroidism",
+        "thyrotoxicosis",
+        "thyroiditis",
+        "goiter",
+        "thyroid nodule",
+        "hashimoto's thyroiditis",
+        "graves' disease"
+      ],
+      "acronyms_en": []
+    },
+    "651": {
+      "keywords_en": [
+        "anxiety",
+        "generalized anxiety disorder",
+        "panic disorder",
+        "posttraumatic stress disorder",
+        "post-traumatic stress disorder",
+        "obsessive compulsive disorder",
+        "phobia"
+      ],
+      "acronyms_en": [
+        "PTSD",
+        "OCD"
+      ]
+    },
+    "238": {
+      "keywords_en": [
+        "postoperative complication",
+        "postoperative complications",
+        "surgical site infection",
+        "wound dehiscence",
+        "postoperative ileus",
+        "tumor lysis syndrome",
+        "transfusion related acute lung injury"
+      ],
+      "acronyms_en": [
+        "TRALI"
+      ]
+    },
+    "205": {
+      "keywords_en": [
+        "spondylosis",
+        "spinal stenosis",
+        "degenerative disc disease",
+        "herniated disc",
+        "intervertebral disc disorder",
+        "lumbago",
+        "sciatica",
+        "back pain"
+      ],
+      "acronyms_en": [
+        "DDD"
+      ]
+    },
+    "128": {
+      "keywords_en": [
+        "asthma",
+        "asthmatic",
+        "status asthmaticus",
+        "asthma exacerbation"
+      ],
+      "acronyms_en": []
+    },
+    "3": {
+      "keywords_en": [
+        "bacterial infection",
+        "staphylococcal infection",
+        "streptococcal infection",
+        "mrsa infection",
+        "mssa infection",
+        "listeriosis",
+        "pertussis",
+        "gas gangrene"
+      ],
+      "acronyms_en": []
+    },
+    "159": {
+      "keywords_en": [
+        "urinary tract infection",
+        "urinary tract infections",
+        "pyelonephritis",
+        "cystitis",
+        "urethritis",
+        "pyonephrosis"
+      ],
+      "acronyms_en": [
+        "UTI"
+      ]
+    },
+    "62": {
+      "keywords_en": [
+        "coagulopathy",
+        "thrombocytopenia",
+        "hemophilia",
+        "disseminated intravascular coagulation",
+        "von willebrand disease",
+        "heparin induced thrombocytopenia"
+      ],
+      "acronyms_en": [
+        "DIC",
+        "HIT"
+      ]
+    },
+    "96": {
+      "keywords_en": [
+        "aortic stenosis",
+        "aortic regurgitation",
+        "mitral stenosis",
+        "mitral regurgitation",
+        "mitral valve prolapse",
+        "tricuspid regurgitation",
+        "pulmonic stenosis",
+        "valvular heart disease"
+      ],
+      "acronyms_en": []
+    },
+    "661": {
+      "keywords_en": [
+        "opioid dependence",
+        "opioid abuse",
+        "substance abuse",
+        "drug dependence",
+        "cocaine abuse",
+        "nicotine dependence",
+        "opioid withdrawal",
+        "substance use disorder"
+      ],
+      "acronyms_en": []
+    },
+    "118": {
+      "keywords_en": [
+        "deep vein thrombosis",
+        "deep venous thrombosis",
+        "venous thrombosis",
+        "thrombophlebitis",
+        "phlebitis",
+        "portal vein thrombosis",
+        "budd-chiari syndrome"
+      ],
+      "acronyms_en": [
+        "DVT"
+      ]
+    },
+    "103": {
+      "keywords_en": [
+        "pulmonary embolism",
+        "pulmonary emboli",
+        "pulmonary hypertension",
+        "cor pulmonale",
+        "pulmonary arterial hypertension"
+      ],
+      "acronyms_en": [
+        "PE",
+        "PAH"
+      ]
+    },
+    "660": {
+      "keywords_en": [
+        "alcohol abuse",
+        "alcohol dependence",
+        "alcohol withdrawal",
+        "alcoholic",
+        "alcoholism",
+        "delirium tremens",
+        "alcohol use disorder"
+      ],
+      "acronyms_en": []
+    },
+    "237": {
+      "keywords_en": [
+        "graft-versus-host disease",
+        "graft versus host disease",
+        "catheter infection",
+        "device infection",
+        "prosthetic joint infection",
+        "graft failure",
+        "device malfunction",
+        "colostomy complication"
+      ],
+      "acronyms_en": [
+        "GVHD"
+      ]
+    },
+    "131": {
+      "keywords_en": [
+        "respiratory failure",
+        "respiratory insufficiency",
+        "acute respiratory distress syndrome",
+        "acute chest syndrome",
+        "oxygen dependence"
+      ],
+      "acronyms_en": [
+        "ARDS"
+      ]
+    },
+    "105": {
+      "keywords_en": [
+        "heart block",
+        "atrioventricular block",
+        "bundle branch block",
+        "long qt syndrome",
+        "bifascicular block",
+        "fascicular block"
+      ],
+      "acronyms_en": [
+        "LBBB",
+        "RBBB"
+      ]
+    },
+    "52": {
+      "keywords_en": [
+        "malnutrition",
+        "protein calorie malnutrition",
+        "protein-calorie malnutrition",
+        "vitamin deficiency",
+        "thiamine deficiency",
+        "vitamin d deficiency",
+        "kwashiorkor",
+        "beriberi"
+      ],
+      "acronyms_en": []
+    },
+    "653": {
+      "keywords_en": [
+        "delirium",
+        "dementia",
+        "alzheimer's disease",
+        "alzheimer disease",
+        "vascular dementia",
+        "amnestic disorder",
+        "postconcussional syndrome"
+      ],
+      "acronyms_en": []
+    },
+    "203": {
+      "keywords_en": [
+        "osteoarthritis",
+        "osteoarthrosis",
+        "degenerative joint disease"
+      ],
+      "acronyms_en": [
+        "DJD"
+      ]
+    },
+    "164": {
+      "keywords_en": [
+        "benign prostatic hyperplasia",
+        "benign prostatic hypertrophy",
+        "prostatic hyperplasia",
+        "enlarged prostate"
+      ],
+      "acronyms_en": [
+        "BPH"
+      ]
+    },
+    "42": {
+      "keywords_en": [
+        "metastatic",
+        "metastases",
+        "metastasis",
+        "secondary malignancy",
+        "secondary malignant neoplasm",
+        "carcinomatosis"
+      ],
+      "acronyms_en": []
+    },
+    "63": {
+      "keywords_en": [
+        "leukocytosis",
+        "leukopenia",
+        "neutropenia",
+        "eosinophilia",
+        "agranulocytosis",
+        "bandemia"
+      ],
+      "acronyms_en": []
+    },
+    "60": {
+      "keywords_en": [
+        "acute blood loss anemia",
+        "posthemorrhagic anemia",
+        "post-hemorrhagic anemia"
+      ],
+      "acronyms_en": []
+    },
+    "6": {
+      "keywords_en": [
+        "hepatitis",
+        "hepatitis a",
+        "hepatitis b",
+        "hepatitis c",
+        "autoimmune hepatitis",
+        "chronic hepatitis"
+      ],
+      "acronyms_en": [
+        "HBV",
+        "HCV"
+      ]
+    },
+    "114": {
+      "keywords_en": [
+        "peripheral vascular disease",
+        "peripheral arterial disease",
+        "atherosclerosis of aorta",
+        "mesenteric ischemia",
+        "ischemic bowel"
+      ],
+      "acronyms_en": [
+        "PVD",
+        "PAD"
+      ]
+    },
+    "54": {
+      "keywords_en": [
+        "gout",
+        "gouty",
+        "pseudogout",
+        "calcium pyrophosphate deposition",
+        "crystal arthropathy"
+      ],
+      "acronyms_en": [
+        "CPPD"
+      ]
+    },
+    "206": {
+      "keywords_en": [
+        "osteoporosis",
+        "osteoporotic",
+        "senile osteoporosis"
+      ],
+      "acronyms_en": []
+    },
+    "149": {
+      "keywords_en": [
+        "cholelithiasis",
+        "choledocholithiasis",
+        "cholecystitis",
+        "cholangitis",
+        "biliary obstruction",
+        "gallstones"
+      ],
+      "acronyms_en": []
+    },
+    "199": {
+      "keywords_en": [
+        "pressure ulcer",
+        "pressure ulcers",
+        "decubitus ulcer",
+        "decubitus ulcers",
+        "chronic skin ulcer",
+        "venous stasis ulcer",
+        "pressure injury"
+      ],
+      "acronyms_en": []
+    },
+    "130": {
+      "keywords_en": [
+        "pleural effusion",
+        "pleural effusions",
+        "pneumothorax",
+        "atelectasis",
+        "empyema",
+        "hemothorax",
+        "pulmonary collapse"
+      ],
+      "acronyms_en": []
+    },
+    "197": {
+      "keywords_en": [
+        "cellulitis",
+        "cutaneous abscess",
+        "skin abscess",
+        "erysipelas",
+        "impetigo",
+        "furuncle",
+        "carbuncle",
+        "pilonidal abscess"
+      ],
+      "acronyms_en": []
+    },
+    "83": {
+      "keywords_en": [
+        "epilepsy",
+        "epileptic",
+        "status epilepticus"
+      ],
+      "acronyms_en": []
+    },
+    "97": {
+      "keywords_en": [
+        "pericarditis",
+        "endocarditis",
+        "myocarditis",
+        "cardiomyopathy",
+        "pericardial effusion",
+        "cardiac tamponade"
+      ],
+      "acronyms_en": []
+    },
+    "24": {
+      "keywords_en": [
+        "breast cancer",
+        "breast carcinoma",
+        "carcinoma of breast",
+        "malignant neoplasm of breast"
+      ],
+      "acronyms_en": []
+    },
+    "153": {
+      "keywords_en": [
+        "gastrointestinal bleeding",
+        "gastrointestinal hemorrhage",
+        "gi bleed",
+        "melena",
+        "hematochezia",
+        "mallory-weiss tear",
+        "bleeding esophageal varices"
+      ],
+      "acronyms_en": [
+        "GIB"
+      ]
+    },
+    "29": {
+      "keywords_en": [
+        "prostate cancer",
+        "prostatic cancer",
+        "prostate carcinoma",
+        "prostatic adenocarcinoma"
+      ],
+      "acronyms_en": []
+    },
+    "152": {
+      "keywords_en": [
+        "pancreatitis",
+        "pancreatic pseudocyst",
+        "pancreatic insufficiency",
+        "pancreatic cyst"
+      ],
+      "acronyms_en": []
+    },
+    "84": {
+      "keywords_en": [
+        "migraine",
+        "migraines",
+        "migrainous",
+        "cluster headache",
+        "tension headache",
+        "hypnic headache"
+      ],
+      "acronyms_en": []
+    },
+    "143": {
+      "keywords_en": [
+        "inguinal hernia",
+        "femoral hernia",
+        "umbilical hernia",
+        "incisional hernia",
+        "ventral hernia",
+        "hiatal hernia",
+        "abdominal hernia"
+      ],
+      "acronyms_en": []
+    },
+    "146": {
+      "keywords_en": [
+        "diverticulosis",
+        "diverticulitis",
+        "diverticular disease"
+      ],
+      "acronyms_en": []
+    },
+    "135": {
+      "keywords_en": [
+        "infectious colitis",
+        "clostridium difficile",
+        "clostridioides difficile",
+        "c difficile",
+        "c. difficile",
+        "infectious gastroenteritis",
+        "salmonella enteritis",
+        "campylobacter enteritis"
+      ],
+      "acronyms_en": [
+        "CDI"
+      ]
+    },
+    "145": {
+      "keywords_en": [
+        "bowel obstruction",
+        "intestinal obstruction",
+        "ileus",
+        "volvulus",
+        "intussusception",
+        "small bowel obstruction"
+      ],
+      "acronyms_en": [
+        "SBO"
+      ]
+    },
+    "88": {
+      "keywords_en": [
+        "glaucoma",
+        "open angle glaucoma",
+        "angle closure glaucoma"
+      ],
+      "acronyms_en": []
+    },
+    "19": {
+      "keywords_en": [
+        "lung cancer",
+        "lung carcinoma",
+        "bronchogenic carcinoma",
+        "non-small cell lung cancer",
+        "small cell lung cancer"
+      ],
+      "acronyms_en": [
+        "NSCLC",
+        "SCLC"
+      ]
+    },
+    "38": {
+      "keywords_en": [
+        "non-hodgkin lymphoma",
+        "non-hodgkin's lymphoma",
+        "follicular lymphoma",
+        "diffuse large b-cell lymphoma",
+        "burkitt lymphoma",
+        "mantle cell lymphoma"
+      ],
+      "acronyms_en": [
+        "NHL",
+        "DLBCL"
+      ]
+    },
+    "4": {
+      "keywords_en": [
+        "candidiasis",
+        "thrush",
+        "mycosis",
+        "mycoses",
+        "aspergillosis",
+        "cryptococcosis",
+        "histoplasmosis",
+        "tinea"
+      ],
+      "acronyms_en": []
+    },
+    "253": {
+      "keywords_en": [
+        "allergic reaction",
+        "allergic reactions",
+        "anaphylaxis",
+        "urticaria",
+        "allergic rhinitis",
+        "contact dermatitis",
+        "eczema"
+      ],
+      "acronyms_en": []
+    },
+    "87": {
+      "keywords_en": [
+        "retinal detachment",
+        "retinopathy",
+        "retinal vein occlusion",
+        "retinal artery occlusion",
+        "retinal tear",
+        "retinal edema"
+      ],
+      "acronyms_en": []
+    },
+    "144": {
+      "keywords_en": [
+        "crohn's disease",
+        "crohn disease",
+        "ulcerative colitis",
+        "ulcerative proctitis",
+        "regional enteritis"
+      ],
+      "acronyms_en": []
+    },
+    "89": {
+      "keywords_en": [
+        "blindness",
+        "vision loss",
+        "visual impairment",
+        "myopia",
+        "hyperopia",
+        "presbyopia",
+        "astigmatism"
+      ],
+      "acronyms_en": []
+    },
+    "115": {
+      "keywords_en": [
+        "aortic aneurysm",
+        "abdominal aortic aneurysm",
+        "thoracic aortic aneurysm",
+        "aortic dissection",
+        "iliac artery aneurysm",
+        "visceral artery aneurysm"
+      ],
+      "acronyms_en": [
+        "AAA"
+      ]
+    },
+    "82": {
+      "keywords_en": [
+        "hemiplegia",
+        "hemiparesis",
+        "paraplegia",
+        "quadriplegia",
+        "tetraplegia",
+        "paralysis",
+        "cerebral palsy",
+        "locked-in syndrome"
+      ],
+      "acronyms_en": []
+    },
+    "163": {
+      "keywords_en": [
+        "urge incontinence",
+        "obstructive uropathy",
+        "reflux uropathy",
+        "urethral disorder",
+        "cystostomy status",
+        "urogenital implant"
+      ],
+      "acronyms_en": []
+    },
+    "233": {
+      "keywords_en": [
+        "traumatic brain injury",
+        "concussion",
+        "brain contusion",
+        "traumatic subdural hematoma",
+        "traumatic subarachnoid hemorrhage",
+        "diffuse axonal injury"
+      ],
+      "acronyms_en": [
+        "TBI"
+      ]
+    },
+    "659": {
+      "keywords_en": [
+        "schizophrenia",
+        "schizoaffective disorder",
+        "psychosis",
+        "psychotic",
+        "delusional disorder",
+        "paranoia"
+      ],
+      "acronyms_en": []
+    },
+    "129": {
+      "keywords_en": [
+        "aspiration pneumonitis",
+        "aspiration pneumonia",
+        "food aspiration",
+        "vomitus aspiration"
+      ],
+      "acronyms_en": []
+    },
+    "202": {
+      "keywords_en": [
+        "rheumatoid arthritis",
+        "ankylosing spondylitis",
+        "juvenile rheumatoid arthritis",
+        "felty's syndrome",
+        "still's disease"
+      ],
+      "acronyms_en": [
+        "RA"
+      ]
+    },
+    "44": {
+      "keywords_en": [
+        "neoplasm of uncertain behavior",
+        "neoplasm of unspecified behavior",
+        "polycythemia vera",
+        "myelodysplastic syndrome",
+        "myelodysplasia",
+        "essential thrombocythemia",
+        "mastocytoma"
+      ],
+      "acronyms_en": [
+        "MDS"
+      ]
+    },
+    "5": {
+      "keywords_en": [
+        "human immunodeficiency virus",
+        "acquired immunodeficiency syndrome",
+        "hiv infection",
+        "hiv positive"
+      ],
+      "acronyms_en": [
+        "HIV",
+        "AIDS"
+      ]
+    },
+    "14": {
+      "keywords_en": [
+        "colon cancer",
+        "colon carcinoma",
+        "colonic adenocarcinoma",
+        "cecal cancer",
+        "malignant neoplasm of colon"
+      ],
+      "acronyms_en": []
+    },
+    "201": {
+      "keywords_en": [
+        "septic arthritis",
+        "infectious arthritis",
+        "osteomyelitis",
+        "discitis",
+        "infective arthritis"
+      ],
+      "acronyms_en": []
+    },
+    "39": {
+      "keywords_en": [
+        "leukemia",
+        "leukaemia",
+        "acute myeloid leukemia",
+        "acute lymphoblastic leukemia",
+        "chronic lymphocytic leukemia",
+        "chronic myeloid leukemia"
+      ],
+      "acronyms_en": [
+        "AML",
+        "ALL",
+        "CLL",
+        "CML"
+      ]
+    },
+    "140": {
+      "keywords_en": [
+        "gastritis",
+        "duodenitis",
+        "gastroduodenitis"
+      ],
+      "acronyms_en": []
+    },
+    "7": {
+      "keywords_en": [
+        "viral infection",
+        "herpes zoster",
+        "shingles",
+        "herpes simplex",
+        "cytomegalovirus infection",
+        "influenza",
+        "infectious mononucleosis",
+        "varicella"
+      ],
+      "acronyms_en": []
+    },
+    "139": {
+      "keywords_en": [
+        "peptic ulcer",
+        "gastric ulcer",
+        "duodenal ulcer",
+        "gastroduodenal ulcer",
+        "gastrojejunal ulcer"
+      ],
+      "acronyms_en": [
+        "PUD"
+      ]
+    },
+    "156": {
+      "keywords_en": [
+        "glomerulonephritis",
+        "nephrotic syndrome",
+        "nephritic syndrome",
+        "nephritis",
+        "nephrosis",
+        "nephrosclerosis"
+      ],
+      "acronyms_en": []
+    },
+    "160": {
+      "keywords_en": [
+        "nephrolithiasis",
+        "urolithiasis",
+        "renal calculus",
+        "renal calculi",
+        "kidney stone",
+        "kidney stones",
+        "ureteral stone",
+        "renal colic"
+      ],
+      "acronyms_en": []
+    },
+    "230": {
+      "keywords_en": [
+        "hip fracture",
+        "femur fracture",
+        "femoral fracture",
+        "tibial fracture",
+        "ankle fracture",
+        "foot fracture",
+        "lower extremity fracture",
+        "lower limb fracture"
+      ],
+      "acronyms_en": []
+    },
+    "239": {
+      "keywords_en": [
+        "contusion",
+        "contusions",
+        "abrasion",
+        "abrasions",
+        "superficial injury",
+        "superficial injuries"
+      ],
+      "acronyms_en": []
+    },
+    "16": {
+      "keywords_en": [
+        "hepatocellular carcinoma",
+        "liver cancer",
+        "hepatic carcinoma",
+        "intrahepatic cholangiocarcinoma"
+      ],
+      "acronyms_en": [
+        "HCC"
+      ]
+    },
+    "33": {
+      "keywords_en": [
+        "renal cell carcinoma",
+        "kidney cancer",
+        "renal pelvis cancer",
+        "renal carcinoma"
+      ],
+      "acronyms_en": [
+        "RCC"
+      ]
+    },
+    "229": {
+      "keywords_en": [
+        "humerus fracture",
+        "humeral fracture",
+        "radius fracture",
+        "radial fracture",
+        "ulna fracture",
+        "clavicle fracture",
+        "upper extremity fracture",
+        "upper limb fracture"
+      ],
+      "acronyms_en": []
+    },
+    "213": {
+      "keywords_en": [
+        "congenital heart disease",
+        "atrial septal defect",
+        "ventricular septal defect",
+        "patent ductus arteriosus",
+        "tetralogy of fallot",
+        "coarctation of aorta",
+        "patent foramen ovale"
+      ],
+      "acronyms_en": [
+        "ASD",
+        "VSD",
+        "PDA",
+        "PFO"
+      ]
+    },
+    "210": {
+      "keywords_en": [
+        "systemic lupus erythematosus",
+        "lupus",
+        "scleroderma",
+        "systemic sclerosis",
+        "dermatomyositis",
+        "polymyositis",
+        "sjogren's syndrome",
+        "mixed connective tissue disease"
+      ],
+      "acronyms_en": [
+        "SLE",
+        "MCTD"
+      ]
+    },
+    "120": {
+      "keywords_en": [
+        "hemorrhoids",
+        "hemorrhoid",
+        "haemorrhoids"
+      ],
+      "acronyms_en": []
+    },
+    "148": {
+      "keywords_en": [
+        "peritonitis",
+        "peritoneal abscess",
+        "intestinal abscess",
+        "intra-abdominal abscess",
+        "retroperitoneal abscess"
+      ],
+      "acronyms_en": []
+    },
+    "32": {
+      "keywords_en": [
+        "bladder cancer",
+        "bladder carcinoma",
+        "malignant neoplasm of bladder"
+      ],
+      "acronyms_en": []
+    },
+    "670": {
+      "keywords_en": [
+        "insomnia",
+        "eating disorder",
+        "bulimia nervosa",
+        "anorexia nervosa",
+        "somatoform disorder",
+        "hypochondriasis",
+        "dissociative disorder"
+      ],
+      "acronyms_en": []
+    },
+    "22": {
+      "keywords_en": [
+        "melanoma",
+        "malignant melanoma",
+        "melanoma in situ"
+      ],
+      "acronyms_en": []
+    },
+    "234": {
+      "keywords_en": [
+        "crush injury",
+        "crushing injury",
+        "internal injury",
+        "splenic laceration",
+        "liver laceration",
+        "renal laceration",
+        "pulmonary contusion"
+      ],
+      "acronyms_en": []
+    },
+    "207": {
+      "keywords_en": [
+        "pathological fracture",
+        "pathologic fracture",
+        "pathological fractures",
+        "pathologic fractures"
+      ],
+      "acronyms_en": []
+    },
+    "235": {
+      "keywords_en": [
+        "open wound of head",
+        "open wound of neck",
+        "open wound of chest",
+        "open wound of abdomen",
+        "scalp laceration",
+        "facial laceration",
+        "penetrating chest wound"
+      ],
+      "acronyms_en": []
+    },
+    "79": {
+      "keywords_en": [
+        "parkinson's disease",
+        "parkinson disease",
+        "parkinsonism",
+        "paralysis agitans"
+      ],
+      "acronyms_en": []
+    },
+    "652": {
+      "keywords_en": [
+        "attention deficit hyperactivity disorder",
+        "attention-deficit hyperactivity disorder",
+        "attention deficit disorder",
+        "conduct disorder",
+        "oppositional defiant disorder"
+      ],
+      "acronyms_en": [
+        "ADHD",
+        "ADD"
+      ]
+    },
+    "17": {
+      "keywords_en": [
+        "pancreatic cancer",
+        "pancreatic adenocarcinoma",
+        "pancreatic carcinoma",
+        "malignant neoplasm of pancreas"
+      ],
+      "acronyms_en": []
+    }
+  },
+  "symptoms": {
+    "R00": {
+      "label_en": "Abnormalities of heart beat",
+      "keywords_en": [
+        "palpitations",
+        "palpitation",
+        "tachycardia",
+        "bradycardia",
+        "abnormal heartbeat"
+      ],
+      "acronyms_en": []
+    },
+    "R06": {
+      "label_en": "Abnormalities of breathing",
+      "keywords_en": [
+        "dyspnea",
+        "dyspnoea",
+        "shortness of breath",
+        "orthopnea",
+        "wheezing",
+        "stridor",
+        "apnea",
+        "dyspnea on exertion"
+      ],
+      "acronyms_en": [
+        "SOB",
+        "DOE"
+      ]
+    },
+    "R07": {
+      "label_en": "Pain in throat and chest",
+      "keywords_en": [
+        "chest pain",
+        "throat pain",
+        "precordial pain",
+        "pleuritic pain",
+        "pleurodynia"
+      ],
+      "acronyms_en": []
+    },
+    "R09": {
+      "label_en": "Other symptoms and signs involving the circulatory and respiratory system",
+      "keywords_en": [
+        "hypoxemia",
+        "hypoxaemia",
+        "respiratory arrest",
+        "asphyxia",
+        "nasal congestion",
+        "postnasal drip",
+        "pleurisy"
+      ],
+      "acronyms_en": []
+    },
+    "R10": {
+      "label_en": "Abdominal and pelvic pain",
+      "keywords_en": [
+        "abdominal pain",
+        "pelvic pain",
+        "epigastric pain",
+        "right upper quadrant pain",
+        "right lower quadrant pain",
+        "left lower quadrant pain",
+        "acute abdomen"
+      ],
+      "acronyms_en": []
+    },
+    "R11": {
+      "label_en": "Nausea and vomiting",
+      "keywords_en": [
+        "nausea",
+        "vomiting",
+        "emesis",
+        "vomited",
+        "bilious vomiting"
+      ],
+      "acronyms_en": []
+    },
+    "R13": {
+      "label_en": "Aphagia and dysphagia",
+      "keywords_en": [
+        "dysphagia",
+        "aphagia",
+        "difficulty swallowing",
+        "swallowing difficulty"
+      ],
+      "acronyms_en": []
+    },
+    "R18": {
+      "label_en": "Ascites",
+      "keywords_en": [
+        "ascites",
+        "ascitic",
+        "peritoneal effusion"
+      ],
+      "acronyms_en": []
+    },
+    "R19": {
+      "label_en": "Other symptoms and signs involving the digestive system and abdomen",
+      "keywords_en": [
+        "diarrhea",
+        "diarrhoea",
+        "abdominal distension",
+        "abdominal mass",
+        "change in bowel habits",
+        "abnormal bowel sounds",
+        "fecal occult blood",
+        "halitosis"
+      ],
+      "acronyms_en": []
+    },
+    "R26": {
+      "label_en": "Abnormalities of gait and mobility",
+      "keywords_en": [
+        "abnormal gait",
+        "gait abnormality",
+        "ataxic gait",
+        "unsteady gait",
+        "unsteadiness",
+        "difficulty walking"
+      ],
+      "acronyms_en": []
+    },
+    "R29": {
+      "label_en": "Other symptoms and signs involving the nervous and musculoskeletal systems",
+      "keywords_en": [
+        "tetany",
+        "meningismus",
+        "abnormal reflex",
+        "abnormal reflexes",
+        "facial weakness",
+        "repeated falls"
+      ],
+      "acronyms_en": []
+    },
+    "R31": {
+      "label_en": "Hematuria",
+      "keywords_en": [
+        "hematuria",
+        "haematuria",
+        "gross hematuria",
+        "microscopic hematuria"
+      ],
+      "acronyms_en": []
+    },
+    "R32": {
+      "label_en": "Unspecified urinary incontinence",
+      "keywords_en": [
+        "urinary incontinence",
+        "incontinent of urine",
+        "incontinence of urine"
+      ],
+      "acronyms_en": []
+    },
+    "R33": {
+      "label_en": "Retention of urine",
+      "keywords_en": [
+        "urinary retention",
+        "retention of urine",
+        "unable to void"
+      ],
+      "acronyms_en": []
+    },
+    "R40": {
+      "label_en": "Somnolence, stupor and coma",
+      "keywords_en": [
+        "somnolence",
+        "somnolent",
+        "stupor",
+        "stuporous",
+        "coma",
+        "comatose",
+        "vegetative state"
+      ],
+      "acronyms_en": []
+    },
+    "R41": {
+      "label_en": "Other symptoms and signs involving cognitive functions and awareness",
+      "keywords_en": [
+        "altered mental status",
+        "confusion",
+        "confused",
+        "disorientation",
+        "disoriented",
+        "amnesia",
+        "memory loss"
+      ],
+      "acronyms_en": [
+        "AMS"
+      ]
+    },
+    "R42": {
+      "label_en": "Dizziness and giddiness",
+      "keywords_en": [
+        "dizziness",
+        "dizzy",
+        "giddiness",
+        "lightheadedness",
+        "light-headedness"
+      ],
+      "acronyms_en": []
+    },
+    "R45": {
+      "label_en": "Symptoms and signs involving emotional state",
+      "keywords_en": [
+        "agitation",
+        "agitated",
+        "irritability",
+        "suicidal ideation",
+        "homicidal ideation",
+        "emotional lability",
+        "nervousness",
+        "anhedonia"
+      ],
+      "acronyms_en": []
+    },
+    "R47": {
+      "label_en": "Speech disturbances, not elsewhere classified",
+      "keywords_en": [
+        "aphasia",
+        "dysphasia",
+        "dysarthria",
+        "anarthria",
+        "slurred speech",
+        "speech disturbance"
+      ],
+      "acronyms_en": []
+    },
+    "R50": {
+      "label_en": "Fever of other and unknown origin",
+      "keywords_en": [
+        "fever",
+        "febrile",
+        "pyrexia",
+        "febrile nonhemolytic transfusion reaction"
+      ],
+      "acronyms_en": []
+    },
+    "R51": {
+      "label_en": "Headache",
+      "keywords_en": [
+        "headache",
+        "headaches",
+        "head pain"
+      ],
+      "acronyms_en": []
+    },
+    "R53": {
+      "label_en": "Malaise and fatigue",
+      "keywords_en": [
+        "fatigue",
+        "malaise",
+        "weakness",
+        "debility",
+        "functional quadriplegia"
+      ],
+      "acronyms_en": []
+    },
+    "R55": {
+      "label_en": "Syncope and collapse",
+      "keywords_en": [
+        "syncope",
+        "syncopal",
+        "syncopal episode",
+        "fainting"
+      ],
+      "acronyms_en": []
+    },
+    "R56": {
+      "label_en": "Convulsions, not elsewhere classified",
+      "keywords_en": [
+        "seizure",
+        "seizures",
+        "convulsion",
+        "convulsions",
+        "febrile seizure"
+      ],
+      "acronyms_en": []
+    },
+    "R57": {
+      "label_en": "Shock, not elsewhere classified",
+      "keywords_en": [
+        "shock",
+        "cardiogenic shock",
+        "hypovolemic shock"
+      ],
+      "acronyms_en": []
+    },
+    "R60": {
+      "label_en": "Edema, not elsewhere classified",
+      "keywords_en": [
+        "edema",
+        "oedema",
+        "swelling",
+        "anasarca"
+      ],
+      "acronyms_en": []
+    },
+    "R62": {
+      "label_en": "Lack of expected normal physiological development in childhood and adults",
+      "keywords_en": [
+        "failure to thrive",
+        "delayed milestone",
+        "developmental delay",
+        "short stature"
+      ],
+      "acronyms_en": [
+        "FTT"
+      ]
+    },
+    "R63": {
+      "label_en": "Symptoms and signs concerning food and fluid intake",
+      "keywords_en": [
+        "anorexia",
+        "poor appetite",
+        "decreased appetite",
+        "weight loss",
+        "weight gain",
+        "underweight",
+        "polydipsia",
+        "polyphagia"
+      ],
+      "acronyms_en": []
+    }
+  },
+  "procedures": {},
+  "drugs": {}
+}
