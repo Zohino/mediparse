@@ -280,15 +280,14 @@ test_that("obecné měření spočítá zmínky a tvrzení i bez kódů", {
   expect_equal(unique(out$celkem), 4)
 })
 
-test_that("mention_flags vytvoří dočasnou tabulku jednou a vrátí její název", {
-  con <- corpus_con(c("Diabetes."))
+test_that("mention_flags nahradí tabulku při změně entity se stejným jménem", {
+  con <- corpus_con(c("Diabetes.", "No pneumonia.", "Pneumonia again."))
+  first <- mention_agreement(con, CASES["dm"], MENTIONS$negation, EMPTY_CODED, "mention_flags_test")
+  second <- mention_agreement(con, CASES["pn"], MENTIONS$negation, EMPTY_CODED, "mention_flags_test")
 
-  first <- mention_flags(con, CASES, MENTIONS$negation, "mention_flags_test")
-  DBI::dbExecute(con, sprintf("DELETE FROM %s", first))
-  second <- mention_flags(con, CASES, MENTIONS$negation, "mention_flags_test")
-
-  expect_equal(first, second)
-  expect_equal(DBI::dbGetQuery(con, sprintf("SELECT count(*) AS n FROM %s", second))$n, 0)
+  expect_equal(c(first$zminka, first$tvrzeni), c(1, 1))
+  expect_equal(second$kandidat, "pn")
+  expect_equal(c(second$zminka, second$tvrzeni), c(2, 1))
 })
 
 test_that("prázdný korpus vrátí nuly a nespadne", {

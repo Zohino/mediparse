@@ -84,9 +84,6 @@ mention_terms <- function(entities, negation) {
 }
 
 mention_flags <- function(con, entities, negation, table) {
-  if (table %in% DBI::dbListTables(con)) {
-    return(table)
-  }
   quote <- function(x) DBI::dbQuoteString(con, x)
   terms <- mention_terms(entities, negation)
   found <- vapply(terms, function(term) {
@@ -99,7 +96,7 @@ mention_flags <- function(con, entities, negation, table) {
     )
   }, character(1))
   DBI::dbExecute(con, sprintf("
-    CREATE TEMP TABLE %s AS
+    CREATE OR REPLACE TEMP TABLE %s AS
     WITH corpus AS (%s),
     found AS (
       SELECT c.note_id, d.text, %s
