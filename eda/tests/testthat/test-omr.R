@@ -41,3 +41,15 @@ test_that("prázdný korpus nemá řádky měření a prevalence je nedefinovan�
   expect_equal(rows$n, rep(0, 5))
   expect_true(all(is.na(rows$podil)))
 })
+
+test_that("nedokumentovaný název měření se zveřejní jen jako jiná hodnota", {
+  codes <- bulk("4019", "9", 1)
+  notes <- notes_for(codes)
+  con <- mimic_con(discharge = notes, diagnoses_icd = codes,
+    omr = data.frame(subject_id = notes$subject_id, chartdate = "2150-01-01",
+      result_name = c("Weight", "Pulse"), result_value = c("80", "70")))
+  rows <- omr_names(con)
+  expect_equal(rows$result_name, c("Weight", "jiná hodnota"))
+  expect_equal(rows$rows, c(1, 1))
+  expect_false("Pulse" %in% rows$result_name)
+})
