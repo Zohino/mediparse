@@ -22,7 +22,7 @@ test_that("read_extraction_terms odmítne neplatný config", {
     c('"diagnoses":', '"extra": {}, "diagnoses":'),
     c('"keywords_en": ["hypertension"], ', ''),
     c('"acronyms_en": ["HTN"]', '"acronyms_en": ["HTN"], "extra": true'),
-    c('"98": {', '"98": {}, "98": {'),
+    c('"98": {', '"98": {"keywords_en": ["x"], "acronyms_en": []}, "98": {'),
     c('["heparin", "heparin sodium"]', '["heparin", "heparin"]'),
     c('["hypertension"]', '[]'),
     c('["hypertension"]', '[null]'),
