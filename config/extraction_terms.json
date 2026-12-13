@@ -100,7 +100,7 @@
         "myasthenia gravis",
         "guillain-barre syndrome",
         "encephalopathy",
-        "hydrocephalus",
+        "acquired hydrocephalus",
         "secondary parkinsonism",
         "trigeminal neuralgia",
         "bell's palsy",
@@ -186,7 +186,6 @@
         "celiac disease",
         "irritable bowel syndrome",
         "constipation",
-        "fecal impaction",
         "toxic megacolon",
         "intestinal fistula",
         "intestinal malabsorption",
@@ -373,9 +372,8 @@
         "hepatic fibrosis",
         "hepatic steatosis",
         "nonalcoholic fatty liver",
-        "liver abscess",
-        "biliary cirrhosis",
-        "hepatic coma"
+        "pyogenic liver abscess",
+        "biliary cirrhosis"
       ],
       "acronyms_en": []
     },
@@ -651,7 +649,7 @@
     },
     "212": {
       "keywords_en": [
-        "scoliosis",
+        "idiopathic scoliosis",
         "osteonecrosis",
         "avascular necrosis",
         "osteochondritis dissecans",
@@ -697,7 +695,7 @@
         "pulmonary edema",
         "pulmonary eosinophilia",
         "alveolar proteinosis",
-        "lung abscess",
+        "pyogenic lung abscess",
         "mediastinal abscess",
         "lymphangioleiomyomatosis",
         "diaphragmatic paralysis"
@@ -709,7 +707,6 @@
         "joint pain",
         "polyarthritis",
         "ankylosis",
-        "joint contracture",
         "enteropathic arthritis",
         "charcot joint",
         "charcot's joint",
@@ -792,12 +789,11 @@
         "hydronephrosis",
         "hydroureter",
         "hydroureteronephrosis",
-        "renal cyst",
-        "renal cysts",
         "acquired renal cyst",
         "renal osteodystrophy",
         "nephrogenic diabetes insipidus",
-        "ureteral stricture"
+        "ureteral stricture",
+        "acquired renal cysts"
       ],
       "acronyms_en": []
     },
@@ -831,7 +827,8 @@
         "ileus",
         "volvulus",
         "intussusception",
-        "small bowel obstruction"
+        "small bowel obstruction",
+        "fecal impaction"
       ],
       "acronyms_en": [
         "SBO"
@@ -928,7 +925,8 @@
         "retinal vein occlusion",
         "retinal artery occlusion",
         "retinal tear",
-        "retinal edema"
+        "retinal edema",
+        "macular degeneration"
       ],
       "acronyms_en": []
     },
@@ -936,13 +934,14 @@
       "keywords_en": [
         "venous insufficiency",
         "chronic venous insufficiency",
-        "varicose veins",
-        "varicosities",
         "lymphedema",
-        "lymphangitis",
+        "chronic lymphangitis",
         "postphlebitic syndrome",
         "postthrombotic syndrome",
-        "venous stasis"
+        "venous stasis",
+        "pelvic varices",
+        "scrotal varices",
+        "vulval varices"
       ],
       "acronyms_en": []
     },
@@ -1248,7 +1247,7 @@
         "acute sinusitis",
         "chronic sinusitis",
         "pharyngitis",
-        "tonsillitis",
+        "streptococcal tonsillitis",
         "acute laryngitis",
         "epiglottitis",
         "upper respiratory infection",
@@ -1285,7 +1284,6 @@
     },
     "91": {
       "keywords_en": [
-        "macular degeneration",
         "vitreous hemorrhage",
         "vitreous detachment",
         "papilledema",
@@ -1371,7 +1369,7 @@
         "vitiligo",
         "acanthosis nigricans",
         "hidradenitis suppurativa",
-        "xerosis",
+        "xerosis cutis",
         "acne",
         "epidermal cyst",
         "keloid"
@@ -1441,7 +1439,6 @@
       "keywords_en": [
         "hyperemesis gravidarum",
         "hydatidiform mole",
-        "molar pregnancy",
         "missed abortion",
         "placenta accreta",
         "gestational edema",
@@ -2058,7 +2055,6 @@
         "valve repair",
         "valvuloplasty",
         "valvotomy",
-        "annuloplasty",
         "transcatheter aortic valve replacement"
       ],
       "acronyms_en": [
@@ -2133,8 +2129,8 @@
       "keywords_en": [
         "partial bone excision",
         "bone resection",
-        "ostectomy",
-        "sequestrectomy",
+        "partial ostectomy",
+        "facial bone sequestrectomy",
         "bone debridement",
         "mandibulectomy"
       ],
@@ -2245,7 +2241,8 @@
         "left ventricular assist device",
         "cardiac ablation",
         "atrial septal defect repair",
-        "ventricular septal defect repair"
+        "ventricular septal defect repair",
+        "annuloplasty"
       ],
       "acronyms_en": [
         "IABP",
