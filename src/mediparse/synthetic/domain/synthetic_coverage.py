@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.synthetic.domain.mentions import MentionStatus
+from mediparse.synthetic.domain.synthetic_schedule import last_sequences
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -87,9 +87,7 @@ def _diagnosis_rows(
     diagnoses: Sequence[Mapping[str, str]],
     hadm_of: Mapping[str, str],
 ) -> list[dict[str, str]]:
-    sequences: dict[str, int] = defaultdict(int)
-    for row in diagnoses:
-        sequences[row["hadm_id"]] = max(sequences[row["hadm_id"]], int(row["seq_num"]))
+    sequences = last_sequences(diagnoses)
     result = []
     for plan, code in selected:
         hadm = hadm_of[plan.note_id]
