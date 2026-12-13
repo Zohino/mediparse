@@ -76,13 +76,13 @@ test_that("zkratky jsou velká písmena a číslice a fráze neobsahují zkratku
   }
 })
 
-test_that("read_text_mentions načte negační výrazy, okno a lexikon příznaků", {
+test_that("read_text_mentions načte negační výrazy a okno", {
   mentions <- read_text_mentions(text_mentions_path())
 
   expect_length(mentions$negation$cues, 11L)
   expect_equal(mentions$negation$window_chars, 40L)
-  expect_length(mentions$symptoms$keywords_en, 20L)
-  expect_true("chest pain" %in% mentions$symptoms$keywords_en)
+  expect_true("denies" %in% mentions$negation$cues)
+  expect_equal(names(mentions), "negation")
 })
 
 LONG <- strrep("x", SHORT_LIMIT)
@@ -111,15 +111,13 @@ CASES <- list(
 )
 
 MENTIONS <- list(
-  negation = list(cues = c("no", "denies", "family history", "not"), window_chars = 40L),
-  symptoms = list(keywords_en = c("fever", "chills", "cough", "chest pain"))
+  negation = list(cues = c("no", "denies", "family history", "not"), window_chars = 40L)
 )
 
-symptom_row <- function(texts, symptom) {
-  con <- corpus_con(texts)
-  out <- symptom_mentions(con, CASES, MENTIONS)
-  out[out$priznak == symptom, ]
-}
+EMPTY_CODED <- "(SELECT NULL::VARCHAR AS note_id, NULL::VARCHAR AS kandidat WHERE false)"
+SYMPTOM_ENTITIES <- lapply(c(fever = "fever", cough = "cough", chest_pain = "chest pain"), function(word) {
+  list(keywords_en = word, acronyms_en = character())
+})
 
 test_that("re2_escape zneškodní speciální znaky a nerozbije pomlčku ani lomítko", {
   con <- mimic_con()
@@ -159,7 +157,7 @@ test_that("zkratky se hledají s rozlišením velikosti písmen a fráze bez ně
   )
   con <- corpus_con(texts, c("E11", "J18", "I21", "Z99", "Z99", "Z99", "I48"))
 
-  out <- mention_agreement(con, CASES, MENTIONS)
+  out <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
 
   expect_equal(out$zminka[out$kandidat == "dm"], 3)
   expect_equal(out$zminka[out$kandidat == "ami"], 2)
@@ -172,8 +170,9 @@ test_that("mezera ve frázi se shoduje s libovolným bílým znakem včetně zal
   texts <- c("Prior myocardial\ninfarction.", "Old myocardial  infarction.", "Myocardial infarction.")
   con <- corpus_con(texts)
 
-  out <- mention_agreement(con, CASES, MENTIONS)
-  fever <- symptom_row(c("Has chest\npain today."), "chest pain")
+  out <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
+  chest_con <- corpus_con("Has chest\npain today.")
+  fever <- mention_agreement(chest_con, SYMPTOM_ENTITIES["chest_pain"], MENTIONS$negation, EMPTY_CODED, "mention_flags_test")
 
   expect_equal(out$zminka[out$kandidat == "ami"], 3)
   expect_equal(fever$zminka, 1)
@@ -182,7 +181,7 @@ test_that("mezera ve frázi se shoduje s libovolným bílým znakem včetně zal
 test_that("zmínka až na konci velmi dlouhé zprávy se najde", {
   con <- corpus_con(paste0(strrep("lorem ipsum ", 1000), "pneumonia"), "J18")
 
-  out <- mention_agreement(con, CASES, MENTIONS)
+  out <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
 
   expect_gt(DBI::dbGetQuery(con, "SELECT max(length(text)) AS n FROM discharge")$n, 10000)
   expect_equal(out$zminka[out$kandidat == "pn"], 1)
@@ -194,7 +193,7 @@ test_that("negovaná zmínka je zmínka bez tvrzení a kladná zmínka vedle ní
     "No pneumonia.", "No pneumonia on CXR; treated for pneumonia.", "Pneumonia on CXR."
   ))
 
-  out <- mention_agreement(con, CASES, MENTIONS)
+  out <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
   row <- out[out$kandidat == "pn", ]
 
   expect_equal(row$zminka, 3)
@@ -211,10 +210,10 @@ test_that("negace pokrývá výčet v okně, ale ne tečku ani víc než 40 znak
   )
   con <- corpus_con(texts)
 
-  symptoms <- symptom_mentions(con, CASES, MENTIONS)
-  fever <- symptoms[symptoms$priznak == "fever", ]
-  cough <- symptoms[symptoms$priznak == "cough", ]
-  diabetes <- mention_agreement(con, CASES, MENTIONS)
+  symptoms <- mention_agreement(con, SYMPTOM_ENTITIES, MENTIONS$negation, EMPTY_CODED, "mention_flags_symptoms")
+  fever <- symptoms[symptoms$kandidat == "fever", ]
+  cough <- symptoms[symptoms$kandidat == "cough", ]
+  diabetes <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
   diabetes <- diabetes[diabetes$kandidat == "dm", ]
 
   expect_equal(c(cough$zminka, cough$tvrzeni), c(1, 0))
@@ -239,7 +238,7 @@ test_that("do populace patří jen zprávy vstupního korpusu a icd se rovná pr
   )
   con <- mimic_con(discharge = notes, diagnoses_icd = codes)
 
-  out <- mention_agreement(con, CASES, MENTIONS)
+  out <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
   row <- out[out$kandidat == "pn", ]
   prevalence <- candidate_prevalence(con, CASES)
 
@@ -251,7 +250,7 @@ test_that("do populace patří jen zprávy vstupního korpusu a icd se rovná pr
 test_that("zpráva se zmínkou bez kódu kandidáta zvedne zminka, ale ne icd_zminka", {
   con <- corpus_con(c("Diabetes noted.", "Diabetes noted twice.", "Other."), c("E11", "Z99", "E11"))
 
-  row <- mention_agreement(con, CASES, MENTIONS)
+  row <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
   row <- row[row$kandidat == "dm", ]
 
   expect_equal(c(row$icd, row$zminka, row$icd_zminka, row$celkem), c(2, 2, 1, 3))
@@ -260,7 +259,7 @@ test_that("zpráva se zmínkou bez kódu kandidáta zvedne zminka, ale ne icd_zm
 test_that("počty tvrzení kandidáta se dělí na zprávy s kódem a bez něj", {
   con <- corpus_con(c("No diabetes.", "Diabetes.", "Diabetes DM2."), c("E11", "E11", "Z99"))
 
-  row <- mention_agreement(con, CASES, MENTIONS)
+  row <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
   row <- row[row$kandidat == "dm", ]
 
   expect_equal(
@@ -268,25 +267,25 @@ test_that("počty tvrzení kandidáta se dělí na zprávy s kódem a bez něj",
   )
 })
 
-test_that("symptom_mentions spočítá zmínky a tvrzení lexikonu a celkem", {
+test_that("obecné měření spočítá zmínky a tvrzení i bez kódů", {
   texts <- c("Fever and cough.", "No fever.", "Denies fever, cough.", "Nothing.")
   con <- corpus_con(texts)
 
-  out <- symptom_mentions(con, CASES, MENTIONS)
+  out <- mention_agreement(con, SYMPTOM_ENTITIES, MENTIONS$negation, EMPTY_CODED, "mention_flags_symptoms")
 
-  expect_equal(out$priznak, MENTIONS$symptoms$keywords_en)
-  expect_equal(out$zminka[out$priznak == "fever"], 3)
-  expect_equal(out$tvrzeni[out$priznak == "fever"], 1)
-  expect_equal(out$zminka[out$priznak == "chest pain"], 0)
+  expect_equal(out$kandidat, names(SYMPTOM_ENTITIES))
+  expect_equal(out$zminka[out$kandidat == "fever"], 3)
+  expect_equal(out$tvrzeni[out$kandidat == "fever"], 1)
+  expect_equal(out$zminka[out$kandidat == "chest_pain"], 0)
   expect_equal(unique(out$celkem), 4)
 })
 
 test_that("mention_flags vytvoří dočasnou tabulku jednou a vrátí její název", {
   con <- corpus_con(c("Diabetes."))
 
-  first <- mention_flags(con, CASES, MENTIONS)
+  first <- mention_flags(con, CASES, MENTIONS$negation, "mention_flags_test")
   DBI::dbExecute(con, sprintf("DELETE FROM %s", first))
-  second <- mention_flags(con, CASES, MENTIONS)
+  second <- mention_flags(con, CASES, MENTIONS$negation, "mention_flags_test")
 
   expect_equal(first, second)
   expect_equal(DBI::dbGetQuery(con, sprintf("SELECT count(*) AS n FROM %s", second))$n, 0)
@@ -295,12 +294,10 @@ test_that("mention_flags vytvoří dočasnou tabulku jednou a vrátí její náz
 test_that("prázdný korpus vrátí nuly a nespadne", {
   con <- mimic_con()
 
-  agreement <- mention_agreement(con, CASES, MENTIONS)
-  symptoms <- symptom_mentions(con, CASES, MENTIONS)
+  agreement <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
 
   expect_equal(nrow(agreement), 4L)
   expect_equal(unique(c(agreement$icd, agreement$zminka, agreement$celkem)), 0)
-  expect_equal(unique(c(symptoms$zminka, symptoms$celkem)), 0)
 })
 
 agreement_row <- function(...) {
@@ -506,18 +503,20 @@ test_that("rubric_table označí prošlého kandidáta, který výběr nepojal",
   )
 })
 
-test_that("agreement_table zveřejní malé buňky shody přesně", {
+test_that("agreement_table zveřejní počty a čtyři podíly přesně", {
   agreement <- agreement_row(
     icd = 50, zminka = 40, tvrzeni = 30, icd_zminka = 9, icd_tvrzeni = 6, celkem = 200
   )
 
-  out <- agreement_table(agreement, CASES)
+  out <- agreement_table(agreement, "Diabetes")
 
   expect_equal(out$icd, "50")
-  expect_equal(out$zminka_icd, "18,0")
-  expect_equal(out$tvrzeni_icd, "12,0")
-  expect_equal(out$icd_zminka, "22,5")
-  expect_equal(out$icd_tvrzeni, "20,0")
+  expect_equal(out$p_zminka_icd, "18,0")
+  expect_equal(out$p_tvrzeni_icd, "12,0")
+  expect_equal(out$zminka, "40")
+  expect_equal(out$icd_zminka, "9")
+  expect_equal(out$p_icd_zminka, "22,5")
+  expect_equal(out$p_icd_tvrzeni, "20,0")
 })
 
 test_that("agreement_points vrátí i malé počty kandidáta ve dvou metrikách", {
@@ -546,29 +545,7 @@ test_that("agreement_points vynechá nedefinované podíly a zachová všechny �
   expect_equal(levels(out$kandidat), c("Fibrilace", "Infarkt", "Pneumonie", "Diabetes"))
 })
 
-test_that("symptom_table a symptom_bars zveřejní čtyři zmínky ze sta zpráv", {
-  symptoms <- data.frame(priznak = "fever", zminka = 4, tvrzeni = 3, celkem = 100)
 
-  table <- symptom_table(symptoms)
-  bars <- symptom_bars(symptoms)
-
-  expect_equal(table$zminka, "4")
-  expect_equal(table$podil, "4,0")
-  expect_equal(table$bez_negace, "3,0")
-  expect_equal(as.character(bars$priznak), "fever")
-  expect_equal(bars$podil, 0.04)
-  expect_equal(bars$bez_negace, 0.03)
-})
-
-test_that("symptom_bars řadí podle četnosti a při shodě podle příznaku", {
-  symptoms <- data.frame(
-    priznak = c("nausea", "cough", "fever"), zminka = c(4, 10, 4),
-    tvrzeni = c(3, 5, 2), celkem = 100
-  )
-
-  expect_equal(as.character(symptom_bars(symptoms)$priznak), c("cough", "fever", "nausea"))
-  expect_equal(nrow(symptom_bars(symptoms[0, ])), 0L)
-})
 
 test_that("selection_text popíše výběr, doplnění, neúplnost i větev nelze", {
   pool <- list(
@@ -611,12 +588,6 @@ test_that("noise_text skloňuje počet kandidátů s nízkým P(ICD+ | zmínka) 
   expect_match(noise_text(empty, CASES), "nelze posoudit", fixed = TRUE)
 })
 
-test_that("symptom_text popíše nejčastější příznak a ošetří prázdný vstup", {
-  symptoms <- data.frame(priznak = c("fever", "cough"), zminka = c(4, 2), tvrzeni = c(3, 1), celkem = 100)
-
-  expect_equal(symptom_text(symptoms), "Nejčastější je fever, zmínku má 4,0\u00a0% zpráv korpusu.")
-  expect_match(symptom_text(symptoms[0, ]), "nejsou", fixed = TRUE)
-})
 
 PARAMETER_POOL <- list(
   dm = list(keywords_en = c("diabetes", "diabetic"), acronyms_en = c("DM", "DM2")),
@@ -839,4 +810,22 @@ test_that("výrazy mají tvar fráze a zkratky", {
     "folate", "vitamin d"
   )
   expect_length(intersect(keywords, analytes), 0L)
+})
+
+test_that("read_text_mentions odmítne neplatný tvar", {
+  path <- withr::local_tempfile(fileext = ".json")
+  for (raw in c('{"negation":{"cues":["no"],"window_chars":40},"symptoms":{}}',
+                '{"negation":{"cues":["no"]}}')) {
+    writeLines(raw, path)
+    expect_error(read_text_mentions(path), "Neplatný config text_mentions.json")
+  }
+})
+
+test_that("mention_agreement počítá čtyři počty nad libovolnou relací kódů", {
+  con <- corpus_con(c("Foo here.", "No foo.", "Foo again.", "Nothing."))
+  entities <- list(x = list(keywords_en = "foo", acronyms_en = character()))
+  coded <- "(SELECT * FROM (VALUES ('n1', 'x'), ('n2', 'x'), ('n4', 'x'), ('n9', 'x')) t(note_id, kandidat))"
+  out <- mention_agreement(con, entities, MENTIONS$negation, coded, "mention_flags_test")
+  expect_equal(out, data.frame(kandidat = "x", icd = 3, zminka = 3, tvrzeni = 2,
+    icd_zminka = 2, icd_tvrzeni = 1, celkem = 4))
 })
