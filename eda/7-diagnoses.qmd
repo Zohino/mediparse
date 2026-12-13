@@ -51,7 +51,7 @@ gaps_ccs <- era_gaps(candidates_ccs)
 gaps_r <- era_gaps(candidates_r)
 extraction_table <- function(rows, overlap) {
   labels <- candidate_labels(names(candidates), candidates)[match(overlap$pool, names(candidates))]
-  data.frame(ccs_table(rows), pool = ifelse(is.na(overlap$pool), "–",
+  data.frame(era_candidate_table(rows), pool = ifelse(is.na(overlap$pool), "–",
     paste0(labels, " (", percent_text(overlap$podil, 1), " %)")))
 }
 extraction_ccs <- extraction_table(candidates_ccs, overlap_ccs)

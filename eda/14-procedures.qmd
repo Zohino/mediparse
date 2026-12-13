@@ -124,7 +124,7 @@ Pod prahem zůstává `r format_number(nrow(prevalence) - nrow(candidates))` kat
 #| label: tbl-ccs
 #| tbl-colwidths: [10, 38, 13, 13, 13, 13]
 #| tbl-cap: "Kategorie CCS s alespoň 1 % zpráv korpusu: kandidáti extrakce pro S67."
-export_table(ccs_table(candidates),
+export_table(era_candidate_table(candidates),
   col.names = c("Kategorie", "Název", "Zprávy", "Korpus (%)", "Éra ICD-9 (%)", "Éra ICD-10 (%)"),
   align = "llrrrr")
 ```
