@@ -1,3 +1,48 @@
+MINIMAL_EXTRACTION_JSON <- '{
+  "diagnoses": {"98": {"keywords_en": ["hypertension"], "acronyms_en": ["HTN"]}},
+  "symptoms": {"R55": {"label_en": "Syncope and collapse", "keywords_en": ["syncope"], "acronyms_en": []}},
+  "procedures": {"44": {"keywords_en": ["coronary artery bypass"], "acronyms_en": ["CABG"]}},
+  "drugs": {"heparin": {"names": ["heparin", "heparin sodium"], "keywords_en": ["heparin"], "acronyms_en": []}}
+}'
+
+test_that("read_extraction_terms načte platný minimální config", {
+  path <- withr::local_tempfile(fileext = ".json")
+  writeLines(MINIMAL_EXTRACTION_JSON, path)
+
+  terms <- read_extraction_terms(path)
+
+  expect_equal(terms$drugs$heparin$names, c("heparin", "heparin sodium"))
+  expect_equal(terms$symptoms$R55$label_en, "Syncope and collapse")
+  expect_equal(terms$diagnoses[["98"]]$acronyms_en, "HTN")
+  expect_equal(terms$symptoms$R55$acronyms_en, character())
+})
+
+test_that("read_extraction_terms odmítne neplatný config", {
+  replacements <- list(
+    c('"diagnoses":', '"extra": {}, "diagnoses":'),
+    c('"keywords_en": ["hypertension"], ', ''),
+    c('"acronyms_en": ["HTN"]', '"acronyms_en": ["HTN"], "extra": true'),
+    c('"98": {', '"98": {}, "98": {'),
+    c('["heparin", "heparin sodium"]', '["heparin", "heparin"]'),
+    c('["hypertension"]', '[]'),
+    c('["hypertension"]', '[null]'),
+    c('["hypertension"]', '"hypertension"'),
+    c('["HTN"]', '{}'),
+    c('["HTN"]', '[1]'),
+    c('"Syncope and collapse"', '""'),
+    c('["heparin", "heparin sodium"]', '[]'),
+    c('"98": {', '"": {'),
+    c('"diagnoses": {"98": {"keywords_en": ["hypertension"], "acronyms_en": ["HTN"]}}', '"diagnoses": []')
+  )
+  path <- withr::local_tempfile(fileext = ".json")
+  for (replacement in replacements) {
+    writeLines(sub(replacement[[1]], replacement[[2]], MINIMAL_EXTRACTION_JSON, fixed = TRUE), path)
+    expect_error(read_extraction_terms(path), "Neplatný config extraction_terms.json", info = replacement[[2]])
+  }
+  writeLines('{', path)
+  expect_error(read_extraction_terms(path), "Neplatný config extraction_terms.json")
+})
+
 test_that("read_candidates načte kapitolu, fráze a zkratky", {
   pool <- read_candidates(candidates_path())
 
