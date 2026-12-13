@@ -50,6 +50,8 @@ read_text_mentions <- function(path) {
 
 MENTION_FLOOR <- 0.5
 SELECTION_SIZE <- 5L
+# Paměť dotazu roste s počtem výrazů × délkou textu × počtem vláken.
+MENTION_BATCH <- 10L
 
 phrase_escape <- function(x) {
   gsub(" ", "\\s+", re2_escape(x), fixed = TRUE)
@@ -86,9 +88,8 @@ mention_terms <- function(entities, negation) {
   })
 }
 
-mention_flags <- function(con, entities, negation, table) {
+mention_flags_batch <- function(con, terms, table) {
   quote <- function(x) DBI::dbQuoteString(con, x)
-  terms <- mention_terms(entities, negation)
   found <- vapply(terms, function(term) {
     sprintf("coalesce(regexp_matches(d.text, %s), false) AS %s_m", quote(term$mention), term$column)
   }, character(1))
@@ -109,6 +110,22 @@ mention_flags <- function(con, entities, negation, table) {
   ", table, input_corpus_sql(con), paste(found, collapse = ", "),
     paste(sprintf("%s_m", vapply(terms, `[[`, character(1), "column")), collapse = ", "),
     paste(asserted, collapse = ", ")))
+}
+
+mention_flags <- function(con, entities, negation, table) {
+  terms <- mention_terms(entities, negation)
+  batches <- split(terms, ceiling(seq_along(terms) / MENTION_BATCH))
+  tables <- paste0(table, "_b", seq_along(batches))
+  for (index in seq_along(batches)) {
+    mention_flags_batch(con, batches[[index]], tables[[index]])
+  }
+  columns <- vapply(terms, `[[`, character(1), "column")
+  joined <- paste(c(tables[1], sprintf("JOIN %s USING (note_id)", tables[-1])), collapse = " ")
+  DBI::dbExecute(con, sprintf(
+    "CREATE OR REPLACE TEMP TABLE %s AS SELECT note_id, %s FROM %s", table,
+    paste(c(paste0(columns, "_m"), paste0(columns, "_t")), collapse = ", "), joined
+  ))
+  for (batch_table in tables) DBI::dbExecute(con, paste("DROP TABLE", batch_table))
   table
 }
 

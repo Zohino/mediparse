@@ -45,7 +45,7 @@ Populací je vstupní korpus jako v sešitu 8: propouštěcí zprávy s kódem I
 
 Slovník `config/extraction_terms.json` obsahuje `r length(terms$diagnoses)` diagnóz, `r length(terms$symptoms)` symptomů, `r length(terms$procedures)` výkonů a `r length(terms$drugs)` lékových entit. Výrazy byly zapsány před měřením v S67b a podle výsledků se nemění.
 
-*Zmínka* a *tvrzení* mají stejnou definici jako v sešitu 8. Fráze se hledají bez ohledu na velikost písmen, mezera odpovídá libovolnému bílému znaku včetně zalomení řádku; zkratky rozlišují velikost. Hledá se na hranicích slov. Tvrzení je zmínka nalezená po vyříznutí negovaných úseků podle `config/text_mentions.json`: negační výraz a nejvýš `r negation$window_chars` znaků ke zmínce, bez překročení tečky, středníku nebo konce řádku. Entity se hledají nezávisle: fráze obsažená v delší frázi jiné entity se započte oběma. DuckDB vytvoří jednu dočasnou tabulku příznaků na třídu, tedy čtyři průchody textem.
+*Zmínka* a *tvrzení* mají stejnou definici jako v sešitu 8. Fráze se hledají bez ohledu na velikost písmen, mezera odpovídá libovolnému bílému znaku včetně zalomení řádku; zkratky rozlišují velikost. Hledá se na hranicích slov. Tvrzení je zmínka nalezená po vyříznutí negovaných úseků podle `config/text_mentions.json`: negační výraz a nejvýš `r negation$window_chars` znaků ke zmínce, bez překročení tečky, středníku nebo konce řádku. Entity se hledají nezávisle: fráze obsažená v delší frázi jiné entity se započte oběma. DuckDB počítá příznaky po dávkách nejvýš `r MENTION_BATCH` entit a pro každou třídu je spojí do jedné dočasné tabulky.
 
 Strukturované protějšky jsou tyto:
 

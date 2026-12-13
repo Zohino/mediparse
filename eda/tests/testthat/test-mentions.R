@@ -848,3 +848,25 @@ test_that("mention_agreement vystačí s malou pamětí i při velkých relacíc
   expect_equal(out, data.frame(kandidat = names(entities), icd = 4000, zminka = 4000,
     tvrzeni = 4000, icd_zminka = 4000, icd_tvrzeni = 4000, celkem = 4000))
 })
+
+test_that("mention_flags zachová výrazy a pořadí sloupců přes hranici dávky", {
+  keys <- sprintf("term%03d", seq_len(MENTION_BATCH + 1L))
+  entities <- stats::setNames(lapply(keys, function(key) {
+    list(keywords_en = key, acronyms_en = character())
+  }), keys)
+  con <- corpus_con(c(paste0(keys[MENTION_BATCH], "."), paste("No", keys[MENTION_BATCH + 1L]), "Nothing."))
+
+  table <- mention_flags(con, entities, MENTIONS$negation, "mention_flags_boundary")
+  out <- DBI::dbGetQuery(con, sprintf("SELECT * FROM %s ORDER BY note_id", table))
+
+  columns <- sprintf("e%03d", seq_along(entities))
+  expect_named(out, c("note_id", paste0(columns, "_m"), paste0(columns, "_t")))
+  expect_equal(out$note_id, c("n1", "n2", "n3"))
+  expected <- matrix(FALSE, nrow = 3, ncol = length(entities))
+  expected[1, MENTION_BATCH] <- TRUE
+  expected[2, MENTION_BATCH + 1L] <- TRUE
+  expect_equal(unname(as.matrix(out[paste0(columns, "_m")])), expected)
+  expected[2, MENTION_BATCH + 1L] <- FALSE
+  expect_equal(unname(as.matrix(out[paste0(columns, "_t")])), expected)
+  expect_false(any(startsWith(DBI::dbListTables(con), "mention_flags_boundary_b")))
+})
