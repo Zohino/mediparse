@@ -21,7 +21,7 @@ source("../R/thesis/export.R")
 con <- eda_connect()
 summary <- admission_summary(con)
 categories <- admission_categories(con)
-names <- omr_names(con)
+omr_name_rows <- omr_names(con)
 prevalence <- omr_prevalence(con)
 candidates <- share_candidates(prevalence)
 gaps <- era_gaps(candidates)
@@ -99,12 +99,12 @@ export_table(data.frame(atribut = categories$atribut, kategorie = categories$kat
 #| label: tbl-omr-nazvy
 #| tbl-colwidths: [28, 17, 11, 14, 10, 10, 10]
 #| tbl-cap: "Všechny řádky omr pacientů korpusu. Převoditelnost je podíl řádků; kvantily používají převoditelné hodnoty, u tlaku systolickou složku. Jednotky jsou podle názvové varianty."
-export_table(data.frame(nazev = names$result_name,
-  mereni = ifelse(is.na(names$mereni), "–", names$mereni), radky = number_text(names$rows),
-  parsed = percent_text(names$parsed, 1),
-  median = mean_text(names$median),
-  q1 = mean_text(names$q1),
-  q3 = mean_text(names$q3)),
+export_table(data.frame(nazev = omr_name_rows$result_name,
+  mereni = ifelse(is.na(omr_name_rows$mereni), "–", omr_name_rows$mereni), radky = number_text(omr_name_rows$rows),
+  parsed = percent_text(omr_name_rows$parsed, 1),
+  median = mean_text(omr_name_rows$median),
+  q1 = mean_text(omr_name_rows$q1),
+  q3 = mean_text(omr_name_rows$q3)),
   col.names = c("Název", "Měření", "Řádky", "Převoditelné (%)", "Medián", "Q1", "Q3"),
   align = "llrrrrr")
 ```
@@ -127,7 +127,7 @@ export_table(omr_table(prevalence),
 - **Protějšky pro S68.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % zpráv v hospitalizaci splňují: ", if (nrow(candidates)) join_labels(candidates$kandidat) else "žádné měření", ".") else "Protějšky nelze posoudit: korpus je prázdný."` Rozsah D30 se nemění; jde o podklad pro rozhodnutí v S68.
 - **Přínos širších oken.** `r if (summary$notes > 0) window_gain_text(prevalence, summary$notes) else "Přírůstky pokrytí nelze určit: korpus je prázdný."` Širší okno může připojit hodnotu z jiné epizody.
 - **Rozdíly ér.** `r era_gap_text(gaps, gaps$gaps$kandidat, "dostupnost ambulantních záznamů a populaci")`
-- **Normalizace slotu.** `r if (nrow(names)) "Tabulka názvů ukazuje převoditelnost a kvantily variant s jednotkou i bez jednotky v názvu. Před případnou extrakcí je třeba ověřit jednotky, sjednotit varianty a ošetřit nepřevoditelné hodnoty; souhrn tlaku zachycuje jen systolickou složku." else "Jednotky a převoditelnost nelze posoudit: pacienti korpusu nemají řádky omr."`
+- **Normalizace slotu.** `r if (nrow(omr_name_rows)) "Tabulka názvů ukazuje převoditelnost a kvantily variant s jednotkou i bez jednotky v názvu. Před případnou extrakcí je třeba ověřit jednotky, sjednotit varianty a ošetřit nepřevoditelné hodnoty; souhrn tlaku zachycuje jen systolickou složku." else "Jednotky a převoditelnost nelze posoudit: pacienti korpusu nemají řádky omr."`
 - **Místo propuštění.** `r if (summary$notes > 0) paste0("Vyplněnou hodnotu má ", percent_label(filled, summary$notes), " zpráv korpusu.") else "Vyplněnost nelze určit: korpus je prázdný."` Sekce Místo určení po propuštění (Discharge Disposition) v sešitu 9 dává textový protějšek; tento podíl je podklad pro S68, bez pravidla výběru.
 - **Popis korpusu.** `r if (summary$notes > 0) "Typ přijetí, délka pobytu a úmrtnost popisují korpus; extrakčními entitami nejsou." else "Typ přijetí, délku pobytu a úmrtnost nelze shrnout: korpus je prázdný. Extrakčními entitami nejsou."`
 
