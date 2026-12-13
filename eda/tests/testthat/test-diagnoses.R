@@ -224,14 +224,6 @@ test_that("dvojice s P(j | i) ≥ 0,5 se jmenují", {
   expect_equal(out$pairs$sloupec, "dm")
 })
 
-test_that("příznaky zachovají i čtyři zprávy ze sta", {
-  out <- symptom_share(list(notes = 100, symptom = 4))
-
-  expect_equal(out$kind, "share")
-  expect_equal(out$n, 4)
-  expect_equal(out$share, 0.04)
-})
-
 test_that("tabulka éry uvede nulu příznaků i pro prázdný korpus", {
   era <- list(notes = 0, only9 = 0, only10 = 0, both = 0, neither = 0, symptom = 0)
 
@@ -265,7 +257,6 @@ test_that("prázdný korpus vede do větví nelze", {
   expect_equal(uncovered_charlson(counts, pool, era$notes)$kind, "nelze")
   expect_equal(redundant_pairs(cells)$kind, "nelze")
   expect_equal(era_gaps(published)$kind, "nelze")
-  expect_equal(symptom_share(era)$kind, "nelze")
 })
 
 test_that("read_candidates načte reálný config a každý kandidát je úplný", {

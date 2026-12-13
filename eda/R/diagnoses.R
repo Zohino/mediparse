@@ -255,14 +255,6 @@ redundant_pairs <- function(cells) {
   list(kind = "dvojice", pairs = pairs)
 }
 
-symptom_share <- function(era) {
-  n <- era$symptom
-  if (era$notes <= 0) {
-    return(list(kind = "nelze"))
-  }
-  list(kind = "share", n = n, total = era$notes, share = n / era$notes)
-}
-
 era_table <- function(era) {
   data.frame(
     ukazatel = c(
