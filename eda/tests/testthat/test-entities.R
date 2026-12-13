@@ -24,9 +24,12 @@ test_that("lék má kód z kteréhokoli názvu a počítá se jednou", {
 })
 
 entity_fixture <- function() {
-  data.frame(kandidat = c("a", "b", "c"), stitek = c("A", "B", "C"),
+  out <- data.frame(kandidat = c("a", "b", "c"), stitek = c("A", "B", "C"),
     icd = c(2, 4, 1), zminka = c(5, 5, 0), tvrzeni = c(5, 0, 0),
     icd_zminka = c(1, 3, 0), icd_tvrzeni = c(1, 0, 0), celkem = 10)
+  out$p_icd_zminka <- out$icd_zminka / out$zminka
+  out$p_zminka_icd <- out$icd_zminka / out$icd
+  out
 }
 
 four_classes <- function(df) {
@@ -54,7 +57,8 @@ test_that("entity_agreement vrátí čtyři třídy seřazené podle P(kód+ | z
   expect_equal(out$diagnoses$kandidat, c("151", "106", "98", "99"))
   expect_equal(out$diagnoses$icd, c(1, 2, 1, 0))
   expect_equal(out$diagnoses$stitek[out$diagnoses$kandidat == "106"], "106 Cardiac dysrhythmias")
-  expect_equal(out$diagnoses$icd_zminka / out$diagnoses$zminka, c(1, 1, 0.5, NaN))
+  expect_equal(out$diagnoses$p_icd_zminka, c(1, 1, 0.5, NaN))
+  expect_equal(out$diagnoses$p_zminka_icd, c(1, 0.5, 1, NaN))
   expect_equal(out$procedures$stitek, "44 Coronary artery bypass graft (CABG)")
   expect_equal(out$symptoms$stitek, "R55 Syncope and collapse")
   expect_equal(out$drugs$stitek, "heparin")
