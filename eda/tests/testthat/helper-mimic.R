@@ -8,9 +8,12 @@ EMPTY_TABLES <- list(
   diagnoses_icd = c("hadm_id", "icd_code", "icd_version"),
   `mimic-iv-bhc` = c("note_id", "target"),
   d_icd_diagnoses = c("icd_code", "icd_version", "long_title"),
-  patients = c("subject_id", "anchor_year_group", "gender", "anchor_age", "anchor_year"),
+  patients = c("subject_id", "anchor_year_group", "gender", "anchor_age", "anchor_year", "dod"),
+  omr = c("subject_id", "chartdate", "result_name", "result_value"),
   admissions = c(
-    "hadm_id", "subject_id", "admittime", "insurance", "language", "marital_status", "race"
+    "hadm_id", "subject_id", "admittime", "dischtime", "admission_type",
+    "admission_location", "discharge_location", "hospital_expire_flag",
+    "insurance", "language", "marital_status", "race"
   )
 )
 
