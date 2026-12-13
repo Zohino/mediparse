@@ -25,8 +25,8 @@ test_that("lék má kód z kteréhokoli názvu a počítá se jednou", {
 
 entity_fixture <- function() {
   data.frame(kandidat = c("a", "b", "c"), stitek = c("A", "B", "C"),
-    icd = c(2, 0, 1), zminka = c(5, 5, 0), tvrzeni = c(5, 5, 0),
-    icd_zminka = c(1, 3, 0), icd_tvrzeni = c(1, 3, 0), celkem = 10)
+    icd = c(2, 4, 1), zminka = c(5, 5, 0), tvrzeni = c(5, 0, 0),
+    icd_zminka = c(1, 3, 0), icd_tvrzeni = c(1, 0, 0), celkem = 10)
 }
 
 four_classes <- function(df) {
@@ -66,15 +66,15 @@ test_that("entity_summary spočítá entity, bez zmínky a mediány definovanýc
   expect_equal(out$entit, c(3, 0, 0, 0))
   expect_equal(out$bez_zminky, c(1, 0, 0, 0))
   expect_equal(out$median_p_icd_zminka, c(0.4, NA, NA, NA))
-  expect_equal(out$median_p_zminka_icd, c(0.25, NA, NA, NA))
+  expect_equal(out$median_p_zminka_icd, c(0.5, NA, NA, NA))
 })
 
 test_that("entity_points vynechá entity s nedefinovaným podílem", {
   out <- entity_points(four_classes(entity_fixture()))
-  expect_equal(nrow(out), 1L)
-  expect_equal(out$p_zminka_icd, 0.5)
-  expect_equal(out$p_icd_zminka, 0.2)
-  expect_equal(as.character(out$trida), "Diagnózy")
+  expect_equal(nrow(out), 2L)
+  expect_equal(out$p_zminka_icd, c(0.5, 0.75))
+  expect_equal(out$p_icd_zminka, c(0.2, 0.6))
+  expect_equal(as.character(out$trida), c("Diagnózy", "Diagnózy"))
   expect_equal(levels(out$trida), c("Diagnózy", "Symptomy", "Výkony", "Léky"))
 })
 
