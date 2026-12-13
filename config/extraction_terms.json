@@ -1934,9 +1934,6 @@
     "63": {
       "keywords_en": [
         "pericardiocentesis",
-        "coronary stent",
-        "coronary stenting",
-        "coronary drug-eluting stent",
         "dialysis catheter",
         "hemodialysis catheter",
         "venous cutdown",
@@ -2015,7 +2012,10 @@
         "coronary angioplasty",
         "percutaneous coronary intervention",
         "percutaneous transluminal coronary angioplasty",
-        "coronary atherectomy"
+        "coronary atherectomy",
+        "coronary stent",
+        "coronary stenting",
+        "coronary drug-eluting stent"
       ],
       "acronyms_en": [
         "PCI",
