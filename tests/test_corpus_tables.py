@@ -95,6 +95,7 @@ def test_manual_demography() -> None:
             "anchor_age": "25",
             "anchor_year": "2150",
             "anchor_year_group": "2008 - 2010",
+            "dod": "2155-03-01",
         },
     ]
     admissions = tables["admissions"]
@@ -106,6 +107,7 @@ def test_manual_demography() -> None:
     assert [(r["race"], r["marital_status"], r["language"]) for r in admissions] == [
         ("WHITE", "MARRIED", "English")
     ] * 32 + [("BLACK/AFRICAN AMERICAN", "SINGLE", "Spanish")]
+    assert all("dischtime" in r and "admission_type" in r for r in admissions)
     assert all(r["admittime"] == "2155-01-01 00:00:00" for r in admissions)
 
 
@@ -205,10 +207,11 @@ def test_diagnosis_without_discharge_is_refused() -> None:
 
 
 def test_corpus_contains_procedure_and_drug_tables() -> None:
-    """Tabulky korpusu obsahují výkony, jejich číselník i léky."""
+    """Tabulky korpusu obsahují výkony, léky a měření `omr`."""
     assert repository_tables().keys() >= {
         "procedures_icd",
         "d_icd_procedures",
         "prescriptions",
         "pharmacy",
+        "omr",
     }
