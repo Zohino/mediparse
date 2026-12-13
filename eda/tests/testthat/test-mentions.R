@@ -172,10 +172,10 @@ test_that("mezera ve frázi se shoduje s libovolným bílým znakem včetně zal
 
   out <- mention_agreement(con, CASES, MENTIONS$negation, candidate_notes(con, CASES), "mention_flags_test")
   chest_con <- corpus_con("Has chest\npain today.")
-  fever <- mention_agreement(chest_con, SYMPTOM_ENTITIES["chest_pain"], MENTIONS$negation, EMPTY_CODED, "mention_flags_test")
+  chest <- mention_agreement(chest_con, SYMPTOM_ENTITIES["chest_pain"], MENTIONS$negation, EMPTY_CODED, "mention_flags_test")
 
   expect_equal(out$zminka[out$kandidat == "ami"], 3)
-  expect_equal(fever$zminka, 1)
+  expect_equal(chest$zminka, 1)
 })
 
 test_that("zmínka až na konci velmi dlouhé zprávy se najde", {
