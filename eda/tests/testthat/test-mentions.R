@@ -735,15 +735,15 @@ test_that("read_extraction_terms načte čtyři třídy a jejich počty", {
   terms <- read_extraction_terms(extraction_terms_path())
 
   expect_named(terms, c("diagnoses", "symptoms", "procedures", "drugs"))
-  expect_length(terms$diagnoses, 94L)
+  expect_length(terms$diagnoses, 121L)
   expect_length(terms$symptoms, 28L)
-  expect_length(terms$procedures, 23L)
+  expect_length(terms$procedures, 36L)
   drug_names <- unlist(lapply(terms$drugs, `[[`, "names"), use.names = FALSE)
   expect_length(unique(drug_names), 270L)
   expect_equal(anyDuplicated(drug_names), 0L)
-  expect_true(all(c("98", "163") %in% names(terms$diagnoses)))
+  expect_true(all(c("98", "163", "151") %in% names(terms$diagnoses)))
   expect_true("R57" %in% names(terms$symptoms))
-  expect_true("216" %in% names(terms$procedures))
+  expect_true(all(c("216", "54") %in% names(terms$procedures)))
 })
 
 test_that("léky slučují názvy jedné látky a oddělují kombinace a soli", {
@@ -776,7 +776,7 @@ test_that("diagnózy splňují vyřazovací pravidla nad mapami CCS", {
   ccs <- read_ccs("diagnoses")
   labels <- ccs$labels$nazev[match(keys, ccs$labels$kategorie)]
   expect_false(anyNA(labels))
-  expect_false(any(grepl("^(Other|E Codes)", labels)))
+  expect_false(any(grepl("^E Codes", labels)))
   expect_false("259" %in% keys)
   gems <- utils::read.table(project_path("resources", "icd", "2018_I9gem.txt"), colClasses = "character")
   symptom9 <- gems$V1[startsWith(gems$V2, "R")]
@@ -812,7 +812,6 @@ test_that("výkony splňují vyřazovací pravidla", {
   labels <- read_ccs("procedures")$labels
   titles <- labels$nazev[match(keys, labels$kategorie)]
   expect_false(anyNA(titles))
-  expect_false(any(startsWith(titles, "Other")))
 })
 
 test_that("výrazy jsou jedinečné napříč třídami a poolem", {
