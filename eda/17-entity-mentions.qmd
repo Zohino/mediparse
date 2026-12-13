@@ -24,6 +24,12 @@ terms <- read_extraction_terms(extraction_terms_path())
 negation <- read_text_mentions(text_mentions_path())$negation
 agreement <- entity_agreement(con, terms, read_candidates(candidates_path()), negation)
 summary <- entity_summary(agreement)
+class_table <- function(kind) {
+  export_table(agreement_table(agreement[[kind]], agreement[[kind]]$stitek),
+    col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
+      "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
+    align = "lrrrrrrr")
+}
 notes_text <- count_phrase(era_summary(con)$notes, c("zpráva", "zprávy", "zpráv"))
 ```
 
@@ -93,10 +99,7 @@ export_figure(plot, height_cm = 14)
 #| label: tbl-diagnozy
 #| tbl-cap: "Diagnózy: shoda kódu a zmínky."
 #| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
-export_table(agreement_table(agreement$diagnoses, agreement$diagnoses$stitek),
-  col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
-    "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
-  align = "lrrrrrrr")
+class_table("diagnoses")
 ```
 
 *Zdroj:* nesymptomové diagnózy CCS mimo předpony poolu a text `discharge`; štítky z configu a veřejných map.
@@ -107,10 +110,7 @@ export_table(agreement_table(agreement$diagnoses, agreement$diagnoses$stitek),
 #| label: tbl-symptomy
 #| tbl-cap: "Symptomy: shoda kódu a zmínky."
 #| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
-export_table(agreement_table(agreement$symptoms, agreement$symptoms$stitek),
-  col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
-    "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
-  align = "lrrrrrrr")
+class_table("symptoms")
 ```
 
 *Zdroj:* skupiny R včetně mapování ICD-9 přes GEMs a text `discharge`; štítky z configu a veřejných map.
@@ -121,10 +121,7 @@ export_table(agreement_table(agreement$symptoms, agreement$symptoms$stitek),
 #| label: tbl-vykony
 #| tbl-cap: "Výkony: shoda kódu a zmínky."
 #| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
-export_table(agreement_table(agreement$procedures, agreement$procedures$stitek),
-  col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
-    "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
-  align = "lrrrrrrr")
+class_table("procedures")
 ```
 
 *Zdroj:* kategorie CCS výkonů z `procedures_icd` a text `discharge`; štítky z configu a veřejných map.
@@ -135,10 +132,7 @@ export_table(agreement_table(agreement$procedures, agreement$procedures$stitek),
 #| label: tbl-leky
 #| tbl-cap: "Léky: shoda kódu a zmínky."
 #| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
-export_table(agreement_table(agreement$drugs, agreement$drugs$stitek),
-  col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
-    "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
-  align = "lrrrrrrr")
+class_table("drugs")
 ```
 
 *Zdroj:* předpisy z `prescriptions` podle názvů entit a text `discharge`; štítky z configu a veřejných map.
