@@ -1,4 +1,4 @@
-"""Tabulky EDA s fakty syntetického korpusu, pokrytím, demografií, výkony a léky."""
+"""Tabulky EDA s fakty syntetického korpusu, pokrytím, demografií, výsledky přijetí, měřeními, výkony a léky."""
 
 from __future__ import annotations
 
@@ -10,7 +10,10 @@ from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.domain.synthetic_coverage import coverage_diagnoses
 from mediparse.synthetic.domain.synthetic_drugs import drug_tables
 from mediparse.synthetic.domain.synthetic_mimic import TIMESTAMP
+from mediparse.synthetic.domain.synthetic_omr import omr_rows
+from mediparse.synthetic.domain.synthetic_outcomes import admission_outcome, death
 from mediparse.synthetic.domain.synthetic_procedures import procedure_tables
+from mediparse.synthetic.domain.synthetic_schedule import scheduled_notes
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -28,10 +31,12 @@ def corpus_tables(
     diagnoses: Sequence[Mapping[str, str]],
     codes: DiagnosisCodes,
 ) -> dict[str, list[dict[str, str]]]:
-    """Doplní discharge a diagnoses_icd o pokrytí EDA, demografii, výkony, léky a číselníky.
+    """Doplní discharge a diagnoses_icd o pokrytí EDA a syntetické charakteristiky.
+
+    Přidá demografii, výsledky přijetí, úmrtí, měření omr, výkony, léky a číselníky.
 
     Returns:
-        Devět tabulek EDA s korpusovými fakty a doplněným pokrytím.
+        Deset tabulek EDA s korpusovými fakty a doplněným pokrytím.
 
     Raises:
         InvalidInputError: Plány neodpovídají zprávám, pohlaví pacienta se liší,
@@ -49,7 +54,8 @@ def corpus_tables(
         "diagnoses_icd": [*map(dict, diagnoses), *coverage],
     }
     by_subject = {plan.subject_id: plan for plan in plans}
-    indices = {subject: index for index, subject in enumerate(sorted(versions))}
+    subjects = sorted(versions)
+    indices = {subject: index for index, subject in enumerate(subjects)}
     tables["patients"] = [
         {
             "subject_id": str(subject),
@@ -57,15 +63,18 @@ def corpus_tables(
             "anchor_age": str(_ANCHOR_AGES[indices[subject] % len(_ANCHOR_AGES)]),
             "anchor_year": "2150",
             "anchor_year_group": _ERAS[versions[subject]],
+            **death(indices[subject]),
         }
-        for subject in sorted(versions)
+        for subject in subjects
     ]
     tables["admissions"] = [
-        _admission(row, indices[int(row["subject_id"])]) for row in tables["discharge"]
+        _admission(row, indices[int(row["subject_id"])], index)
+        for index, (row, _) in enumerate(scheduled_notes(discharge, versions, 1))
     ]
     tables["d_icd_diagnoses"] = _dictionary(tables["diagnoses_icd"], codes)
     tables.update(procedure_tables(tables["discharge"], versions))
     tables.update(drug_tables(tables["discharge"], versions))
+    tables["omr"] = omr_rows(subjects)
     return tables
 
 
@@ -112,12 +121,15 @@ def _validate_plans_for_notes(
             raise InvalidInputError(msg)
 
 
-def _admission(row: Mapping[str, str], patient_index: int) -> dict[str, str]:
+def _admission(
+    row: Mapping[str, str], patient_index: int, note_index: int
+) -> dict[str, str]:
     index = patient_index % 2
     return {
         "subject_id": row["subject_id"],
         "hadm_id": row["hadm_id"],
         "admittime": TIMESTAMP,
+        **admission_outcome(note_index),
         "insurance": ("Medicare", "Private")[index],
         "marital_status": ("MARRIED", "SINGLE")[index],
         "race": ("WHITE", "BLACK/AFRICAN AMERICAN")[index],

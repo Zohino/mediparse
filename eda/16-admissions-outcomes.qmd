@@ -1,0 +1,138 @@
+---
+title: "Explorační analýza datové sady: přijetí, výsledky a ambulantní měření"
+abstract: |
+  Šestnáctý sešit popisuje přijetí, délku pobytu a úmrtnost vstupního korpusu. Zjišťuje pokrytí zpráv ambulantními měřeními omr v hospitalizaci, od 30 dní před přijetím a kdykoli v historii pacienta. Předem stanovené pravidlo alespoň 1 % zpráv v hospitalizaci poskytuje podklad pro S68; rozsah extrakce podle D30 se nemění.
+---
+
+```{r}
+#| include: false
+source("../R/thesis/dua.R")
+source("R/czech.R")
+source("R/db.R")
+source("R/patients.R")
+source("R/text.R")
+source("R/selection.R")
+source("R/icd.R")
+source("R/diagnoses.R")
+source("R/candidates.R")
+source("R/admissions.R")
+source("R/omr.R")
+source("../R/thesis/export.R")
+con <- eda_connect()
+summary <- admission_summary(con)
+categories <- admission_categories(con)
+omr_name_rows <- omr_names(con)
+prevalence <- omr_prevalence(con)
+candidates <- share_candidates(prevalence)
+gaps <- era_gaps(candidates)
+los_quantiles <- if (length(summary$los)) {
+  stats::quantile(summary$los, c(0.25, 0.5, 0.75, 0.95))
+} else rep(NA_real_, 4)
+alive <- summary$notes - summary$died_in_hospital
+filled <- sum(categories$n[categories$atribut == "Kam" & categories$kategorie != UNKNOWN_LABEL])
+```
+
+# Úvod {#sec-uvod}
+
+Sešit popisuje charakteristiky přijetí a výsledky hospitalizací vstupního korpusu. Měří, zda má hodnota vitální funkce nebo antropometrického údaje ve zprávě nezávislý strukturovaný protějšek v téže epizodě, a vyplněnost místa propuštění. Výsledky jsou podkladem pro S68; rozsah extrakce podle ADR D30 zůstává u diagnóz, výkonů a léků.
+
+# Data a metody {#sec-metody}
+
+Čteme `discharge`, `diagnoses_icd`, `admissions`, `patients` a `omr` přes DuckDB. Populací je vstupní korpus jako v sešitu 14: zprávy splňující `input_corpus.json`, po odstranění duplicit textu a s kódem diagnózy. Jednotkou je zpráva. Přijetí se připojuje přes `hadm_id`, pacient přes `subject_id` zprávy. Éru určuje verze kódů **diagnóz**; zpráva s oběma verzemi patří do obou ér. Jmenovatelem pokrytí je celý korpus, u ér všechny zprávy příslušné éry včetně zpráv bez měření.
+
+Délka pobytu je rozdíl časů propuštění a přijetí v sekundách dělený 86 400. Chybějící přijetí, nepřevoditelný čas a záporný rozdíl znamenají chybějící délku. Shrnutí používá všechny platné délky, histogram jen hodnoty do 95. percentilu včetně.
+
+Úmrtí v nemocnici znamená `hospital_expire_flag = '1'` a jeho podíl se počítá ze zpráv korpusu. Úmrtí do 365 dní po propuštění znamená, že zpráva nemá příznak nemocničního úmrtí a `dod` leží mezi datem propuštění a tímto datem plus 365 dní včetně. Jmenovatelem jsou zprávy propuštěné živé (korpus minus nemocniční úmrtí), i při chybějícím datu propuštění. Úmrtí při pozdější hospitalizaci do okna patří. [Dokumentace patients](https://mimic.mit.edu/docs/iv/modules/hosp/patients.html) uvádí cenzuru `dod` rok po propuštění; samotné `dod IS NOT NULL` proto není srovnatelnou celkovou úmrtností.
+
+Devět dokumentovaných hodnot typu přijetí zveřejňujeme přesně podle [dokumentace admissions](https://mimic.mit.edu/docs/iv/modules/hosp/admissions.html). Ostatní typy a všechny hodnoty míst přijetí a propuštění zveřejňujeme jako popisek až od `r LABEL_MIN_NOTES` zpráv, jinak ve společném koši „`r HIDDEN_LABEL`“. `NULL` je „neuvedeno“. Počty se nepotlačují a tabulka obsahuje všechny kategorie, bez výběru top N. Zpráva bez přijetí má kategorii „neuvedeno“.
+
+[Dokumentace omr](https://mimic.mit.edu/docs/iv/modules/hosp/omr.html) popisuje zejména **ambulantní** měření. Třináct dokumentovaných názvů spojujeme do pěti měření: krevní tlak, hmotnost, výška, BMI a eGFR. Ostatní názvy včetně `NULL` jsou „jiná hodnota“ a do pokrytí měření nevstupují. Hodnotu převádíme jako `TRY_CAST(split_part(result_value, '/', 1) AS DOUBLE)`, u tlaku tedy jen systolickou složku. Kvantily a podíl převoditelných hodnot počítáme ze všech řádků pacientů korpusu, bez vzorkování. Kvantily zveřejňujeme jen při alespoň `r LABEL_MIN_NOTES` řádcích názvu, jinak „–“, aby neodhalily hodnotu jednotlivého měření. Koš jiných hodnot kvantily nemá nikdy, protože míchá různé veličiny. Pokrytí měření vyžaduje jeho dokumentovaný název, nikoli převoditelnou číselnou hodnotu.
+
+Okna se porovnávají podle **data**, nikoli časového razítka: *hospitalizace* zahrnuje datum přijetí až propuštění včetně, *od 30 dní před přijetím* datum přijetí minus 30 až datum propuštění včetně, *kdykoli* libovolný záznam pacienta. První dvě okna vyžadují platná obě data. Okna jsou vnořená; každé měření počítá zprávu jen jednou, i při více řádcích nebo názvových variantách.
+
+**Pravidlo je stanoveno před reálným renderem:** měření přítomné v hospitalizaci alespoň u 1 % zpráv korpusu by obstálo jako protějšek pro S68. Názvy měření jsou dokumentované, minimum deseti zpráv se na ně nevztahuje. Rozdíly ér hlásíme u kandidátů při poměru prevalencí větším než `r number_phrase(ERA_RATIO)`. Okno 30 dní a „kdykoli“ jsou informativní horní meze; rozsah D30 nemění.
+
+# Výsledky {#sec-vysledky}
+
+## Délka pobytu a úmrtnost {#sec-vysledky-prijeti}
+
+```{r}
+#| label: tbl-vysledky
+#| tbl-colwidths: [62, 20, 18]
+#| tbl-cap: "Výsledky zpráv korpusu. Podíly jsou z korpusu, úmrtí do 365 dní ze zpráv propuštěných živých (korpus minus nemocniční úmrtí). Kvantily jsou z platných délek ve dnech."
+export_table(data.frame(
+  ukazatel = c("Zprávy korpusu", "Chybějící délka pobytu", "Medián délky (dny)",
+    "1. kvartil délky (dny)", "3. kvartil délky (dny)", "95. percentil délky (dny)",
+    "Úmrtí v nemocnici", "Úmrtí do 365 dní po propuštění"),
+  hodnota = c(number_text(c(summary$notes, summary$los_missing)),
+    mean_text(los_quantiles[c(2, 1, 3, 4)]),
+    number_text(c(summary$died_in_hospital, summary$died_after))),
+  podil = c(percent_text(c(summary$notes, summary$los_missing), summary$notes), rep("–", 4),
+    percent_text(summary$died_in_hospital, summary$notes), percent_text(summary$died_after, alive))
+), col.names = c("Ukazatel", "Hodnota", "Podíl (%)"), align = "lrr")
+```
+
+```{r}
+#| label: fig-los
+#| fig-cap: "Délka pobytu zpráv s platným nezáporným rozdílem časů, do 95. percentilu včetně."
+plot <- per_note_figure(data.frame(los = summary$los[summary$los <= los_quantiles[4]]),
+  "los", "Délka pobytu (dny)")
+export_figure(plot, height_cm = 10)
+```
+
+*Zdroj:* `admissions`, `patients` nad vstupním korpusem.
+
+## Typ přijetí a místa {#sec-kategorie}
+
+```{r}
+#| label: tbl-prijeti
+#| tbl-colwidths: [15, 55, 15, 15]
+#| tbl-cap: "Kategorie přijetí a propuštění; podíly z korpusu se v každém atributu sečtou na 100 %."
+export_table(data.frame(atribut = categories$atribut, kategorie = categories$kategorie,
+  n = number_text(categories$n), podil = percent_text(categories$n, summary$notes)),
+  col.names = c("Atribut", "Kategorie", "Zprávy", "Korpus (%)"), align = "llrr")
+```
+
+## Názvy a hodnoty ambulantních měření {#sec-omr-nazvy}
+
+```{r}
+#| label: tbl-omr-nazvy
+#| tbl-colwidths: [28, 17, 11, 14, 10, 10, 10]
+#| tbl-cap: "Všechny řádky omr pacientů korpusu. Převoditelnost je podíl řádků; kvantily používají převoditelné hodnoty, u tlaku systolickou složku. Jednotky jsou podle názvové varianty."
+export_table(data.frame(nazev = omr_name_rows$result_name,
+  mereni = ifelse(is.na(omr_name_rows$mereni), "–", omr_name_rows$mereni), radky = number_text(omr_name_rows$rows),
+  parsed = percent_text(omr_name_rows$parsed, 1),
+  median = mean_text(omr_name_rows$median),
+  q1 = mean_text(omr_name_rows$q1),
+  q3 = mean_text(omr_name_rows$q3)),
+  col.names = c("Název", "Měření", "Řádky", "Převoditelné (%)", "Medián", "Q1", "Q3"),
+  align = "llrrrrr")
+```
+
+## Pokrytí měření podle oken {#sec-omr}
+
+```{r}
+#| label: tbl-omr
+#| tbl-colwidths: [19, 13, 13, 14, 14, 14, 13]
+#| tbl-cap: "Pokrytí zpráv dokumentovanými měřeními. Počet zpráv a první tři podíly patří oknu hospitalizace; poslední dva podíly mají jmenovatel celý korpus."
+export_table(omr_table(prevalence),
+  col.names = c("Měření", "Zprávy", "Korpus (%)", "Éra ICD-9 (%)", "Éra ICD-10 (%)",
+    "Od 30 dní před (%)", "Kdykoli (%)"), align = "lrrrrrr")
+```
+
+*Zdroj:* `omr`, přijetí z `admissions`, éry z `diagnoses_icd`.
+
+# Shrnutí a rozhodnutí {#sec-shrnuti}
+
+- **Protějšky pro S68.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % zpráv v hospitalizaci splňují: ", if (nrow(candidates)) join_labels(candidates$kandidat) else "žádné měření", ".") else "Protějšky nelze posoudit: korpus je prázdný."` Rozsah D30 se nemění; jde o podklad pro rozhodnutí v S68.
+- **Přínos širších oken.** `r if (summary$notes > 0) window_gain_text(prevalence, summary$notes) else "Přírůstky pokrytí nelze určit: korpus je prázdný."` Širší okno může připojit hodnotu z jiné epizody.
+- **Rozdíly ér.** `r era_gap_text(gaps, gaps$gaps$kandidat, "dostupnost ambulantních záznamů a populaci")`
+- **Normalizace slotu.** `r if (nrow(omr_name_rows)) "Tabulka názvů ukazuje převoditelnost a kvantily variant s jednotkou i bez jednotky v názvu. Před případnou extrakcí je třeba ověřit jednotky, sjednotit varianty a ošetřit nepřevoditelné hodnoty; souhrn tlaku zachycuje jen systolickou složku." else "Jednotky a převoditelnost nelze posoudit: pacienti korpusu nemají řádky omr."`
+- **Místo propuštění.** `r if (summary$notes > 0) paste0("Vyplněnou hodnotu má ", percent_label(filled, summary$notes), " zpráv korpusu.") else "Vyplněnost nelze určit: korpus je prázdný."` Sekce Místo určení po propuštění (Discharge Disposition) v sešitu 9 dává textový protějšek; tento podíl je podklad pro S68, bez pravidla výběru.
+- **Popis korpusu.** `r if (summary$notes > 0) "Typ přijetí, délka pobytu a úmrtnost popisují korpus; extrakčními entitami nejsou." else "Typ přijetí, délku pobytu a úmrtnost nelze shrnout: korpus je prázdný. Extrakčními entitami nejsou."`
+
+# Omezení {#sec-omezeni}
+
+`omr` zachycuje hlavně ambulantní záznamy a má rozlišení jen po dnech. Ani měření ve stejné hospitalizaci nemusí být hodnotou uvedenou ve fyzikálním vyšetření zprávy: může pocházet z jiného dne pobytu. `dod` je cenzurované rok po propuštění; delší sledování nelze porovnávat. Data MIMIC jsou posunutá: rozdíly v rámci pacienta zůstávají platné, kalendářní data nepopisují skutečný čas. Parsování tlaku shrnuje pouze systolickou složku, ne diastolickou. Varianty bez jednotky v názvu mohou vyžadovat další normalizaci; kvantily samy jednotku nedokazují.
+
+{{< include _partials/appendix.qmd >}}
