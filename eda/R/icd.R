@@ -168,11 +168,13 @@ ccs_coverage <- function(con, ccs, codes) {
   ", codes, map))
 }
 
+ccs_pairs <- function(con, ccs, codes) {
+  sprintf("(SELECT p.note_id, m.kategorie AS kandidat
+    FROM %s p JOIN %s m USING (code, version))", codes, ccs_map_table(con, ccs, codes))
+}
+
 ccs_prevalence <- function(con, ccs, codes) {
-  map <- ccs_map_table(con, ccs, codes)
-  pairs <- sprintf("(SELECT p.note_id, m.kategorie AS kandidat
-    FROM %s p JOIN %s m USING (code, version))", codes, map)
-  out <- era_prevalence(con, pairs, keys = ccs$labels$kategorie)
+  out <- era_prevalence(con, ccs_pairs(con, ccs, codes), keys = ccs$labels$kategorie)
   out$nazev <- ccs$labels$nazev
   out$podil <- out$n / out$celkem
   ranked(out, as.integer)

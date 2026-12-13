@@ -44,11 +44,9 @@ prevalence_ccs <- ccs_prevalence(con, ccs, diagnosis_ccs_codes)
 candidates_ccs <- ccs_candidates(prevalence_ccs)
 prevalence_r <- symptom_prevalence(con)
 candidates_r <- symptom_candidates(prevalence_r)
-overlap_ccs <- pool_overlap(con, sprintf(
-  "(SELECT note_id, kategorie AS kandidat FROM %s JOIN %s USING (code, version))",
-  diagnosis_ccs_codes, ccs_map_table(con, ccs, diagnosis_ccs_codes)), candidates_ccs$kandidat, candidates)
-overlap_r <- pool_overlap(con, sprintf("(SELECT note_id, grp AS kandidat FROM %s)",
-  symptom_codes(con)), candidates_r$kandidat, candidates)
+overlap_ccs <- pool_overlap(con, ccs_pairs(con, ccs, diagnosis_ccs_codes),
+  candidates_ccs$kandidat, candidates)
+overlap_r <- pool_overlap(con, symptom_pairs(con), candidates_r$kandidat, candidates)
 gaps_ccs <- era_gaps(candidates_ccs)
 gaps_r <- era_gaps(candidates_r)
 extraction_table <- function(rows, overlap) {

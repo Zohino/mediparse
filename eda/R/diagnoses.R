@@ -350,9 +350,12 @@ gems_missing_rows <- function(con) {
   ", diagnosis_codes(con), version_clause(con, 9L, SYMPTOM_PREFIXES$icd9)))$n)
 }
 
+symptom_pairs <- function(con) {
+  sprintf("(SELECT DISTINCT note_id, grp AS kandidat FROM %s)", symptom_codes(con))
+}
+
 symptom_prevalence <- function(con) {
-  rows <- era_prevalence(con, sprintf("(SELECT DISTINCT note_id, grp AS kandidat FROM %s)",
-    symptom_codes(con)))
+  rows <- era_prevalence(con, symptom_pairs(con))
   labels <- diagnosis_ranking(con, 10L, SYMPTOM_PREFIXES$icd10, top = Inf)
   rows$nazev <- labels$nazev[match(rows$kandidat, labels$kod)]
   rows$nazev[is.na(rows$nazev)] <- UNKNOWN_LABEL
