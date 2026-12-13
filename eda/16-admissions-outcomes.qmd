@@ -65,7 +65,7 @@ export_table(data.frame(
     "1. kvartil délky (dny)", "3. kvartil délky (dny)", "95. percentil délky (dny)",
     "Úmrtí v nemocnici", "Úmrtí do 365 dní po propuštění"),
   hodnota = c(number_text(c(summary$notes, summary$los_missing)),
-    ifelse(is.na(los_quantiles[c(2, 1, 3, 4)]), "–", dua_decimal(los_quantiles[c(2, 1, 3, 4)])),
+    mean_text(los_quantiles[c(2, 1, 3, 4)]),
     number_text(c(summary$died_in_hospital, summary$died_after))),
   podil = c(percent_text(c(summary$notes, summary$los_missing), summary$notes), rep("–", 4),
     percent_text(summary$died_in_hospital, summary$notes), percent_text(summary$died_after, alive))
@@ -102,9 +102,9 @@ export_table(data.frame(atribut = categories$atribut, kategorie = categories$kat
 export_table(data.frame(nazev = names$result_name,
   mereni = ifelse(is.na(names$mereni), "–", names$mereni), radky = number_text(names$rows),
   parsed = percent_text(names$parsed, 1),
-  median = ifelse(is.na(names$median), "–", dua_decimal(names$median)),
-  q1 = ifelse(is.na(names$q1), "–", dua_decimal(names$q1)),
-  q3 = ifelse(is.na(names$q3), "–", dua_decimal(names$q3))),
+  median = mean_text(names$median),
+  q1 = mean_text(names$q1),
+  q3 = mean_text(names$q3)),
   col.names = c("Název", "Měření", "Řádky", "Převoditelné (%)", "Medián", "Q1", "Q3"),
   align = "llrrrrr")
 ```
