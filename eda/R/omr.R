@@ -37,7 +37,9 @@ omr_names <- function(con) {
   for (column in c("parsed", "median", "q1", "q3")) {
     out[[column]] <- found[[column]][match(out$result_name, found$result_name)]
   }
-  out[out$result_name == OTHER_OMR, c("median", "q1", "q3")] <- NA_real_
+  # Kvantil z méně než deseti řádků je téměř hodnotou jednoho měření.
+  out[out$rows < LABEL_MIN_NOTES | out$result_name == OTHER_OMR,
+    c("median", "q1", "q3")] <- NA_real_
   out[out$rows > 0, c("result_name", "mereni", "rows", "parsed", "median", "q1", "q3")]
 }
 

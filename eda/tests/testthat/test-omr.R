@@ -18,7 +18,7 @@ test_that("názvy měření a kvantily pocházejí jen od pacientů korpusu", {
     "Weight", "Height (Inches)", "Height", "BMI (kg/m2)", "eGFR", "jiná hodnota"))
   expect_equal(rows$rows, rep(1, 9))
   expect_equal(rows$parsed, c(1, 1, 1, 1, 1, 1, 1, 0, 1))
-  expect_equal(rows$median, c(120, 130, 170, 80, 65, 170, 27.5, NA, NA))
+  expect_equal(rows$median, rep(NA_real_, 9))
   expect_true(is.na(rows$mereni[rows$result_name == "jiná hodnota"]))
 })
 
@@ -27,11 +27,11 @@ test_that("kvantily hmotnosti používají všechny řádky s lineární interpo
   notes <- notes_for(codes)
   con <- mimic_con(discharge = notes, diagnoses_icd = codes,
     omr = data.frame(subject_id = notes$subject_id, chartdate = "2150-01-01",
-      result_name = "Weight (Lbs)", result_value = c("100", "200", "300", "400")))
+      result_name = "Weight (Lbs)", result_value = as.character(seq(100, 1000, 100))))
   rows <- omr_names(con)
-  expect_equal(rows$median, 250)
-  expect_equal(rows$q1, 175)
-  expect_equal(rows$q3, 325)
+  expect_equal(rows$median, 550)
+  expect_equal(rows$q1, 325)
+  expect_equal(rows$q3, 775)
 })
 
 test_that("prázdný korpus nemá řádky měření a prevalence je nedefinovaná", {
@@ -52,4 +52,15 @@ test_that("nedokumentovaný název měření se zveřejní jen jako jiná hodnot
   expect_equal(rows$result_name, c("Weight", "jiná hodnota"))
   expect_equal(rows$rows, c(1, 1))
   expect_false("Pulse" %in% rows$result_name)
+})
+
+
+test_that("kvantily devíti řádků se skryjí", {
+  codes <- bulk("4019", "9", 1)
+  notes <- notes_for(codes)
+  con <- mimic_con(discharge = notes, diagnoses_icd = codes,
+    omr = data.frame(subject_id = notes$subject_id, chartdate = "2150-01-01",
+      result_name = "Weight (Lbs)", result_value = as.character(seq(100, 900, 100))))
+  rows <- omr_names(con)
+  expect_true(all(is.na(rows[c("median", "q1", "q3")])))
 })
