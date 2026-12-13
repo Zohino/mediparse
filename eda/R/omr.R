@@ -25,22 +25,19 @@ omr_rows <- function(con) {
 }
 
 omr_names <- function(con) {
-  found <- DBI::dbGetQuery(con, sprintf("
-    SELECT result_name, count(*)::DOUBLE AS rows,
-      count(value)::DOUBLE / count(*) AS parsed,
-      quantile_cont(value, 0.5) AS median,
-      quantile_cont(value, 0.25) AS q1, quantile_cont(value, 0.75) AS q3
-    FROM %s GROUP BY result_name
-  ", omr_rows(con)))
-  out <- keyed_counts(found, "result_name", c(OMR_NAMES$result_name, OTHER_OMR), "rows")
-  out$mereni <- OMR_NAMES$mereni[match(out$result_name, OMR_NAMES$result_name)]
-  for (column in c("parsed", "median", "q1", "q3")) {
-    out[[column]] <- found[[column]][match(out$result_name, found$result_name)]
-  }
   # Kvantil z méně než deseti řádků je téměř hodnotou jednoho měření.
-  out[out$rows < LABEL_MIN_NOTES | out$result_name == OTHER_OMR,
-    c("median", "q1", "q3")] <- NA_real_
-  out[out$rows > 0, c("result_name", "mereni", "rows", "parsed", "median", "q1", "q3")]
+  filter <- sprintf("FILTER (WHERE mereni IS NOT NULL AND name_rows >= %d)", LABEL_MIN_NOTES)
+  found <- DBI::dbGetQuery(con, sprintf("
+    WITH counted AS (
+      SELECT *, count(*) OVER (PARTITION BY result_name) AS name_rows FROM %s
+    )
+    SELECT result_name, any_value(mereni) AS mereni, count(*)::DOUBLE AS rows,
+      count(value)::DOUBLE / count(*) AS parsed,
+      quantile_cont(value, 0.5) %s AS median,
+      quantile_cont(value, 0.25) %s AS q1, quantile_cont(value, 0.75) %s AS q3
+    FROM counted GROUP BY result_name
+  ", omr_rows(con), filter, filter, filter))
+  found[stats::na.omit(match(c(OMR_NAMES$result_name, OTHER_OMR), found$result_name)), , drop = FALSE]
 }
 
 omr_pairs <- function(con, window) {
