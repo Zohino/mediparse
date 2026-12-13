@@ -68,7 +68,6 @@
         "hypernatremia",
         "hypokalemia",
         "hyperkalemia",
-        "hypomagnesemia",
         "dehydration",
         "acidosis",
         "alkalosis"
@@ -102,14 +101,12 @@
         "arrhythmia",
         "arrhythmias",
         "ventricular tachycardia",
-        "ventricular fibrillation",
         "supraventricular tachycardia",
         "premature ventricular contractions",
         "sick sinus syndrome"
       ],
       "acronyms_en": [
         "VT",
-        "VF",
         "SVT",
         "PVC"
       ]
@@ -165,7 +162,8 @@
         "intervertebral disc disorder",
         "lumbago",
         "sciatica",
-        "back pain"
+        "back pain",
+        "discitis"
       ],
       "acronyms_en": [
         "DDD"
@@ -279,7 +277,6 @@
         "alcohol dependence",
         "alcohol withdrawal",
         "alcoholic",
-        "alcoholism",
         "delirium tremens",
         "alcohol use disorder"
       ],
@@ -305,7 +302,6 @@
         "respiratory failure",
         "respiratory insufficiency",
         "acute respiratory distress syndrome",
-        "acute chest syndrome",
         "oxygen dependence"
       ],
       "acronyms_en": [
@@ -670,7 +666,6 @@
         "allergic reactions",
         "anaphylaxis",
         "urticaria",
-        "allergic rhinitis",
         "contact dermatitis",
         "eczema"
       ],
@@ -832,7 +827,6 @@
         "septic arthritis",
         "infectious arthritis",
         "osteomyelitis",
-        "discitis",
         "infective arthritis"
       ],
       "acronyms_en": []
@@ -868,7 +862,6 @@
         "shingles",
         "herpes simplex",
         "cytomegalovirus infection",
-        "influenza",
         "infectious mononucleosis",
         "varicella"
       ],
@@ -990,7 +983,6 @@
       "keywords_en": [
         "systemic lupus erythematosus",
         "lupus",
-        "scleroderma",
         "systemic sclerosis",
         "dermatomyositis",
         "polymyositis",
@@ -1030,7 +1022,7 @@
     },
     "670": {
       "keywords_en": [
-        "insomnia",
+        "primary insomnia",
         "eating disorder",
         "bulimia nervosa",
         "anorexia nervosa",
@@ -1085,7 +1077,6 @@
       "keywords_en": [
         "parkinson's disease",
         "parkinson disease",
-        "parkinsonism",
         "paralysis agitans"
       ],
       "acronyms_en": []
@@ -1214,7 +1205,6 @@
       "keywords_en": [
         "diarrhea",
         "diarrhoea",
-        "abdominal distension",
         "abdominal mass",
         "change in bowel habits",
         "abnormal bowel sounds",
@@ -1405,7 +1395,6 @@
       "keywords_en": [
         "edema",
         "oedema",
-        "swelling",
         "anasarca"
       ],
       "acronyms_en": []
