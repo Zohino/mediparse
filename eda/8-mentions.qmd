@@ -1,7 +1,7 @@
 ---
 title: "Explorační analýza datové sady: zmínky diagnóz v textu"
 abstract: |
-  Dokument měří, jak často propouštěcí zprávy vstupního korpusu zmiňují kandidátní diagnózy, jak se zmínky v textu shodují s kódy ICD v obou směrech, s negací i bez ní. Na kandidáty uplatňuje předem stanovenou rubriku (pásmo prevalence a podíl zpráv s kódem, které diagnózu zmiňují) a vybírá pětici diagnóz pro klasifikaci tak, aby každá pocházela z jiné kapitoly ICD-10. Zároveň vysvětluje Charlsonovy kategorie komorbidit, které používal předchozí sešit.
+  Dokument měří, jak často propouštěcí zprávy vstupního korpusu zmiňují kandidátní diagnózy a jak se zmínky v textu shodují s kódy ICD v obou směrech, s negací i bez ní. Na kandidáty uplatňuje předem stanovenou rubriku (pásmo prevalence a podíl zpráv s kódem, které diagnózu zmiňují) a vybírá pětici diagnóz pro klasifikaci tak, aby každá pocházela z jiné kapitoly ICD-10. Zároveň vysvětluje Charlsonovy kategorie komorbidit, které používal předchozí sešit.
 ---
 
 ```{r}
