@@ -1697,5 +1697,2523 @@
       ]
     }
   },
-  "drugs": {}
+  "drugs": {
+    "acetaminophen": {
+      "names": [
+        "acetaminophen",
+        "acetaminophen iv",
+        "acetaminophen (liquid)"
+      ],
+      "keywords_en": [
+        "acetaminophen",
+        "tylenol",
+        "paracetamol"
+      ],
+      "acronyms_en": []
+    },
+    "heparin": {
+      "names": [
+        "heparin",
+        "heparin sodium"
+      ],
+      "keywords_en": [
+        "heparin",
+        "heparin sodium"
+      ],
+      "acronyms_en": [
+        "UFH"
+      ]
+    },
+    "docusate": {
+      "names": [
+        "docusate sodium",
+        "docusate sodium (liquid)"
+      ],
+      "keywords_en": [
+        "docusate",
+        "docusate sodium",
+        "colace"
+      ],
+      "acronyms_en": []
+    },
+    "senna": {
+      "names": [
+        "senna"
+      ],
+      "keywords_en": [
+        "senna",
+        "senokot",
+        "sennosides"
+      ],
+      "acronyms_en": []
+    },
+    "ondansetron": {
+      "names": [
+        "ondansetron",
+        "ondansetron odt"
+      ],
+      "keywords_en": [
+        "ondansetron",
+        "zofran"
+      ],
+      "acronyms_en": []
+    },
+    "aspirin": {
+      "names": [
+        "aspirin",
+        "aspirin ec"
+      ],
+      "keywords_en": [
+        "aspirin",
+        "acetylsalicylic acid"
+      ],
+      "acronyms_en": [
+        "ASA"
+      ]
+    },
+    "oxycodone": {
+      "names": [
+        "oxycodone (immediate release)",
+        "oxycodone sr (oxycontin)",
+        "oxycodone liquid"
+      ],
+      "keywords_en": [
+        "oxycodone",
+        "oxycontin",
+        "roxicodone"
+      ],
+      "acronyms_en": []
+    },
+    "insulin": {
+      "names": [
+        "insulin"
+      ],
+      "keywords_en": [
+        "insulin",
+        "insulin therapy"
+      ],
+      "acronyms_en": []
+    },
+    "magnesium sulfate": {
+      "names": [
+        "magnesium sulfate"
+      ],
+      "keywords_en": [
+        "magnesium sulfate",
+        "magnesium sulphate",
+        "mag sulfate"
+      ],
+      "acronyms_en": [
+        "MgSO4"
+      ]
+    },
+    "potassium chloride": {
+      "names": [
+        "potassium chloride",
+        "potassium chloride replacement (critical care and oncology)",
+        "potassium chloride (powder)",
+        "potassium chloride replacement (oncology)"
+      ],
+      "keywords_en": [
+        "potassium chloride",
+        "potassium cl"
+      ],
+      "acronyms_en": [
+        "KCl"
+      ]
+    },
+    "dextrose": {
+      "names": [
+        "dextrose 50%",
+        "glucose gel"
+      ],
+      "keywords_en": [
+        "dextrose 50",
+        "glucose gel",
+        "dextrose gel"
+      ],
+      "acronyms_en": [
+        "D50",
+        "D50W"
+      ]
+    },
+    "glucagon": {
+      "names": [
+        "glucagon"
+      ],
+      "keywords_en": [
+        "glucagon",
+        "glucagen"
+      ],
+      "acronyms_en": []
+    },
+    "lorazepam": {
+      "names": [
+        "lorazepam"
+      ],
+      "keywords_en": [
+        "lorazepam",
+        "ativan"
+      ],
+      "acronyms_en": []
+    },
+    "bisacodyl": {
+      "names": [
+        "bisacodyl"
+      ],
+      "keywords_en": [
+        "bisacodyl",
+        "dulcolax"
+      ],
+      "acronyms_en": []
+    },
+    "hydromorphone": {
+      "names": [
+        "hydromorphone (dilaudid)",
+        "hydromorphone"
+      ],
+      "keywords_en": [
+        "hydromorphone",
+        "dilaudid"
+      ],
+      "acronyms_en": []
+    },
+    "furosemide": {
+      "names": [
+        "furosemide"
+      ],
+      "keywords_en": [
+        "furosemide",
+        "lasix"
+      ],
+      "acronyms_en": []
+    },
+    "metoprolol": {
+      "names": [
+        "metoprolol tartrate",
+        "metoprolol succinate xl"
+      ],
+      "keywords_en": [
+        "metoprolol",
+        "lopressor",
+        "toprol",
+        "metoprolol tartrate",
+        "metoprolol succinate"
+      ],
+      "acronyms_en": []
+    },
+    "omeprazole": {
+      "names": [
+        "omeprazole"
+      ],
+      "keywords_en": [
+        "omeprazole",
+        "prilosec"
+      ],
+      "acronyms_en": []
+    },
+    "pantoprazole": {
+      "names": [
+        "pantoprazole",
+        "pantoprazole sodium"
+      ],
+      "keywords_en": [
+        "pantoprazole",
+        "protonix",
+        "pantoprazole sodium"
+      ],
+      "acronyms_en": []
+    },
+    "morphine": {
+      "names": [
+        "morphine sulfate",
+        "morphine sr (ms contin)",
+        "morphine sulfate ir"
+      ],
+      "keywords_en": [
+        "morphine",
+        "morphine sulfate",
+        "ms contin",
+        "roxanol"
+      ],
+      "acronyms_en": []
+    },
+    "vancomycin": {
+      "names": [
+        "vancomycin",
+        "vancomycin oral liquid"
+      ],
+      "keywords_en": [
+        "vancomycin",
+        "vancocin"
+      ],
+      "acronyms_en": []
+    },
+    "atorvastatin": {
+      "names": [
+        "atorvastatin"
+      ],
+      "keywords_en": [
+        "atorvastatin",
+        "lipitor"
+      ],
+      "acronyms_en": []
+    },
+    "polyethylene glycol": {
+      "names": [
+        "polyethylene glycol"
+      ],
+      "keywords_en": [
+        "polyethylene glycol",
+        "miralax",
+        "polyethylene glycol 3350"
+      ],
+      "acronyms_en": [
+        "PEG"
+      ]
+    },
+    "lisinopril": {
+      "names": [
+        "lisinopril"
+      ],
+      "keywords_en": [
+        "lisinopril",
+        "zestril",
+        "prinivil"
+      ],
+      "acronyms_en": []
+    },
+    "influenza vaccine quadrivalent": {
+      "names": [
+        "influenza vaccine quadrivalent"
+      ],
+      "keywords_en": [
+        "influenza vaccine quadrivalent",
+        "quadrivalent influenza vaccine",
+        "quadrivalent flu vaccine"
+      ],
+      "acronyms_en": []
+    },
+    "multivitamins": {
+      "names": [
+        "multivitamins"
+      ],
+      "keywords_en": [
+        "multivitamins",
+        "multivitamin"
+      ],
+      "acronyms_en": [
+        "MVI"
+      ]
+    },
+    "vitamin d": {
+      "names": [
+        "vitamin d"
+      ],
+      "keywords_en": [
+        "vitamin d supplement",
+        "vitamin d supplementation",
+        "vitamin d replacement"
+      ],
+      "acronyms_en": []
+    },
+    "calcium carbonate": {
+      "names": [
+        "calcium carbonate"
+      ],
+      "keywords_en": [
+        "calcium carbonate",
+        "tums",
+        "os-cal"
+      ],
+      "acronyms_en": []
+    },
+    "albuterol": {
+      "names": [
+        "albuterol 0.083% neb soln",
+        "albuterol inhaler"
+      ],
+      "keywords_en": [
+        "albuterol",
+        "proair",
+        "proventil",
+        "ventolin"
+      ],
+      "acronyms_en": []
+    },
+    "influenza vaccine": {
+      "names": [
+        "influenza virus vaccine"
+      ],
+      "keywords_en": [
+        "influenza vaccine",
+        "influenza virus vaccine",
+        "flu vaccine",
+        "flu shot"
+      ],
+      "acronyms_en": []
+    },
+    "gabapentin": {
+      "names": [
+        "gabapentin"
+      ],
+      "keywords_en": [
+        "gabapentin",
+        "neurontin"
+      ],
+      "acronyms_en": []
+    },
+    "levothyroxine": {
+      "names": [
+        "levothyroxine sodium"
+      ],
+      "keywords_en": [
+        "levothyroxine",
+        "synthroid",
+        "levoxyl",
+        "levothyroxine sodium"
+      ],
+      "acronyms_en": []
+    },
+    "calcium gluconate": {
+      "names": [
+        "calcium gluconate"
+      ],
+      "keywords_en": [
+        "calcium gluconate",
+        "calcium gluconate injection"
+      ],
+      "acronyms_en": []
+    },
+    "trazodone": {
+      "names": [
+        "trazodone"
+      ],
+      "keywords_en": [
+        "trazodone",
+        "desyrel"
+      ],
+      "acronyms_en": []
+    },
+    "amlodipine": {
+      "names": [
+        "amlodipine"
+      ],
+      "keywords_en": [
+        "amlodipine",
+        "norvasc"
+      ],
+      "acronyms_en": []
+    },
+    "simvastatin": {
+      "names": [
+        "simvastatin"
+      ],
+      "keywords_en": [
+        "simvastatin",
+        "zocor"
+      ],
+      "acronyms_en": []
+    },
+    "cefazolin": {
+      "names": [
+        "cefazolin"
+      ],
+      "keywords_en": [
+        "cefazolin",
+        "ancef",
+        "kefzol"
+      ],
+      "acronyms_en": []
+    },
+    "warfarin": {
+      "names": [
+        "warfarin"
+      ],
+      "keywords_en": [
+        "warfarin",
+        "coumadin",
+        "jantoven"
+      ],
+      "acronyms_en": []
+    },
+    "hydralazine": {
+      "names": [
+        "hydralazine"
+      ],
+      "keywords_en": [
+        "hydralazine",
+        "apresoline"
+      ],
+      "acronyms_en": []
+    },
+    "ceftriaxone": {
+      "names": [
+        "ceftriaxone"
+      ],
+      "keywords_en": [
+        "ceftriaxone",
+        "rocephin"
+      ],
+      "acronyms_en": []
+    },
+    "potassium phosphate-sodium phosphate": {
+      "names": [
+        "neutra-phos",
+        "phosphorus"
+      ],
+      "keywords_en": [
+        "neutra-phos",
+        "neutra phos",
+        "k-phos neutral",
+        "k phos neutral",
+        "phos-nak",
+        "potassium and sodium phosphates"
+      ],
+      "acronyms_en": []
+    },
+    "folic acid": {
+      "names": [
+        "folic acid"
+      ],
+      "keywords_en": [
+        "folic acid",
+        "folate supplement",
+        "folvite"
+      ],
+      "acronyms_en": []
+    },
+    "prednisone": {
+      "names": [
+        "prednisone"
+      ],
+      "keywords_en": [
+        "prednisone",
+        "deltasone",
+        "rayos"
+      ],
+      "acronyms_en": []
+    },
+    "diphenhydramine": {
+      "names": [
+        "diphenhydramine"
+      ],
+      "keywords_en": [
+        "diphenhydramine",
+        "benadryl"
+      ],
+      "acronyms_en": []
+    },
+    "famotidine": {
+      "names": [
+        "famotidine"
+      ],
+      "keywords_en": [
+        "famotidine",
+        "pepcid"
+      ],
+      "acronyms_en": []
+    },
+    "magnesium hydroxide": {
+      "names": [
+        "milk of magnesia"
+      ],
+      "keywords_en": [
+        "magnesium hydroxide",
+        "milk of magnesia"
+      ],
+      "acronyms_en": [
+        "MOM"
+      ]
+    },
+    "enoxaparin": {
+      "names": [
+        "enoxaparin sodium"
+      ],
+      "keywords_en": [
+        "enoxaparin",
+        "lovenox",
+        "enoxaparin sodium"
+      ],
+      "acronyms_en": []
+    },
+    "ciprofloxacin": {
+      "names": [
+        "ciprofloxacin hcl",
+        "ciprofloxacin iv"
+      ],
+      "keywords_en": [
+        "ciprofloxacin",
+        "cipro",
+        "ciprofloxacin hcl"
+      ],
+      "acronyms_en": []
+    },
+    "ranitidine": {
+      "names": [
+        "ranitidine"
+      ],
+      "keywords_en": [
+        "ranitidine",
+        "zantac"
+      ],
+      "acronyms_en": []
+    },
+    "pneumococcal polysaccharide vaccine": {
+      "names": [
+        "pneumococcal vac polyvalent",
+        "pneumococcal 23-valent polysaccharide vaccine"
+      ],
+      "keywords_en": [
+        "pneumococcal polysaccharide vaccine",
+        "pneumovax",
+        "pneumovax 23",
+        "pneumococcal vaccine polyvalent"
+      ],
+      "acronyms_en": [
+        "PPSV23"
+      ]
+    },
+    "clopidogrel": {
+      "names": [
+        "clopidogrel"
+      ],
+      "keywords_en": [
+        "clopidogrel",
+        "plavix"
+      ],
+      "acronyms_en": []
+    },
+    "ibuprofen": {
+      "names": [
+        "ibuprofen"
+      ],
+      "keywords_en": [
+        "ibuprofen",
+        "motrin",
+        "advil"
+      ],
+      "acronyms_en": []
+    },
+    "ipratropium": {
+      "names": [
+        "ipratropium bromide neb",
+        "ipratropium bromide mdi"
+      ],
+      "keywords_en": [
+        "ipratropium",
+        "atrovent",
+        "ipratropium bromide"
+      ],
+      "acronyms_en": []
+    },
+    "lidocaine": {
+      "names": [
+        "lidocaine 5% patch",
+        "lidocaine 1%",
+        "lidocaine 1% (for picc/midline insertions)",
+        "lidocaine jelly 2% (urojet)",
+        "lidocaine jelly 2% (glydo)",
+        "lidocaine viscous 2%"
+      ],
+      "keywords_en": [
+        "lidocaine",
+        "xylocaine",
+        "lidoderm",
+        "urojet",
+        "glydo"
+      ],
+      "acronyms_en": []
+    },
+    "ketorolac": {
+      "names": [
+        "ketorolac"
+      ],
+      "keywords_en": [
+        "ketorolac",
+        "toradol"
+      ],
+      "acronyms_en": []
+    },
+    "cefepime": {
+      "names": [
+        "cefepime"
+      ],
+      "keywords_en": [
+        "cefepime",
+        "maxipime"
+      ],
+      "acronyms_en": []
+    },
+    "prochlorperazine": {
+      "names": [
+        "prochlorperazine"
+      ],
+      "keywords_en": [
+        "prochlorperazine",
+        "compazine"
+      ],
+      "acronyms_en": []
+    },
+    "lactulose": {
+      "names": [
+        "lactulose"
+      ],
+      "keywords_en": [
+        "lactulose",
+        "chronulac",
+        "enulose"
+      ],
+      "acronyms_en": []
+    },
+    "propofol": {
+      "names": [
+        "propofol"
+      ],
+      "keywords_en": [
+        "propofol",
+        "diprivan"
+      ],
+      "acronyms_en": []
+    },
+    "tamsulosin": {
+      "names": [
+        "tamsulosin"
+      ],
+      "keywords_en": [
+        "tamsulosin",
+        "flomax"
+      ],
+      "acronyms_en": []
+    },
+    "fentanyl": {
+      "names": [
+        "fentanyl citrate",
+        "fentanyl patch"
+      ],
+      "keywords_en": [
+        "fentanyl",
+        "duragesic",
+        "sublimaze",
+        "fentanyl citrate"
+      ],
+      "acronyms_en": []
+    },
+    "metoclopramide": {
+      "names": [
+        "metoclopramide"
+      ],
+      "keywords_en": [
+        "metoclopramide",
+        "reglan"
+      ],
+      "acronyms_en": []
+    },
+    "chlorhexidine": {
+      "names": [
+        "chlorhexidine gluconate 0.12% oral rinse"
+      ],
+      "keywords_en": [
+        "chlorhexidine",
+        "peridex",
+        "chlorhexidine gluconate"
+      ],
+      "acronyms_en": []
+    },
+    "thiamine": {
+      "names": [
+        "thiamine"
+      ],
+      "keywords_en": [
+        "thiamine",
+        "thiamine hydrochloride",
+        "vitamin b1"
+      ],
+      "acronyms_en": []
+    },
+    "metronidazole": {
+      "names": [
+        "metronidazole (flagyl)",
+        "metronidazole"
+      ],
+      "keywords_en": [
+        "metronidazole",
+        "flagyl"
+      ],
+      "acronyms_en": []
+    },
+    "magnesium oxide": {
+      "names": [
+        "magnesium oxide"
+      ],
+      "keywords_en": [
+        "magnesium oxide",
+        "mag-ox",
+        "mag oxide"
+      ],
+      "acronyms_en": []
+    },
+    "ferrous sulfate": {
+      "names": [
+        "ferrous sulfate"
+      ],
+      "keywords_en": [
+        "ferrous sulfate",
+        "ferrous sulphate",
+        "feosol"
+      ],
+      "acronyms_en": []
+    },
+    "hydrochlorothiazide": {
+      "names": [
+        "hydrochlorothiazide"
+      ],
+      "keywords_en": [
+        "hydrochlorothiazide",
+        "microzide"
+      ],
+      "acronyms_en": [
+        "HCTZ"
+      ]
+    },
+    "aluminum hydroxide-magnesium hydroxide-simethicone": {
+      "names": [
+        "aluminum-magnesium hydrox.-simethicone"
+      ],
+      "keywords_en": [
+        "aluminum hydroxide-magnesium hydroxide-simethicone",
+        "maalox",
+        "aluminum-magnesium hydroxide-simethicone"
+      ],
+      "acronyms_en": []
+    },
+    "levofloxacin": {
+      "names": [
+        "levofloxacin"
+      ],
+      "keywords_en": [
+        "levofloxacin",
+        "levaquin"
+      ],
+      "acronyms_en": []
+    },
+    "simethicone": {
+      "names": [
+        "simethicone"
+      ],
+      "keywords_en": [
+        "simethicone",
+        "mylicon",
+        "gas-x"
+      ],
+      "acronyms_en": []
+    },
+    "diazepam": {
+      "names": [
+        "diazepam"
+      ],
+      "keywords_en": [
+        "diazepam",
+        "valium"
+      ],
+      "acronyms_en": []
+    },
+    "phenylephrine": {
+      "names": [
+        "phenylephrine"
+      ],
+      "keywords_en": [
+        "phenylephrine",
+        "neo-synephrine",
+        "neosynephrine"
+      ],
+      "acronyms_en": []
+    },
+    "tramadol": {
+      "names": [
+        "tramadol (ultram)",
+        "tramadol"
+      ],
+      "keywords_en": [
+        "tramadol",
+        "ultram"
+      ],
+      "acronyms_en": []
+    },
+    "zolpidem": {
+      "names": [
+        "zolpidem tartrate"
+      ],
+      "keywords_en": [
+        "zolpidem",
+        "ambien",
+        "zolpidem tartrate"
+      ],
+      "acronyms_en": []
+    },
+    "piperacillin-tazobactam": {
+      "names": [
+        "piperacillin-tazobactam"
+      ],
+      "keywords_en": [
+        "piperacillin-tazobactam",
+        "zosyn",
+        "piperacillin/tazobactam"
+      ],
+      "acronyms_en": []
+    },
+    "oxycodone-acetaminophen": {
+      "names": [
+        "oxycodone-acetaminophen",
+        "oxycodone-acetaminophen (5mg-325mg)"
+      ],
+      "keywords_en": [
+        "oxycodone-acetaminophen",
+        "percocet",
+        "oxycodone/acetaminophen",
+        "oxycodone acetaminophen"
+      ],
+      "acronyms_en": []
+    },
+    "atenolol": {
+      "names": [
+        "atenolol"
+      ],
+      "keywords_en": [
+        "atenolol",
+        "tenormin"
+      ],
+      "acronyms_en": []
+    },
+    "allopurinol": {
+      "names": [
+        "allopurinol"
+      ],
+      "keywords_en": [
+        "allopurinol",
+        "zyloprim"
+      ],
+      "acronyms_en": []
+    },
+    "quetiapine": {
+      "names": [
+        "quetiapine fumarate"
+      ],
+      "keywords_en": [
+        "quetiapine",
+        "seroquel",
+        "quetiapine fumarate"
+      ],
+      "acronyms_en": []
+    },
+    "fluticasone": {
+      "names": [
+        "fluticasone propionate nasal",
+        "fluticasone propionate 110mcg"
+      ],
+      "keywords_en": [
+        "fluticasone",
+        "flonase",
+        "flovent",
+        "fluticasone propionate"
+      ],
+      "acronyms_en": []
+    },
+    "levetiracetam": {
+      "names": [
+        "levetiracetam"
+      ],
+      "keywords_en": [
+        "levetiracetam",
+        "keppra"
+      ],
+      "acronyms_en": []
+    },
+    "potassium phosphate": {
+      "names": [
+        "potassium phosphate"
+      ],
+      "keywords_en": [
+        "potassium phosphate",
+        "potassium phosphates",
+        "potassium phos"
+      ],
+      "acronyms_en": []
+    },
+    "labetalol": {
+      "names": [
+        "labetalol"
+      ],
+      "keywords_en": [
+        "labetalol",
+        "trandate",
+        "normodyne"
+      ],
+      "acronyms_en": []
+    },
+    "clonazepam": {
+      "names": [
+        "clonazepam"
+      ],
+      "keywords_en": [
+        "clonazepam",
+        "klonopin"
+      ],
+      "acronyms_en": []
+    },
+    "nicotine": {
+      "names": [
+        "nicotine patch"
+      ],
+      "keywords_en": [
+        "nicotine",
+        "nicoderm",
+        "nicotine patch",
+        "nicorette"
+      ],
+      "acronyms_en": []
+    },
+    "sertraline": {
+      "names": [
+        "sertraline"
+      ],
+      "keywords_en": [
+        "sertraline",
+        "zoloft"
+      ],
+      "acronyms_en": []
+    },
+    "sodium bicarbonate": {
+      "names": [
+        "sodium bicarbonate"
+      ],
+      "keywords_en": [
+        "sodium bicarbonate",
+        "sodium bicarb",
+        "nahco3"
+      ],
+      "acronyms_en": []
+    },
+    "losartan": {
+      "names": [
+        "losartan potassium"
+      ],
+      "keywords_en": [
+        "losartan",
+        "cozaar",
+        "losartan potassium"
+      ],
+      "acronyms_en": []
+    },
+    "azithromycin": {
+      "names": [
+        "azithromycin"
+      ],
+      "keywords_en": [
+        "azithromycin",
+        "zithromax",
+        "z-pak"
+      ],
+      "acronyms_en": []
+    },
+    "ipratropium-albuterol": {
+      "names": [
+        "ipratropium-albuterol neb"
+      ],
+      "keywords_en": [
+        "ipratropium-albuterol",
+        "duoneb",
+        "combivent",
+        "ipratropium/albuterol"
+      ],
+      "acronyms_en": []
+    },
+    "carvedilol": {
+      "names": [
+        "carvedilol"
+      ],
+      "keywords_en": [
+        "carvedilol",
+        "coreg"
+      ],
+      "acronyms_en": []
+    },
+    "nitroglycerin": {
+      "names": [
+        "nitroglycerin",
+        "nitroglycerin sl"
+      ],
+      "keywords_en": [
+        "nitroglycerin",
+        "nitrostat",
+        "nitro-bid"
+      ],
+      "acronyms_en": [
+        "NTG"
+      ]
+    },
+    "citalopram": {
+      "names": [
+        "citalopram",
+        "citalopram hydrobromide"
+      ],
+      "keywords_en": [
+        "citalopram",
+        "celexa",
+        "citalopram hydrobromide"
+      ],
+      "acronyms_en": []
+    },
+    "spironolactone": {
+      "names": [
+        "spironolactone"
+      ],
+      "keywords_en": [
+        "spironolactone",
+        "aldactone"
+      ],
+      "acronyms_en": []
+    },
+    "cyanocobalamin": {
+      "names": [
+        "cyanocobalamin"
+      ],
+      "keywords_en": [
+        "cyanocobalamin",
+        "cyanocobalamine",
+        "vitamin b12 supplement",
+        "b12 supplementation"
+      ],
+      "acronyms_en": []
+    },
+    "haloperidol": {
+      "names": [
+        "haloperidol"
+      ],
+      "keywords_en": [
+        "haloperidol",
+        "haldol"
+      ],
+      "acronyms_en": []
+    },
+    "acyclovir": {
+      "names": [
+        "acyclovir"
+      ],
+      "keywords_en": [
+        "acyclovir",
+        "zovirax"
+      ],
+      "acronyms_en": []
+    },
+    "dexamethasone": {
+      "names": [
+        "dexamethasone"
+      ],
+      "keywords_en": [
+        "dexamethasone",
+        "decadron"
+      ],
+      "acronyms_en": []
+    },
+    "camphor-menthol": {
+      "names": [
+        "sarna lotion"
+      ],
+      "keywords_en": [
+        "camphor-menthol",
+        "sarna",
+        "camphor/menthol"
+      ],
+      "acronyms_en": []
+    },
+    "phytonadione": {
+      "names": [
+        "phytonadione"
+      ],
+      "keywords_en": [
+        "phytonadione",
+        "vitamin k",
+        "vitamin k1",
+        "mephyton"
+      ],
+      "acronyms_en": []
+    },
+    "amiodarone": {
+      "names": [
+        "amiodarone"
+      ],
+      "keywords_en": [
+        "amiodarone",
+        "cordarone",
+        "pacerone"
+      ],
+      "acronyms_en": []
+    },
+    "pravastatin": {
+      "names": [
+        "pravastatin"
+      ],
+      "keywords_en": [
+        "pravastatin",
+        "pravachol"
+      ],
+      "acronyms_en": []
+    },
+    "torsemide": {
+      "names": [
+        "torsemide"
+      ],
+      "keywords_en": [
+        "torsemide",
+        "demadex"
+      ],
+      "acronyms_en": []
+    },
+    "insulin human regular": {
+      "names": [
+        "insulin human regular"
+      ],
+      "keywords_en": [
+        "insulin human regular",
+        "regular insulin",
+        "humulin r",
+        "novolin r"
+      ],
+      "acronyms_en": []
+    },
+    "mirtazapine": {
+      "names": [
+        "mirtazapine"
+      ],
+      "keywords_en": [
+        "mirtazapine",
+        "remeron"
+      ],
+      "acronyms_en": []
+    },
+    "sulfamethoxazole-trimethoprim": {
+      "names": [
+        "sulfameth/trimethoprim ds",
+        "sulfameth/trimethoprim ss"
+      ],
+      "keywords_en": [
+        "sulfamethoxazole-trimethoprim",
+        "bactrim",
+        "septra",
+        "sulfamethoxazole/trimethoprim",
+        "trimethoprim-sulfamethoxazole"
+      ],
+      "acronyms_en": [
+        "TMP-SMX"
+      ]
+    },
+    "norepinephrine": {
+      "names": [
+        "norepinephrine"
+      ],
+      "keywords_en": [
+        "norepinephrine",
+        "levophed",
+        "noradrenaline"
+      ],
+      "acronyms_en": []
+    },
+    "ramelteon": {
+      "names": [
+        "ramelteon"
+      ],
+      "keywords_en": [
+        "ramelteon",
+        "rozerem"
+      ],
+      "acronyms_en": []
+    },
+    "isosorbide mononitrate": {
+      "names": [
+        "isosorbide mononitrate (extended release)"
+      ],
+      "keywords_en": [
+        "isosorbide mononitrate",
+        "imdur",
+        "ismo"
+      ],
+      "acronyms_en": []
+    },
+    "barium sulfate": {
+      "names": [
+        "readi-cat 2 (barium sulfate 2% suspension)"
+      ],
+      "keywords_en": [
+        "barium sulfate",
+        "readi-cat",
+        "readicat",
+        "barium sulphate"
+      ],
+      "acronyms_en": []
+    },
+    "multivitamins-minerals": {
+      "names": [
+        "multivitamins w/minerals"
+      ],
+      "keywords_en": [
+        "multivitamins-minerals",
+        "multivitamin with minerals",
+        "multivitamins with minerals",
+        "centrum"
+      ],
+      "acronyms_en": []
+    },
+    "guaifenesin": {
+      "names": [
+        "guaifenesin",
+        "guaifenesin er"
+      ],
+      "keywords_en": [
+        "guaifenesin",
+        "mucinex",
+        "robitussin"
+      ],
+      "acronyms_en": []
+    },
+    "fluoxetine": {
+      "names": [
+        "fluoxetine"
+      ],
+      "keywords_en": [
+        "fluoxetine",
+        "prozac",
+        "sarafem"
+      ],
+      "acronyms_en": []
+    },
+    "fluticasone-salmeterol": {
+      "names": [
+        "fluticasone-salmeterol diskus (250/50)",
+        "fluticasone-salmeterol diskus (500/50)"
+      ],
+      "keywords_en": [
+        "fluticasone-salmeterol",
+        "advair",
+        "fluticasone/salmeterol"
+      ],
+      "acronyms_en": []
+    },
+    "midazolam": {
+      "names": [
+        "midazolam"
+      ],
+      "keywords_en": [
+        "midazolam",
+        "versed"
+      ],
+      "acronyms_en": []
+    },
+    "tiotropium": {
+      "names": [
+        "tiotropium bromide"
+      ],
+      "keywords_en": [
+        "tiotropium",
+        "spiriva",
+        "tiotropium bromide"
+      ],
+      "acronyms_en": []
+    },
+    "rosuvastatin": {
+      "names": [
+        "rosuvastatin calcium"
+      ],
+      "keywords_en": [
+        "rosuvastatin",
+        "crestor",
+        "rosuvastatin calcium"
+      ],
+      "acronyms_en": []
+    },
+    "metformin": {
+      "names": [
+        "metformin (glucophage)"
+      ],
+      "keywords_en": [
+        "metformin",
+        "glucophage"
+      ],
+      "acronyms_en": []
+    },
+    "benzonatate": {
+      "names": [
+        "benzonatate"
+      ],
+      "keywords_en": [
+        "benzonatate",
+        "tessalon"
+      ],
+      "acronyms_en": []
+    },
+    "ampicillin-sulbactam": {
+      "names": [
+        "ampicillin-sulbactam"
+      ],
+      "keywords_en": [
+        "ampicillin-sulbactam",
+        "unasyn",
+        "ampicillin/sulbactam"
+      ],
+      "acronyms_en": []
+    },
+    "sodium phosphate": {
+      "names": [
+        "sodium phosphate"
+      ],
+      "keywords_en": [
+        "sodium phosphate",
+        "sodium phosphates",
+        "sodium phos"
+      ],
+      "acronyms_en": []
+    },
+    "methylprednisolone": {
+      "names": [
+        "methylprednisolone sodium succ"
+      ],
+      "keywords_en": [
+        "methylprednisolone",
+        "solu-medrol",
+        "medrol"
+      ],
+      "acronyms_en": []
+    },
+    "loperamide": {
+      "names": [
+        "loperamide"
+      ],
+      "keywords_en": [
+        "loperamide",
+        "imodium"
+      ],
+      "acronyms_en": []
+    },
+    "diltiazem": {
+      "names": [
+        "diltiazem",
+        "diltiazem extended-release"
+      ],
+      "keywords_en": [
+        "diltiazem",
+        "cardizem",
+        "tiazac",
+        "cartia"
+      ],
+      "acronyms_en": []
+    },
+    "albumin": {
+      "names": [
+        "albumin 25% (12.5g / 50ml)",
+        "albumin 5% (12.5g / 250ml)",
+        "albumin 5% (25g / 500ml)"
+      ],
+      "keywords_en": [
+        "human albumin",
+        "albumin human",
+        "albumin 5",
+        "albumin 25",
+        "albutein",
+        "albuminar"
+      ],
+      "acronyms_en": []
+    },
+    "sodium chloride": {
+      "names": [
+        "sodium chloride nasal"
+      ],
+      "keywords_en": [
+        "sodium chloride",
+        "sodium chloride nasal",
+        "ocean nasal spray",
+        "saline nasal spray"
+      ],
+      "acronyms_en": []
+    },
+    "latanoprost": {
+      "names": [
+        "latanoprost 0.005% ophth. soln."
+      ],
+      "keywords_en": [
+        "latanoprost",
+        "xalatan"
+      ],
+      "acronyms_en": []
+    },
+    "nystatin": {
+      "names": [
+        "nystatin oral suspension"
+      ],
+      "keywords_en": [
+        "nystatin",
+        "mycostatin",
+        "nystop"
+      ],
+      "acronyms_en": []
+    },
+    "glycopyrrolate": {
+      "names": [
+        "glycopyrrolate"
+      ],
+      "keywords_en": [
+        "glycopyrrolate",
+        "robinul"
+      ],
+      "acronyms_en": []
+    },
+    "vitamin b complex-vitamin c-folic acid": {
+      "names": [
+        "nephrocaps"
+      ],
+      "keywords_en": [
+        "vitamin b complex-vitamin c-folic acid",
+        "nephrocaps",
+        "b complex with c and folic acid",
+        "renal multivitamin"
+      ],
+      "acronyms_en": []
+    },
+    "artificial tears": {
+      "names": [
+        "artificial tears"
+      ],
+      "keywords_en": [
+        "artificial tears",
+        "artificial tear",
+        "lubricating eye drops",
+        "ocular lubricant"
+      ],
+      "acronyms_en": []
+    },
+    "miconazole": {
+      "names": [
+        "miconazole powder 2%"
+      ],
+      "keywords_en": [
+        "miconazole",
+        "micotin",
+        "monistat"
+      ],
+      "acronyms_en": []
+    },
+    "fluconazole": {
+      "names": [
+        "fluconazole"
+      ],
+      "keywords_en": [
+        "fluconazole",
+        "diflucan"
+      ],
+      "acronyms_en": []
+    },
+    "hydroxyzine": {
+      "names": [
+        "hydroxyzine"
+      ],
+      "keywords_en": [
+        "hydroxyzine",
+        "atarax",
+        "vistaril"
+      ],
+      "acronyms_en": []
+    },
+    "finasteride": {
+      "names": [
+        "finasteride"
+      ],
+      "keywords_en": [
+        "finasteride",
+        "proscar",
+        "propecia"
+      ],
+      "acronyms_en": []
+    },
+    "valsartan": {
+      "names": [
+        "valsartan"
+      ],
+      "keywords_en": [
+        "valsartan",
+        "diovan"
+      ],
+      "acronyms_en": []
+    },
+    "ascorbic acid": {
+      "names": [
+        "ascorbic acid"
+      ],
+      "keywords_en": [
+        "ascorbic acid",
+        "vitamin c"
+      ],
+      "acronyms_en": []
+    },
+    "digoxin": {
+      "names": [
+        "digoxin"
+      ],
+      "keywords_en": [
+        "digoxin",
+        "lanoxin",
+        "digitek"
+      ],
+      "acronyms_en": []
+    },
+    "lansoprazole": {
+      "names": [
+        "lansoprazole oral disintegrating tab"
+      ],
+      "keywords_en": [
+        "lansoprazole",
+        "prevacid"
+      ],
+      "acronyms_en": []
+    },
+    "amoxicillin-clavulanic acid": {
+      "names": [
+        "amoxicillin-clavulanic acid"
+      ],
+      "keywords_en": [
+        "amoxicillin-clavulanic acid",
+        "augmentin",
+        "amoxicillin-clavulanate",
+        "amoxicillin/clavulanate"
+      ],
+      "acronyms_en": []
+    },
+    "tacrolimus": {
+      "names": [
+        "tacrolimus"
+      ],
+      "keywords_en": [
+        "tacrolimus",
+        "prograf",
+        "protopic"
+      ],
+      "acronyms_en": []
+    },
+    "duloxetine": {
+      "names": [
+        "duloxetine"
+      ],
+      "keywords_en": [
+        "duloxetine",
+        "cymbalta"
+      ],
+      "acronyms_en": []
+    },
+    "meropenem": {
+      "names": [
+        "meropenem"
+      ],
+      "keywords_en": [
+        "meropenem",
+        "merrem"
+      ],
+      "acronyms_en": []
+    },
+    "sucralfate": {
+      "names": [
+        "sucralfate"
+      ],
+      "keywords_en": [
+        "sucralfate",
+        "carafate"
+      ],
+      "acronyms_en": []
+    },
+    "olanzapine": {
+      "names": [
+        "olanzapine (disintegrating tablet)",
+        "olanzapine"
+      ],
+      "keywords_en": [
+        "olanzapine",
+        "zyprexa"
+      ],
+      "acronyms_en": []
+    },
+    "cyclobenzaprine": {
+      "names": [
+        "cyclobenzaprine"
+      ],
+      "keywords_en": [
+        "cyclobenzaprine",
+        "flexeril",
+        "amrix"
+      ],
+      "acronyms_en": []
+    },
+    "clindamycin": {
+      "names": [
+        "clindamycin"
+      ],
+      "keywords_en": [
+        "clindamycin",
+        "cleocin"
+      ],
+      "acronyms_en": []
+    },
+    "sevelamer": {
+      "names": [
+        "sevelamer carbonate"
+      ],
+      "keywords_en": [
+        "sevelamer",
+        "renvela",
+        "renagel",
+        "sevelamer carbonate",
+        "sevelamer hydrochloride"
+      ],
+      "acronyms_en": []
+    },
+    "apixaban": {
+      "names": [
+        "apixaban"
+      ],
+      "keywords_en": [
+        "apixaban",
+        "eliquis"
+      ],
+      "acronyms_en": []
+    },
+    "rifaximin": {
+      "names": [
+        "rifaximin"
+      ],
+      "keywords_en": [
+        "rifaximin",
+        "xifaxan"
+      ],
+      "acronyms_en": []
+    },
+    "alprazolam": {
+      "names": [
+        "alprazolam"
+      ],
+      "keywords_en": [
+        "alprazolam",
+        "xanax"
+      ],
+      "acronyms_en": []
+    },
+    "bupropion": {
+      "names": [
+        "bupropion (sustained release)"
+      ],
+      "keywords_en": [
+        "bupropion",
+        "wellbutrin",
+        "zyban"
+      ],
+      "acronyms_en": []
+    },
+    "promethazine": {
+      "names": [
+        "promethazine"
+      ],
+      "keywords_en": [
+        "promethazine",
+        "phenergan"
+      ],
+      "acronyms_en": []
+    },
+    "calcitriol": {
+      "names": [
+        "calcitriol"
+      ],
+      "keywords_en": [
+        "calcitriol",
+        "rocaltrol",
+        "calcijex"
+      ],
+      "acronyms_en": []
+    },
+    "cephalexin": {
+      "names": [
+        "cephalexin"
+      ],
+      "keywords_en": [
+        "cephalexin",
+        "keflex"
+      ],
+      "acronyms_en": []
+    },
+    "dexmedetomidine": {
+      "names": [
+        "dexmedetomidine"
+      ],
+      "keywords_en": [
+        "dexmedetomidine",
+        "precedex"
+      ],
+      "acronyms_en": []
+    },
+    "pregabalin": {
+      "names": [
+        "pregabalin"
+      ],
+      "keywords_en": [
+        "pregabalin",
+        "lyrica"
+      ],
+      "acronyms_en": []
+    },
+    "acetaminophen-caffeine-butalbital": {
+      "names": [
+        "acetaminophen-caff-butalbital"
+      ],
+      "keywords_en": [
+        "acetaminophen-caffeine-butalbital",
+        "fioricet",
+        "butalbital-acetaminophen-caffeine"
+      ],
+      "acronyms_en": []
+    },
+    "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine": {
+      "names": [
+        "maalox/diphenhydramine/lidocaine"
+      ],
+      "keywords_en": [
+        "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine",
+        "maalox/diphenhydramine/lidocaine",
+        "maalox benadryl lidocaine",
+        "magic mouthwash"
+      ],
+      "acronyms_en": []
+    },
+    "mycophenolic acid": {
+      "names": [
+        "mycophenolate mofetil"
+      ],
+      "keywords_en": [
+        "mycophenolic acid",
+        "mycophenolate",
+        "mycophenolate mofetil",
+        "cellcept",
+        "myfortic"
+      ],
+      "acronyms_en": [
+        "MMF"
+      ]
+    },
+    "lamotrigine": {
+      "names": [
+        "lamotrigine"
+      ],
+      "keywords_en": [
+        "lamotrigine",
+        "lamictal"
+      ],
+      "acronyms_en": []
+    },
+    "clonidine": {
+      "names": [
+        "clonidine"
+      ],
+      "keywords_en": [
+        "clonidine",
+        "catapres"
+      ],
+      "acronyms_en": []
+    },
+    "scopolamine": {
+      "names": [
+        "scopolamine patch"
+      ],
+      "keywords_en": [
+        "scopolamine",
+        "transderm scop",
+        "scopolamine patch"
+      ],
+      "acronyms_en": []
+    },
+    "venlafaxine": {
+      "names": [
+        "venlafaxine xr"
+      ],
+      "keywords_en": [
+        "venlafaxine",
+        "effexor"
+      ],
+      "acronyms_en": []
+    },
+    "sodium polystyrene sulfonate": {
+      "names": [
+        "sodium polystyrene sulfonate"
+      ],
+      "keywords_en": [
+        "sodium polystyrene sulfonate",
+        "kayexalate",
+        "kionex"
+      ],
+      "acronyms_en": []
+    },
+    "escitalopram": {
+      "names": [
+        "escitalopram oxalate"
+      ],
+      "keywords_en": [
+        "escitalopram",
+        "lexapro",
+        "escitalopram oxalate"
+      ],
+      "acronyms_en": []
+    },
+    "phenol": {
+      "names": [
+        "chloraseptic throat spray"
+      ],
+      "keywords_en": [
+        "phenol",
+        "chloraseptic",
+        "phenol throat spray"
+      ],
+      "acronyms_en": []
+    },
+    "fexofenadine": {
+      "names": [
+        "fexofenadine"
+      ],
+      "keywords_en": [
+        "fexofenadine",
+        "allegra"
+      ],
+      "acronyms_en": []
+    },
+    "ursodiol": {
+      "names": [
+        "ursodiol"
+      ],
+      "keywords_en": [
+        "ursodiol",
+        "actigall",
+        "urso"
+      ],
+      "acronyms_en": []
+    },
+    "neostigmine": {
+      "names": [
+        "neostigmine"
+      ],
+      "keywords_en": [
+        "neostigmine",
+        "prostigmin"
+      ],
+      "acronyms_en": []
+    },
+    "meperidine": {
+      "names": [
+        "meperidine"
+      ],
+      "keywords_en": [
+        "meperidine",
+        "demerol"
+      ],
+      "acronyms_en": []
+    },
+    "acetylcysteine": {
+      "names": [
+        "acetylcysteine 20%"
+      ],
+      "keywords_en": [
+        "acetylcysteine",
+        "n-acetylcysteine",
+        "mucomyst",
+        "acetadote"
+      ],
+      "acronyms_en": [
+        "NAC"
+      ]
+    },
+    "epoetin alfa": {
+      "names": [
+        "epoetin alfa"
+      ],
+      "keywords_en": [
+        "epoetin alfa",
+        "epogen",
+        "procrit"
+      ],
+      "acronyms_en": []
+    },
+    "hydrocortisone": {
+      "names": [
+        "hydrocortisone na succ."
+      ],
+      "keywords_en": [
+        "hydrocortisone",
+        "solu-cortef",
+        "cortef",
+        "hydrocortisone sodium succinate"
+      ],
+      "acronyms_en": []
+    },
+    "paroxetine": {
+      "names": [
+        "paroxetine"
+      ],
+      "keywords_en": [
+        "paroxetine",
+        "paxil",
+        "pexeva"
+      ],
+      "acronyms_en": []
+    },
+    "doxycycline": {
+      "names": [
+        "doxycycline hyclate"
+      ],
+      "keywords_en": [
+        "doxycycline",
+        "vibramycin",
+        "doxycycline hyclate"
+      ],
+      "acronyms_en": []
+    },
+    "magnesium citrate": {
+      "names": [
+        "magnesium citrate"
+      ],
+      "keywords_en": [
+        "magnesium citrate",
+        "mag citrate",
+        "citroma"
+      ],
+      "acronyms_en": []
+    },
+    "menthol": {
+      "names": [
+        "cepacol (menthol)"
+      ],
+      "keywords_en": [
+        "menthol",
+        "menthol lozenge",
+        "cepacol menthol"
+      ],
+      "acronyms_en": []
+    },
+    "methadone": {
+      "names": [
+        "methadone"
+      ],
+      "keywords_en": [
+        "methadone",
+        "dolophine",
+        "methadose"
+      ],
+      "acronyms_en": []
+    },
+    "amitriptyline": {
+      "names": [
+        "amitriptyline"
+      ],
+      "keywords_en": [
+        "amitriptyline",
+        "elavil"
+      ],
+      "acronyms_en": []
+    },
+    "omega-3 fatty acids": {
+      "names": [
+        "fish oil (omega 3)"
+      ],
+      "keywords_en": [
+        "omega-3 fatty acids",
+        "fish oil",
+        "omega 3 fatty acids",
+        "lovaza"
+      ],
+      "acronyms_en": []
+    },
+    "nifedipine": {
+      "names": [
+        "nifedipine cr"
+      ],
+      "keywords_en": [
+        "nifedipine",
+        "procardia",
+        "adalat"
+      ],
+      "acronyms_en": []
+    },
+    "benzocaine-menthol": {
+      "names": [
+        "cepacol (sore throat lozenge)"
+      ],
+      "keywords_en": [
+        "benzocaine-menthol",
+        "benzocaine/menthol",
+        "cepacol sore throat"
+      ],
+      "acronyms_en": []
+    },
+    "donepezil": {
+      "names": [
+        "donepezil"
+      ],
+      "keywords_en": [
+        "donepezil",
+        "aricept"
+      ],
+      "acronyms_en": []
+    },
+    "atropine": {
+      "names": [
+        "atropine sulfate"
+      ],
+      "keywords_en": [
+        "atropine",
+        "atropine sulfate"
+      ],
+      "acronyms_en": []
+    },
+    "nicardipine": {
+      "names": [
+        "nicardipine iv"
+      ],
+      "keywords_en": [
+        "nicardipine",
+        "cardene"
+      ],
+      "acronyms_en": []
+    },
+    "midodrine": {
+      "names": [
+        "midodrine"
+      ],
+      "keywords_en": [
+        "midodrine",
+        "proamatine"
+      ],
+      "acronyms_en": []
+    },
+    "risperidone": {
+      "names": [
+        "risperidone"
+      ],
+      "keywords_en": [
+        "risperidone",
+        "risperdal"
+      ],
+      "acronyms_en": []
+    },
+    "loratadine": {
+      "names": [
+        "loratadine"
+      ],
+      "keywords_en": [
+        "loratadine",
+        "claritin"
+      ],
+      "acronyms_en": []
+    },
+    "guaifenesin-dextromethorphan": {
+      "names": [
+        "guaifenesin-dextromethorphan"
+      ],
+      "keywords_en": [
+        "guaifenesin-dextromethorphan",
+        "robitussin dm",
+        "mucinex dm",
+        "guaifenesin/dextromethorphan"
+      ],
+      "acronyms_en": []
+    },
+    "captopril": {
+      "names": [
+        "captopril"
+      ],
+      "keywords_en": [
+        "captopril",
+        "capoten"
+      ],
+      "acronyms_en": []
+    },
+    "ceftazidime": {
+      "names": [
+        "ceftazidime"
+      ],
+      "keywords_en": [
+        "ceftazidime",
+        "fortaz",
+        "tazicef"
+      ],
+      "acronyms_en": []
+    },
+    "colchicine": {
+      "names": [
+        "colchicine"
+      ],
+      "keywords_en": [
+        "colchicine",
+        "colcrys",
+        "mitigare"
+      ],
+      "acronyms_en": []
+    },
+    "vasopressin": {
+      "names": [
+        "vasopressin"
+      ],
+      "keywords_en": [
+        "vasopressin",
+        "pitressin",
+        "vasostrict"
+      ],
+      "acronyms_en": []
+    },
+    "montelukast": {
+      "names": [
+        "montelukast",
+        "montelukast sodium"
+      ],
+      "keywords_en": [
+        "montelukast",
+        "singulair",
+        "montelukast sodium"
+      ],
+      "acronyms_en": []
+    },
+    "nadolol": {
+      "names": [
+        "nadolol"
+      ],
+      "keywords_en": [
+        "nadolol",
+        "corgard"
+      ],
+      "acronyms_en": []
+    },
+    "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid": {
+      "names": [
+        "moviprep"
+      ],
+      "keywords_en": [
+        "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid",
+        "moviprep",
+        "movi prep"
+      ],
+      "acronyms_en": []
+    },
+    "metolazone": {
+      "names": [
+        "metolazone"
+      ],
+      "keywords_en": [
+        "metolazone",
+        "zaroxolyn"
+      ],
+      "acronyms_en": []
+    },
+    "baclofen": {
+      "names": [
+        "baclofen"
+      ],
+      "keywords_en": [
+        "baclofen",
+        "lioresal"
+      ],
+      "acronyms_en": []
+    },
+    "mupirocin": {
+      "names": [
+        "mupirocin ointment 2%"
+      ],
+      "keywords_en": [
+        "mupirocin",
+        "bactroban",
+        "centany"
+      ],
+      "acronyms_en": []
+    },
+    "tizanidine": {
+      "names": [
+        "tizanidine"
+      ],
+      "keywords_en": [
+        "tizanidine",
+        "zanaflex"
+      ],
+      "acronyms_en": []
+    },
+    "naloxone": {
+      "names": [
+        "naloxone"
+      ],
+      "keywords_en": [
+        "naloxone",
+        "narcan"
+      ],
+      "acronyms_en": []
+    },
+    "topiramate": {
+      "names": [
+        "topiramate (topamax)"
+      ],
+      "keywords_en": [
+        "topiramate",
+        "topamax"
+      ],
+      "acronyms_en": []
+    },
+    "oxybutynin": {
+      "names": [
+        "oxybutynin"
+      ],
+      "keywords_en": [
+        "oxybutynin",
+        "ditropan",
+        "oxytrol"
+      ],
+      "acronyms_en": []
+    },
+    "cefpodoxime": {
+      "names": [
+        "cefpodoxime proxetil"
+      ],
+      "keywords_en": [
+        "cefpodoxime",
+        "vantin",
+        "cefpodoxime proxetil"
+      ],
+      "acronyms_en": []
+    },
+    "brimonidine": {
+      "names": [
+        "brimonidine tartrate 0.15% ophth."
+      ],
+      "keywords_en": [
+        "brimonidine",
+        "alphagan",
+        "brimonidine tartrate"
+      ],
+      "acronyms_en": []
+    },
+    "aripiprazole": {
+      "names": [
+        "aripiprazole"
+      ],
+      "keywords_en": [
+        "aripiprazole",
+        "abilify"
+      ],
+      "acronyms_en": []
+    },
+    "rivaroxaban": {
+      "names": [
+        "rivaroxaban"
+      ],
+      "keywords_en": [
+        "rivaroxaban",
+        "xarelto"
+      ],
+      "acronyms_en": []
+    },
+    "calcium acetate": {
+      "names": [
+        "calcium acetate"
+      ],
+      "keywords_en": [
+        "calcium acetate",
+        "phoslo",
+        "eliphos"
+      ],
+      "acronyms_en": []
+    },
+    "neomycin-polymyxin b-bacitracin": {
+      "names": [
+        "neomycin-polymyxin-bacitracin"
+      ],
+      "keywords_en": [
+        "neomycin-polymyxin b-bacitracin",
+        "neosporin",
+        "neomycin/polymyxin/bacitracin",
+        "triple antibiotic ointment"
+      ],
+      "acronyms_en": []
+    },
+    "hydrocodone-acetaminophen": {
+      "names": [
+        "hydrocodone-acetaminophen"
+      ],
+      "keywords_en": [
+        "hydrocodone-acetaminophen",
+        "vicodin",
+        "norco",
+        "lortab",
+        "hydrocodone/acetaminophen"
+      ],
+      "acronyms_en": []
+    },
+    "cetirizine": {
+      "names": [
+        "cetirizine"
+      ],
+      "keywords_en": [
+        "cetirizine",
+        "zyrtec"
+      ],
+      "acronyms_en": []
+    },
+    "isosorbide dinitrate": {
+      "names": [
+        "isosorbide dinitrate"
+      ],
+      "keywords_en": [
+        "isosorbide dinitrate",
+        "isordil",
+        "dilatrate"
+      ],
+      "acronyms_en": []
+    },
+    "tuberculin purified protein derivative": {
+      "names": [
+        "tuberculin protein"
+      ],
+      "keywords_en": [
+        "tuberculin purified protein derivative",
+        "tuberculin",
+        "tubersol",
+        "aplisol"
+      ],
+      "acronyms_en": []
+    },
+    "octreotide": {
+      "names": [
+        "octreotide acetate"
+      ],
+      "keywords_en": [
+        "octreotide",
+        "sandostatin",
+        "octreotide acetate"
+      ],
+      "acronyms_en": []
+    },
+    "atovaquone": {
+      "names": [
+        "atovaquone suspension"
+      ],
+      "keywords_en": [
+        "atovaquone",
+        "mepron"
+      ],
+      "acronyms_en": []
+    },
+    "ezetimibe": {
+      "names": [
+        "ezetimibe"
+      ],
+      "keywords_en": [
+        "ezetimibe",
+        "zetia"
+      ],
+      "acronyms_en": []
+    },
+    "naproxen": {
+      "names": [
+        "naproxen"
+      ],
+      "keywords_en": [
+        "naproxen",
+        "naprosyn",
+        "aleve"
+      ],
+      "acronyms_en": []
+    },
+    "pancrelipase": {
+      "names": [
+        "creon 12"
+      ],
+      "keywords_en": [
+        "pancrelipase",
+        "creon",
+        "pancreaze",
+        "zenpep"
+      ],
+      "acronyms_en": []
+    },
+    "doxazosin": {
+      "names": [
+        "doxazosin"
+      ],
+      "keywords_en": [
+        "doxazosin",
+        "cardura"
+      ],
+      "acronyms_en": []
+    },
+    "timolol": {
+      "names": [
+        "timolol maleate 0.5%"
+      ],
+      "keywords_en": [
+        "timolol",
+        "timoptic",
+        "timolol maleate"
+      ],
+      "acronyms_en": []
+    },
+    "ferric gluconate": {
+      "names": [
+        "ferric gluconate"
+      ],
+      "keywords_en": [
+        "ferric gluconate",
+        "ferrlecit",
+        "sodium ferric gluconate"
+      ],
+      "acronyms_en": []
+    },
+    "guaifenesin-codeine": {
+      "names": [
+        "guaifenesin-codeine phosphate"
+      ],
+      "keywords_en": [
+        "guaifenesin-codeine",
+        "robitussin ac",
+        "guaifenesin/codeine",
+        "guaifenesin-codeine phosphate"
+      ],
+      "acronyms_en": []
+    },
+    "glipizide": {
+      "names": [
+        "glipizide"
+      ],
+      "keywords_en": [
+        "glipizide",
+        "glucotrol"
+      ],
+      "acronyms_en": []
+    },
+    "insulin glargine": {
+      "names": [
+        "insulin glargine (cvicu protocol)"
+      ],
+      "keywords_en": [
+        "insulin glargine",
+        "lantus",
+        "basaglar",
+        "toujeo"
+      ],
+      "acronyms_en": []
+    },
+    "epinephrine": {
+      "names": [
+        "epinephrine"
+      ],
+      "keywords_en": [
+        "epinephrine",
+        "adrenaline",
+        "epipen"
+      ],
+      "acronyms_en": []
+    }
+  }
 }

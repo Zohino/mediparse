@@ -738,9 +738,35 @@ test_that("read_extraction_terms načte čtyři třídy a jejich počty", {
   expect_length(terms$diagnoses, 94L)
   expect_length(terms$symptoms, 28L)
   expect_length(terms$procedures, 23L)
+  drug_names <- unlist(lapply(terms$drugs, `[[`, "names"), use.names = FALSE)
+  expect_length(unique(drug_names), 270L)
+  expect_equal(anyDuplicated(drug_names), 0L)
   expect_true(all(c("98", "163") %in% names(terms$diagnoses)))
   expect_true("R57" %in% names(terms$symptoms))
   expect_true("216" %in% names(terms$procedures))
+})
+
+test_that("léky slučují názvy jedné látky a oddělují kombinace a soli", {
+  drugs <- read_extraction_terms(extraction_terms_path())$drugs
+  drug_names <- lapply(drugs, `[[`, "names")
+  owners <- stats::setNames(rep(names(drugs), lengths(drug_names)), unlist(drug_names, use.names = FALSE))
+  same <- list(
+    c("heparin", "heparin sodium"),
+    c("metoprolol tartrate", "metoprolol succinate xl"),
+    c("potassium chloride", "potassium chloride (powder)"),
+    c("phosphorus", "neutra-phos")
+  )
+  different <- list(
+    c("oxycodone (immediate release)", "oxycodone-acetaminophen"),
+    c("magnesium sulfate", "magnesium oxide", "magnesium citrate", "milk of magnesia"),
+    c("calcium carbonate", "calcium gluconate", "calcium acetate"),
+    c("potassium chloride", "potassium phosphate"),
+    c("sodium bicarbonate", "sodium phosphate", "sodium polystyrene sulfonate"),
+    c("ferrous sulfate", "ferric gluconate")
+  )
+  expect_false(anyNA(owners[unlist(c(same, different), use.names = FALSE)]))
+  for (group in same) expect_length(unique(owners[group]), 1L)
+  for (group in different) expect_length(unique(owners[group]), length(group))
 })
 
 test_that("diagnózy splňují vyřazovací pravidla nad mapami CCS", {
