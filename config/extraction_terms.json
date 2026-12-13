@@ -373,9 +373,13 @@
         "hepatic steatosis",
         "nonalcoholic fatty liver",
         "liver abscess",
-        "biliary cirrhosis"
+        "biliary cirrhosis",
+        "hepatorenal syndrome",
+        "end-stage liver disease"
       ],
-      "acronyms_en": []
+      "acronyms_en": [
+        "ESLD"
+      ]
     },
     "237": {
       "keywords_en": [
@@ -700,7 +704,9 @@
         "lymphangioleiomyomatosis",
         "diaphragmatic paralysis"
       ],
-      "acronyms_en": []
+      "acronyms_en": [
+        "ILD"
+      ]
     },
     "204": {
       "keywords_en": [
@@ -1253,7 +1259,9 @@
         "common cold",
         "croup"
       ],
-      "acronyms_en": []
+      "acronyms_en": [
+        "URI"
+      ]
     },
     "8": {
       "keywords_en": [
