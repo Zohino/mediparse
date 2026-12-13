@@ -139,7 +139,7 @@ class_table("drugs")
 
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
-Mediány P(kód+ | zmínka) jsou pro diagnózy `r percent_label(summary$median_p_icd_zminka[1], 1)`, symptomy `r percent_label(summary$median_p_icd_zminka[2], 1)`, výkony `r percent_label(summary$median_p_icd_zminka[3], 1)` a léky `r percent_label(summary$median_p_icd_zminka[4], 1)`. Mediány P(zmínka | kód+) jsou ve stejném pořadí `r percent_label(summary$median_p_zminka_icd[1], 1)`, `r percent_label(summary$median_p_zminka_icd[2], 1)`, `r percent_label(summary$median_p_zminka_icd[3], 1)` a `r percent_label(summary$median_p_zminka_icd[4], 1)`.
+Mediány P(kód+ | zmínka) jsou: `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_icd_zminka, 1)))`. Mediány P(zmínka | kód+) jsou: `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_zminka_icd, 1)))`.
 
 Počty všech entit se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. S68 nad nimi zvolí práh P(kód+ | zmínka) a vybere entity extrakce. Tento sešit práh nestanovuje. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
 
