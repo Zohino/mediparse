@@ -215,3 +215,14 @@ def test_corpus_contains_procedure_and_drug_tables() -> None:
         "pharmacy",
         "omr",
     }
+
+
+def test_first_patient_has_first_measurements() -> None:
+    """První pacient tabulky dostane tlak i jediné měření výšky v palcích."""
+    tables = repository_tables()
+    first_subject = tables["patients"][0]["subject_id"]
+    assert {
+        row["result_name"]
+        for row in tables["omr"]
+        if row["subject_id"] == first_subject and "result_name" in row
+    } >= {"Blood Pressure", "Height (Inches)"}

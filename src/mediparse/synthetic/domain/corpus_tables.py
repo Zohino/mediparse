@@ -52,7 +52,8 @@ def corpus_tables(
         "diagnoses_icd": [*map(dict, diagnoses), *coverage],
     }
     by_subject = {plan.subject_id: plan for plan in plans}
-    indices = {subject: index for index, subject in enumerate(sorted(versions))}
+    subjects = sorted(versions)
+    indices = {subject: index for index, subject in enumerate(subjects)}
     tables["patients"] = [
         {
             "subject_id": str(subject),
@@ -62,7 +63,7 @@ def corpus_tables(
             "anchor_year_group": _ERAS[versions[subject]],
             **death(indices[subject]),
         }
-        for subject in sorted(versions)
+        for subject in subjects
     ]
     tables["admissions"] = [
         _admission(row, indices[int(row["subject_id"])], index)
@@ -71,7 +72,7 @@ def corpus_tables(
     tables["d_icd_diagnoses"] = _dictionary(tables["diagnoses_icd"], codes)
     tables.update(procedure_tables(tables["discharge"], versions))
     tables.update(drug_tables(tables["discharge"], versions))
-    tables["omr"] = omr_rows(sorted(versions))
+    tables["omr"] = omr_rows(subjects)
     return tables
 
 
