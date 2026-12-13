@@ -106,7 +106,6 @@
         "sick sinus syndrome"
       ],
       "acronyms_en": [
-        "VT",
         "SVT",
         "PVC"
       ]
@@ -165,9 +164,7 @@
         "back pain",
         "discitis"
       ],
-      "acronyms_en": [
-        "DDD"
-      ]
+      "acronyms_en": []
     },
     "128": {
       "keywords_en": [
@@ -267,7 +264,6 @@
         "pulmonary arterial hypertension"
       ],
       "acronyms_en": [
-        "PE",
         "PAH"
       ]
     },
@@ -595,9 +591,7 @@
         "salmonella enteritis",
         "campylobacter enteritis"
       ],
-      "acronyms_en": [
-        "CDI"
-      ]
+      "acronyms_en": []
     },
     "145": {
       "keywords_en": [
@@ -782,9 +776,7 @@
         "felty's syndrome",
         "still's disease"
       ],
-      "acronyms_en": [
-        "RA"
-      ]
+      "acronyms_en": []
     },
     "44": {
       "keywords_en": [
@@ -842,7 +834,6 @@
       ],
       "acronyms_en": [
         "AML",
-        "ALL",
         "CLL",
         "CML"
       ]
@@ -975,7 +966,6 @@
       "acronyms_en": [
         "ASD",
         "VSD",
-        "PDA",
         "PFO"
       ]
     },
@@ -1090,8 +1080,7 @@
         "oppositional defiant disorder"
       ],
       "acronyms_en": [
-        "ADHD",
-        "ADD"
+        "ADHD"
       ]
     },
     "17": {
@@ -1437,10 +1426,7 @@
         "noninvasive ventilation",
         "continuous positive airway pressure"
       ],
-      "acronyms_en": [
-        "CPAP",
-        "BiPAP"
-      ]
+      "acronyms_en": []
     },
     "223": {
       "keywords_en": [
@@ -1681,8 +1667,7 @@
         "chest compressions"
       ],
       "acronyms_en": [
-        "DCCV",
-        "CPR"
+        "DCCV"
       ]
     }
   },
@@ -1957,9 +1942,7 @@
         "miralax",
         "polyethylene glycol 3350"
       ],
-      "acronyms_en": [
-        "PEG"
-      ]
+      "acronyms_en": []
     },
     "lisinopril": {
       "names": [
@@ -2211,9 +2194,7 @@
         "magnesium hydroxide",
         "milk of magnesia"
       ],
-      "acronyms_en": [
-        "MOM"
-      ]
+      "acronyms_en": []
     },
     "enoxaparin": {
       "names": [
