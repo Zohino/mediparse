@@ -1974,9 +1974,7 @@
         "multivitamins",
         "multivitamin"
       ],
-      "acronyms_en": [
-        "MVI"
-      ]
+      "acronyms_en": []
     },
     "vitamin d": {
       "names": [
@@ -3098,10 +3096,10 @@
         "sodium chloride nasal"
       ],
       "keywords_en": [
-        "sodium chloride",
         "sodium chloride nasal",
-        "ocean nasal spray",
-        "saline nasal spray"
+        "saline nasal spray",
+        "nasal saline",
+        "ocean nasal spray"
       ],
       "acronyms_en": []
     },
