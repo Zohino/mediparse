@@ -1,6 +1,7 @@
 PREVALENCE_BAND <- c(low = 0.05, high = 0.60)
 REDUNDANCY_THRESHOLD <- 0.5
 CODES_TABLE <- "diagnosis_codes_input"
+GEMS_TABLE <- "gems_icd9_input"
 CANDIDATES_TABLE <- "candidate_notes"
 GROUP_KEY <- "substr(code, 1, CASE WHEN version = 9 AND starts_with(code, 'E') THEN 4 ELSE 3 END)"
 
@@ -305,16 +306,17 @@ diagnosis_ranking <- function(con, version, prefixes = NULL, top = 20L) {
   code_ranking(con, diagnosis_codes(con), "d_icd_diagnoses", version, GROUP_KEY, prefixes, top)
 }
 
-symptom_gems <- function(con, path = project_path("resources", "icd", "2018_I9gem.txt")) {
+symptom_gems <- function(con) {
   target <- "symptom_gems"
   if (target %in% DBI::dbListTables(con)) return(target)
-  DBI::dbWriteTable(con, "symptom_gems_input",
-    utils::read.table(path, colClasses = "character"), temporary = TRUE)
+  DBI::dbWriteTable(con, GEMS_TABLE,
+    utils::read.table(project_path("resources", "icd", "2018_I9gem.txt"),
+      colClasses = "character"), temporary = TRUE)
   DBI::dbExecute(con, sprintf("
     CREATE TEMP TABLE %s AS
-    SELECT DISTINCT V1 AS code, substr(V2, 1, 3) AS grp FROM symptom_gems_input
+    SELECT DISTINCT V1 AS code, substr(V2, 1, 3) AS grp FROM %s
     WHERE starts_with(V2, %s)
-  ", target, DBI::dbQuoteString(con, SYMPTOM_PREFIXES$icd10)))
+  ", target, GEMS_TABLE, DBI::dbQuoteString(con, SYMPTOM_PREFIXES$icd10)))
   target
 }
 
@@ -346,8 +348,8 @@ gems_missing_rows <- function(con) {
   symptom_gems(con)
   as.numeric(query_row(con, sprintf("
     SELECT count(*) AS n FROM %s WHERE %s
-    AND code NOT IN (SELECT V1 FROM symptom_gems_input)
-  ", diagnosis_codes(con), version_clause(con, 9L, SYMPTOM_PREFIXES$icd9)))$n)
+    AND code NOT IN (SELECT V1 FROM %s)
+  ", diagnosis_codes(con), version_clause(con, 9L, SYMPTOM_PREFIXES$icd9), GEMS_TABLE))$n)
 }
 
 symptom_pairs <- function(con) {
