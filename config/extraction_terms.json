@@ -372,7 +372,7 @@
         "hepatic fibrosis",
         "hepatic steatosis",
         "nonalcoholic fatty liver",
-        "pyogenic liver abscess",
+        "liver abscess",
         "biliary cirrhosis"
       ],
       "acronyms_en": []
@@ -695,7 +695,7 @@
         "pulmonary edema",
         "pulmonary eosinophilia",
         "alveolar proteinosis",
-        "pyogenic lung abscess",
+        "lung abscess",
         "mediastinal abscess",
         "lymphangioleiomyomatosis",
         "diaphragmatic paralysis"
