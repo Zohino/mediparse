@@ -18,15 +18,15 @@ source("R/candidates.R")
 source("R/procedures.R")
 source("../R/thesis/export.R")
 con <- eda_connect()
-ccs <- read_ccs()
+ccs <- read_ccs("procedures")
 summary <- procedure_summary(con)
-coverage <- ccs_coverage(con, ccs)
-prevalence <- ccs_prevalence(con, ccs)
+coverage <- ccs_coverage(con, ccs, procedure_codes(con))
+prevalence <- ccs_prevalence(con, ccs, procedure_codes(con))
 candidates <- ccs_candidates(prevalence)
 gaps <- era_gaps(candidates)
 ratio_text <- number_phrase(ERA_RATIO)
 label_of <- function(keys) prevalence$nazev[match(keys, prevalence$kandidat)]
-missing <- candidates$kandidat[candidates$kandidat %in% ccs$pcs_missing]
+missing <- candidates$kandidat[candidates$kandidat %in% ccs$icd10_missing]
 ```
 
 # Úvod {#sec-uvod}
@@ -41,7 +41,7 @@ Sešit čte `discharge`, `diagnoses_icd`, `procedures_icd` a `d_icd_procedures` 
 
 ICD-9-CM a ICD-10-PCS mají odlišné kódy, proto jsou žebříčky plných kódů oddělené. Éra zprávy se určuje podle verze jejích **diagnóz**; zpráva s oběma verzemi patří do obou ér. Jmenovatelem prevalence CCS jsou všechny zprávy korpusu, pro sloupce ér všechny zprávy dané éry včetně zpráv bez výkonu. Žebříček plných kódů má za jmenovatel zprávy s výkonem dané verze.
 
-Kategorie sjednocují mapy HCUP CCS Single Level 2015 pro ICD-9-CM [@hcup2015ccs] a CCS for ICD-10-PCS v2020.1 [@hcup2020ccspcs]. PCS mapa je beta, platí do září 2020 a `r count_phrase(length(ccs$pcs_missing), c("kategorie", "kategorie", "kategorií"))` ICD-9 nemá protějšek PCS: `r join_labels(ccs$pcs_missing)`. Pro obě éry používáme stejné oficiální anglické popisky z `prlabel 2014.csv`. Kategorie se v jedné zprávě počítá jednou i při více kódech.
+Kategorie sjednocují mapy HCUP CCS Single Level 2015 pro ICD-9-CM [@hcup2015ccs] a CCS for ICD-10-PCS v2020.1 [@hcup2020ccspcs]. PCS mapa je beta, platí do září 2020 a `r count_phrase(length(ccs$icd10_missing), c("kategorie", "kategorie", "kategorií"))` ICD-9 nemá protějšek PCS: `r join_labels(ccs$icd10_missing)`. Pro obě éry používáme stejné oficiální anglické popisky z `prlabel 2014.csv`. Kategorie se v jedné zprávě počítá jednou i při více kódech.
 
 **Pravidlo kandidáta je stanoveno před reálným renderem:** kategorie s alespoň 1 % všech zpráv korpusu postupuje do S67. Nevyžaduje se další minimum počtu. Rozdíl ér hlásíme jen u kandidátů, pokud je jeden podíl více než `r ratio_text`krát větší než druhý.
 

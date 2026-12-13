@@ -29,3 +29,7 @@ era_gap_text <- function(gaps, labels, explanation) {
     nelze = "Rozdíly nelze posoudit: chybí kandidáti nebo zprávy jedné éry."
   )
 }
+
+ranked <- function(rows, key_order) {
+  rows[order(-rows$n, key_order(rows$kandidat), method = "radix"), , drop = FALSE]
+}

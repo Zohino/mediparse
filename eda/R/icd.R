@@ -121,3 +121,70 @@ ranking_table <- function(ranking) {
     stringsAsFactors = FALSE
   )
 }
+
+CCS_FILES <- list(
+  procedures = list(icd9 = "Single_Level_CCS_2015.zip", nine = "$prref 2015.csv",
+    icd10 = "ccs_pr_icd10pcs_2020_1.zip", ten = "ccs_pr_icd10pcs_2020_1.csv",
+    labels = "prlabel 2014.csv"),
+  diagnoses = list(icd9 = "Single_Level_CCS_2015.zip", nine = "$dxref 2015.csv",
+    icd10 = "ccs_dx_icd10cm_2019_1.zip", ten = "ccs_dx_icd10cm_2019_1.csv",
+    labels = "dxlabel 2015.csv")
+)
+
+read_ccs <- function(kind) {
+  files <- CCS_FILES[[kind]]
+  paths <- lapply(files[c("icd9", "icd10")], function(file) project_path("resources", "icd", file))
+  read_member <- function(path, member, skip = 0L) {
+    utils::read.csv(unz(path, member), skip = skip, colClasses = "character", check.names = FALSE)
+  }
+  clean <- function(x) trimws(gsub("'", "", x, fixed = TRUE))
+  nine <- read_member(paths$icd9, files$nine, skip = 1L)
+  ten <- read_member(paths$icd10, files$ten)
+  map_rows <- function(rows, version) {
+    data.frame(code = clean(rows[[1]]), version = version, kategorie = clean(rows[[2]]))
+  }
+  map <- rbind(map_rows(nine, 9L), map_rows(ten, 10L))
+  labels <- read_member(paths$icd9, files$labels)
+  labels <- data.frame(kategorie = clean(labels[[1]]), nazev = trimws(labels[[2]]))
+  map <- map[nzchar(map$code), ]
+  labels <- labels[grepl("^[0-9]+$", labels$kategorie), ]
+  list(map = map, labels = labels,
+    icd10_missing = setdiff(labels$kategorie, map$kategorie[map$version == 10L]))
+}
+
+ccs_map_table <- function(con, ccs, codes) {
+  target <- paste0(codes, "_ccs")
+  if (target %in% DBI::dbListTables(con)) return(target)
+  DBI::dbWriteTable(con, target, ccs$map, temporary = TRUE)
+  target
+}
+
+ccs_coverage <- function(con, ccs, codes) {
+  map <- ccs_map_table(con, ccs, codes)
+  DBI::dbGetQuery(con, sprintf("
+    SELECT p.version, count(*)::DOUBLE AS rows, count(m.code)::DOUBLE AS mapped
+    FROM %s p LEFT JOIN %s m USING (code, version)
+    GROUP BY p.version ORDER BY p.version
+  ", codes, map))
+}
+
+ccs_prevalence <- function(con, ccs, codes) {
+  map <- ccs_map_table(con, ccs, codes)
+  pairs <- sprintf("(SELECT p.note_id, m.kategorie AS kandidat
+    FROM %s p JOIN %s m USING (code, version))", codes, map)
+  out <- era_prevalence(con, pairs, keys = ccs$labels$kategorie)
+  out$nazev <- ccs$labels$nazev
+  out$podil <- out$n / out$celkem
+  ranked(out, as.integer)
+}
+
+ccs_candidates <- function(prevalence) {
+  prevalence$podil <- prevalence$n / prevalence$celkem
+  share_candidates(ranked(prevalence, as.integer))
+}
+
+ccs_table <- function(rows) {
+  data.frame(
+    kategorie = rows$kandidat, nazev = rows$nazev, era_share_text(rows)
+  )
+}

@@ -1,9 +1,9 @@
 test_that("mapy CCS zachovávají počty, normalizované kódy a oficiální popisky", {
-  ccs <- read_ccs()
+  ccs <- read_ccs("procedures")
   expect_equal(sum(ccs$map$version == 9L), 3948)
   expect_equal(sum(ccs$map$version == 10L), 80492)
   expect_equal(nrow(ccs$labels), 231L)
-  expect_equal(ccs$pcs_missing, c("57", "68", "140", "143", "151", "169", "206"))
+  expect_equal(ccs$icd10_missing, c("57", "68", "140", "143", "151", "169", "206"))
   expect_equal(ccs$map$kategorie[ccs$map$code == "9604" & ccs$map$version == 9L], "216")
   expect_equal(ccs$map$kategorie[ccs$map$code == "0BH17EZ" & ccs$map$version == 10L], "216")
   expect_equal(ccs$labels$nazev[ccs$labels$kategorie == "216"],
@@ -31,7 +31,7 @@ test_that("souhrn výkonů zahrnuje i zprávy bez výkonu", {
 
 test_that("prevalence počítá kategorii jednou a éry podle diagnóz včetně zpráv bez výkonu", {
   con <- procedure_fixture()
-  prevalence <- ccs_prevalence(con, read_ccs())
+  prevalence <- ccs_prevalence(con, read_ccs("procedures"), procedure_codes(con))
   expect_equal(nrow(prevalence), 231L)
   selected <- prevalence[prevalence$kandidat %in% c("216", "54"), ]
   expect_equal(selected$n, c(2, 2))
@@ -79,7 +79,7 @@ test_that("zpráva s NULL kódem diagnózy zůstává v celkové prevalenci výk
   con <- mimic_con(discharge = notes_for(diagnoses), diagnoses_icd = diagnoses,
     procedures_icd = data.frame(hadm_id = "h1", icd_code = "9604", icd_version = "9"))
 
-  prevalence <- ccs_prevalence(con, read_ccs())
+  prevalence <- ccs_prevalence(con, read_ccs("procedures"), procedure_codes(con))
   row <- prevalence[prevalence$kandidat == "216", ]
 
   expect_equal(row$n, 1)
@@ -89,7 +89,7 @@ test_that("zpráva s NULL kódem diagnózy zůstává v celkové prevalenci výk
 
 test_that("pokrytí CCS rozlišuje mapované a neznámé kódy obou verzí", {
   con <- procedure_fixture()
-  coverage <- ccs_coverage(con, read_ccs())
+  coverage <- ccs_coverage(con, read_ccs("procedures"), procedure_codes(con))
   expect_equal(coverage$version, c(9L, 10L))
   expect_equal(coverage$rows, c(2, 4))
   expect_equal(coverage$mapped, c(2, 3))
@@ -101,7 +101,7 @@ test_that("éry kategorií zůstávají odlišné a více kódů ICD-9 nezvýš�
   con <- mimic_con(discharge = notes_for(diagnoses), diagnoses_icd = diagnoses,
     procedures_icd = data.frame(hadm_id = c("h1", "h1", "h2"),
       icd_code = c("9604", "9671", "02HV33Z"), icd_version = c("9", "9", "10")))
-  prevalence <- ccs_prevalence(con, read_ccs())
+  prevalence <- ccs_prevalence(con, read_ccs("procedures"), procedure_codes(con))
   rows <- prevalence[match(c("216", "54"), prevalence$kandidat), ]
 
   expect_equal(rows$n, c(1, 1))
@@ -112,12 +112,14 @@ test_that("éry kategorií zůstávají odlišné a více kódů ICD-9 nezvýš�
 })
 
 test_that("prevalence dodává pořadí kategorií a podíl i pro prázdný korpus", {
-  rows <- ccs_prevalence(procedure_fixture(), read_ccs())
+  con <- procedure_fixture()
+  rows <- ccs_prevalence(con, read_ccs("procedures"), procedure_codes(con))
   expect_equal(utils::head(rows$kandidat, 2), c("54", "216"))
   expect_equal(utils::head(rows$podil, 2), c(0.5, 0.5))
   expect_equal(rows$kandidat[rows$n == 0],
     as.character(sort(as.integer(rows$kandidat[rows$n == 0]))))
-  empty <- ccs_prevalence(mimic_con(), read_ccs())
+  con <- mimic_con()
+  empty <- ccs_prevalence(con, read_ccs("procedures"), procedure_codes(con))
   expect_length(empty$podil, 231L)
   expect_true(all(is.na(empty$podil)))
 })
