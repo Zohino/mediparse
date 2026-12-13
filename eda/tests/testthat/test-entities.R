@@ -34,23 +34,28 @@ four_classes <- function(df) {
 }
 
 test_that("entity_agreement vrátí čtyři třídy seřazené podle P(kód+ | zmínka)", {
-  con <- corpus_con(c("SVT seen.", "Hypertension.", "Hypertension again.", "Nothing."),
-    codes = c("I471", "I10", "Z99", "I10"),
+  con <- corpus_con(c("SVT seen.", "Hypertension.", "Hypertension again.", "Nothing.", "Nothing.", "Cirrhosis."),
+    codes = c("I471", "I10", "Z99", "I480", "I471", "K743"),
     prescriptions = data.frame(hadm_id = "h1", drug = "Heparin", drug_type = "MAIN"))
-  terms <- read_extraction_terms(extraction_terms_path())
-  terms$diagnoses <- terms$diagnoses[c("98", "106", "151")]
-  terms$diagnoses[["98"]] <- list(keywords_en = "hypertension", acronyms_en = character())
-  terms$diagnoses[["106"]] <- list(keywords_en = "supraventricular tachycardia", acronyms_en = "SVT")
-  terms$diagnoses[["151"]] <- list(keywords_en = "cirrhosis", acronyms_en = character())
-  terms$symptoms <- list(R55 = list(keywords_en = "syncope", acronyms_en = character(), label_en = "Syncope and collapse"))
-  terms$procedures <- list(`44` = list(keywords_en = "coronary artery bypass", acronyms_en = character()))
-  terms$drugs <- list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character()))
+  terms <- list(
+    diagnoses = list(
+      `98` = list(keywords_en = "hypertension", acronyms_en = character()),
+      `151` = list(keywords_en = "cirrhosis", acronyms_en = character()),
+      `106` = list(keywords_en = "supraventricular tachycardia", acronyms_en = "SVT"),
+      `99` = list(keywords_en = "renovascular hypertension", acronyms_en = character())
+    ),
+    symptoms = list(R55 = list(keywords_en = "syncope", acronyms_en = character(), label_en = "Syncope and collapse")),
+    procedures = list(`44` = list(keywords_en = "coronary artery bypass", acronyms_en = character())),
+    drugs = list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character()))
+  )
   out <- entity_agreement(con, terms, read_candidates(candidates_path()),
     read_text_mentions(text_mentions_path())$negation)
   expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "drugs"))
-  expect_equal(out$diagnoses$kandidat, c("106", "98", "151"))
-  expect_equal(out$diagnoses$stitek[1], "106 Cardiac dysrhythmias")
-  expect_equal(out$diagnoses$icd_zminka / out$diagnoses$zminka, c(1, 0.5, NaN))
+  expect_equal(out$diagnoses$kandidat, c("151", "106", "98", "99"))
+  expect_equal(out$diagnoses$icd, c(1, 2, 1, 0))
+  expect_equal(out$diagnoses$stitek[out$diagnoses$kandidat == "106"], "106 Cardiac dysrhythmias")
+  expect_equal(out$diagnoses$icd_zminka / out$diagnoses$zminka, c(1, 1, 0.5, NaN))
+  expect_equal(out$procedures$stitek, "44 Coronary artery bypass graft (CABG)")
   expect_equal(out$symptoms$stitek, "R55 Syncope and collapse")
   expect_equal(out$drugs$stitek, "heparin")
   expect_equal(c(out$drugs$icd, out$drugs$zminka), c(1, 0))
