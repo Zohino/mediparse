@@ -737,8 +737,10 @@ test_that("read_extraction_terms načte čtyři třídy a jejich počty", {
   expect_named(terms, c("diagnoses", "symptoms", "procedures", "drugs"))
   expect_length(terms$diagnoses, 94L)
   expect_length(terms$symptoms, 28L)
+  expect_length(terms$procedures, 23L)
   expect_true(all(c("98", "163") %in% names(terms$diagnoses)))
   expect_true("R57" %in% names(terms$symptoms))
+  expect_true("216" %in% names(terms$procedures))
 })
 
 test_that("diagnózy splňují vyřazovací pravidla nad mapami CCS", {
@@ -775,6 +777,14 @@ test_that("symptomy splňují vyřazovací pravidla", {
     expect_gt(length(codes), 0L, label = key)
     expect_lt(mean(extraction_pool_match(codes, 10L)), 0.5, label = key)
   }
+})
+
+test_that("výkony splňují vyřazovací pravidla", {
+  keys <- names(read_extraction_terms(extraction_terms_path())$procedures)
+  labels <- read_ccs("procedures")$labels
+  titles <- labels$nazev[match(keys, labels$kategorie)]
+  expect_false(anyNA(titles))
+  expect_false(any(startsWith(titles, "Other")))
 })
 
 test_that("výrazy jsou jedinečné napříč třídami a poolem", {

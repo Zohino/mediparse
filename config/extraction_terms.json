@@ -1437,6 +1437,265 @@
       "acronyms_en": []
     }
   },
-  "procedures": {},
+  "procedures": {
+    "216": {
+      "keywords_en": [
+        "intubation",
+        "intubated",
+        "endotracheal tube",
+        "mechanical ventilation",
+        "mechanically ventilated",
+        "noninvasive ventilation",
+        "continuous positive airway pressure"
+      ],
+      "acronyms_en": [
+        "CPAP",
+        "BiPAP"
+      ]
+    },
+    "223": {
+      "keywords_en": [
+        "enteral nutrition",
+        "parenteral nutrition",
+        "total parenteral nutrition",
+        "tube feeding",
+        "tube feeds"
+      ],
+      "acronyms_en": [
+        "TPN"
+      ]
+    },
+    "47": {
+      "keywords_en": [
+        "cardiac catheterization",
+        "cardiac cath",
+        "coronary angiography",
+        "coronary arteriography",
+        "left heart catheterization",
+        "right heart catheterization"
+      ],
+      "acronyms_en": [
+        "LHC",
+        "RHC"
+      ]
+    },
+    "70": {
+      "keywords_en": [
+        "upper endoscopy",
+        "upper gastrointestinal endoscopy",
+        "esophagogastroduodenoscopy",
+        "gastroscopy",
+        "esophagoscopy"
+      ],
+      "acronyms_en": [
+        "EGD"
+      ]
+    },
+    "58": {
+      "keywords_en": [
+        "hemodialysis",
+        "haemodialysis",
+        "continuous venovenous hemofiltration",
+        "continuous renal replacement therapy"
+      ],
+      "acronyms_en": [
+        "CVVH",
+        "CVVHD",
+        "CRRT"
+      ]
+    },
+    "224": {
+      "keywords_en": [
+        "chemotherapy",
+        "antineoplastic therapy",
+        "antineoplastic immunotherapy"
+      ],
+      "acronyms_en": []
+    },
+    "50": {
+      "keywords_en": [
+        "cardiopulmonary bypass",
+        "extracorporeal circulation",
+        "extracorporeal membrane oxygenation",
+        "cardioplegia"
+      ],
+      "acronyms_en": [
+        "ECMO",
+        "CPB"
+      ]
+    },
+    "37": {
+      "keywords_en": [
+        "bronchoscopy",
+        "bronchoscopic",
+        "bronchial biopsy",
+        "transbronchial biopsy"
+      ],
+      "acronyms_en": []
+    },
+    "88": {
+      "keywords_en": [
+        "paracentesis",
+        "abdominal paracentesis",
+        "peritoneal tap"
+      ],
+      "acronyms_en": []
+    },
+    "39": {
+      "keywords_en": [
+        "thoracentesis",
+        "chest tube",
+        "pleural drainage",
+        "intercostal drain",
+        "tube thoracostomy"
+      ],
+      "acronyms_en": []
+    },
+    "44": {
+      "keywords_en": [
+        "coronary artery bypass graft",
+        "coronary artery bypass",
+        "coronary bypass",
+        "aortocoronary bypass"
+      ],
+      "acronyms_en": [
+        "CABG"
+      ]
+    },
+    "4": {
+      "keywords_en": [
+        "lumbar puncture",
+        "spinal tap",
+        "diagnostic spinal puncture"
+      ],
+      "acronyms_en": []
+    },
+    "45": {
+      "keywords_en": [
+        "coronary angioplasty",
+        "percutaneous coronary intervention",
+        "percutaneous transluminal coronary angioplasty",
+        "coronary atherectomy"
+      ],
+      "acronyms_en": [
+        "PCI",
+        "PTCA"
+      ]
+    },
+    "43": {
+      "keywords_en": [
+        "valve replacement",
+        "valve repair",
+        "valvuloplasty",
+        "valvotomy",
+        "annuloplasty",
+        "transcatheter aortic valve replacement"
+      ],
+      "acronyms_en": [
+        "TAVR"
+      ]
+    },
+    "76": {
+      "keywords_en": [
+        "colonoscopy",
+        "colonoscopic",
+        "colonic biopsy"
+      ],
+      "acronyms_en": []
+    },
+    "222": {
+      "keywords_en": [
+        "blood transfusion",
+        "transfused",
+        "transfusion",
+        "packed red blood cells",
+        "platelet transfusion",
+        "fresh frozen plasma"
+      ],
+      "acronyms_en": [
+        "PRBC",
+        "PRBCs",
+        "FFP"
+      ]
+    },
+    "142": {
+      "keywords_en": [
+        "partial bone excision",
+        "bone resection",
+        "ostectomy",
+        "sequestrectomy",
+        "bone debridement",
+        "mandibulectomy"
+      ],
+      "acronyms_en": []
+    },
+    "158": {
+      "keywords_en": [
+        "spinal fusion",
+        "cervical fusion",
+        "lumbar fusion",
+        "lumbosacral fusion",
+        "spinal arthrodesis"
+      ],
+      "acronyms_en": []
+    },
+    "84": {
+      "keywords_en": [
+        "cholecystectomy",
+        "laparoscopic cholecystectomy",
+        "common bile duct exploration",
+        "common duct exploration"
+      ],
+      "acronyms_en": []
+    },
+    "193": {
+      "keywords_en": [
+        "echocardiogram",
+        "echocardiography",
+        "transthoracic echo",
+        "transesophageal echo",
+        "cardiac ultrasound",
+        "intravascular coronary ultrasound"
+      ],
+      "acronyms_en": [
+        "TTE",
+        "TEE"
+      ]
+    },
+    "191": {
+      "keywords_en": [
+        "arteriogram",
+        "arteriography",
+        "venogram",
+        "venography",
+        "peripheral angiography",
+        "pulmonary angiography"
+      ],
+      "acronyms_en": []
+    },
+    "3": {
+      "keywords_en": [
+        "laminectomy",
+        "laminotomy",
+        "discectomy",
+        "diskectomy",
+        "intervertebral disc excision"
+      ],
+      "acronyms_en": []
+    },
+    "225": {
+      "keywords_en": [
+        "cardioversion",
+        "cardioverted",
+        "defibrillation",
+        "cardiopulmonary resuscitation",
+        "chest compressions"
+      ],
+      "acronyms_en": [
+        "DCCV",
+        "CPR"
+      ]
+    }
+  },
   "drugs": {}
 }
