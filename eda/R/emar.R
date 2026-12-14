@@ -1,3 +1,4 @@
+# Dolní mez podání: podřetězec zahrne zpožděná, částečná i obnovená podání; předpona „not “ vyřadí zápory.
 ADMINISTRATION_SQL <- "coalesce(
   regexp_matches(lower(event_txt), 'administered|applied|started')
   AND NOT starts_with(lower(event_txt), 'not '), false)"
