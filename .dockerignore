@@ -13,6 +13,9 @@
 !config/stage_transformers.json
 !config/transformer_pilot.json
 !config/decision_rule.json
+!config/extraction_categories.json
+!config/extraction_entities.json
+!config/extraction_terms.json
 !config/section_headers.json
 !config/synthetic_plan.json
 !config/mimic_tables.json
@@ -25,6 +28,7 @@
 !results/refinement/classical_manifest.json
 !results/refinement/embeddings_manifest.json
 !results/refinement/networks_manifest.json
+!results/eda/17-entity-mentions/shoda-entit.json
 !translation/corpus.py
 !translation/prepare.py
 !translation/note_parts.py

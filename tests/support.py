@@ -21,6 +21,10 @@ from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.domain.translation_plan import Decoding, PlanHeader
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
+from mediparse.infrastructure.extraction_config import (
+    ENTITY_SELECTION_PATH,
+    EXTRACTION_CATEGORIES_PATH,
+)
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.repository_layout import CZECH_CORPUS
@@ -52,6 +56,12 @@ if TYPE_CHECKING:
     from mediparse.synthetic.domain.note_plan import NotePlan
 
 REPOSITORY: Final = Path(__file__).parents[1]
+REPOSITORY_EXTRACTION_CATEGORIES: Final = REPOSITORY / EXTRACTION_CATEGORIES_PATH
+REPOSITORY_ENTITY_SELECTION: Final = REPOSITORY / ENTITY_SELECTION_PATH
+REPOSITORY_EXTRACTION_TERMS: Final = REPOSITORY / "config/extraction_terms.json"
+REPOSITORY_ENTITY_AGREEMENT: Final = (
+    REPOSITORY / "results/eda/17-entity-mentions/shoda-entit.json"
+)
 TRANSLATION: Final = REPOSITORY / "translation"
 AGE_MARKER_CASES: Final = json.loads(
     (REPOSITORY / "tests/fixtures/age_marker_cases.json").read_text(encoding="utf-8")

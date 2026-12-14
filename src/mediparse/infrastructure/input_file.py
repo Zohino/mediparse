@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
 
@@ -49,3 +50,21 @@ def input_errors(path: Path) -> Generator[None]:
     except ValidationError as error:
         msg = f"Soubor {path} neodpovídá schématu:\n{error}"
         raise InvalidInputError(msg) from error
+
+
+def reject_duplicate_keys(text: str) -> None:
+    """Odmítne opakované klíče v syntakticky platném JSON.
+
+    Raises:
+        InvalidInputError: Některý objekt obsahuje duplicitní klíč.
+    """
+
+    def check_pairs(pairs: list[tuple[str, object]]) -> None:
+        keys: set[str] = set()
+        for key, _ in pairs:
+            if key in keys:
+                msg = f"JSON obsahuje duplicitní klíč: {key}."
+                raise InvalidInputError(msg)
+            keys.add(key)
+
+    json.loads(text, object_pairs_hook=check_pairs)
