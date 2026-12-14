@@ -32,6 +32,7 @@ from mediparse.infrastructure.stage_config import (
 )
 from mediparse.infrastructure.training_config import load_training_settings
 from mediparse.synthetic.infrastructure.sampler_config import load_sampler_config
+from tests.section_support import REPOSITORY_LEXICON
 from tests.support import REPOSITORY, with_duplicate_first_key
 
 if TYPE_CHECKING:
@@ -48,7 +49,7 @@ CONFIG_LOADERS: tuple[tuple[str, Callable[[Path], object]], ...] = (
         "extraction_categories.json",
         partial(
             load_extraction_categories,
-            lexicon=load_section_lexicon(REPOSITORY / "config/section_headers.json"),
+            lexicon=REPOSITORY_LEXICON,
         ),
     ),
     ("extraction_entities.json", load_entity_selection),
