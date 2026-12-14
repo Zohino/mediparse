@@ -31,10 +31,10 @@ entity_fixture <- function() {
   out$p_zminka_icd <- out$icd_zminka / out$icd
   out$zminka_bez_oddilu <- c(2, 4, 0)
   out$tvrzeni_bez_oddilu <- c(2, 0, 0)
-  out$icd_zminka_bez_oddilu <- c(1, 2, 0)
+  out$icd_zminka_bez_oddilu <- c(1, 3, 0)
   out$icd_tvrzeni_bez_oddilu <- c(1, 0, 0)
-  out$p_icd_zminka_bez_oddilu <- c(0.5, 0.5, NaN)
-  out$p_zminka_icd_bez_oddilu <- c(0.5, 0.5, 0)
+  out$p_icd_zminka_bez_oddilu <- c(0.5, 0.75, NaN)
+  out$p_zminka_icd_bez_oddilu <- c(0.5, 0.75, 0)
   out
 }
 
@@ -76,7 +76,7 @@ test_that("entity_agreement vrátí čtyři třídy seřazené podle P(kód+ | z
 test_that("entity_summary spočítá entity, bez zmínky a mediány definovaných podílů", {
   out <- entity_summary(four_classes(entity_fixture()))
   expect_equal(out$entit, c(3, 0, 0, 0))
-  expect_equal(out$median_p_icd_zminka_bez_oddilu, c(0.5, NA, NA, NA))
+  expect_equal(out$median_p_icd_zminka_bez_oddilu, c(0.625, NA, NA, NA))
   expect_equal(out$median_p_zminka_icd_bez_oddilu, c(0.5, NA, NA, NA))
   expect_equal(out$bez_zminky, c(1, 0, 0, 0))
   expect_equal(out$median_p_icd_zminka, c(0.4, NA, NA, NA))
