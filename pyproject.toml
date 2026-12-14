@@ -110,6 +110,7 @@ pytest_add_cli_args_test_selection = ["--ignore=tests/test_architecture.py"]
 also_copy = [
     "workflow", "config", "translation", "scripts",
     "resources/synthetic", "resources/icd", "results/mimic", "results/refinement",
+    "results/eda/17-entity-mentions",
     "pixi.lock", "README.md", "LICENSE",
 ]
 
