@@ -1,7 +1,8 @@
 EMPTY_TABLES <- list(
   discharge = c("note_id", "subject_id", "hadm_id", "text"),
   radiology = c("note_id", "subject_id", "hadm_id", "text"),
-  prescriptions = c("hadm_id", "drug", "drug_type"),
+  prescriptions = c("hadm_id", "drug", "drug_type", "pharmacy_id", "poe_id"),
+  emar = c("subject_id", "hadm_id", "pharmacy_id", "poe_id", "event_txt"),
   pharmacy = c("hadm_id", "medication"),
   procedures_icd = c("hadm_id", "icd_code", "icd_version"),
   d_icd_procedures = c("icd_code", "icd_version", "long_title"),

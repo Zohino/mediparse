@@ -11,7 +11,7 @@ drug_rows <- function(con, table = "prescriptions", column = "drug") {
     SELECT note_id, %s AS raw_name, %s AS kandidat%s
     FROM (%s) corpus JOIN %s USING (hadm_id)
   ", DBI::dbQuoteIdentifier(con, target), raw, sprintf(DRUG_NAME_SQL, raw),
-    if (table == "prescriptions") ", drug_type" else "", input_corpus_sql(con),
+    if (table == "prescriptions") ", drug_type, pharmacy_id, poe_id" else "", input_corpus_sql(con),
     DBI::dbQuoteIdentifier(con, table)))
   target
 }
@@ -83,11 +83,16 @@ drug_table <- function(rows) {
     main = percent_text(rows$main, 1))
 }
 
-drug_entity_pairs <- function(con, drugs) {
+drug_entity_names <- function(con, drugs) {
   drug_names <- lapply(drugs, `[[`, "names")
   DBI::dbWriteTable(con, "drug_entity_names", data.frame(
     name = unlist(drug_names, use.names = FALSE), kandidat = rep(names(drugs), lengths(drug_names))
   ), temporary = TRUE, overwrite = TRUE)
+  "drug_entity_names"
+}
+
+drug_entity_pairs <- function(con, drugs) {
+  names <- drug_entity_names(con, drugs)
   sprintf("(SELECT DISTINCT p.note_id, n.kandidat FROM %s p
-    JOIN drug_entity_names n ON p.kandidat = n.name)", drug_pairs(con))
+    JOIN %s n ON p.kandidat = n.name)", drug_pairs(con), names)
 }
