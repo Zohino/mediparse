@@ -39,13 +39,13 @@ emar_covered_hadm <- function(con) {
 
 emar_coverage <- function(con) {
   DBI::dbGetQuery(con, sprintf("
-    SELECT coalesce(p.anchor_year_group, %s) AS obdobi,
+    SELECT %s AS obdobi,
       count(*)::DOUBLE AS zpravy, count(h.hadm_id)::DOUBLE AS pokryte
     FROM (%s) c LEFT JOIN patients p USING (subject_id)
     LEFT JOIN %s h USING (hadm_id)
-    GROUP BY obdobi ORDER BY obdobi = %s, obdobi
-  ", DBI::dbQuoteString(con, UNKNOWN_PERIOD), input_corpus_sql(con),
-    emar_covered_hadm(con), DBI::dbQuoteString(con, UNKNOWN_PERIOD)))
+    GROUP BY obdobi ORDER BY %s
+  ", period_sql(con), input_corpus_sql(con),
+    emar_covered_hadm(con), period_order_sql(con)))
 }
 
 emar_pair_flags <- function(con, drugs) {
@@ -53,7 +53,7 @@ emar_pair_flags <- function(con, drugs) {
   pairs <- drug_entity_pairs(con, drugs)
   DBI::dbExecute(con, sprintf("
     CREATE OR REPLACE TEMP TABLE %s AS
-    SELECT ep.note_id, ep.kandidat, coalesce(p.anchor_year_group, %s) AS obdobi,
+    SELECT ep.note_id, ep.kandidat, %s AS obdobi,
       h.hadm_id IS NOT NULL AS pokryta,
       bool_or(coalesce(l.zaznam, false)) AS zaznam,
       bool_or(coalesce(l.podani, false)) AS podani
@@ -63,7 +63,7 @@ emar_pair_flags <- function(con, drugs) {
     LEFT JOIN drug_entity_names n ON n.kandidat = ep.kandidat
     LEFT JOIN %s l ON l.note_id = ep.note_id AND l.kandidat = n.name
     GROUP BY ep.note_id, ep.kandidat, obdobi, pokryta
-  ", target, DBI::dbQuoteString(con, UNKNOWN_PERIOD), pairs,
+  ", target, period_sql(con), pairs,
     input_corpus_sql(con), emar_covered_hadm(con), emar_order_links(con)))
   target
 }
@@ -82,8 +82,8 @@ emar_entities <- function(con, flags, drugs) {
 
 emar_periods <- function(con, flags) {
   DBI::dbGetQuery(con, sprintf(
-    "SELECT obdobi, %s FROM %s GROUP BY obdobi ORDER BY obdobi = %s, obdobi",
-    EMAR_COUNTS_SQL, DBI::dbQuoteIdentifier(con, flags), DBI::dbQuoteString(con, UNKNOWN_PERIOD)))
+    "SELECT obdobi, %s FROM %s GROUP BY obdobi ORDER BY %s",
+    EMAR_COUNTS_SQL, DBI::dbQuoteIdentifier(con, flags), period_order_sql(con)))
 }
 
 emar_summary <- function(entities) {
