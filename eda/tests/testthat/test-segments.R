@@ -687,3 +687,37 @@ test_that("header_text_sql je prefix part_text_sql a zbytek je tělo části", {
 
   expect_equal(paste0(out$header, out$body), out$part)
 })
+
+
+test_that("texts_without_sections vyřízne vyřazené oddíly a zachová ostatní text", {
+  chief <- "Chief Complaint:\npain\n"
+  allergies <- "Allergies:\nheparin\n\n"
+  con <- corpus_con(c(paste0(allergies, chief), chief))
+  sections_of(con, list(c(other = "", allergies = allergies, chief_complaint = chief),
+    c(other = "", chief_complaint = chief)))
+  table <- texts_without_sections(con, "allergies", "t")
+  out <- DBI::dbGetQuery(con, paste("SELECT * FROM", table, "ORDER BY note_id"))
+  expect_equal(out$text, paste0(corpus_padding(c("h1", "h2")), chief))
+})
+
+test_that("texts_without_sections ponechá zprávu, jejíž všechny části jsou vyřazené, s prázdným textem", {
+  allergies <- "Allergies:\nheparin\n"
+  chief <- "Chief Complaint:\npain\n"
+  con <- corpus_con(c(allergies, chief))
+  sections_of(con, list(c(other = "", allergies = allergies), c(other = "", chief_complaint = chief)))
+  table <- texts_without_sections(con, c("other", "allergies"), "t")
+  out <- DBI::dbGetQuery(con, paste("SELECT * FROM", table, "ORDER BY note_id"))
+  expect_equal(nrow(out), 2L)
+  expect_equal(out$text, c("", chief))
+})
+
+test_that("texts_without_sections nad offsety parseru vyřízne Allergies", {
+  con <- corpus_con("Allergies:\nžluť\n\nChief Complaint:\npain\n")
+  fixture_segments(con)
+  for (section in c("allergies", "chief_complaint")) {
+    table <- texts_without_sections(con, section, "t")
+    kept <- if (section == "allergies") "Chief Complaint:\npain\n" else "Allergies:\nžluť\n\n"
+    expect_equal(DBI::dbGetQuery(con, paste("SELECT text FROM", table))$text,
+      paste0(corpus_padding("h1"), kept))
+  }
+})
