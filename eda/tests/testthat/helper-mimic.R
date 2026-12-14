@@ -62,11 +62,30 @@ text_notes <- function(texts, prefix = "n") {
   )
 }
 
+corpus_padding <- function(hadm) paste0(strrep("x", SHORT_LIMIT), " ", hadm, "\n")
+
 corpus_con <- function(texts, codes = rep("Z99", length(texts)), env = parent.frame(), ...) {
   hadm <- paste0("h", seq_along(texts))
-  padding <- paste0(strrep("x", SHORT_LIMIT), " ", hadm, "\n")
+  padding <- corpus_padding(hadm)
   notes <- text_notes(paste0(padding, texts))
   notes$hadm_id <- hadm
   rows <- data.frame(hadm_id = hadm, icd_code = codes, icd_version = "10", stringsAsFactors = FALSE)
   mimic_con(discharge = notes, diagnoses_icd = rows, ..., env = env)
 }
+
+sections_of <- function(con, notes) {
+  rows <- lapply(seq_along(notes), function(index) {
+    parts <- notes[[index]]
+    if (names(parts)[1] != "other") stop("První část musí být other.")
+    parts[1] <- paste0(corpus_padding(paste0("h", index)), parts[1])
+    text <- DBI::dbGetQuery(con, sprintf("SELECT text FROM discharge WHERE note_id = 'n%d'", index))$text
+    if (!identical(paste0(parts, collapse = ""), text)) stop("Části neodpovídají textu zprávy.")
+    ends <- as.integer(cumsum(nchar(parts)))
+    data.frame(note_id = paste0("n", index), position = seq_along(parts) - 1L,
+      section = names(parts), span_chars = as.integer(nchar(parts)), body_chars = 0L,
+      body_masked = FALSE, body_start = ends, body_end = ends)
+  })
+  DBI::dbWriteTable(con, SECTIONS_TABLE, do.call(rbind, rows), temporary = TRUE, overwrite = TRUE)
+}
+
+REAL_LEXICON <- function() read_section_headers(section_headers_path())

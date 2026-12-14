@@ -589,13 +589,21 @@ residue_con <- function(texts, env = parent.frame()) {
   con
 }
 
-REAL_LEXICON <- function() read_section_headers(section_headers_path())
-
 test_that("strip_residue: zbytek je druhá hlavička v ponechané části, jmenovatel je se_sekci", {
   residue <- strip_residue(residue_con(RESIDUE_TEXTS), REAL_LEXICON())
 
   expect_equal(residue$se_sekci, 4)
   expect_equal(residue$zbytek, 2)
+})
+
+test_that("strip_residue nehledá zbytek ve zprávě bez diagnostické sekce", {
+  text <- "Discharge Diagnosis:\nx\n"
+  con <- corpus_con(text)
+  sections_of(con, list(c(other = text)))
+  residue <- strip_residue(con, REAL_LEXICON())
+
+  expect_equal(residue$zbytek, 0)
+  expect_equal(residue$se_sekci, 0)
 })
 
 test_that("strip_residue počítá zprávu jednou, i když má víc zbytkových hlaviček", {
@@ -686,4 +694,64 @@ test_that("header_text_sql je prefix part_text_sql a zbytek je tělo části", {
   ", header_text_sql(), part_text_sql(), SECTIONS_TABLE))
 
   expect_equal(paste0(out$header, out$body), out$part)
+})
+
+
+test_that("texts_without_sections vyřízne vyřazené oddíly a zachová ostatní text", {
+  chief <- "Chief Complaint:\npain\n"
+  allergies <- "Allergies:\nheparin\n\n"
+  con <- corpus_con(c(paste0(allergies, chief), chief))
+  sections_of(con, list(c(other = "", allergies = allergies, chief_complaint = chief),
+    c(other = "", chief_complaint = chief)))
+  table <- texts_without_sections(con, "allergies", "t")
+  out <- DBI::dbGetQuery(con, paste("SELECT * FROM", table, "ORDER BY note_id"))
+  expect_equal(out$text, paste0(corpus_padding(c("h1", "h2")), chief))
+})
+
+test_that("texts_without_sections ponechá zprávu, jejíž všechny části jsou vyřazené, s prázdným textem", {
+  allergies <- "Allergies:\nheparin\n"
+  chief <- "Chief Complaint:\npain\n"
+  con <- corpus_con(c(allergies, chief))
+  sections_of(con, list(c(other = "", allergies = allergies), c(other = "", chief_complaint = chief)))
+  table <- texts_without_sections(con, c("other", "allergies"), "t")
+  out <- DBI::dbGetQuery(con, paste("SELECT * FROM", table, "ORDER BY note_id"))
+  expect_equal(nrow(out), 2L)
+  expect_equal(out$text, c("", chief))
+})
+
+test_that("texts_without_sections nad offsety parseru vyřízne Allergies", {
+  con <- corpus_con("Allergies:\nžluť\n\nChief Complaint:\npain\n")
+  fixture_segments(con)
+  kept <- c(allergies = "Chief Complaint:\npain\n", chief_complaint = "Allergies:\nžluť\n\n")
+  for (section in names(kept)) {
+    table <- texts_without_sections(con, section, "t")
+    expect_equal(DBI::dbGetQuery(con, paste("SELECT text FROM", table))$text,
+      paste0(corpus_padding("h1"), kept[[section]]))
+  }
+})
+
+test_that("texts_without_sections zachová všechny zprávy i s malým limitem paměti", {
+  con <- DBI::dbConnect(duckdb::duckdb())
+  withr::defer(DBI::dbDisconnect(con, shutdown = TRUE))
+  directory <- withr::local_tempdir()
+  DBI::dbExecute(con, sprintf("SET temp_directory = %s", DBI::dbQuoteString(con, directory)))
+  DBI::dbExecute(con, "SET threads = 1")
+  DBI::dbExecute(con, "SET memory_limit = '128MB'")
+  DBI::dbExecute(con, "
+    CREATE TEMP TABLE discharge AS
+    SELECT i::VARCHAR AS note_id, repeat(lpad(i::VARCHAR, 8, '0') || chr(10), 1000) AS text
+    FROM range(10000) t(i)")
+  DBI::dbExecute(con, sprintf("
+    CREATE TEMP TABLE %s AS
+    SELECT note_id, p::INTEGER AS position, 'other' AS section,
+      1500::INTEGER AS span_chars, ((p + 1) * 1500)::INTEGER AS body_end
+    FROM discharge CROSS JOIN range(6) t(p)", SECTIONS_TABLE))
+
+  table <- texts_without_sections(con, "allergies", "memory_texts")
+
+  out <- DBI::dbGetQuery(con, sprintf("
+    SELECT count(*) AS n, count(DISTINCT note_id) AS unique_notes,
+      count(*) FILTER (WHERE text = repeat(lpad(note_id, 8, '0') || chr(10), 1000)) AS unchanged,
+      sum(length(text)) AS chars FROM %s", table))
+  expect_equal(as.numeric(out[1, ]), c(10000, 10000, 10000, 90000000))
 })

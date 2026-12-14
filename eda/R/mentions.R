@@ -1,4 +1,4 @@
-ENTITY_CLASSES <- c(diagnoses = "Diagnózy", symptoms = "Symptomy", procedures = "Výkony", drugs = "Léky")
+ENTITY_CLASSES <- c(diagnoses = "diagnoses_icd", symptoms = "diagnoses_icd", procedures = "procedures_icd", drugs = "prescriptions")
 
 text_mentions_path <- function() config_path("text_mentions.json")
 
@@ -88,7 +88,7 @@ mention_terms <- function(entities, negation) {
   })
 }
 
-mention_flags_batch <- function(con, terms, table) {
+mention_flags_batch <- function(con, terms, table, texts = "discharge") {
   quote <- function(x) DBI::dbQuoteString(con, x)
   found <- vapply(terms, function(term) {
     sprintf("coalesce(regexp_matches(d.text, %s), false) AS %s_m", quote(term$mention), term$column)
@@ -104,20 +104,20 @@ mention_flags_batch <- function(con, terms, table) {
     WITH corpus AS (%s),
     found AS (
       SELECT c.note_id, d.text, %s
-      FROM corpus c JOIN discharge d ON d.note_id = c.note_id
+      FROM corpus c JOIN %s d ON d.note_id = c.note_id
     )
     SELECT note_id, %s, %s FROM found
-  ", table, input_corpus_sql(con), paste(found, collapse = ", "),
+  ", table, input_corpus_sql(con), paste(found, collapse = ", "), texts,
     paste(sprintf("%s_m", vapply(terms, `[[`, character(1), "column")), collapse = ", "),
     paste(asserted, collapse = ", ")))
 }
 
-mention_flags <- function(con, entities, negation, table) {
+mention_flags <- function(con, entities, negation, table, texts = "discharge") {
   terms <- mention_terms(entities, negation)
   batches <- split(terms, ceiling(seq_along(terms) / MENTION_BATCH))
   tables <- paste0(table, "_b", seq_along(batches))
   for (index in seq_along(batches)) {
-    mention_flags_batch(con, batches[[index]], tables[[index]])
+    mention_flags_batch(con, batches[[index]], tables[[index]], texts)
   }
   columns <- vapply(terms, `[[`, character(1), "column")
   joined <- paste(c(tables[1], sprintf("JOIN %s USING (note_id)", tables[-1])), collapse = " ")
@@ -137,8 +137,8 @@ count_flags <- function(column, within = NULL) {
   )
 }
 
-mention_agreement <- function(con, entities, negation, coded, table) {
-  flags <- mention_flags(con, entities, negation, table)
+mention_agreement <- function(con, entities, negation, coded, table, texts = "discharge") {
+  flags <- mention_flags(con, entities, negation, table, texts)
   notes <- paste0(table, "_coded")
   DBI::dbExecute(con, sprintf(
     "CREATE OR REPLACE TEMP TABLE %s AS SELECT DISTINCT note_id, kandidat FROM %s", notes, coded
