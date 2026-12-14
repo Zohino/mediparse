@@ -103,7 +103,7 @@ test_that("entity_export zachová celé počty a klíče kategorií", {
 })
 
 test_that("read_extraction_categories načte šest kategorií", {
-  out <- read_extraction_categories(extraction_categories_path(), read_section_headers(section_headers_path()))
+  out <- test_categories()
   expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "hospital_medications", "home_medications", "allergies"))
   expect_identical(out$home_medications$reference, NA_character_)
   expect_identical(out$allergies$reference, NA_character_)
@@ -140,11 +140,10 @@ for (case in names(CATEGORY_INVALID)) {
     expect_false(identical(changed, original))
     path <- withr::local_tempfile(fileext = ".json")
     writeLines(changed, path)
-    expect_error(read_extraction_categories(path, read_section_headers(section_headers_path())),
+    expect_error(read_extraction_categories(path, REAL_LEXICON()),
       "Neplatný config extraction_categories.json")
   })
 }
-
 
 test_that("entity_agreement měří léky v nemocnici bez alergií a domácí medikace", {
   con <- corpus_con(c("Allergies:\nheparin\n\nBrief Hospital Course:\nnone\n",
