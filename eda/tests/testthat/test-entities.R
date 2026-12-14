@@ -120,6 +120,8 @@ CATEGORY_INVALID <- list(
   empty_sections = c('[\n        "medications_on_admission"\n      ]', '[]'),
   scalar_sections = c('[\n        "allergies"\n      ]', '"allergies"'),
   remainder_array = c('[\n        "allergies"\n      ]', '["remainder"]'),
+  object_sections = c('[\n        "allergies"\n      ]', '{"a": "allergies"}'),
+  array_reference = c('"reference": "procedures_icd"', '"reference": ["procedures_icd"]'),
   missing_label = c('"label_cs": "Diagnózy",', ''),
   unknown_class = c('"entity_class": "diagnoses"', '"entity_class": "labs"'),
   two_remainders = c('[\n        "medications_on_admission"\n      ]', '"remainder"'),
