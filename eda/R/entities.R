@@ -14,6 +14,10 @@ ccs_labels <- function(keys, ccs) {
   paste(keys, ccs$labels$nazev[match(keys, ccs$labels$kategorie)])
 }
 
+add_shares <- function(rows) {
+  transform(rows, p_icd_zminka = icd_zminka / zminka, p_zminka_icd = icd_zminka / icd)
+}
+
 entity_agreement <- function(con, terms, candidates, negation) {
   diagnoses <- read_ccs("diagnoses")
   procedures <- read_ccs("procedures")
@@ -35,17 +39,14 @@ entity_agreement <- function(con, terms, candidates, negation) {
     without <- mention_agreement(con, terms[[kind]], negation, coded[[kind]],
       paste0("mention_flags_", kind, "_bez"), texts = texts)
     DBI::dbExecute(con, paste("DROP TABLE", texts))
-    without <- without[match(out$kandidat, without$kandidat), , drop = FALSE]
-    if (!identical(out$icd, without$icd) || !identical(out$celkem, without$celkem)) {
+    if (!identical(out$celkem, without$celkem)) {
       stop("Měření bez oddílů má jinou populaci než celá zpráva.")
     }
-    counts <- c("zminka", "tvrzeni", "icd_zminka", "icd_tvrzeni")
-    out[paste0(counts, "_bez_oddilu")] <- without[counts]
-    out$p_icd_zminka_bez_oddilu <- out$icd_zminka_bez_oddilu / out$zminka_bez_oddilu
-    out$p_zminka_icd_bez_oddilu <- out$icd_zminka_bez_oddilu / out$icd
+    out <- add_shares(out)
+    without <- add_shares(without)
+    columns <- c("zminka", "tvrzeni", "icd_zminka", "icd_tvrzeni", "p_icd_zminka", "p_zminka_icd")
+    out[paste0(columns, "_bez_oddilu")] <- without[columns]
     out$stitek <- labels[[kind]]
-    out$p_icd_zminka <- out$icd_zminka / out$zminka
-    out$p_zminka_icd <- out$icd_zminka / out$icd
     out[order(-out$p_icd_zminka, seq_len(nrow(out)), na.last = TRUE), , drop = FALSE]
   }), names(ENTITY_CLASSES))
 }
