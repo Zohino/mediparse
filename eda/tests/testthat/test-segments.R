@@ -731,3 +731,29 @@ test_that("texts_without_sections nad offsety parseru vyřízne Allergies", {
       paste0(corpus_padding("h1"), kept[[section]]))
   }
 })
+
+test_that("texts_without_sections zachová všechny zprávy i s malým limitem paměti", {
+  con <- DBI::dbConnect(duckdb::duckdb())
+  withr::defer(DBI::dbDisconnect(con, shutdown = TRUE))
+  directory <- withr::local_tempdir()
+  DBI::dbExecute(con, sprintf("SET temp_directory = %s", DBI::dbQuoteString(con, directory)))
+  DBI::dbExecute(con, "SET threads = 1")
+  DBI::dbExecute(con, "SET memory_limit = '128MB'")
+  DBI::dbExecute(con, "
+    CREATE TEMP TABLE discharge AS
+    SELECT i::VARCHAR AS note_id, repeat(lpad(i::VARCHAR, 8, '0') || chr(10), 1000) AS text
+    FROM range(10000) t(i)")
+  DBI::dbExecute(con, sprintf("
+    CREATE TEMP TABLE %s AS
+    SELECT note_id, p::INTEGER AS position, 'other' AS section,
+      1500::INTEGER AS span_chars, ((p + 1) * 1500)::INTEGER AS body_end
+    FROM discharge CROSS JOIN range(6) t(p)", SECTIONS_TABLE))
+
+  table <- texts_without_sections(con, "allergies", "memory_texts")
+
+  out <- DBI::dbGetQuery(con, sprintf("
+    SELECT count(*) AS n, count(DISTINCT note_id) AS unique_notes,
+      count(*) FILTER (WHERE text = repeat(lpad(note_id, 8, '0') || chr(10), 1000)) AS unchanged,
+      sum(length(text)) AS chars FROM %s", table))
+  expect_equal(as.numeric(out[1, ]), c(10000, 10000, 10000, 90000000))
+})
