@@ -105,7 +105,9 @@ class ExtractionCategories(BaseModel):
     def _references_match(self) -> Self:
         for category in self.categories.values():
             if category.reference is not None:
-                # Text kategorií se seznamem se nevyřezává: reference by hodnotila text bez vlastních oddílů.
+                # Ověřuje se jen remainder: zpráva bez oddílů kategorií se seznamem
+                # (eda/R/entities.R, category_texts). Kategorie se seznamem by se
+                # hodnotila nad textem bez vlastních oddílů.
                 if category.sections != REMAINDER:
                     msg = "Kategorie s reference musí mít sections remainder."
                     raise ValueError(msg)
