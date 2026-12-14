@@ -27,6 +27,7 @@ from tests.support import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 
@@ -58,44 +59,103 @@ def test_repository_categories_load() -> None:
 
 
 @pytest.mark.parametrize(
-    ("category", "changes", "message"),
+    ("modify", "message"),
     [
-        ("home_medications", {"reference": "prescriptions"}, "reference.*remainder"),
-        ("symptoms", {"reference": "procedures_icd"}, "zdroj třídy"),
-        ("home_medications", {"sections": "remainder"}, "právě jednu.*remainder"),
         (
-            "symptoms",
-            {"reference": None, "sections": ["allergies"]},
+            lambda data: data["categories"]["home_medications"].update(
+                reference="prescriptions"
+            ),
+            "reference.*remainder",
+        ),
+        (
+            lambda data: data["categories"]["symptoms"].update(
+                reference="procedures_icd"
+            ),
+            "zdroj třídy",
+        ),
+        (
+            lambda data: data["categories"]["home_medications"].update(
+                sections="remainder"
+            ),
             "právě jednu.*remainder",
         ),
-        ("procedures", None, "všechny třídy"),
         (
-            "allergies",
-            {"sections": ["allergies", "medications_on_admission"]},
+            lambda data: data["categories"]["symptoms"].update(
+                reference=None, sections=["allergies"]
+            ),
+            "právě jednu.*remainder",
+        ),
+        (lambda data: data["categories"].pop("procedures"), "všechny třídy"),
+        (
+            lambda data: data["categories"]["allergies"].update(
+                sections=["allergies", "medications_on_admission"]
+            ),
             "opakuje",
         ),
-        ("allergies", {"sections": ["allergies", "allergies"]}, "opakuje"),
-        ("allergies", {"sections": ["nonexistent"]}, "mimo lexikon"),
-        ("allergies", {"sections": []}, "at least 1"),
-        ("", {}, "at least 1"),
-        ("allergies", {"reference": "DELETE"}, "Field required"),
-        ("allergies", {"entity_class": "unknown"}, "Input should be"),
-        ("allergies", {"extra": True}, "Extra inputs"),
+        (
+            lambda data: data["categories"]["allergies"].update(
+                sections=["allergies", "allergies"]
+            ),
+            "opakuje",
+        ),
+        (
+            lambda data: data["categories"]["allergies"].update(
+                sections=["nonexistent"]
+            ),
+            "mimo lexikon",
+        ),
+        (
+            lambda data: data["categories"]["allergies"].update(sections=[]),
+            "at least 1",
+        ),
+        (
+            lambda data: data["categories"].update({
+                "": data["categories"].pop("allergies")
+            }),
+            "at least 1",
+        ),
+        (
+            lambda data: data["categories"]["allergies"].pop("reference"),
+            "Field required",
+        ),
+        (
+            lambda data: data["categories"]["allergies"].update(entity_class="unknown"),
+            "Input should be 'diagnoses'",
+        ),
+        (
+            lambda data: data["categories"]["allergies"].update(extra=True),
+            "Extra inputs",
+        ),
+        (lambda data: data.update(extra=True), "Extra inputs"),
+        (
+            lambda data: data["categories"]["allergies"].update(label_cs=""),
+            "at least 1",
+        ),
+    ],
+    ids=[
+        "reference-in-sections",
+        "wrong-reference",
+        "two-remainders",
+        "no-remainder",
+        "missing-class",
+        "shared-section",
+        "duplicate-section",
+        "unknown-section",
+        "empty-sections",
+        "empty-key",
+        "missing-reference",
+        "unknown-class",
+        "category-extra",
+        "root-extra",
+        "empty-label",
     ],
 )
 def test_invalid_categories_rejected(
-    tmp_path: Path, category: str, changes: dict[str, Any] | None, message: str
+    tmp_path: Path, modify: Callable[[dict[str, Any]], object], message: str
 ) -> None:
     """Každé porušení kontraktu odmítne loader s odpovídající příčinou."""
     data = json.loads(REPOSITORY_EXTRACTION_CATEGORIES.read_text(encoding="utf-8"))
-    if changes is None:
-        del data["categories"][category]
-    elif not category:
-        data["categories"][category] = data["categories"].pop("allergies")
-    else:
-        data["categories"][category].update(changes)
-        if changes.get("reference") == "DELETE":
-            del data["categories"][category]["reference"]
+    modify(data)
     path = tmp_path / "categories.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError, match=message):
@@ -103,24 +163,37 @@ def test_invalid_categories_rejected(
 
 
 @pytest.mark.parametrize(
-    ("field", "value", "message"),
+    ("modify", "message"),
     [
-        ("threshold", 0, "greater than 0"),
-        ("threshold", 1.5, "less than or equal to 1"),
-        ("entities", {"diagnoses": "DELETE"}, "entities.*všechny třídy"),
-        ("measures", {"diagnoses": "DELETE"}, "measures.*všechny třídy"),
-        ("entities", {"diagnoses": []}, "at least 1"),
-        ("entities", {"diagnoses": ["a", "a"]}, "duplicitní"),
-        ("entities", {"diagnoses": [""]}, "at least 1"),
-        ("extra", True, "Extra inputs"),
-        ("measures", {"diagnoses": "unknown"}, "Input should be"),
+        (lambda data: data.update(threshold=0), "greater than 0"),
+        (lambda data: data.update(threshold=1.5), "less than or equal to 1"),
+        (lambda data: data["entities"].pop("diagnoses"), "entities.*všechny třídy"),
+        (lambda data: data["measures"].pop("diagnoses"), "measures.*všechny třídy"),
+        (lambda data: data["entities"].update(diagnoses=[]), "at least 1"),
+        (lambda data: data["entities"].update(diagnoses=["a", "a"]), "duplicitní"),
+        (lambda data: data["entities"].update(diagnoses=[""]), "at least 1"),
+        (lambda data: data.update(extra=True), "Extra inputs"),
+        (
+            lambda data: data["measures"].update(diagnoses="unknown"),
+            "Input should be 'code_given_assertion'",
+        ),
+        (lambda data: data.update(threshold="0.5"), "valid number"),
+    ],
+    ids=[
+        "zero-threshold",
+        "high-threshold",
+        "missing-entities-class",
+        "missing-measures-class",
+        "empty-entities",
+        "duplicate-entity",
+        "empty-entity",
+        "root-extra",
+        "unknown-measure",
+        "string-threshold",
     ],
 )
 def test_invalid_selection_rejected(
-    tmp_path: Path,
-    field: str,
-    value: float | dict[str, str | list[str]],
-    message: str,
+    tmp_path: Path, modify: Callable[[dict[str, Any]], object], message: str
 ) -> None:
     """Výběr vyžaduje úplné třídy, platný práh a jedinečné entity."""
     data: dict[str, Any] = {
@@ -131,12 +204,7 @@ def test_invalid_selection_rejected(
     path = tmp_path / "selection.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     assert load_entity_selection(path).threshold == pytest.approx(0.5)
-    if isinstance(value, dict):
-        data[field].update(value)
-        if value.get("diagnoses") == "DELETE":
-            del data[field]["diagnoses"]
-    else:
-        data[field] = value
+    modify(data)
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError, match=message):
         load_entity_selection(path)
