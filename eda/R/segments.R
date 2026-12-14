@@ -380,35 +380,26 @@ strip_share_text <- function(strip) {
   )
 }
 
-# Zbytek je zpráva, v jejíž ponechané (nediagnostické) části stojí hlavička diagnostické sekce:
-# strip vystřihne jen první výskyt, takže pod touto hlavičkou zůstane diagnóza. Hledá se jen ve
-# zprávách s diagnostickou sekcí, protože bez ní by první výskyt synonyma byl sekcí. Řeže se celá
-# část, ne její tělo, protože `(?m)^` platí i na začátku podřetězce uprostřed řádku a hlavička
-# za hlavičkou části ("Allergies: Discharge Diagnosis:") by se jinak našla; části začínají vždy
-# na začátku řádku, takže spojení ponechaných částí nevytvoří hlavičku přes hranici.
+# Strip odstraní první diagnostickou část; druhá hlavička v jiné části může zůstat.
+# Hledá se jen ve zprávách s diagnostickou sekcí. Spojené celé části stačí, protože
+# začínají na začátku řádku, a spojení tak nevytvoří hlavičku přes hranici.
 strip_residue <- function(con, lexicon) {
   keys <- diagnostic_keys(lexicon)
+  texts <- texts_without_sections(con, keys, "strip_residue_texts")
   synonyms <- lexicon$sections$synonymum[lexicon$sections$diagnostic]
   row <- DBI::dbGetQuery(con, sprintf("
     WITH diagnostic AS (
       SELECT DISTINCT note_id FROM %1$s WHERE section IN (%2$s)
     ),
-    kept AS (
-      SELECT s.note_id,
-        %6$s AS part
-      FROM %1$s s
-      JOIN diagnostic g ON g.note_id = s.note_id
-      JOIN discharge d ON d.note_id = s.note_id
-      WHERE s.section NOT IN (%2$s)
-    ),
     found AS (
-      SELECT note_id, unnest(%3$s) AS header FROM kept
+      SELECT note_id, unnest(%3$s) AS header FROM %6$s JOIN diagnostic USING (note_id)
     )
     SELECT (SELECT count(*) FROM diagnostic) AS se_sekci,
       (SELECT count(DISTINCT note_id) FROM found WHERE %4$s IN (%5$s)) AS zbytek
   ", SECTIONS_TABLE, paste(DBI::dbQuoteString(con, keys), collapse = ", "),
-    header_matches_sql(con, "part"), normalized_sql("header"),
-    paste(normalized_sql(DBI::dbQuoteString(con, synonyms)), collapse = ", "), part_text_sql()))
+    header_matches_sql(con, "text"), normalized_sql("header"),
+    paste(normalized_sql(DBI::dbQuoteString(con, synonyms)), collapse = ", "), texts))
+  DBI::dbExecute(con, paste("DROP TABLE", texts))
   lapply(row, as.numeric)
 }
 
