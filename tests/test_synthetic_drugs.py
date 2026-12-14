@@ -58,7 +58,16 @@ def test_emar_links_orders_in_ten_era(*, reversed_eras: bool) -> None:
     prescriptions = tables["prescriptions"]
     assert all(row["pharmacy_id"] and row["poe_id"] for row in prescriptions)
     emar = tables["emar"]
-    assert emar
+    assert {row.get("event_txt") for row in emar} == {
+        "Administered",
+        "Not Given",
+        "Applied",
+        None,
+    }
+    by_pharmacy = {row["pharmacy_id"] for row in emar if "pharmacy_id" in row}
+    assert by_pharmacy
+    assert by_pharmacy <= {order["pharmacy_id"] for order in prescriptions}
+    assert len({order["poe_id"] for order in prescriptions}) == len(prescriptions)
     for event in emar:
         linked = [
             order
