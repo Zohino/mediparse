@@ -42,22 +42,24 @@ four_classes <- function(df) {
   list(diagnoses = df, symptoms = df[0, ], procedures = df[0, ], drugs = df[0, ])
 }
 
+entity_terms <- function(diagnoses,
+    drugs = list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character()))) {
+  list(diagnoses = diagnoses,
+    symptoms = list(R55 = list(keywords_en = "syncope", acronyms_en = character(), label_en = "Syncope and collapse")),
+    procedures = list(`44` = list(keywords_en = "coronary artery bypass", acronyms_en = character())),
+    drugs = drugs)
+}
+
 test_that("entity_agreement vrátí čtyři třídy seřazené podle P(kód+ | zmínka)", {
   texts <- c("SVT seen.", "Hypertension.", "Hypertension again.", "Nothing.", "Nothing.", "Cirrhosis.")
   con <- corpus_con(texts,
     codes = c("I471", "I10", "Z99", "I480", "I471", "K743"),
     prescriptions = data.frame(hadm_id = "h1", drug = "Heparin", drug_type = "MAIN"))
-  terms <- list(
-    diagnoses = list(
-      `98` = list(keywords_en = "hypertension", acronyms_en = character()),
-      `151` = list(keywords_en = "cirrhosis", acronyms_en = character()),
-      `106` = list(keywords_en = "supraventricular tachycardia", acronyms_en = "SVT"),
-      `99` = list(keywords_en = "renovascular hypertension", acronyms_en = character())
-    ),
-    symptoms = list(R55 = list(keywords_en = "syncope", acronyms_en = character(), label_en = "Syncope and collapse")),
-    procedures = list(`44` = list(keywords_en = "coronary artery bypass", acronyms_en = character())),
-    drugs = list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character()))
-  )
+  terms <- entity_terms(list(
+    `98` = list(keywords_en = "hypertension", acronyms_en = character()),
+    `151` = list(keywords_en = "cirrhosis", acronyms_en = character()),
+    `106` = list(keywords_en = "supraventricular tachycardia", acronyms_en = "SVT"),
+    `99` = list(keywords_en = "renovascular hypertension", acronyms_en = character())))
   sections_of(con, lapply(texts, function(text) c(other = text)))
   out <- entity_agreement(con, terms, read_candidates(candidates_path()),
     read_text_mentions(text_mentions_path())$negation)
@@ -110,14 +112,10 @@ test_that("entity_export zachová celé počty a klíče tříd", {
 })
 
 
-ablated_entities <- function(con) {
-  terms <- list(
-    diagnoses = list(
-      `151` = list(keywords_en = "cirrhosis", acronyms_en = character()),
-      `98` = list(keywords_en = "hypertension", acronyms_en = character())),
-    symptoms = list(R55 = list(keywords_en = "syncope", acronyms_en = character(), label_en = "Syncope and collapse")),
-    procedures = list(`44` = list(keywords_en = "coronary artery bypass", acronyms_en = character())),
-    drugs = list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character())))
+ablation_agreement <- function(con) {
+  terms <- entity_terms(list(
+    `151` = list(keywords_en = "cirrhosis", acronyms_en = character()),
+    `98` = list(keywords_en = "hypertension", acronyms_en = character())))
   entity_agreement(con, terms, read_candidates(candidates_path()), read_text_mentions(text_mentions_path())$negation)
 }
 
@@ -131,7 +129,7 @@ test_that("entity_agreement počítá shodu i bez zkreslujících oddílů", {
     codes = c("I10", "I10", "I10", "Z99", "Z99"),
     prescriptions = data.frame(hadm_id = "h5", drug = "Heparin", drug_type = "MAIN"))
   sections_of(con, notes)
-  out <- ablated_entities(con)
+  out <- ablation_agreement(con)
   expect_equal(out$diagnoses$kandidat, c("98", "151"))
   counts <- c("icd", "zminka", "tvrzeni", "icd_zminka", "icd_tvrzeni", "celkem",
     "zminka_bez_oddilu", "tvrzeni_bez_oddilu", "icd_zminka_bez_oddilu", "icd_tvrzeni_bez_oddilu")
@@ -153,7 +151,7 @@ test_that("entity_agreement zastaví, když měření bez oddílů má jinou pop
   con <- corpus_con(c("Hypertension.", "Nothing."), codes = c("I10", "Z99"))
   sections_of(con, list(c(other = "Hypertension."), c(other = "Nothing.")))
   DBI::dbExecute(con, paste("DELETE FROM", SECTIONS_TABLE, "WHERE note_id = 'n2'"))
-  expect_error(ablated_entities(con), "jinou populaci")
+  expect_error(ablation_agreement(con), "jinou populaci")
 })
 
 test_that("DISTORTING_SECTIONS má klíč pro každou třídu a jen sekce lexikonu", {
