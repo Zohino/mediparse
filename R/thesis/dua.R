@@ -2,6 +2,7 @@
 # hodnotou mimo veřejný číselník (hlavičky, n-gramy, kódy ICD).
 LABEL_MIN_NOTES <- 10L
 UNKNOWN_LABEL <- "neuvedeno"
+HIDDEN_LABEL <- paste0("jiná hodnota (méně než ", LABEL_MIN_NOTES, " zpráv)")
 NBSP <- "\u00a0"
 
 format_number <- function(x) {
@@ -35,5 +36,21 @@ share_table <- function(df) {
   out <- df
   out$n <- number_text(df$n)
   out$podil <- percent_text(df$n, sum(df$n))
+  out
+}
+
+
+published_categories <- function(pairs, always_public = character()) {
+  pairs <- unique(pairs)
+  known <- pairs[!is.na(pairs$kategorie), , drop = FALSE]
+  counts <- table(known$kategorie)
+  public <- names(counts)[counts >= LABEL_MIN_NOTES | names(counts) %in% always_public]
+  out <- data.frame(kategorie = as.character(public), n = as.numeric(counts[public]))
+  out <- out[order(-out$n, out$kategorie), , drop = FALSE]
+  bins <- data.frame(kategorie = c(HIDDEN_LABEL, UNKNOWN_LABEL), n = c(
+    length(unique(known$note_id[!known$kategorie %in% public])),
+    length(unique(pairs$note_id[is.na(pairs$kategorie)]))))
+  out <- rbind(out, bins[bins$n > 0, , drop = FALSE])
+  rownames(out) <- NULL
   out
 }

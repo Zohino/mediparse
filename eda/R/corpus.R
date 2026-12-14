@@ -7,11 +7,11 @@ mimic_catalog <- function() {
     tabulka = c(
       "discharge", "radiology", "diagnoses_icd", "d_icd_diagnoses",
       "procedures_icd", "d_icd_procedures", "patients", "admissions",
-      "services", "prescriptions", "pharmacy", "omr", "mimic-iv-bhc"
+      "services", "prescriptions", "pharmacy", "omr", "emar", "mimic-iv-bhc"
     ),
     zdroj = c(
       MIMIC_NOTE, MIMIC_NOTE, MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_IV,
-      MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_BHC
+      MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_IV, MIMIC_BHC
     ),
     popis = c(
       "Propouštěcí zprávy; primární korpus práce.",
@@ -26,6 +26,7 @@ mimic_catalog <- function() {
       "Předpisy léků; kontext zprávy.",
       "Lékárenské záznamy o lécích; kontext zprávy.",
       "Ambulantní měření (například výška, hmotnost, tlak); kontext zprávy.",
+      "Podání léků (eMAR); ověření, zda objednávka byla podána.",
       "Brief Hospital Course vytažený regexem autorů datasetu; reference validace parseru sekcí."
     ),
     stringsAsFactors = FALSE
