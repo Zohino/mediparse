@@ -1,15 +1,17 @@
 EMAR_DRUGS <- list(acetaminophen = list(names = "acetaminophen"),
   heparin = list(names = "heparin"))
 
-emar_fixture <- function(env = parent.frame()) {
+EMAR_PATIENTS <- data.frame(subject_id = paste0("S", 1:5),
+  anchor_year_group = c("2011 - 2013", "2008 - 2010", "2014 - 2016", "2014 - 2016", "2011 - 2013"))
+
+emar_fixture <- function(patients = EMAR_PATIENTS, env = parent.frame()) {
   notes <- text_notes(paste0(corpus_padding(paste0("H", 1:6)), "emar"))
   notes$note_id <- paste0("N", 1:6)
   notes$hadm_id <- paste0("H", 1:6)
   notes$subject_id <- c("S1", "S2", "S3", "S4", "S1", "S5")
   mimic_con(env = env, discharge = notes,
     diagnoses_icd = data.frame(hadm_id = paste0("H", 1:6), icd_code = "Z99", icd_version = "10"),
-    patients = data.frame(subject_id = paste0("S", 1:5),
-      anchor_year_group = c("2011 - 2013", "2008 - 2010", "2014 - 2016", "2014 - 2016", "2011 - 2013")),
+    patients = patients,
     prescriptions = data.frame(hadm_id = c("H1", "H1", "H2", "H3", "H3", "H4", "H4", "H5", "H6"),
       drug = c("Acetaminophen", "Heparin", "Acetaminophen", "Heparin", "Acetaminophen",
         "Acetaminophen", "Heparin", "Heparin", "Acetaminophen"), drug_type = "MAIN",
@@ -100,4 +102,14 @@ test_that("prázdné tabulky dají nulové pokrytí, entity a události", {
     predpis = c(0, 0), pokryte = c(0, 0), zaznam = c(0, 0), podani = c(0, 0)))
   expect_equal(emar_summary(entities), data.frame(predpis = 0, pokryte = 0, zaznam = 0, podani = 0))
   expect_equal(nrow(emar_events(con)), 0L)
+})
+
+test_that("chybějící pacient má neznámé období za známými obdobími", {
+  con <- emar_fixture(patients = EMAR_PATIENTS[1:4, ])
+  expect_equal(emar_coverage(con), data.frame(
+    obdobi = c("2008 - 2010", "2011 - 2013", "2014 - 2016", "neznámé"),
+    zpravy = c(1, 2, 2, 1), pokryte = c(0, 1, 2, 1)))
+  expect_equal(emar_periods(con, emar_pair_flags(con, EMAR_DRUGS)), data.frame(
+    obdobi = c("2008 - 2010", "2011 - 2013", "2014 - 2016", "neznámé"),
+    predpis = c(1, 3, 4, 1), pokryte = c(0, 2, 4, 1), zaznam = c(0, 2, 4, 1), podani = c(0, 1, 2, 1)))
 })
