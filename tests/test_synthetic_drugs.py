@@ -89,4 +89,6 @@ def test_emar_links_orders_in_ten_era(eras: EraNotes) -> None:
         )
         assert versions[int(event["subject_id"])] is IcdVersion.TEN
     assert sum("event_txt" not in row for row in emar) == 8
-    assert any("pharmacy_id" not in row for row in emar)
+    assert {row.get("event_txt") for row in emar if "pharmacy_id" not in row} == {
+        "Applied"
+    }
