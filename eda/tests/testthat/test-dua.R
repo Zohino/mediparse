@@ -54,3 +54,18 @@ test_that("percent_text vrátí pomlčku pro neznámý čitatel i jmenovatel", {
   expect_equal(percent_text(1, 4), "25,0")
   expect_equal(percent_text(c(1, 2, 3), c(10, NA, 10)), c("10,0", "–", "30,0"))
 })
+
+test_that("published_categories počítá různé zprávy a dovolí veřejný číselník", {
+  pairs <- data.frame(note_id = c(as.character(1:19), "11", "18", "19"),
+    kategorie = c(rep("A", 10), rep("B", 10), NA, NA))
+  expect_equal(published_categories(pairs), data.frame(
+    kategorie = c("A", HIDDEN_LABEL, UNKNOWN_LABEL), n = c(10, 9, 2)))
+  expect_equal(published_categories(pairs, always_public = "B"), data.frame(
+    kategorie = c("A", "B", UNKNOWN_LABEL), n = c(10, 9, 2)))
+})
+
+test_that("published_categories řadí shodné počty podle bajtů nezávisle na locale", {
+  withr::local_collate("en_US.UTF-8")
+  pairs <- data.frame(note_id = as.character(1:20), kategorie = rep(c("a", "B"), each = 10))
+  expect_equal(published_categories(pairs), data.frame(kategorie = c("B", "a"), n = c(10, 10)))
+})

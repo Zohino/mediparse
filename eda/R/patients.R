@@ -1,3 +1,13 @@
+UNKNOWN_PERIOD <- "neznámé"
+
+period_sql <- function(con) {
+  sprintf("coalesce(p.anchor_year_group, %s)", DBI::dbQuoteString(con, UNKNOWN_PERIOD))
+}
+
+period_order_sql <- function(con) {
+  sprintf("obdobi = %s, obdobi", DBI::dbQuoteString(con, UNKNOWN_PERIOD))
+}
+
 query_row <- function(con, sql) {
   as.list(DBI::dbGetQuery(con, sql))
 }
@@ -124,14 +134,14 @@ icd_era <- function(con) {
 icd_era_by_group <- function(con) {
   out <- DBI::dbGetQuery(con, paste0(ICD_ERA_CTE, sprintf("
     SELECT
-      coalesce(p.anchor_year_group, 'neznámé') AS obdobi,
+      %s AS obdobi,
       %s AS era,
       count(*) AS n
     FROM admission_era e
     LEFT JOIN patients p ON p.subject_id = e.subject_id
-    GROUP BY obdobi, era
-  ", ERA_CASE)))
-  out <- out[order(out$obdobi == "neznámé", out$obdobi, era_order(out$era)), , drop = FALSE]
+    GROUP BY obdobi, era ORDER BY %s
+  ", period_sql(con), ERA_CASE, period_order_sql(con))))
+  out <- out[order(match(out$obdobi, unique(out$obdobi)), era_order(out$era)), , drop = FALSE]
   out$n <- as.numeric(out$n)
   rownames(out) <- NULL
   out
@@ -139,7 +149,7 @@ icd_era_by_group <- function(con) {
 
 era_transition <- function(era_group) {
   known <- era_group[
-    era_group$obdobi != "neznámé" & era_group$n > 0,
+    era_group$obdobi != UNKNOWN_PERIOD & era_group$n > 0,
     , drop = FALSE
   ]
   periods_9 <- unique(known$obdobi[known$era == "jen ICD-9"])

@@ -148,6 +148,6 @@ export_figure(plot, height_cm = 20)
 
 # Omezení {#sec-omezeni}
 
-`prescriptions` zachycuje nemocniční předpisy, nikoli domácí medikaci ani léky při propuštění. Míru neshody tabulka–text změří S80. Názvy jsou volný text a normalizace písmen a mezer nesjednocuje účinné látky, soli, formy ani obchodní názvy. Tabulka `emar` se nestahuje. Éra podle diagnóz je jen přibližné období a nedokládá datum změny nabídky lékárny. Podíl `MAIN` popisuje strukturu řádků, nikoli klinický význam léku.
+`prescriptions` zachycuje nemocniční předpisy, nikoli domácí medikaci ani léky při propuštění. Míru neshody tabulka–text změří S80. Názvy jsou volný text a normalizace písmen a mezer nesjednocuje účinné látky, soli, formy ani obchodní názvy. Podání léků z tabulky `emar` měří [sešit 18](18-emar.qmd). Éra podle diagnóz je jen přibližné období a nedokládá datum změny nabídky lékárny. Podíl `MAIN` popisuje strukturu řádků, nikoli klinický význam léku.
 
 {{< include _partials/appendix.qmd >}}

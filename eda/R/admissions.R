@@ -2,7 +2,6 @@ ADMISSION_TYPES <- c(
   "AMBULATORY OBSERVATION", "DIRECT EMER.", "DIRECT OBSERVATION", "ELECTIVE",
   "EU OBSERVATION", "EW EMER.", "OBSERVATION ADMIT", "SURGICAL SAME DAY ADMISSION", "URGENT"
 )
-HIDDEN_LABEL <- paste0("jiná hodnota (méně než ", LABEL_MIN_NOTES, " zpráv)")
 DEATH_WINDOW_DAYS <- 365L
 
 admission_notes <- function(con) {
@@ -47,16 +46,10 @@ admission_categories <- function(con) {
     "Kam" = "discharge_location")
   do.call(rbind, lapply(names(attributes), function(attribute) {
     column <- attributes[[attribute]]
-    rows <- DBI::dbGetQuery(con, sprintf(
-      "SELECT %s AS kategorie, count(*)::DOUBLE AS n FROM %s GROUP BY 1",
-      column, admission_notes(con)))
-    public <- !is.na(rows$kategorie) & (rows$n >= LABEL_MIN_NOTES |
-      (column == "admission_type" & rows$kategorie %in% ADMISSION_TYPES))
-    known <- rows[public, , drop = FALSE]
-    known <- ranked(known, known$kategorie)
-    bins <- data.frame(kategorie = c(HIDDEN_LABEL, UNKNOWN_LABEL),
-      n = c(sum(rows$n[!public & !is.na(rows$kategorie)]), sum(rows$n[is.na(rows$kategorie)])))
-    out <- rbind(known, bins[bins$n > 0, , drop = FALSE])
+    pairs <- DBI::dbGetQuery(con, sprintf(
+      "SELECT note_id, %s AS kategorie FROM %s", column, admission_notes(con)))
+    out <- published_categories(pairs,
+      if (column == "admission_type") ADMISSION_TYPES else character())
     data.frame(atribut = rep(attribute, nrow(out)), out, row.names = NULL)
   }))
 }

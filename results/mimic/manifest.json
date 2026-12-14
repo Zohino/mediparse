@@ -92,6 +92,26 @@
       ]
     },
     {
+      "file": "emar.csv.gz",
+      "sha256": "1c147c152c8cc12dfb22bd2b26328ec7817100bbcc4e84dd8fcb92960a01fdec",
+      "bytes": 811305629,
+      "records": 42808593,
+      "columns": [
+        "subject_id",
+        "hadm_id",
+        "emar_id",
+        "emar_seq",
+        "poe_id",
+        "pharmacy_id",
+        "enter_provider_id",
+        "charttime",
+        "medication",
+        "event_txt",
+        "scheduletime",
+        "storetime"
+      ]
+    },
+    {
       "file": "omr.csv.gz",
       "sha256": "8280a8023203bddc6cc4419bd8cd253a015b8bc0bc53852ec92f98c7353f31e2",
       "bytes": 44069351,

@@ -1,7 +1,8 @@
-"""Deterministické předpisy a výdeje z veřejných generických názvů."""
+"""Deterministické předpisy, výdeje a podání z veřejných generických názvů."""
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.icd import IcdVersion
@@ -17,6 +18,12 @@ _PRESCRIPTIONS: Final = (
     (4, "Sodium Chloride 0.9%", "BASE", None),
     (5, "Potassium Chloride", "ADDITIVE", None),
     (50, None, "MAIN", None),
+)
+_EMAR: Final = (
+    (2, "Administered", "both"),
+    (3, "Not Given", "both"),
+    (7, "Applied", "poe"),
+    (30, None, "both"),
 )
 _PHARMACY: Final = (
     (2, "Acetaminophen", None),
@@ -46,18 +53,23 @@ def _era_notes(
 def drug_tables(
     discharge: Sequence[Mapping[str, str]], versions: Mapping[int, IcdVersion]
 ) -> dict[str, list[dict[str, str]]]:
-    """Přiřadí předpisy a výdeje zprávám podle rozvrhu a éry pacienta.
+    """Přiřadí předpisy, výdeje a podání podle rozvrhu a éry pacienta.
 
     Returns:
-        Tabulky prescriptions a pharmacy se syntetickými názvy.
+        Tabulky prescriptions, pharmacy a emar se syntetickými názvy.
     """
     prescriptions = []
+    sequences: Counter[str] = Counter()
     for step, name, drug_type, era in _PRESCRIPTIONS:
         for note in _era_notes(discharge, versions, step, era):
+            subject = note["subject_id"]
+            sequences[subject] += 1
             row = {
-                "subject_id": note["subject_id"],
+                "subject_id": subject,
                 "hadm_id": note["hadm_id"],
                 "drug_type": drug_type,
+                "pharmacy_id": str(len(prescriptions) + 1),
+                "poe_id": f"{subject}-{sequences[subject]}",
             }
             # Chybějící buňku doplní kanárek; render musí skrýt název pod deseti zprávami.
             if name is not None:
@@ -73,4 +85,19 @@ def drug_tables(
             }
             for note in _era_notes(discharge, versions, step, era)
         )
-    return {"prescriptions": prescriptions, "pharmacy": pharmacy}
+    ten_orders = [
+        order
+        for order in prescriptions
+        if versions[int(order["subject_id"])] is IcdVersion.TEN
+    ]
+    emar = []
+    for step, event, link in _EMAR:
+        for order in ten_orders[::step]:
+            row = {key: order[key] for key in ("subject_id", "hadm_id", "poe_id")}
+            if link == "both":
+                row["pharmacy_id"] = order["pharmacy_id"]
+            # Chybějící událost doplní kanárek; render musí skrýt hodnotu pod deseti zprávami.
+            if event is not None:
+                row["event_txt"] = event
+            emar.append(row)
+    return {"prescriptions": prescriptions, "pharmacy": pharmacy, "emar": emar}

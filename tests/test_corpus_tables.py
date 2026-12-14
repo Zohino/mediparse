@@ -228,6 +228,7 @@ def test_corpus_contains_procedure_and_drug_tables() -> None:
         "d_icd_procedures",
         "prescriptions",
         "pharmacy",
+        "emar",
         "omr",
     }
 
