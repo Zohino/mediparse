@@ -178,7 +178,7 @@ Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | kód+). Discharg
 
 Výrazy napsal jazykový model z definic, nejsou z validovaného lexikonu. Zkratky jsou víceznačné. Domácí medikace a alergie se neověřují, protože pro ně MIMIC-IV nemá referenční tabulku. Oddíl pod hlavičkou mimo lexikon (například Home Medications) patří předchozí rozpoznané části. Hranicí oddílu je první výskyt hlavičky: opakovaný oddíl Allergies nebo Medications on Admission zůstane v textu předchozí části, stejně jako zbytek stripu v sešitu 9. U kategorií s kódy pod předponami poolu snižuje odečet poolu i P(kód+ | zmínka) obecných výrazů: „arrhythmia“ u zprávy jen s fibrilací síní zůstává zmínkou bez kódu této entity, protože entita je pojmově užší než slovo.
 
-Negace je dolní odhad jako v sešitu 8: nepozná negaci za termínem, hypotézy ani časovost; hladové okno může naopak vyříznout i kladnou zmínku. Měří se celý vstupní korpus včetně evaluačních pacientů, takže výběr entit v S68 je vidí (riziko D41). Výrazy se po měření nemění.
+Negace je dolní odhad jako v sešitu 8: nepozná negaci za termínem, hypotézy ani časovost; hladové okno může naopak vyříznout i kladnou zmínku. Měří se celý vstupní korpus včetně evaluačních pacientů, takže výběr entit v S68b je vidí (riziko D41). Výrazy se po měření nemění.
 
 ```{r}
 #| label: shoda-entit
