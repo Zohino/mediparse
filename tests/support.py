@@ -21,6 +21,7 @@ from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.domain.translation_plan import Decoding, PlanHeader
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
+from mediparse.infrastructure.extraction_config import EXTRACTION_CATEGORIES_PATH
 from mediparse.infrastructure.mimic_tables import TABLES_PATH
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.repository_layout import CZECH_CORPUS
@@ -52,6 +53,7 @@ if TYPE_CHECKING:
     from mediparse.synthetic.domain.note_plan import NotePlan
 
 REPOSITORY: Final = Path(__file__).parents[1]
+REPOSITORY_EXTRACTION_CATEGORIES: Final = REPOSITORY / EXTRACTION_CATEGORIES_PATH
 TRANSLATION: Final = REPOSITORY / "translation"
 AGE_MARKER_CASES: Final = json.loads(
     (REPOSITORY / "tests/fixtures/age_marker_cases.json").read_text(encoding="utf-8")

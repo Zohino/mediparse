@@ -13,6 +13,7 @@
 !config/stage_transformers.json
 !config/transformer_pilot.json
 !config/decision_rule.json
+!config/extraction_categories.json
 !config/section_headers.json
 !config/synthetic_plan.json
 !config/mimic_tables.json
