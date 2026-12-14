@@ -1,3 +1,13 @@
+test_categories <- function() read_extraction_categories(extraction_categories_path(), REAL_LEXICON())
+
+entity_terms <- function(diagnoses,
+    drugs = list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character()))) {
+  list(diagnoses = diagnoses,
+    symptoms = list(R55 = list(keywords_en = "syncope", acronyms_en = character(), label_en = "Syncope and collapse")),
+    procedures = list(`44` = list(keywords_en = "coronary artery bypass", acronyms_en = character())),
+    drugs = drugs)
+}
+
 test_that("diagnóza má kód jen z nesymptomových kódů mimo předpony poolu", {
   con <- corpus_con(rep("x", 4), codes = c("I480", "I471", "R079", "I10"))
   pool <- read_candidates(candidates_path())
@@ -33,27 +43,23 @@ entity_fixture <- function() {
 }
 
 four_classes <- function(df) {
-  list(diagnoses = df, symptoms = df[0, ], procedures = df[0, ], drugs = df[0, ])
+  list(diagnoses = df, symptoms = df[0, ], procedures = df[0, ], hospital_medications = df[0, ])
 }
 
-test_that("entity_agreement vrátí čtyři třídy seřazené podle P(kód+ | zmínka)", {
+test_that("entity_agreement vrátí čtyři ověřované kategorie seřazené podle P(kód+ | zmínka)", {
   con <- corpus_con(c("SVT seen.", "Hypertension.", "Hypertension again.", "Nothing.", "Nothing.", "Cirrhosis."),
     codes = c("I471", "I10", "Z99", "I480", "I471", "K743"),
     prescriptions = data.frame(hadm_id = "h1", drug = "Heparin", drug_type = "MAIN"))
-  terms <- list(
-    diagnoses = list(
-      `98` = list(keywords_en = "hypertension", acronyms_en = character()),
-      `151` = list(keywords_en = "cirrhosis", acronyms_en = character()),
-      `106` = list(keywords_en = "supraventricular tachycardia", acronyms_en = "SVT"),
-      `99` = list(keywords_en = "renovascular hypertension", acronyms_en = character())
-    ),
-    symptoms = list(R55 = list(keywords_en = "syncope", acronyms_en = character(), label_en = "Syncope and collapse")),
-    procedures = list(`44` = list(keywords_en = "coronary artery bypass", acronyms_en = character())),
-    drugs = list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character()))
-  )
+  terms <- entity_terms(list(
+    `98` = list(keywords_en = "hypertension", acronyms_en = character()),
+    `151` = list(keywords_en = "cirrhosis", acronyms_en = character()),
+    `106` = list(keywords_en = "supraventricular tachycardia", acronyms_en = "SVT"),
+    `99` = list(keywords_en = "renovascular hypertension", acronyms_en = character())))
+  sections_of(con, lapply(c("SVT seen.", "Hypertension.", "Hypertension again.", "Nothing.", "Nothing.", "Cirrhosis."),
+    function(text) c(other = text)))
   out <- entity_agreement(con, terms, read_candidates(candidates_path()),
-    read_text_mentions(text_mentions_path())$negation)
-  expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "drugs"))
+    read_text_mentions(text_mentions_path())$negation, test_categories())
+  expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "hospital_medications"))
   expect_equal(out$diagnoses$kandidat, c("151", "106", "98", "99"))
   expect_equal(out$diagnoses$icd, c(1, 2, 1, 0))
   expect_equal(out$diagnoses$stitek[out$diagnoses$kandidat == "106"], "106 Cardiac dysrhythmias")
@@ -61,12 +67,12 @@ test_that("entity_agreement vrátí čtyři třídy seřazené podle P(kód+ | z
   expect_equal(out$diagnoses$p_zminka_icd, c(1, 0.5, 1, NaN))
   expect_equal(out$procedures$stitek, "44 Coronary artery bypass graft (CABG)")
   expect_equal(out$symptoms$stitek, "R55 Syncope and collapse")
-  expect_equal(out$drugs$stitek, "heparin")
-  expect_equal(c(out$drugs$icd, out$drugs$zminka), c(1, 0))
+  expect_equal(out$hospital_medications$stitek, "heparin")
+  expect_equal(c(out$hospital_medications$icd, out$hospital_medications$zminka), c(1, 0))
 })
 
 test_that("entity_summary spočítá entity, bez zmínky a mediány definovaných podílů", {
-  out <- entity_summary(four_classes(entity_fixture()))
+  out <- entity_summary(four_classes(entity_fixture()), test_categories())
   expect_equal(out$entit, c(3, 0, 0, 0))
   expect_equal(out$bez_zminky, c(1, 0, 0, 0))
   expect_equal(out$median_p_icd_zminka, c(0.4, NA, NA, NA))
@@ -74,19 +80,19 @@ test_that("entity_summary spočítá entity, bez zmínky a mediány definovanýc
 })
 
 test_that("entity_points vynechá entity s nedefinovaným podílem", {
-  out <- entity_points(four_classes(entity_fixture()))
+  out <- entity_points(four_classes(entity_fixture()), test_categories())
   expect_equal(nrow(out), 2L)
   expect_equal(out$p_zminka_icd, c(0.5, 0.75))
   expect_equal(out$p_icd_zminka, c(0.2, 0.6))
   expect_equal(as.character(out$trida), c("Diagnózy", "Diagnózy"))
-  expect_equal(levels(out$trida), c("Diagnózy", "Symptomy", "Výkony", "Léky"))
+  expect_equal(levels(out$trida), c("Diagnózy", "Symptomy", "Výkony", "Léky v nemocnici"))
 })
 
-test_that("entity_export zachová celé počty a klíče tříd", {
+test_that("entity_export zachová celé počty a klíče kategorií", {
   df <- data.frame(kandidat = "106", stitek = "106 Cardiac dysrhythmias",
     icd = 50, zminka = 40, tvrzeni = 30, icd_zminka = 9, icd_tvrzeni = 6, celkem = 200)
   out <- entity_export(four_classes(df))
-  expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "drugs"))
+  expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "hospital_medications"))
   expect_equal(out$diagnoses$klic[1], "106")
   expect_equal(out$diagnoses$icd[1], 50)
   expect_equal(out$diagnoses$icd_tvrzeni[1], 6)
@@ -136,3 +142,22 @@ for (case in names(CATEGORY_INVALID)) {
       "Neplatný config extraction_categories.json")
   })
 }
+
+
+test_that("entity_agreement měří léky v nemocnici bez alergií a domácí medikace", {
+  con <- corpus_con(c("Allergies:\nheparin\n\nBrief Hospital Course:\nnone\n",
+    "Medications on Admission:\nheparin\n", "Brief Hospital Course:\nstarted heparin\n",
+    "Discharge Medications:\nheparin\n"),
+    prescriptions = data.frame(hadm_id = c("h2", "h3"), drug = "Heparin", drug_type = "MAIN"))
+  sections_of(con, list(
+    c(other = "", allergies = "Allergies:\nheparin\n\n", hospital_course = "Brief Hospital Course:\nnone\n"),
+    c(other = "", medications_on_admission = "Medications on Admission:\nheparin\n"),
+    c(other = "", hospital_course = "Brief Hospital Course:\nstarted heparin\n"),
+    c(other = "", discharge_medications = "Discharge Medications:\nheparin\n")))
+  terms <- entity_terms(list(`98` = list(keywords_en = "hypertension", acronyms_en = character())))
+  out <- entity_agreement(con, terms, read_candidates(candidates_path()),
+    read_text_mentions(text_mentions_path())$negation, test_categories())
+  expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "hospital_medications"))
+  expect_equal(unlist(out$hospital_medications[1, c("icd", "zminka", "icd_zminka", "celkem")], use.names = FALSE), c(2, 2, 1, 4))
+  expect_equal(c(out$hospital_medications$p_icd_zminka, out$hospital_medications$p_zminka_icd), c(0.5, 0.5))
+})

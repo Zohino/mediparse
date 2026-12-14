@@ -87,3 +87,5 @@ sections_of <- function(con, notes) {
   })
   DBI::dbWriteTable(con, SECTIONS_TABLE, do.call(rbind, rows), temporary = TRUE, overwrite = TRUE)
 }
+
+REAL_LEXICON <- function() read_section_headers(section_headers_path())

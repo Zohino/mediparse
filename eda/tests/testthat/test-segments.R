@@ -589,8 +589,6 @@ residue_con <- function(texts, env = parent.frame()) {
   con
 }
 
-REAL_LEXICON <- function() read_section_headers(section_headers_path())
-
 test_that("strip_residue: zbytek je druhá hlavička v ponechané části, jmenovatel je se_sekci", {
   residue <- strip_residue(residue_con(RESIDUE_TEXTS), REAL_LEXICON())
 
