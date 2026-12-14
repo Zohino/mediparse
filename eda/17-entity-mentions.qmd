@@ -97,7 +97,7 @@ Počítají se zprávy s kódem, se zmínkou, s tvrzením, s kódem a zmínkou a
 #| label: tbl-souhrn
 #| tbl-cap: "Souhrn shody kódu a zmínky podle ověřovaných kategorií."
 export_table(data.frame(
-  trida = summary$trida, entit = number_text(summary$entit),
+  kategorie = summary$kategorie, entit = number_text(summary$entit),
   bez_zminky = number_text(summary$bez_zminky),
   median_p_icd_zminka = percent_text(summary$median_p_icd_zminka, 1),
   median_p_zminka_icd = percent_text(summary$median_p_zminka_icd, 1)),
@@ -114,7 +114,7 @@ export_table(data.frame(
 #| fig-height: 5.5
 plot <- ggplot2::ggplot(entity_points(agreement, categories), ggplot2::aes(p_zminka_icd, p_icd_zminka)) +
   ggplot2::geom_point(alpha = 0.6) +
-  ggplot2::facet_wrap(~trida, ncol = 2, drop = FALSE) +
+  ggplot2::facet_wrap(~kategorie, ncol = 2, drop = FALSE) +
   ggplot2::scale_x_continuous(limits = c(0, 1), labels = percent_axis) +
   ggplot2::scale_y_continuous(limits = c(0, 1), labels = percent_axis) +
   ggplot2::labs(x = "P(zmínka | kód+)", y = "P(kód+ | zmínka)") +
@@ -168,7 +168,7 @@ class_table("hospital_medications")
 
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
-Mediány P(kód+ | zmínka) jsou: `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_icd_zminka, 1)))`. Mediány P(zmínka | kód+) jsou: `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_zminka_icd, 1)))`.
+Mediány P(kód+ | zmínka) jsou: `r join_labels(sprintf("%s %s", tolower(summary$kategorie), percent_label(summary$median_p_icd_zminka, 1)))`. Mediány P(zmínka | kód+) jsou: `r join_labels(sprintf("%s %s", tolower(summary$kategorie), percent_label(summary$median_p_zminka_icd, 1)))`.
 
 Počty všech entit se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. S68b nad nimi zvolí práh P(kód+ | zmínka) a vybere entity extrakce. Tento sešit práh nestanovuje. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
 

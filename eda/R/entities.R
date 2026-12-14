@@ -81,7 +81,7 @@ entity_agreement <- function(con, terms, candidates, negation, categories) {
 entity_summary <- function(agreement, categories) {
   do.call(rbind, lapply(names(agreement), function(key) {
     rows <- agreement[[key]]
-    data.frame(trida = categories[[key]]$label_cs, entit = nrow(rows),
+    data.frame(kategorie = categories[[key]]$label_cs, entit = nrow(rows),
       bez_zminky = sum(rows$zminka == 0),
       median_p_icd_zminka = stats::median(rows$p_icd_zminka, na.rm = TRUE),
       median_p_zminka_icd = stats::median(rows$p_zminka_icd, na.rm = TRUE))
@@ -92,7 +92,7 @@ entity_points <- function(agreement, categories) {
   do.call(rbind, lapply(names(agreement), function(key) {
     rows <- agreement[[key]]
     rows <- rows[!is.na(rows$p_icd_zminka) & !is.na(rows$p_zminka_icd), , drop = FALSE]
-    data.frame(trida = factor(rep(categories[[key]]$label_cs, nrow(rows)),
+    data.frame(kategorie = factor(rep(categories[[key]]$label_cs, nrow(rows)),
       levels = vapply(categories[names(agreement)], `[[`, character(1), "label_cs")),
       p_zminka_icd = rows$p_zminka_icd, p_icd_zminka = rows$p_icd_zminka)
   }))

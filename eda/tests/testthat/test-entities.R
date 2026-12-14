@@ -42,7 +42,7 @@ entity_fixture <- function() {
   out
 }
 
-four_classes <- function(df) {
+four_categories <- function(df) {
   list(diagnoses = df, symptoms = df[0, ], procedures = df[0, ], hospital_medications = df[0, ])
 }
 
@@ -72,7 +72,8 @@ test_that("entity_agreement vrátí čtyři ověřované kategorie seřazené po
 })
 
 test_that("entity_summary spočítá entity, bez zmínky a mediány definovaných podílů", {
-  out <- entity_summary(four_classes(entity_fixture()), test_categories())
+  out <- entity_summary(four_categories(entity_fixture()), test_categories())
+  expect_equal(out$kategorie, c("Diagnózy", "Symptomy", "Výkony", "Léky v nemocnici"))
   expect_equal(out$entit, c(3, 0, 0, 0))
   expect_equal(out$bez_zminky, c(1, 0, 0, 0))
   expect_equal(out$median_p_icd_zminka, c(0.4, NA, NA, NA))
@@ -80,18 +81,18 @@ test_that("entity_summary spočítá entity, bez zmínky a mediány definovanýc
 })
 
 test_that("entity_points vynechá entity s nedefinovaným podílem", {
-  out <- entity_points(four_classes(entity_fixture()), test_categories())
+  out <- entity_points(four_categories(entity_fixture()), test_categories())
   expect_equal(nrow(out), 2L)
   expect_equal(out$p_zminka_icd, c(0.5, 0.75))
   expect_equal(out$p_icd_zminka, c(0.2, 0.6))
-  expect_equal(as.character(out$trida), c("Diagnózy", "Diagnózy"))
-  expect_equal(levels(out$trida), c("Diagnózy", "Symptomy", "Výkony", "Léky v nemocnici"))
+  expect_equal(as.character(out$kategorie), c("Diagnózy", "Diagnózy"))
+  expect_equal(levels(out$kategorie), c("Diagnózy", "Symptomy", "Výkony", "Léky v nemocnici"))
 })
 
 test_that("entity_export zachová celé počty a klíče kategorií", {
   df <- data.frame(kandidat = "106", stitek = "106 Cardiac dysrhythmias",
     icd = 50, zminka = 40, tvrzeni = 30, icd_zminka = 9, icd_tvrzeni = 6, celkem = 200)
-  out <- entity_export(four_classes(df))
+  out <- entity_export(four_categories(df))
   expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "hospital_medications"))
   expect_equal(out$diagnoses$klic[1], "106")
   expect_equal(out$diagnoses$icd[1], 50)
