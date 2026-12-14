@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from mediparse.domain.matrix import ExperimentMatrix
-from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.input_file import parse_config_file
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -17,4 +17,4 @@ def load_matrix(path: Path) -> ExperimentMatrix:
     Returns:
         Matice, která prošla schématem i invarianty.
     """
-    return parse_file(path, ExperimentMatrix.model_validate_json)
+    return parse_config_file(path, ExperimentMatrix.model_validate_json)

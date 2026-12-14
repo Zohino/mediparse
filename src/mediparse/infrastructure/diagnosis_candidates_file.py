@@ -14,7 +14,7 @@ from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis, PerDiagnosis
 from mediparse.domain.icd import DiagnosisCodes, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.input_file import parse_config_file
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -44,7 +44,7 @@ def load_diagnosis_codes(path: Path) -> DiagnosisCodes:
     Returns:
         Předpony všech diagnóz, které prošly doménovými invarianty.
     """
-    return parse_file(path, _parse)
+    return parse_config_file(path, _parse)
 
 
 def _parse(text: str) -> DiagnosisCodes:
@@ -101,7 +101,7 @@ def load_text_normalization(path: Path, *, variants: bool) -> TextNormalization:
     Returns:
         Slovníky zkratek a zapnutých variant a překlepů pro TF-IDF.
     """
-    return parse_file(path, partial(_parse_normalization, variants=variants))
+    return parse_config_file(path, partial(_parse_normalization, variants=variants))
 
 
 def _parse_normalization(text: str, *, variants: bool) -> TextNormalization:
@@ -189,7 +189,7 @@ def load_diagnosis_variants(path: Path) -> dict[str, Diagnosis]:
     Returns:
         Seřazený slovník varianta → diagnóza bez duplicit a kolizí se zkratkami.
     """
-    return parse_file(path, _parse_variants)
+    return parse_config_file(path, _parse_variants)
 
 
 def _parse_variants(text: str) -> dict[str, Diagnosis]:

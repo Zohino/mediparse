@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from mediparse.domain.training import TrainingSettings
-from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.input_file import parse_config_file
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -17,4 +17,4 @@ def load_training_settings(path: Path) -> TrainingSettings:
     Returns:
         Nastavení, které prošlo schématem.
     """
-    return parse_file(path, TrainingSettings.model_validate_json)
+    return parse_config_file(path, TrainingSettings.model_validate_json)

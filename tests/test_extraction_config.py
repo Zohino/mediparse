@@ -274,27 +274,3 @@ def test_selected_entities_exist_in_terms() -> None:
     selection = load_entity_selection(REPOSITORY_ENTITY_SELECTION)
     for entity_class, entities in selection.entities.items():
         assert set(entities) <= terms[entity_class].keys()
-
-
-def test_duplicate_category_key_rejected(tmp_path: Path) -> None:
-    """Loader odmítne opakovaný klíč kategorie v surovém JSON."""
-    text = REPOSITORY_EXTRACTION_CATEGORIES.read_text(encoding="utf-8")
-    category = json.dumps(json.loads(text)["categories"]["allergies"])
-    text = text.replace('"allergies": {', f'"allergies": {category}, "allergies": {{')
-    path = tmp_path / "categories.json"
-    path.write_text(text, encoding="utf-8")
-    with pytest.raises(InvalidInputError, match=r"duplicitní klíč.*allergies"):
-        load_extraction_categories(path, REPOSITORY_LEXICON)
-
-
-def test_duplicate_measure_key_rejected(tmp_path: Path) -> None:
-    """Loader odmítne opakovanou třídu v měřítkách surového JSON."""
-    text = REPOSITORY_ENTITY_SELECTION.read_text(encoding="utf-8")
-    text = text.replace(
-        '"diagnoses": "code_given_assertion"',
-        '"diagnoses": "assertion_given_code", "diagnoses": "code_given_assertion"',
-    )
-    path = tmp_path / "selection.json"
-    path.write_text(text, encoding="utf-8")
-    with pytest.raises(InvalidInputError, match=r"duplicitní klíč.*diagnoses"):
-        load_entity_selection(path)

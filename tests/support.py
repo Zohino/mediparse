@@ -380,3 +380,15 @@ def write_czech(root: Path, texts: Mapping[str, str]) -> None:
         InputNote(note_id, subject_of(note_id), Language.CS, text, frozenset())
         for note_id, text in texts.items()
     ])
+
+
+def with_duplicate_first_key(text: str) -> tuple[str, str]:
+    """Zdvojí první klíč JSON objektu se shodnou hodnotou.
+
+    Returns:
+        Upravený text a opakovaný klíč.
+    """
+    key, value = next(iter(json.loads(text).items()))
+    return "{" + json.dumps(key) + ": " + json.dumps(value) + ", " + text.lstrip()[
+        1:
+    ], key

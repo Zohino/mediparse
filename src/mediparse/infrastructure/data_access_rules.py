@@ -6,6 +6,7 @@ from pydantic import ValidationError
 
 from mediparse.domain.data_access import DataAccessRules
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.input_file import reject_duplicate_keys
 
 
 def load_data_access_rules() -> DataAccessRules:
@@ -15,7 +16,7 @@ def load_data_access_rules() -> DataAccessRules:
         Validovaná pravidla v pořadí přednosti důvodů.
 
     Raises:
-        InvalidInputError: Soubor nelze přečíst nebo neodpovídá schématu.
+        InvalidInputError: Soubor nelze přečíst, neodpovídá schématu nebo obsahuje duplicitní klíč.
     """
     try:
         content = (
@@ -23,7 +24,9 @@ def load_data_access_rules() -> DataAccessRules:
             .joinpath("data_access.json")
             .read_text(encoding="utf-8")
         )
-        return DataAccessRules.model_validate_json(content)
+        rules = DataAccessRules.model_validate_json(content)
     except (OSError, UnicodeError, ValidationError) as error:
         msg = "Soubor data_access.json nelze přečíst nebo neodpovídá schématu."
         raise InvalidInputError(msg) from error
+    reject_duplicate_keys(content)
+    return rules

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 from mediparse.domain.stage_refinement import RefinementConfig
 from mediparse.domain.stage_tuning import StageTuningConfig
 from mediparse.domain.transformer_pilot import TransformerPilotConfig
-from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.input_file import parse_config_file
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -19,7 +19,7 @@ def load_stage_config(path: Path) -> StageTuningConfig:
     Returns:
         Striktně validovaný config.
     """
-    return parse_file(path, StageTuningConfig.model_validate_json)
+    return parse_config_file(path, StageTuningConfig.model_validate_json)
 
 
 def load_refinement_config(path: Path) -> RefinementConfig:
@@ -28,7 +28,7 @@ def load_refinement_config(path: Path) -> RefinementConfig:
     Returns:
         Striktně validovaný config doladění.
     """
-    return parse_file(path, RefinementConfig.model_validate_json)
+    return parse_config_file(path, RefinementConfig.model_validate_json)
 
 
 def load_pilot_config(path: Path) -> TransformerPilotConfig:
@@ -37,4 +37,4 @@ def load_pilot_config(path: Path) -> TransformerPilotConfig:
     Returns:
         Striktně validovaný config.
     """
-    return parse_file(path, TransformerPilotConfig.model_validate_json)
+    return parse_config_file(path, TransformerPilotConfig.model_validate_json)

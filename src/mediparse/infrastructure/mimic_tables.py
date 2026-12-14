@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 
 from mediparse.domain.digest import Sha256
 from mediparse.domain.mimic_table import table_name
-from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.input_file import parse_config_file
 
 TABLES_PATH: Final = Path("config/mimic_tables.json")
 
@@ -55,5 +55,5 @@ def load_mimic_tables(path: Path) -> dict[str, MimicTable]:
     Returns:
         Slovník jméno souboru z URL → tabulka, v pořadí configu.
     """
-    tables = parse_file(path, MimicTables.model_validate_json)
+    tables = parse_config_file(path, MimicTables.model_validate_json)
     return {table.path.name: table for table in tables.mimic_tables}
