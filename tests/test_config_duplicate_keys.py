@@ -39,34 +39,102 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-CONFIG_LOADERS: tuple[tuple[str, Callable[[Path], object]], ...] = (
-    ("decision_rule.json", load_decision_rule),
-    ("diagnosis_candidates.json", load_diagnosis_codes),
-    ("diagnosis_candidates.json", partial(load_text_normalization, variants=False)),
-    ("diagnosis_candidates.json", partial(load_text_normalization, variants=True)),
-    ("diagnosis_candidates.json", load_diagnosis_variants),
-    (
-        "extraction_categories.json",
-        partial(
-            load_extraction_categories,
-            lexicon=REPOSITORY_LEXICON,
-        ),
+CONFIG_LOADERS = (
+    pytest.param(
+        "decision_rule.json",
+        load_decision_rule,
+        id="decision_rule.json-load_decision_rule",
     ),
-    ("extraction_entities.json", load_entity_selection),
-    ("input_corpus.json", load_input_corpus_rule),
-    ("matrix.json", load_matrix),
-    ("mimic_tables.json", load_mimic_tables),
-    ("refinement.json", load_refinement_config),
-    ("stage_classical.json", load_stage_config),
-    ("stage_embeddings.json", load_stage_config),
-    ("stage_networks.json", load_stage_config),
-    ("stage_transformers.json", load_stage_config),
-    ("transformer_pilot.json", load_pilot_config),
-    ("section_headers.json", load_section_lexicon),
-    ("split.json", load_split_config),
-    ("synthetic_plan.json", load_sampler_config),
-    ("training.json", load_training_settings),
-    ("training_synthetic.json", load_training_settings),
+    pytest.param(
+        "diagnosis_candidates.json",
+        load_diagnosis_codes,
+        id="diagnosis_candidates.json-load_diagnosis_codes",
+    ),
+    pytest.param(
+        "diagnosis_candidates.json",
+        partial(load_text_normalization, variants=False),
+        id="diagnosis_candidates.json-load_text_normalization-no-variants",
+    ),
+    pytest.param(
+        "diagnosis_candidates.json",
+        partial(load_text_normalization, variants=True),
+        id="diagnosis_candidates.json-load_text_normalization-variants",
+    ),
+    pytest.param(
+        "diagnosis_candidates.json",
+        load_diagnosis_variants,
+        id="diagnosis_candidates.json-load_diagnosis_variants",
+    ),
+    pytest.param(
+        "extraction_categories.json",
+        partial(load_extraction_categories, lexicon=REPOSITORY_LEXICON),
+        id="extraction_categories.json-load_extraction_categories",
+    ),
+    pytest.param(
+        "extraction_entities.json",
+        load_entity_selection,
+        id="extraction_entities.json-load_entity_selection",
+    ),
+    pytest.param(
+        "input_corpus.json",
+        load_input_corpus_rule,
+        id="input_corpus.json-load_input_corpus_rule",
+    ),
+    pytest.param("matrix.json", load_matrix, id="matrix.json-load_matrix"),
+    pytest.param(
+        "mimic_tables.json", load_mimic_tables, id="mimic_tables.json-load_mimic_tables"
+    ),
+    pytest.param(
+        "refinement.json",
+        load_refinement_config,
+        id="refinement.json-load_refinement_config",
+    ),
+    pytest.param(
+        "stage_classical.json",
+        load_stage_config,
+        id="stage_classical.json-load_stage_config",
+    ),
+    pytest.param(
+        "stage_embeddings.json",
+        load_stage_config,
+        id="stage_embeddings.json-load_stage_config",
+    ),
+    pytest.param(
+        "stage_networks.json",
+        load_stage_config,
+        id="stage_networks.json-load_stage_config",
+    ),
+    pytest.param(
+        "stage_transformers.json",
+        load_stage_config,
+        id="stage_transformers.json-load_stage_config",
+    ),
+    pytest.param(
+        "transformer_pilot.json",
+        load_pilot_config,
+        id="transformer_pilot.json-load_pilot_config",
+    ),
+    pytest.param(
+        "section_headers.json",
+        load_section_lexicon,
+        id="section_headers.json-load_section_lexicon",
+    ),
+    pytest.param("split.json", load_split_config, id="split.json-load_split_config"),
+    pytest.param(
+        "synthetic_plan.json",
+        load_sampler_config,
+        id="synthetic_plan.json-load_sampler_config",
+    ),
+    pytest.param(
+        "training.json",
+        load_training_settings,
+        id="training.json-load_training_settings",
+    ),
+    pytest.param(
+        "training_synthetic.json",
+        load_training_settings,
+        id="training_synthetic.json-load_training_settings",
+    ),
 )
 
 
@@ -90,7 +158,7 @@ def test_every_python_config_is_covered() -> None:
     assert {path.name for path in (REPOSITORY / "config").glob("*.json")} - {
         "extraction_terms.json",
         "text_mentions.json",
-    } == {filename for filename, _ in CONFIG_LOADERS}
+    } == {parameter.values[0] for parameter in CONFIG_LOADERS}
 
 
 def test_data_access_with_duplicate_key_is_rejected(
