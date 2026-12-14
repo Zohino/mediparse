@@ -28,5 +28,6 @@ def load_data_access_rules() -> DataAccessRules:
     except (OSError, UnicodeError, ValidationError) as error:
         msg = "Soubor data_access.json nelze přečíst nebo neodpovídá schématu."
         raise InvalidInputError(msg) from error
+    # Validace nejdřív přeloží syntaktickou chybu; balíčková data nejsou Path pro parse_config_file.
     reject_duplicate_keys(content)
     return rules
