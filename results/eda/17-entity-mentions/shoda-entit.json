@@ -1,0 +1,4110 @@
+{
+  "diagnoses": [
+    {
+      "klic": "60",
+      "stitek": "60 Acute posthemorrhagic anemia",
+      "icd": 19572,
+      "zminka": 5464,
+      "tvrzeni": 5423,
+      "icd_zminka": 4983,
+      "icd_tvrzeni": 4978,
+      "celkem": 331604
+    },
+    {
+      "klic": "38",
+      "stitek": "38 Non-Hodgkin`s lymphoma",
+      "icd": 8788,
+      "zminka": 5622,
+      "tvrzeni": 5608,
+      "icd_zminka": 4929,
+      "icd_tvrzeni": 4923,
+      "celkem": 331604
+    },
+    {
+      "klic": "79",
+      "stitek": "79 Parkinson`s disease",
+      "icd": 3456,
+      "zminka": 15,
+      "tvrzeni": 15,
+      "icd_zminka": 13,
+      "icd_tvrzeni": 13,
+      "celkem": 331604
+    },
+    {
+      "klic": "53",
+      "stitek": "53 Disorders of lipid metabolism",
+      "icd": 121797,
+      "zminka": 129946,
+      "tvrzeni": 129329,
+      "icd_zminka": 106582,
+      "icd_tvrzeni": 106481,
+      "celkem": 331604
+    },
+    {
+      "klic": "131",
+      "stitek": "131 Respiratory failure; insufficiency; arrest (adult)",
+      "icd": 23545,
+      "zminka": 15649,
+      "tvrzeni": 15616,
+      "icd_zminka": 12516,
+      "icd_tvrzeni": 12508,
+      "celkem": 331604
+    },
+    {
+      "klic": "48",
+      "stitek": "48 Thyroid disorders",
+      "icd": 47522,
+      "zminka": 50858,
+      "tvrzeni": 50406,
+      "icd_zminka": 40161,
+      "icd_tvrzeni": 40127,
+      "celkem": 331604
+    },
+    {
+      "klic": "138",
+      "stitek": "138 Esophageal disorders",
+      "icd": 81658,
+      "zminka": 84180,
+      "tvrzeni": 83509,
+      "icd_zminka": 66040,
+      "icd_tvrzeni": 65922,
+      "celkem": 331604
+    },
+    {
+      "klic": "164",
+      "stitek": "164 Hyperplasia of prostate",
+      "icd": 20776,
+      "zminka": 24469,
+      "tvrzeni": 24389,
+      "icd_zminka": 18326,
+      "icd_tvrzeni": 18314,
+      "celkem": 331604
+    },
+    {
+      "klic": "52",
+      "stitek": "52 Nutritional deficiencies",
+      "icd": 22046,
+      "zminka": 15551,
+      "tvrzeni": 15511,
+      "icd_zminka": 11491,
+      "icd_tvrzeni": 11486,
+      "celkem": 331604
+    },
+    {
+      "klic": "660",
+      "stitek": "660 Alcohol-related disorders",
+      "icd": 24673,
+      "zminka": 16912,
+      "tvrzeni": 16481,
+      "icd_zminka": 12203,
+      "icd_tvrzeni": 12077,
+      "celkem": 331604
+    },
+    {
+      "klic": "54",
+      "stitek": "54 Gout and other crystal arthropathies",
+      "icd": 18390,
+      "zminka": 23697,
+      "tvrzeni": 23531,
+      "icd_zminka": 16848,
+      "icd_tvrzeni": 16839,
+      "celkem": 331604
+    },
+    {
+      "klic": "235",
+      "stitek": "235 Open wounds of head; neck; and trunk",
+      "icd": 3491,
+      "zminka": 1009,
+      "tvrzeni": 989,
+      "icd_zminka": 715,
+      "icd_tvrzeni": 707,
+      "celkem": 331604
+    },
+    {
+      "klic": "237",
+      "stitek": "237 Complication of device; implant or graft",
+      "icd": 23985,
+      "zminka": 2641,
+      "tvrzeni": 2582,
+      "icd_zminka": 1870,
+      "icd_tvrzeni": 1853,
+      "celkem": 331604
+    },
+    {
+      "klic": "202",
+      "stitek": "202 Rheumatoid arthritis and related disease",
+      "icd": 6480,
+      "zminka": 6975,
+      "tvrzeni": 6920,
+      "icd_zminka": 4919,
+      "icd_tvrzeni": 4918,
+      "celkem": 331604
+    },
+    {
+      "klic": "83",
+      "stitek": "83 Epilepsy; convulsions",
+      "icd": 14105,
+      "zminka": 8005,
+      "tvrzeni": 7599,
+      "icd_zminka": 5596,
+      "icd_tvrzeni": 5500,
+      "celkem": 331604
+    },
+    {
+      "klic": "206",
+      "stitek": "206 Osteoporosis",
+      "icd": 15997,
+      "zminka": 19461,
+      "tvrzeni": 19380,
+      "icd_zminka": 13543,
+      "icd_tvrzeni": 13540,
+      "celkem": 331604
+    },
+    {
+      "klic": "58",
+      "stitek": "58 Other nutritional; endocrine; and metabolic disorders",
+      "icd": 58716,
+      "zminka": 45111,
+      "tvrzeni": 44618,
+      "icd_zminka": 30867,
+      "icd_tvrzeni": 30755,
+      "celkem": 331604
+    },
+    {
+      "klic": "657",
+      "stitek": "657 Mood disorders",
+      "icd": 71457,
+      "zminka": 96249,
+      "tvrzeni": 94650,
+      "icd_zminka": 65105,
+      "icd_tvrzeni": 65012,
+      "celkem": 331604
+    },
+    {
+      "klic": "95",
+      "stitek": "95 Other nervous system disorders",
+      "icd": 67363,
+      "zminka": 36837,
+      "tvrzeni": 36620,
+      "icd_zminka": 24851,
+      "icd_tvrzeni": 24795,
+      "celkem": 331604
+    },
+    {
+      "klic": "101",
+      "stitek": "101 Coronary atherosclerosis and other heart disease",
+      "icd": 74601,
+      "zminka": 100548,
+      "tvrzeni": 93055,
+      "icd_zminka": 67595,
+      "icd_tvrzeni": 66977,
+      "celkem": 331604
+    },
+    {
+      "klic": "144",
+      "stitek": "144 Regional enteritis and ulcerative colitis",
+      "icd": 7738,
+      "zminka": 9571,
+      "tvrzeni": 9437,
+      "icd_zminka": 6422,
+      "icd_tvrzeni": 6410,
+      "celkem": 331604
+    },
+    {
+      "klic": "59",
+      "stitek": "59 Deficiency and other anemia",
+      "icd": 77876,
+      "zminka": 87504,
+      "tvrzeni": 86943,
+      "icd_zminka": 57843,
+      "icd_tvrzeni": 57769,
+      "celkem": 331604
+    },
+    {
+      "klic": "62",
+      "stitek": "62 Coagulation and hemorrhagic disorders",
+      "icd": 29849,
+      "zminka": 26217,
+      "tvrzeni": 25752,
+      "icd_zminka": 17240,
+      "icd_tvrzeni": 17179,
+      "celkem": 331604
+    },
+    {
+      "klic": "99",
+      "stitek": "99 Hypertension with complications and secondary hypertension",
+      "icd": 60537,
+      "zminka": 5058,
+      "tvrzeni": 4995,
+      "icd_zminka": 3320,
+      "icd_tvrzeni": 3287,
+      "celkem": 331604
+    },
+    {
+      "klic": "199",
+      "stitek": "199 Chronic ulcer of skin",
+      "icd": 15739,
+      "zminka": 5895,
+      "tvrzeni": 4911,
+      "icd_zminka": 3844,
+      "icd_tvrzeni": 3806,
+      "celkem": 331604
+    },
+    {
+      "klic": "162",
+      "stitek": "162 Other diseases of bladder and urethra",
+      "icd": 5399,
+      "zminka": 4333,
+      "tvrzeni": 4323,
+      "icd_zminka": 2805,
+      "icd_tvrzeni": 2804,
+      "celkem": 331604
+    },
+    {
+      "klic": "33",
+      "stitek": "33 Cancer of kidney and renal pelvis",
+      "icd": 4566,
+      "zminka": 5510,
+      "tvrzeni": 5405,
+      "icd_zminka": 3471,
+      "icd_tvrzeni": 3450,
+      "celkem": 331604
+    },
+    {
+      "klic": "128",
+      "stitek": "128 Asthma",
+      "icd": 29472,
+      "zminka": 42595,
+      "tvrzeni": 41851,
+      "icd_zminka": 26213,
+      "icd_tvrzeni": 26173,
+      "celkem": 331604
+    },
+    {
+      "klic": "88",
+      "stitek": "88 Glaucoma",
+      "icd": 9114,
+      "zminka": 13455,
+      "tvrzeni": 13403,
+      "icd_zminka": 8207,
+      "icd_tvrzeni": 8204,
+      "celkem": 331604
+    },
+    {
+      "klic": "652",
+      "stitek": "652 Attention-deficit, conduct, and disruptive behavior disorders",
+      "icd": 3425,
+      "zminka": 4150,
+      "tvrzeni": 4134,
+      "icd_zminka": 2513,
+      "icd_tvrzeni": 2511,
+      "celkem": 331604
+    },
+    {
+      "klic": "229",
+      "stitek": "229 Fracture of upper limb",
+      "icd": 4484,
+      "zminka": 4315,
+      "tvrzeni": 4278,
+      "icd_zminka": 2581,
+      "icd_tvrzeni": 2576,
+      "celkem": 331604
+    },
+    {
+      "klic": "42",
+      "stitek": "42 Secondary malignancies",
+      "icd": 20597,
+      "zminka": 30010,
+      "tvrzeni": 28095,
+      "icd_zminka": 17751,
+      "icd_tvrzeni": 17526,
+      "celkem": 331604
+    },
+    {
+      "klic": "238",
+      "stitek": "238 Complications of surgical procedures or medical care",
+      "icd": 39858,
+      "zminka": 3074,
+      "tvrzeni": 2860,
+      "icd_zminka": 1803,
+      "icd_tvrzeni": 1762,
+      "celkem": 331604
+    },
+    {
+      "klic": "32",
+      "stitek": "32 Cancer of bladder",
+      "icd": 3923,
+      "zminka": 5007,
+      "tvrzeni": 4789,
+      "icd_zminka": 2918,
+      "icd_tvrzeni": 2905,
+      "celkem": 331604
+    },
+    {
+      "klic": "151",
+      "stitek": "151 Other liver diseases",
+      "icd": 24395,
+      "zminka": 31001,
+      "tvrzeni": 30109,
+      "icd_zminka": 18055,
+      "icd_tvrzeni": 17967,
+      "celkem": 331604
+    },
+    {
+      "klic": "129",
+      "stitek": "129 Aspiration pneumonitis; food/vomitus",
+      "icd": 6674,
+      "zminka": 7290,
+      "tvrzeni": 7215,
+      "icd_zminka": 4238,
+      "icd_tvrzeni": 4232,
+      "celkem": 331604
+    },
+    {
+      "klic": "23",
+      "stitek": "23 Other non-epithelial cancer of skin",
+      "icd": 8711,
+      "zminka": 4364,
+      "tvrzeni": 4360,
+      "icd_zminka": 2536,
+      "icd_tvrzeni": 2535,
+      "celkem": 331604
+    },
+    {
+      "klic": "181",
+      "stitek": "181 Other complications of pregnancy",
+      "icd": 3555,
+      "zminka": 358,
+      "tvrzeni": 355,
+      "icd_zminka": 207,
+      "icd_tvrzeni": 206,
+      "celkem": 331604
+    },
+    {
+      "klic": "234",
+      "stitek": "234 Crushing injury or internal injury",
+      "icd": 3818,
+      "zminka": 1827,
+      "tvrzeni": 1753,
+      "icd_zminka": 1049,
+      "icd_tvrzeni": 1038,
+      "celkem": 331604
+    },
+    {
+      "klic": "653",
+      "stitek": "653 Delirium, dementia, and amnestic and other cognitive disorders",
+      "icd": 21816,
+      "zminka": 30657,
+      "tvrzeni": 30130,
+      "icd_zminka": 17484,
+      "icd_tvrzeni": 17444,
+      "celkem": 331604
+    },
+    {
+      "klic": "55",
+      "stitek": "55 Fluid and electrolyte disorders",
+      "icd": 74580,
+      "zminka": 89305,
+      "tvrzeni": 87173,
+      "icd_zminka": 50754,
+      "icd_tvrzeni": 50455,
+      "celkem": 331604
+    },
+    {
+      "klic": "98",
+      "stitek": "98 Essential hypertension",
+      "icd": 128563,
+      "zminka": 214811,
+      "tvrzeni": 213124,
+      "icd_zminka": 121983,
+      "icd_tvrzeni": 121852,
+      "celkem": 331604
+    },
+    {
+      "klic": "233",
+      "stitek": "233 Intracranial injury",
+      "icd": 7126,
+      "zminka": 4773,
+      "tvrzeni": 4672,
+      "icd_zminka": 2695,
+      "icd_tvrzeni": 2685,
+      "celkem": 331604
+    },
+    {
+      "klic": "159",
+      "stitek": "159 Urinary tract infections",
+      "icd": 31762,
+      "zminka": 49248,
+      "tvrzeni": 47157,
+      "icd_zminka": 27744,
+      "icd_tvrzeni": 27686,
+      "celkem": 331604
+    },
+    {
+      "klic": "211",
+      "stitek": "211 Other connective tissue disease",
+      "icd": 41096,
+      "zminka": 17420,
+      "tvrzeni": 17184,
+      "icd_zminka": 9685,
+      "icd_tvrzeni": 9637,
+      "celkem": 331604
+    },
+    {
+      "klic": "661",
+      "stitek": "661 Substance-related disorders",
+      "icd": 27659,
+      "zminka": 11895,
+      "tvrzeni": 11421,
+      "icd_zminka": 6532,
+      "icd_tvrzeni": 6433,
+      "celkem": 331604
+    },
+    {
+      "klic": "29",
+      "stitek": "29 Cancer of prostate",
+      "icd": 10948,
+      "zminka": 15682,
+      "tvrzeni": 15316,
+      "icd_zminka": 8556,
+      "icd_tvrzeni": 8527,
+      "celkem": 331604
+    },
+    {
+      "klic": "197",
+      "stitek": "197 Skin and subcutaneous tissue infections",
+      "icd": 15126,
+      "zminka": 20210,
+      "tvrzeni": 19381,
+      "icd_zminka": 10667,
+      "icd_tvrzeni": 10616,
+      "celkem": 331604
+    },
+    {
+      "klic": "114",
+      "stitek": "114 Peripheral and visceral atherosclerosis",
+      "icd": 18428,
+      "zminka": 25921,
+      "tvrzeni": 25496,
+      "icd_zminka": 13606,
+      "icd_tvrzeni": 13565,
+      "celkem": 331604
+    },
+    {
+      "klic": "39",
+      "stitek": "39 Leukemias",
+      "icd": 5973,
+      "zminka": 10866,
+      "tvrzeni": 10519,
+      "icd_zminka": 5692,
+      "icd_tvrzeni": 5661,
+      "celkem": 331604
+    },
+    {
+      "klic": "670",
+      "stitek": "670 Miscellaneous mental health disorders",
+      "icd": 3847,
+      "zminka": 2073,
+      "tvrzeni": 2030,
+      "icd_zminka": 1072,
+      "icd_tvrzeni": 1066,
+      "celkem": 331604
+    },
+    {
+      "klic": "105",
+      "stitek": "105 Conduction disorders",
+      "icd": 22725,
+      "zminka": 16078,
+      "tvrzeni": 15836,
+      "icd_zminka": 7975,
+      "icd_tvrzeni": 7941,
+      "celkem": 331604
+    },
+    {
+      "klic": "141",
+      "stitek": "141 Other disorders of stomach and duodenum",
+      "icd": 10253,
+      "zminka": 10094,
+      "tvrzeni": 9925,
+      "icd_zminka": 4965,
+      "icd_tvrzeni": 4954,
+      "celkem": 331604
+    },
+    {
+      "klic": "651",
+      "stitek": "651 Anxiety disorders",
+      "icd": 44789,
+      "zminka": 83725,
+      "tvrzeni": 82584,
+      "icd_zminka": 40071,
+      "icd_tvrzeni": 40012,
+      "celkem": 331604
+    },
+    {
+      "klic": "87",
+      "stitek": "87 Retinal detachments; defects; vascular occlusion; and retinopathy",
+      "icd": 8343,
+      "zminka": 13985,
+      "tvrzeni": 13788,
+      "icd_zminka": 6586,
+      "icd_tvrzeni": 6576,
+      "celkem": 331604
+    },
+    {
+      "klic": "203",
+      "stitek": "203 Osteoarthritis",
+      "icd": 21192,
+      "zminka": 31355,
+      "tvrzeni": 31270,
+      "icd_zminka": 14617,
+      "icd_tvrzeni": 14611,
+      "celkem": 331604
+    },
+    {
+      "klic": "44",
+      "stitek": "44 Neoplasms of unspecified nature or uncertain behavior",
+      "icd": 6462,
+      "zminka": 3824,
+      "tvrzeni": 3749,
+      "icd_zminka": 1782,
+      "icd_tvrzeni": 1775,
+      "celkem": 331604
+    },
+    {
+      "klic": "16",
+      "stitek": "16 Cancer of liver and intrahepatic bile duct",
+      "icd": 4775,
+      "zminka": 8427,
+      "tvrzeni": 7996,
+      "icd_zminka": 3923,
+      "icd_tvrzeni": 3916,
+      "celkem": 331604
+    },
+    {
+      "klic": "152",
+      "stitek": "152 Pancreatic disorders (not diabetes)",
+      "icd": 10694,
+      "zminka": 20134,
+      "tvrzeni": 19567,
+      "icd_zminka": 9250,
+      "icd_tvrzeni": 9227,
+      "celkem": 331604
+    },
+    {
+      "klic": "22",
+      "stitek": "22 Melanomas of skin",
+      "icd": 3828,
+      "zminka": 7574,
+      "tvrzeni": 7422,
+      "icd_zminka": 3432,
+      "icd_tvrzeni": 3427,
+      "celkem": 331604
+    },
+    {
+      "klic": "84",
+      "stitek": "84 Headache; including migraine",
+      "icd": 10659,
+      "zminka": 21390,
+      "tvrzeni": 20888,
+      "icd_zminka": 9373,
+      "icd_tvrzeni": 9352,
+      "celkem": 331604
+    },
+    {
+      "klic": "6",
+      "stitek": "6 Hepatitis",
+      "icd": 18990,
+      "zminka": 37921,
+      "tvrzeni": 37682,
+      "icd_zminka": 16483,
+      "icd_tvrzeni": 16474,
+      "celkem": 331604
+    },
+    {
+      "klic": "89",
+      "stitek": "89 Blindness and vision defects",
+      "icd": 7686,
+      "zminka": 6026,
+      "tvrzeni": 5770,
+      "icd_zminka": 2565,
+      "icd_tvrzeni": 2524,
+      "celkem": 331604
+    },
+    {
+      "klic": "121",
+      "stitek": "121 Other diseases of veins and lymphatics",
+      "icd": 8333,
+      "zminka": 12550,
+      "tvrzeni": 12090,
+      "icd_zminka": 5256,
+      "icd_tvrzeni": 5236,
+      "celkem": 331604
+    },
+    {
+      "klic": "231",
+      "stitek": "231 Other fractures",
+      "icd": 8416,
+      "zminka": 11547,
+      "tvrzeni": 10576,
+      "icd_zminka": 4828,
+      "icd_tvrzeni": 4748,
+      "celkem": 331604
+    },
+    {
+      "klic": "659",
+      "stitek": "659 Schizophrenia and other psychotic disorders",
+      "icd": 7116,
+      "zminka": 15554,
+      "tvrzeni": 14219,
+      "icd_zminka": 6261,
+      "icd_tvrzeni": 6248,
+      "celkem": 331604
+    },
+    {
+      "klic": "82",
+      "stitek": "82 Paralysis",
+      "icd": 7224,
+      "zminka": 9933,
+      "tvrzeni": 9820,
+      "icd_zminka": 3995,
+      "icd_tvrzeni": 3985,
+      "celkem": 331604
+    },
+    {
+      "klic": "24",
+      "stitek": "24 Cancer of breast",
+      "icd": 13381,
+      "zminka": 27589,
+      "tvrzeni": 26800,
+      "icd_zminka": 10939,
+      "icd_tvrzeni": 10903,
+      "celkem": 331604
+    },
+    {
+      "klic": "207",
+      "stitek": "207 Pathological fracture",
+      "icd": 3596,
+      "zminka": 2130,
+      "tvrzeni": 1869,
+      "icd_zminka": 840,
+      "icd_tvrzeni": 824,
+      "celkem": 331604
+    },
+    {
+      "klic": "210",
+      "stitek": "210 Systemic lupus erythematosus and connective tissue disorders",
+      "icd": 4323,
+      "zminka": 7988,
+      "tvrzeni": 7791,
+      "icd_zminka": 3069,
+      "icd_tvrzeni": 3063,
+      "celkem": 331604
+    },
+    {
+      "klic": "149",
+      "stitek": "149 Biliary tract disease",
+      "icd": 15815,
+      "zminka": 34883,
+      "tvrzeni": 31979,
+      "icd_zminka": 13387,
+      "icd_tvrzeni": 13196,
+      "celkem": 331604
+    },
+    {
+      "klic": "103",
+      "stitek": "103 Pulmonary heart disease",
+      "icd": 25032,
+      "zminka": 43063,
+      "tvrzeni": 35741,
+      "icd_zminka": 16175,
+      "icd_tvrzeni": 15683,
+      "celkem": 331604
+    },
+    {
+      "klic": "205",
+      "stitek": "205 Spondylosis; intervertebral disc disorders; other back problems",
+      "icd": 33960,
+      "zminka": 69522,
+      "tvrzeni": 67166,
+      "icd_zminka": 25716,
+      "icd_tvrzeni": 25583,
+      "celkem": 331604
+    },
+    {
+      "klic": "117",
+      "stitek": "117 Other circulatory disease",
+      "icd": 39815,
+      "zminka": 41090,
+      "tvrzeni": 40084,
+      "icd_zminka": 14885,
+      "icd_tvrzeni": 14756,
+      "celkem": 331604
+    },
+    {
+      "klic": "148",
+      "stitek": "148 Peritonitis and intestinal abscess",
+      "icd": 4020,
+      "zminka": 4664,
+      "tvrzeni": 4091,
+      "icd_zminka": 1669,
+      "icd_tvrzeni": 1660,
+      "celkem": 331604
+    },
+    {
+      "klic": "96",
+      "stitek": "96 Heart valve disorders",
+      "icd": 29823,
+      "zminka": 64839,
+      "tvrzeni": 63550,
+      "icd_zminka": 22749,
+      "icd_tvrzeni": 22683,
+      "celkem": 331604
+    },
+    {
+      "klic": "163",
+      "stitek": "163 Genitourinary symptoms and ill-defined conditions",
+      "icd": 7223,
+      "zminka": 1837,
+      "tvrzeni": 1749,
+      "icd_zminka": 642,
+      "icd_tvrzeni": 633,
+      "celkem": 331604
+    },
+    {
+      "klic": "4",
+      "stitek": "4 Mycoses",
+      "icd": 8483,
+      "zminka": 11454,
+      "tvrzeni": 9550,
+      "icd_zminka": 3998,
+      "icd_tvrzeni": 3897,
+      "celkem": 331604
+    },
+    {
+      "klic": "198",
+      "stitek": "198 Other inflammatory condition of skin",
+      "icd": 7862,
+      "zminka": 11657,
+      "tvrzeni": 11417,
+      "icd_zminka": 4064,
+      "icd_tvrzeni": 4048,
+      "celkem": 331604
+    },
+    {
+      "klic": "201",
+      "stitek": "201 Infective arthritis and osteomyelitis (except that caused by tuberculosis or sexually transmitted disease)",
+      "icd": 6098,
+      "zminka": 14009,
+      "tvrzeni": 12862,
+      "icd_zminka": 4862,
+      "icd_tvrzeni": 4815,
+      "celkem": 331604
+    },
+    {
+      "klic": "17",
+      "stitek": "17 Cancer of pancreas",
+      "icd": 3325,
+      "zminka": 8449,
+      "tvrzeni": 8134,
+      "icd_zminka": 2907,
+      "icd_tvrzeni": 2885,
+      "celkem": 331604
+    },
+    {
+      "klic": "81",
+      "stitek": "81 Other hereditary and degenerative nervous system conditions",
+      "icd": 10330,
+      "zminka": 5912,
+      "tvrzeni": 4376,
+      "icd_zminka": 2007,
+      "icd_tvrzeni": 1935,
+      "celkem": 331604
+    },
+    {
+      "klic": "19",
+      "stitek": "19 Cancer of bronchus; lung",
+      "icd": 8975,
+      "zminka": 21599,
+      "tvrzeni": 21073,
+      "icd_zminka": 7086,
+      "icd_tvrzeni": 7052,
+      "celkem": 331604
+    },
+    {
+      "klic": "156",
+      "stitek": "156 Nephritis; nephrosis; renal sclerosis",
+      "icd": 5801,
+      "zminka": 3075,
+      "tvrzeni": 2982,
+      "icd_zminka": 972,
+      "icd_tvrzeni": 966,
+      "celkem": 331604
+    },
+    {
+      "klic": "145",
+      "stitek": "145 Intestinal obstruction without hernia",
+      "icd": 9180,
+      "zminka": 24514,
+      "tvrzeni": 20151,
+      "icd_zminka": 7743,
+      "icd_tvrzeni": 7639,
+      "celkem": 331604
+    },
+    {
+      "klic": "212",
+      "stitek": "212 Other bone disease and musculoskeletal deformities",
+      "icd": 12260,
+      "zminka": 2700,
+      "tvrzeni": 2501,
+      "icd_zminka": 839,
+      "icd_tvrzeni": 819,
+      "celkem": 331604
+    },
+    {
+      "klic": "5",
+      "stitek": "5 HIV infection",
+      "icd": 6349,
+      "zminka": 20525,
+      "tvrzeni": 20340,
+      "icd_zminka": 6302,
+      "icd_tvrzeni": 6299,
+      "celkem": 331604
+    },
+    {
+      "klic": "115",
+      "stitek": "115 Aortic; peripheral; and visceral artery aneurysms",
+      "icd": 7592,
+      "zminka": 17128,
+      "tvrzeni": 13046,
+      "icd_zminka": 5189,
+      "icd_tvrzeni": 5097,
+      "celkem": 331604
+    },
+    {
+      "klic": "253",
+      "stitek": "253 Allergic reactions",
+      "icd": 8466,
+      "zminka": 9266,
+      "tvrzeni": 8987,
+      "icd_zminka": 2713,
+      "icd_tvrzeni": 2665,
+      "celkem": 331604
+    },
+    {
+      "klic": "140",
+      "stitek": "140 Gastritis and duodenitis",
+      "icd": 5947,
+      "zminka": 17366,
+      "tvrzeni": 17221,
+      "icd_zminka": 5048,
+      "icd_tvrzeni": 5036,
+      "celkem": 331604
+    },
+    {
+      "klic": "139",
+      "stitek": "139 Gastroduodenal ulcer (except hemorrhage)",
+      "icd": 5804,
+      "zminka": 13656,
+      "tvrzeni": 13363,
+      "icd_zminka": 3952,
+      "icd_tvrzeni": 3932,
+      "celkem": 331604
+    },
+    {
+      "klic": "146",
+      "stitek": "146 Diverticulosis and diverticulitis",
+      "icd": 9562,
+      "zminka": 29225,
+      "tvrzeni": 28623,
+      "icd_zminka": 8419,
+      "icd_tvrzeni": 8408,
+      "celkem": 331604
+    },
+    {
+      "klic": "118",
+      "stitek": "118 Phlebitis; thrombophlebitis and thromboembolism",
+      "icd": 27382,
+      "zminka": 77713,
+      "tvrzeni": 63718,
+      "icd_zminka": 21872,
+      "icd_tvrzeni": 21237,
+      "celkem": 331604
+    },
+    {
+      "klic": "51",
+      "stitek": "51 Other endocrine disorders",
+      "icd": 12356,
+      "zminka": 21493,
+      "tvrzeni": 21036,
+      "icd_zminka": 5886,
+      "icd_tvrzeni": 5834,
+      "celkem": 331604
+    },
+    {
+      "klic": "3",
+      "stitek": "3 Bacterial infection; unspecified site",
+      "icd": 32312,
+      "zminka": 4346,
+      "tvrzeni": 3939,
+      "icd_zminka": 1166,
+      "icd_tvrzeni": 1131,
+      "celkem": 331604
+    },
+    {
+      "klic": "135",
+      "stitek": "135 Intestinal infection",
+      "icd": 9182,
+      "zminka": 25413,
+      "tvrzeni": 24894,
+      "icd_zminka": 6708,
+      "icd_tvrzeni": 6664,
+      "celkem": 331604
+    },
+    {
+      "klic": "63",
+      "stitek": "63 Diseases of white blood cells",
+      "icd": 20209,
+      "zminka": 55589,
+      "tvrzeni": 47814,
+      "icd_zminka": 14463,
+      "icd_tvrzeni": 14339,
+      "celkem": 331604
+    },
+    {
+      "klic": "120",
+      "stitek": "120 Hemorrhoids",
+      "icd": 4225,
+      "zminka": 13231,
+      "tvrzeni": 12736,
+      "icd_zminka": 3369,
+      "icd_tvrzeni": 3346,
+      "celkem": 331604
+    },
+    {
+      "klic": "143",
+      "stitek": "143 Abdominal hernia",
+      "icd": 10187,
+      "zminka": 33883,
+      "tvrzeni": 33471,
+      "icd_zminka": 8254,
+      "icd_tvrzeni": 8232,
+      "celkem": 331604
+    },
+    {
+      "klic": "134",
+      "stitek": "134 Other upper respiratory disease",
+      "icd": 7690,
+      "zminka": 7785,
+      "tvrzeni": 7698,
+      "icd_zminka": 1836,
+      "icd_tvrzeni": 1828,
+      "celkem": 331604
+    },
+    {
+      "klic": "160",
+      "stitek": "160 Calculus of urinary tract",
+      "icd": 5328,
+      "zminka": 19252,
+      "tvrzeni": 17879,
+      "icd_zminka": 4486,
+      "icd_tvrzeni": 4472,
+      "celkem": 331604
+    },
+    {
+      "klic": "230",
+      "stitek": "230 Fracture of lower limb",
+      "icd": 5179,
+      "zminka": 11780,
+      "tvrzeni": 11547,
+      "icd_zminka": 2698,
+      "icd_tvrzeni": 2683,
+      "celkem": 331604
+    },
+    {
+      "klic": "161",
+      "stitek": "161 Other diseases of kidney and ureters",
+      "icd": 9804,
+      "zminka": 20445,
+      "tvrzeni": 12556,
+      "icd_zminka": 4515,
+      "icd_tvrzeni": 4125,
+      "celkem": 331604
+    },
+    {
+      "klic": "14",
+      "stitek": "14 Cancer of colon",
+      "icd": 6254,
+      "zminka": 20984,
+      "tvrzeni": 17974,
+      "icd_zminka": 4568,
+      "icd_tvrzeni": 4495,
+      "celkem": 331604
+    },
+    {
+      "klic": "7",
+      "stitek": "7 Viral infection",
+      "icd": 5931,
+      "zminka": 11548,
+      "tvrzeni": 11337,
+      "icd_zminka": 2431,
+      "icd_tvrzeni": 2407,
+      "celkem": 331604
+    },
+    {
+      "klic": "126",
+      "stitek": "126 Other upper respiratory infections",
+      "icd": 4884,
+      "zminka": 17862,
+      "tvrzeni": 15509,
+      "icd_zminka": 3612,
+      "icd_tvrzeni": 3592,
+      "celkem": 331604
+    },
+    {
+      "klic": "8",
+      "stitek": "8 Other infections; including parasitic",
+      "icd": 4834,
+      "zminka": 4263,
+      "tvrzeni": 4197,
+      "icd_zminka": 859,
+      "icd_tvrzeni": 855,
+      "celkem": 331604
+    },
+    {
+      "klic": "244",
+      "stitek": "244 Other injuries and conditions due to external causes",
+      "icd": 14768,
+      "zminka": 1783,
+      "tvrzeni": 1747,
+      "icd_zminka": 344,
+      "icd_tvrzeni": 339,
+      "celkem": 331604
+    },
+    {
+      "klic": "97",
+      "stitek": "97 Peri-; endo-; and myocarditis; cardiomyopathy (except that caused by tuberculosis or sexually transmitted disease)",
+      "icd": 13937,
+      "zminka": 67697,
+      "tvrzeni": 44587,
+      "icd_zminka": 12442,
+      "icd_tvrzeni": 12030,
+      "celkem": 331604
+    },
+    {
+      "klic": "239",
+      "stitek": "239 Superficial injury; contusion",
+      "icd": 5009,
+      "zminka": 10063,
+      "tvrzeni": 9068,
+      "icd_zminka": 1820,
+      "icd_tvrzeni": 1779,
+      "celkem": 331604
+    },
+    {
+      "klic": "94",
+      "stitek": "94 Other ear and sense organ disorders",
+      "icd": 5072,
+      "zminka": 16333,
+      "tvrzeni": 15633,
+      "icd_zminka": 2946,
+      "icd_tvrzeni": 2923,
+      "celkem": 331604
+    },
+    {
+      "klic": "155",
+      "stitek": "155 Other gastrointestinal disorders",
+      "icd": 42413,
+      "zminka": 175281,
+      "tvrzeni": 166393,
+      "icd_zminka": 30981,
+      "icd_tvrzeni": 30513,
+      "celkem": 331604
+    },
+    {
+      "klic": "106",
+      "stitek": "106 Cardiac dysrhythmias",
+      "icd": 8818,
+      "zminka": 29350,
+      "tvrzeni": 20215,
+      "icd_zminka": 5084,
+      "icd_tvrzeni": 4732,
+      "celkem": 331604
+    },
+    {
+      "klic": "200",
+      "stitek": "200 Other skin disorders",
+      "icd": 4076,
+      "zminka": 5119,
+      "tvrzeni": 4992,
+      "icd_zminka": 882,
+      "icd_tvrzeni": 879,
+      "celkem": 331604
+    },
+    {
+      "klic": "153",
+      "stitek": "153 Gastrointestinal hemorrhage",
+      "icd": 11591,
+      "zminka": 59003,
+      "tvrzeni": 52573,
+      "icd_zminka": 9170,
+      "icd_tvrzeni": 8899,
+      "celkem": 331604
+    },
+    {
+      "klic": "133",
+      "stitek": "133 Other lower respiratory disease",
+      "icd": 11349,
+      "zminka": 41213,
+      "tvrzeni": 32818,
+      "icd_zminka": 5892,
+      "icd_tvrzeni": 5607,
+      "celkem": 331604
+    },
+    {
+      "klic": "47",
+      "stitek": "47 Other and unspecified benign neoplasm",
+      "icd": 11565,
+      "zminka": 9188,
+      "tvrzeni": 9106,
+      "icd_zminka": 1300,
+      "icd_tvrzeni": 1297,
+      "celkem": 331604
+    },
+    {
+      "klic": "130",
+      "stitek": "130 Pleurisy; pneumothorax; pulmonary collapse",
+      "icd": 15525,
+      "zminka": 105617,
+      "tvrzeni": 93630,
+      "icd_zminka": 13774,
+      "icd_tvrzeni": 13647,
+      "celkem": 331604
+    },
+    {
+      "klic": "204",
+      "stitek": "204 Other non-traumatic joint disorders",
+      "icd": 11330,
+      "zminka": 6644,
+      "tvrzeni": 5845,
+      "icd_zminka": 816,
+      "icd_tvrzeni": 777,
+      "celkem": 331604
+    },
+    {
+      "klic": "213",
+      "stitek": "213 Cardiac and circulatory congenital anomalies",
+      "icd": 4375,
+      "zminka": 27665,
+      "tvrzeni": 11712,
+      "icd_zminka": 2665,
+      "icd_tvrzeni": 2196,
+      "celkem": 331604
+    },
+    {
+      "klic": "91",
+      "stitek": "91 Other eye disorders",
+      "icd": 4762,
+      "zminka": 30937,
+      "tvrzeni": 15701,
+      "icd_zminka": 1675,
+      "icd_tvrzeni": 1251,
+      "celkem": 331604
+    }
+  ],
+  "symptoms": [
+    {
+      "klic": "R33",
+      "stitek": "R33 Retention of urine",
+      "icd": 13341,
+      "zminka": 16201,
+      "tvrzeni": 15544,
+      "icd_zminka": 9777,
+      "icd_tvrzeni": 9759,
+      "celkem": 331604
+    },
+    {
+      "klic": "R62",
+      "stitek": "R62 Lack of expected normal physiological development in childhood and adults",
+      "icd": 3785,
+      "zminka": 5370,
+      "tvrzeni": 5294,
+      "icd_zminka": 2608,
+      "icd_tvrzeni": 2607,
+      "celkem": 331604
+    },
+    {
+      "klic": "R18",
+      "stitek": "R18 Ascites",
+      "icd": 7781,
+      "zminka": 25346,
+      "tvrzeni": 21425,
+      "icd_zminka": 6996,
+      "icd_tvrzeni": 6970,
+      "celkem": 331604
+    },
+    {
+      "klic": "R57",
+      "stitek": "R57 Shock, not elsewhere classified",
+      "icd": 4480,
+      "zminka": 12109,
+      "tvrzeni": 11798,
+      "icd_zminka": 2934,
+      "icd_tvrzeni": 2925,
+      "celkem": 331604
+    },
+    {
+      "klic": "R32",
+      "stitek": "R32 Unspecified urinary incontinence",
+      "icd": 4219,
+      "zminka": 11204,
+      "tvrzeni": 10290,
+      "icd_zminka": 2534,
+      "icd_tvrzeni": 2519,
+      "celkem": 331604
+    },
+    {
+      "klic": "R13",
+      "stitek": "R13 Aphagia and dysphagia",
+      "icd": 8150,
+      "zminka": 27655,
+      "tvrzeni": 24937,
+      "icd_zminka": 6074,
+      "icd_tvrzeni": 6005,
+      "celkem": 331604
+    },
+    {
+      "klic": "R47",
+      "stitek": "R47 Speech disturbances, not elsewhere classified",
+      "icd": 5734,
+      "zminka": 26015,
+      "tvrzeni": 18757,
+      "icd_zminka": 4681,
+      "icd_tvrzeni": 4528,
+      "celkem": 331604
+    },
+    {
+      "klic": "R09",
+      "stitek": "R09 Other symptoms and signs involving the circulatory and respiratory system",
+      "icd": 10224,
+      "zminka": 12447,
+      "tvrzeni": 11507,
+      "icd_zminka": 2219,
+      "icd_tvrzeni": 2171,
+      "celkem": 331604
+    },
+    {
+      "klic": "R26",
+      "stitek": "R26 Abnormalities of gait and mobility",
+      "icd": 4439,
+      "zminka": 9347,
+      "tvrzeni": 9062,
+      "icd_zminka": 1613,
+      "icd_tvrzeni": 1607,
+      "celkem": 331604
+    },
+    {
+      "klic": "R45",
+      "stitek": "R45 Symptoms and signs involving emotional state",
+      "icd": 6245,
+      "zminka": 32125,
+      "tvrzeni": 30510,
+      "icd_zminka": 5162,
+      "icd_tvrzeni": 5034,
+      "celkem": 331604
+    },
+    {
+      "klic": "R29",
+      "stitek": "R29 Other symptoms and signs involving the nervous and musculoskeletal systems",
+      "icd": 6389,
+      "zminka": 4399,
+      "tvrzeni": 2198,
+      "icd_zminka": 699,
+      "icd_tvrzeni": 535,
+      "celkem": 331604
+    },
+    {
+      "klic": "R55",
+      "stitek": "R55 Syncope and collapse",
+      "icd": 6217,
+      "zminka": 35572,
+      "tvrzeni": 31757,
+      "icd_zminka": 5357,
+      "icd_tvrzeni": 5307,
+      "celkem": 331604
+    },
+    {
+      "klic": "R00",
+      "stitek": "R00 Abnormalities of heart beat",
+      "icd": 18554,
+      "zminka": 103731,
+      "tvrzeni": 91419,
+      "icd_zminka": 14405,
+      "icd_tvrzeni": 14187,
+      "celkem": 331604
+    },
+    {
+      "klic": "R31",
+      "stitek": "R31 Hematuria",
+      "icd": 5366,
+      "zminka": 39344,
+      "tvrzeni": 33644,
+      "icd_zminka": 4251,
+      "icd_tvrzeni": 4215,
+      "celkem": 331604
+    },
+    {
+      "klic": "R56",
+      "stitek": "R56 Convulsions, not elsewhere classified",
+      "icd": 4242,
+      "zminka": 47426,
+      "tvrzeni": 42272,
+      "icd_zminka": 4068,
+      "icd_tvrzeni": 4043,
+      "celkem": 331604
+    },
+    {
+      "klic": "R40",
+      "stitek": "R40 Somnolence, stupor and coma",
+      "icd": 3817,
+      "zminka": 13499,
+      "tvrzeni": 13271,
+      "icd_zminka": 1135,
+      "icd_tvrzeni": 1128,
+      "celkem": 331604
+    },
+    {
+      "klic": "R10",
+      "stitek": "R10 Abdominal and pelvic pain",
+      "icd": 13118,
+      "zminka": 145480,
+      "tvrzeni": 130137,
+      "icd_zminka": 11778,
+      "icd_tvrzeni": 11641,
+      "celkem": 331604
+    },
+    {
+      "klic": "R19",
+      "stitek": "R19 Other symptoms and signs involving the digestive system and abdomen",
+      "icd": 12391,
+      "zminka": 132598,
+      "tvrzeni": 108630,
+      "icd_zminka": 10065,
+      "icd_tvrzeni": 9743,
+      "celkem": 331604
+    },
+    {
+      "klic": "R11",
+      "stitek": "R11 Nausea and vomiting",
+      "icd": 14022,
+      "zminka": 196020,
+      "tvrzeni": 173262,
+      "icd_zminka": 13225,
+      "icd_tvrzeni": 13087,
+      "celkem": 331604
+    },
+    {
+      "klic": "R07",
+      "stitek": "R07 Pain in throat and chest",
+      "icd": 12243,
+      "zminka": 178612,
+      "tvrzeni": 132463,
+      "icd_zminka": 11173,
+      "icd_tvrzeni": 10841,
+      "celkem": 331604
+    },
+    {
+      "klic": "R41",
+      "stitek": "R41 Other symptoms and signs involving cognitive functions and awareness",
+      "icd": 5632,
+      "zminka": 71403,
+      "tvrzeni": 67412,
+      "icd_zminka": 4310,
+      "icd_tvrzeni": 4264,
+      "celkem": 331604
+    },
+    {
+      "klic": "R63",
+      "stitek": "R63 Symptoms and signs concerning food and fluid intake",
+      "icd": 5870,
+      "zminka": 80268,
+      "tvrzeni": 62192,
+      "icd_zminka": 4466,
+      "icd_tvrzeni": 4370,
+      "celkem": 331604
+    },
+    {
+      "klic": "R50",
+      "stitek": "R50 Fever of other and unknown origin",
+      "icd": 10105,
+      "zminka": 173393,
+      "tvrzeni": 137885,
+      "icd_zminka": 8984,
+      "icd_tvrzeni": 8822,
+      "celkem": 331604
+    },
+    {
+      "klic": "R51",
+      "stitek": "R51 Headache",
+      "icd": 5740,
+      "zminka": 100391,
+      "tvrzeni": 68746,
+      "icd_zminka": 4995,
+      "icd_tvrzeni": 4876,
+      "celkem": 331604
+    },
+    {
+      "klic": "R53",
+      "stitek": "R53 Malaise and fatigue",
+      "icd": 4848,
+      "zminka": 112153,
+      "tvrzeni": 103468,
+      "icd_zminka": 4242,
+      "icd_tvrzeni": 4207,
+      "celkem": 331604
+    },
+    {
+      "klic": "R42",
+      "stitek": "R42 Dizziness and giddiness",
+      "icd": 3508,
+      "zminka": 89571,
+      "tvrzeni": 80178,
+      "icd_zminka": 2783,
+      "icd_tvrzeni": 2744,
+      "celkem": 331604
+    },
+    {
+      "klic": "R06",
+      "stitek": "R06 Abnormalities of breathing",
+      "icd": 5718,
+      "zminka": 216184,
+      "tvrzeni": 184422,
+      "icd_zminka": 4951,
+      "icd_tvrzeni": 4735,
+      "celkem": 331604
+    },
+    {
+      "klic": "R60",
+      "stitek": "R60 Edema, not elsewhere classified",
+      "icd": 4207,
+      "zminka": 239512,
+      "tvrzeni": 152794,
+      "icd_zminka": 4047,
+      "icd_tvrzeni": 3900,
+      "celkem": 331604
+    }
+  ],
+  "procedures": [
+    {
+      "klic": "50",
+      "stitek": "50 Extracorporeal circulation auxiliary to open heart procedures",
+      "icd": 8581,
+      "zminka": 2276,
+      "tvrzeni": 2243,
+      "icd_zminka": 2066,
+      "icd_tvrzeni": 2041,
+      "celkem": 331604
+    },
+    {
+      "klic": "58",
+      "stitek": "58 Hemodialysis",
+      "icd": 11346,
+      "zminka": 10849,
+      "tvrzeni": 10703,
+      "icd_zminka": 8119,
+      "icd_tvrzeni": 8101,
+      "celkem": 331604
+    },
+    {
+      "klic": "223",
+      "stitek": "223 Enteral and parenteral nutrition",
+      "icd": 16693,
+      "zminka": 14767,
+      "tvrzeni": 14597,
+      "icd_zminka": 10547,
+      "icd_tvrzeni": 10516,
+      "celkem": 331604
+    },
+    {
+      "klic": "4",
+      "stitek": "4 Diagnostic spinal tap",
+      "icd": 5595,
+      "zminka": 5835,
+      "tvrzeni": 5772,
+      "icd_zminka": 3743,
+      "icd_tvrzeni": 3731,
+      "celkem": 331604
+    },
+    {
+      "klic": "54",
+      "stitek": "54 Other vascular catheterization; not heart",
+      "icd": 32671,
+      "zminka": 31785,
+      "tvrzeni": 31546,
+      "icd_zminka": 19459,
+      "icd_tvrzeni": 19399,
+      "celkem": 331604
+    },
+    {
+      "klic": "88",
+      "stitek": "88 Abdominal paracentesis",
+      "icd": 6952,
+      "zminka": 7493,
+      "tvrzeni": 7271,
+      "icd_zminka": 4561,
+      "icd_tvrzeni": 4551,
+      "celkem": 331604
+    },
+    {
+      "klic": "98",
+      "stitek": "98 Other non-OR gastrointestinal therapeutic procedures",
+      "icd": 9438,
+      "zminka": 5827,
+      "tvrzeni": 5738,
+      "icd_zminka": 3530,
+      "icd_tvrzeni": 3513,
+      "celkem": 331604
+    },
+    {
+      "klic": "216",
+      "stitek": "216 Respiratory intubation and mechanical ventilation",
+      "icd": 17695,
+      "zminka": 30431,
+      "tvrzeni": 29413,
+      "icd_zminka": 15254,
+      "icd_tvrzeni": 15223,
+      "celkem": 331604
+    },
+    {
+      "klic": "37",
+      "stitek": "37 Diagnostic bronchoscopy and biopsy of bronchus",
+      "icd": 7285,
+      "zminka": 8921,
+      "tvrzeni": 8840,
+      "icd_zminka": 4436,
+      "icd_tvrzeni": 4432,
+      "celkem": 331604
+    },
+    {
+      "klic": "47",
+      "stitek": "47 Diagnostic cardiac catheterization; coronary arteriography",
+      "icd": 14218,
+      "zminka": 27031,
+      "tvrzeni": 26561,
+      "icd_zminka": 13152,
+      "icd_tvrzeni": 13150,
+      "celkem": 331604
+    },
+    {
+      "klic": "63",
+      "stitek": "63 Other non-OR therapeutic cardiovascular procedures",
+      "icd": 8955,
+      "zminka": 1292,
+      "tvrzeni": 1264,
+      "icd_zminka": 610,
+      "icd_tvrzeni": 608,
+      "celkem": 331604
+    },
+    {
+      "klic": "39",
+      "stitek": "39 Incision of pleura; thoracentesis; chest drainage",
+      "icd": 6508,
+      "zminka": 12727,
+      "tvrzeni": 12532,
+      "icd_zminka": 5743,
+      "icd_tvrzeni": 5738,
+      "celkem": 331604
+    },
+    {
+      "klic": "97",
+      "stitek": "97 Other gastrointestinal diagnostic procedures",
+      "icd": 4235,
+      "zminka": 388,
+      "tvrzeni": 386,
+      "icd_zminka": 152,
+      "icd_tvrzeni": 152,
+      "celkem": 331604
+    },
+    {
+      "klic": "67",
+      "stitek": "67 Other therapeutic procedures; hemic and lymphatic system",
+      "icd": 4746,
+      "zminka": 6352,
+      "tvrzeni": 6328,
+      "icd_zminka": 2464,
+      "icd_tvrzeni": 2464,
+      "celkem": 331604
+    },
+    {
+      "klic": "61",
+      "stitek": "61 Other OR procedures on vessels other than head and neck",
+      "icd": 15920,
+      "zminka": 449,
+      "tvrzeni": 448,
+      "icd_zminka": 171,
+      "icd_tvrzeni": 171,
+      "celkem": 331604
+    },
+    {
+      "klic": "96",
+      "stitek": "96 Other OR lower GI therapeutic procedures",
+      "icd": 3934,
+      "zminka": 929,
+      "tvrzeni": 924,
+      "icd_zminka": 343,
+      "icd_tvrzeni": 342,
+      "celkem": 331604
+    },
+    {
+      "klic": "43",
+      "stitek": "43 Heart valve procedures",
+      "icd": 4836,
+      "zminka": 12351,
+      "tvrzeni": 12277,
+      "icd_zminka": 4437,
+      "icd_tvrzeni": 4434,
+      "celkem": 331604
+    },
+    {
+      "klic": "142",
+      "stitek": "142 Partial excision bone",
+      "icd": 4070,
+      "zminka": 126,
+      "tvrzeni": 125,
+      "icd_zminka": 45,
+      "icd_tvrzeni": 45,
+      "celkem": 331604
+    },
+    {
+      "klic": "70",
+      "stitek": "70 Upper gastrointestinal endoscopy; biopsy",
+      "icd": 12739,
+      "zminka": 32033,
+      "tvrzeni": 31479,
+      "icd_zminka": 10958,
+      "icd_tvrzeni": 10942,
+      "celkem": 331604
+    },
+    {
+      "klic": "49",
+      "stitek": "49 Other OR heart procedures",
+      "icd": 3406,
+      "zminka": 4203,
+      "tvrzeni": 4169,
+      "icd_zminka": 1429,
+      "icd_tvrzeni": 1428,
+      "celkem": 331604
+    },
+    {
+      "klic": "9",
+      "stitek": "9 Other OR therapeutic nervous system procedures",
+      "icd": 3757,
+      "zminka": 2266,
+      "tvrzeni": 2261,
+      "icd_zminka": 767,
+      "icd_tvrzeni": 766,
+      "celkem": 331604
+    },
+    {
+      "klic": "231",
+      "stitek": "231 Other therapeutic procedures",
+      "icd": 12821,
+      "zminka": 2735,
+      "tvrzeni": 2656,
+      "icd_zminka": 891,
+      "icd_tvrzeni": 886,
+      "celkem": 331604
+    },
+    {
+      "klic": "158",
+      "stitek": "158 Spinal fusion",
+      "icd": 4015,
+      "zminka": 4596,
+      "tvrzeni": 4594,
+      "icd_zminka": 1437,
+      "icd_tvrzeni": 1436,
+      "celkem": 331604
+    },
+    {
+      "klic": "225",
+      "stitek": "225 Conversion of cardiac rhythm",
+      "icd": 3498,
+      "zminka": 9161,
+      "tvrzeni": 8945,
+      "icd_zminka": 2544,
+      "icd_tvrzeni": 2531,
+      "celkem": 331604
+    },
+    {
+      "klic": "224",
+      "stitek": "224 Cancer chemotherapy",
+      "icd": 8762,
+      "zminka": 27133,
+      "tvrzeni": 26441,
+      "icd_zminka": 7086,
+      "icd_tvrzeni": 7083,
+      "celkem": 331604
+    },
+    {
+      "klic": "99",
+      "stitek": "99 Other OR gastrointestinal therapeutic procedures",
+      "icd": 4980,
+      "zminka": 5312,
+      "tvrzeni": 5303,
+      "icd_zminka": 1302,
+      "icd_tvrzeni": 1302,
+      "celkem": 331604
+    },
+    {
+      "klic": "45",
+      "stitek": "45 Percutaneous transluminal coronary angioplasty (PTCA)",
+      "icd": 5115,
+      "zminka": 16823,
+      "tvrzeni": 16269,
+      "icd_zminka": 3662,
+      "icd_tvrzeni": 3636,
+      "celkem": 331604
+    },
+    {
+      "klic": "191",
+      "stitek": "191 Arterio- or venogram (not heart and head)",
+      "icd": 3581,
+      "zminka": 4583,
+      "tvrzeni": 4565,
+      "icd_zminka": 943,
+      "icd_tvrzeni": 942,
+      "celkem": 331604
+    },
+    {
+      "klic": "160",
+      "stitek": "160 Other therapeutic procedures on muscles and tendons",
+      "icd": 4229,
+      "zminka": 3889,
+      "tvrzeni": 3882,
+      "icd_zminka": 789,
+      "icd_tvrzeni": 789,
+      "celkem": 331604
+    },
+    {
+      "klic": "3",
+      "stitek": "3 Laminectomy; excision intervertebral disc",
+      "icd": 3551,
+      "zminka": 10409,
+      "tvrzeni": 10405,
+      "icd_zminka": 1976,
+      "icd_tvrzeni": 1975,
+      "celkem": 331604
+    },
+    {
+      "klic": "44",
+      "stitek": "44 Coronary artery bypass graft (CABG)",
+      "icd": 5633,
+      "zminka": 35329,
+      "tvrzeni": 34984,
+      "icd_zminka": 5602,
+      "icd_tvrzeni": 5602,
+      "celkem": 331604
+    },
+    {
+      "klic": "76",
+      "stitek": "76 Colonoscopy and biopsy",
+      "icd": 4677,
+      "zminka": 30009,
+      "tvrzeni": 29524,
+      "icd_zminka": 3743,
+      "icd_tvrzeni": 3736,
+      "celkem": 331604
+    },
+    {
+      "klic": "84",
+      "stitek": "84 Cholecystectomy and common duct exploration",
+      "icd": 3798,
+      "zminka": 30693,
+      "tvrzeni": 30642,
+      "icd_zminka": 3605,
+      "icd_tvrzeni": 3605,
+      "celkem": 331604
+    },
+    {
+      "klic": "227",
+      "stitek": "227 Other diagnostic procedures",
+      "icd": 4922,
+      "zminka": 784,
+      "tvrzeni": 774,
+      "icd_zminka": 66,
+      "icd_tvrzeni": 66,
+      "celkem": 331604
+    },
+    {
+      "klic": "222",
+      "stitek": "222 Blood transfusion",
+      "icd": 4112,
+      "zminka": 37840,
+      "tvrzeni": 36083,
+      "icd_zminka": 2499,
+      "icd_tvrzeni": 2475,
+      "celkem": 331604
+    },
+    {
+      "klic": "193",
+      "stitek": "193 Diagnostic ultrasound of heart (echocardiogram)",
+      "icd": 3750,
+      "zminka": 65318,
+      "tvrzeni": 64792,
+      "icd_zminka": 3195,
+      "icd_tvrzeni": 3187,
+      "celkem": 331604
+    }
+  ],
+  "drugs": [
+    {
+      "klic": "levothyroxine",
+      "stitek": "levothyroxine",
+      "icd": 46170,
+      "zminka": 47353,
+      "tvrzeni": 47273,
+      "icd_zminka": 45770,
+      "icd_tvrzeni": 45763,
+      "celkem": 331604
+    },
+    {
+      "klic": "insulin",
+      "stitek": "insulin",
+      "icd": 110312,
+      "zminka": 64346,
+      "tvrzeni": 63197,
+      "icd_zminka": 59611,
+      "icd_tvrzeni": 58870,
+      "celkem": 331604
+    },
+    {
+      "klic": "thiamine",
+      "stitek": "thiamine",
+      "icd": 23132,
+      "zminka": 17495,
+      "tvrzeni": 17489,
+      "icd_zminka": 15995,
+      "icd_tvrzeni": 15990,
+      "celkem": 331604
+    },
+    {
+      "klic": "latanoprost",
+      "stitek": "latanoprost",
+      "icd": 9208,
+      "zminka": 8817,
+      "tvrzeni": 8816,
+      "icd_zminka": 8057,
+      "icd_tvrzeni": 8057,
+      "celkem": 331604
+    },
+    {
+      "klic": "vitamin b complex-vitamin c-folic acid",
+      "stitek": "vitamin b complex-vitamin c-folic acid",
+      "icd": 9052,
+      "zminka": 6976,
+      "tvrzeni": 6973,
+      "icd_zminka": 6372,
+      "icd_tvrzeni": 6370,
+      "celkem": 331604
+    },
+    {
+      "klic": "senna",
+      "stitek": "senna",
+      "icd": 172251,
+      "zminka": 88963,
+      "tvrzeni": 88944,
+      "icd_zminka": 81193,
+      "icd_tvrzeni": 81183,
+      "celkem": 331604
+    },
+    {
+      "klic": "ramelteon",
+      "stitek": "ramelteon",
+      "icd": 12450,
+      "zminka": 2891,
+      "tvrzeni": 2886,
+      "icd_zminka": 2626,
+      "icd_tvrzeni": 2622,
+      "celkem": 331604
+    },
+    {
+      "klic": "pantoprazole",
+      "stitek": "pantoprazole",
+      "icd": 75769,
+      "zminka": 52502,
+      "tvrzeni": 52485,
+      "icd_zminka": 47590,
+      "icd_tvrzeni": 47581,
+      "celkem": 331604
+    },
+    {
+      "klic": "metoprolol",
+      "stitek": "metoprolol",
+      "icd": 98844,
+      "zminka": 98394,
+      "tvrzeni": 98322,
+      "icd_zminka": 88493,
+      "icd_tvrzeni": 88467,
+      "celkem": 331604
+    },
+    {
+      "klic": "rifaximin",
+      "stitek": "rifaximin",
+      "icd": 7429,
+      "zminka": 7697,
+      "tvrzeni": 7653,
+      "icd_zminka": 6914,
+      "icd_tvrzeni": 6912,
+      "celkem": 331604
+    },
+    {
+      "klic": "dexmedetomidine",
+      "stitek": "dexmedetomidine",
+      "icd": 6969,
+      "zminka": 1038,
+      "tvrzeni": 1036,
+      "icd_zminka": 929,
+      "icd_tvrzeni": 927,
+      "celkem": 331604
+    },
+    {
+      "klic": "heparin",
+      "stitek": "heparin",
+      "icd": 223332,
+      "zminka": 67253,
+      "tvrzeni": 66350,
+      "icd_zminka": 59877,
+      "icd_tvrzeni": 59354,
+      "celkem": 331604
+    },
+    {
+      "klic": "carvedilol",
+      "stitek": "carvedilol",
+      "icd": 15098,
+      "zminka": 16203,
+      "tvrzeni": 16189,
+      "icd_zminka": 14386,
+      "icd_tvrzeni": 14385,
+      "celkem": 331604
+    },
+    {
+      "klic": "finasteride",
+      "stitek": "finasteride",
+      "icd": 8950,
+      "zminka": 9883,
+      "tvrzeni": 9866,
+      "icd_zminka": 8682,
+      "icd_tvrzeni": 8679,
+      "celkem": 331604
+    },
+    {
+      "klic": "vasopressin",
+      "stitek": "vasopressin",
+      "icd": 4541,
+      "zminka": 1536,
+      "tvrzeni": 1532,
+      "icd_zminka": 1347,
+      "icd_tvrzeni": 1344,
+      "celkem": 331604
+    },
+    {
+      "klic": "acetaminophen",
+      "stitek": "acetaminophen",
+      "icd": 251809,
+      "zminka": 188116,
+      "tvrzeni": 187113,
+      "icd_zminka": 164908,
+      "icd_tvrzeni": 164288,
+      "celkem": 331604
+    },
+    {
+      "klic": "tacrolimus",
+      "stitek": "tacrolimus",
+      "icd": 8017,
+      "zminka": 9106,
+      "tvrzeni": 9098,
+      "icd_zminka": 7974,
+      "icd_tvrzeni": 7973,
+      "celkem": 331604
+    },
+    {
+      "klic": "montelukast",
+      "stitek": "montelukast",
+      "icd": 7979,
+      "zminka": 8467,
+      "tvrzeni": 8465,
+      "icd_zminka": 7413,
+      "icd_tvrzeni": 7413,
+      "celkem": 331604
+    },
+    {
+      "klic": "atovaquone",
+      "stitek": "atovaquone",
+      "icd": 3901,
+      "zminka": 4101,
+      "tvrzeni": 4089,
+      "icd_zminka": 3579,
+      "icd_tvrzeni": 3578,
+      "celkem": 331604
+    },
+    {
+      "klic": "docusate",
+      "stitek": "docusate",
+      "icd": 200764,
+      "zminka": 145393,
+      "tvrzeni": 145382,
+      "icd_zminka": 126462,
+      "icd_tvrzeni": 126455,
+      "celkem": 331604
+    },
+    {
+      "klic": "tamsulosin",
+      "stitek": "tamsulosin",
+      "icd": 23877,
+      "zminka": 24378,
+      "tvrzeni": 24327,
+      "icd_zminka": 21192,
+      "icd_tvrzeni": 21182,
+      "celkem": 331604
+    },
+    {
+      "klic": "camphor-menthol",
+      "stitek": "camphor-menthol",
+      "icd": 14016,
+      "zminka": 6136,
+      "tvrzeni": 6132,
+      "icd_zminka": 5329,
+      "icd_tvrzeni": 5325,
+      "celkem": 331604
+    },
+    {
+      "klic": "glucagon",
+      "stitek": "glucagon",
+      "icd": 95504,
+      "zminka": 3168,
+      "tvrzeni": 3160,
+      "icd_zminka": 2746,
+      "icd_tvrzeni": 2742,
+      "celkem": 331604
+    },
+    {
+      "klic": "ursodiol",
+      "stitek": "ursodiol",
+      "icd": 5771,
+      "zminka": 6076,
+      "tvrzeni": 6072,
+      "icd_zminka": 5266,
+      "icd_tvrzeni": 5264,
+      "celkem": 331604
+    },
+    {
+      "klic": "bisacodyl",
+      "stitek": "bisacodyl",
+      "icd": 86693,
+      "zminka": 36205,
+      "tvrzeni": 36196,
+      "icd_zminka": 31192,
+      "icd_tvrzeni": 31185,
+      "celkem": 331604
+    },
+    {
+      "klic": "acyclovir",
+      "stitek": "acyclovir",
+      "icd": 14109,
+      "zminka": 14903,
+      "tvrzeni": 14875,
+      "icd_zminka": 12787,
+      "icd_tvrzeni": 12778,
+      "celkem": 331604
+    },
+    {
+      "klic": "calcium acetate",
+      "stitek": "calcium acetate",
+      "icd": 4147,
+      "zminka": 4069,
+      "tvrzeni": 4067,
+      "icd_zminka": 3489,
+      "icd_tvrzeni": 3487,
+      "celkem": 331604
+    },
+    {
+      "klic": "levetiracetam",
+      "stitek": "levetiracetam",
+      "icd": 16805,
+      "zminka": 18308,
+      "tvrzeni": 18227,
+      "icd_zminka": 15654,
+      "icd_tvrzeni": 15645,
+      "celkem": 331604
+    },
+    {
+      "klic": "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid",
+      "stitek": "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid",
+      "icd": 4512,
+      "zminka": 443,
+      "tvrzeni": 439,
+      "icd_zminka": 377,
+      "icd_tvrzeni": 373,
+      "celkem": 331604
+    },
+    {
+      "klic": "donepezil",
+      "stitek": "donepezil",
+      "icd": 4953,
+      "zminka": 5742,
+      "tvrzeni": 5738,
+      "icd_zminka": 4870,
+      "icd_tvrzeni": 4868,
+      "celkem": 331604
+    },
+    {
+      "klic": "norepinephrine",
+      "stitek": "norepinephrine",
+      "icd": 12476,
+      "zminka": 6833,
+      "tvrzeni": 6823,
+      "icd_zminka": 5789,
+      "icd_tvrzeni": 5783,
+      "celkem": 331604
+    },
+    {
+      "klic": "hydralazine",
+      "stitek": "hydralazine",
+      "icd": 36682,
+      "zminka": 12902,
+      "tvrzeni": 12868,
+      "icd_zminka": 10919,
+      "icd_tvrzeni": 10900,
+      "celkem": 331604
+    },
+    {
+      "klic": "calcitriol",
+      "stitek": "calcitriol",
+      "icd": 7138,
+      "zminka": 8174,
+      "tvrzeni": 8170,
+      "icd_zminka": 6875,
+      "icd_tvrzeni": 6875,
+      "celkem": 331604
+    },
+    {
+      "klic": "midodrine",
+      "stitek": "midodrine",
+      "icd": 4949,
+      "zminka": 5074,
+      "tvrzeni": 5037,
+      "icd_zminka": 4267,
+      "icd_tvrzeni": 4261,
+      "celkem": 331604
+    },
+    {
+      "klic": "nicotine",
+      "stitek": "nicotine",
+      "icd": 16102,
+      "zminka": 9012,
+      "tvrzeni": 8921,
+      "icd_zminka": 7560,
+      "icd_tvrzeni": 7547,
+      "celkem": 331604
+    },
+    {
+      "klic": "sodium bicarbonate",
+      "stitek": "sodium bicarbonate",
+      "icd": 15674,
+      "zminka": 5865,
+      "tvrzeni": 5850,
+      "icd_zminka": 4907,
+      "icd_tvrzeni": 4897,
+      "celkem": 331604
+    },
+    {
+      "klic": "escitalopram",
+      "stitek": "escitalopram",
+      "icd": 6127,
+      "zminka": 7207,
+      "tvrzeni": 7197,
+      "icd_zminka": 6012,
+      "icd_tvrzeni": 6012,
+      "celkem": 331604
+    },
+    {
+      "klic": "atorvastatin",
+      "stitek": "atorvastatin",
+      "icd": 65277,
+      "zminka": 73982,
+      "tvrzeni": 73927,
+      "icd_zminka": 61678,
+      "icd_tvrzeni": 61661,
+      "celkem": 331604
+    },
+    {
+      "klic": "citalopram",
+      "stitek": "citalopram",
+      "icd": 20162,
+      "zminka": 23741,
+      "tvrzeni": 23705,
+      "icd_zminka": 19755,
+      "icd_tvrzeni": 19754,
+      "celkem": 331604
+    },
+    {
+      "klic": "mirtazapine",
+      "stitek": "mirtazapine",
+      "icd": 12804,
+      "zminka": 14429,
+      "tvrzeni": 14414,
+      "icd_zminka": 11999,
+      "icd_tvrzeni": 11996,
+      "celkem": 331604
+    },
+    {
+      "klic": "labetalol",
+      "stitek": "labetalol",
+      "icd": 16146,
+      "zminka": 10869,
+      "tvrzeni": 10858,
+      "icd_zminka": 9034,
+      "icd_tvrzeni": 9029,
+      "celkem": 331604
+    },
+    {
+      "klic": "famotidine",
+      "stitek": "famotidine",
+      "icd": 34213,
+      "zminka": 14790,
+      "tvrzeni": 14784,
+      "icd_zminka": 12290,
+      "icd_tvrzeni": 12288,
+      "celkem": 331604
+    },
+    {
+      "klic": "lactulose",
+      "stitek": "lactulose",
+      "icd": 24447,
+      "zminka": 17996,
+      "tvrzeni": 17866,
+      "icd_zminka": 14946,
+      "icd_tvrzeni": 14929,
+      "celkem": 331604
+    },
+    {
+      "klic": "sertraline",
+      "stitek": "sertraline",
+      "icd": 15934,
+      "zminka": 18842,
+      "tvrzeni": 18822,
+      "icd_zminka": 15643,
+      "icd_tvrzeni": 15641,
+      "celkem": 331604
+    },
+    {
+      "klic": "gabapentin",
+      "stitek": "gabapentin",
+      "icd": 46183,
+      "zminka": 52155,
+      "tvrzeni": 52115,
+      "icd_zminka": 43021,
+      "icd_tvrzeni": 43012,
+      "celkem": 331604
+    },
+    {
+      "klic": "furosemide",
+      "stitek": "furosemide",
+      "icd": 78359,
+      "zminka": 78717,
+      "tvrzeni": 78488,
+      "icd_zminka": 64810,
+      "icd_tvrzeni": 64723,
+      "celkem": 331604
+    },
+    {
+      "klic": "ondansetron",
+      "stitek": "ondansetron",
+      "icd": 138848,
+      "zminka": 50631,
+      "tvrzeni": 50518,
+      "icd_zminka": 41664,
+      "icd_tvrzeni": 41580,
+      "celkem": 331604
+    },
+    {
+      "klic": "digoxin",
+      "stitek": "digoxin",
+      "icd": 8206,
+      "zminka": 9377,
+      "tvrzeni": 9360,
+      "icd_zminka": 7700,
+      "icd_tvrzeni": 7698,
+      "celkem": 331604
+    },
+    {
+      "klic": "sucralfate",
+      "stitek": "sucralfate",
+      "icd": 7919,
+      "zminka": 7672,
+      "tvrzeni": 7661,
+      "icd_zminka": 6286,
+      "icd_tvrzeni": 6282,
+      "celkem": 331604
+    },
+    {
+      "klic": "brimonidine",
+      "stitek": "brimonidine",
+      "icd": 4235,
+      "zminka": 4994,
+      "tvrzeni": 4994,
+      "icd_zminka": 4079,
+      "icd_tvrzeni": 4079,
+      "celkem": 331604
+    },
+    {
+      "klic": "torsemide",
+      "stitek": "torsemide",
+      "icd": 13467,
+      "zminka": 15856,
+      "tvrzeni": 15843,
+      "icd_zminka": 12949,
+      "icd_tvrzeni": 12946,
+      "celkem": 331604
+    },
+    {
+      "klic": "potassium phosphate-sodium phosphate",
+      "stitek": "potassium phosphate-sodium phosphate",
+      "icd": 44587,
+      "zminka": 747,
+      "tvrzeni": 747,
+      "icd_zminka": 609,
+      "icd_tvrzeni": 609,
+      "celkem": 331604
+    },
+    {
+      "klic": "potassium chloride",
+      "stitek": "potassium chloride",
+      "icd": 118966,
+      "zminka": 22596,
+      "tvrzeni": 22595,
+      "icd_zminka": 18420,
+      "icd_tvrzeni": 18419,
+      "celkem": 331604
+    },
+    {
+      "klic": "phenylephrine",
+      "stitek": "phenylephrine",
+      "icd": 18683,
+      "zminka": 5050,
+      "tvrzeni": 5043,
+      "icd_zminka": 4115,
+      "icd_tvrzeni": 4111,
+      "celkem": 331604
+    },
+    {
+      "klic": "polyethylene glycol",
+      "stitek": "polyethylene glycol",
+      "icd": 64431,
+      "zminka": 42322,
+      "tvrzeni": 42306,
+      "icd_zminka": 34480,
+      "icd_tvrzeni": 34473,
+      "celkem": 331604
+    },
+    {
+      "klic": "dextrose",
+      "stitek": "dextrose",
+      "icd": 100174,
+      "zminka": 5099,
+      "tvrzeni": 5096,
+      "icd_zminka": 4142,
+      "icd_tvrzeni": 4141,
+      "celkem": 331604
+    },
+    {
+      "klic": "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine",
+      "stitek": "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine",
+      "icd": 6745,
+      "zminka": 1854,
+      "tvrzeni": 1847,
+      "icd_zminka": 1498,
+      "icd_tvrzeni": 1493,
+      "celkem": 331604
+    },
+    {
+      "klic": "allopurinol",
+      "stitek": "allopurinol",
+      "icd": 17119,
+      "zminka": 19866,
+      "tvrzeni": 19792,
+      "icd_zminka": 16013,
+      "icd_tvrzeni": 16004,
+      "celkem": 331604
+    },
+    {
+      "klic": "clonazepam",
+      "stitek": "clonazepam",
+      "icd": 16116,
+      "zminka": 18868,
+      "tvrzeni": 18854,
+      "icd_zminka": 15207,
+      "icd_tvrzeni": 15205,
+      "celkem": 331604
+    },
+    {
+      "klic": "benzonatate",
+      "stitek": "benzonatate",
+      "icd": 10273,
+      "zminka": 6989,
+      "tvrzeni": 6987,
+      "icd_zminka": 5624,
+      "icd_tvrzeni": 5623,
+      "celkem": 331604
+    },
+    {
+      "klic": "hydromorphone",
+      "stitek": "hydromorphone",
+      "icd": 85606,
+      "zminka": 51014,
+      "tvrzeni": 50956,
+      "icd_zminka": 41002,
+      "icd_tvrzeni": 40966,
+      "celkem": 331604
+    },
+    {
+      "klic": "amiodarone",
+      "stitek": "amiodarone",
+      "icd": 13657,
+      "zminka": 15431,
+      "tvrzeni": 15389,
+      "icd_zminka": 12343,
+      "icd_tvrzeni": 12336,
+      "celkem": 331604
+    },
+    {
+      "klic": "amlodipine",
+      "stitek": "amlodipine",
+      "icd": 42662,
+      "zminka": 51168,
+      "tvrzeni": 51132,
+      "icd_zminka": 40923,
+      "icd_tvrzeni": 40917,
+      "celkem": 331604
+    },
+    {
+      "klic": "pravastatin",
+      "stitek": "pravastatin",
+      "icd": 13506,
+      "zminka": 16556,
+      "tvrzeni": 16548,
+      "icd_zminka": 13171,
+      "icd_tvrzeni": 13169,
+      "celkem": 331604
+    },
+    {
+      "klic": "sodium chloride",
+      "stitek": "sodium chloride",
+      "icd": 9709,
+      "zminka": 2740,
+      "tvrzeni": 2734,
+      "icd_zminka": 2172,
+      "icd_tvrzeni": 2170,
+      "celkem": 331604
+    },
+    {
+      "klic": "fluoxetine",
+      "stitek": "fluoxetine",
+      "icd": 11528,
+      "zminka": 14288,
+      "tvrzeni": 14278,
+      "icd_zminka": 11321,
+      "icd_tvrzeni": 11321,
+      "celkem": 331604
+    },
+    {
+      "klic": "enoxaparin",
+      "stitek": "enoxaparin",
+      "icd": 32814,
+      "zminka": 33316,
+      "tvrzeni": 33142,
+      "icd_zminka": 26362,
+      "icd_tvrzeni": 26336,
+      "celkem": 331604
+    },
+    {
+      "klic": "trazodone",
+      "stitek": "trazodone",
+      "icd": 43114,
+      "zminka": 27740,
+      "tvrzeni": 27723,
+      "icd_zminka": 21926,
+      "icd_tvrzeni": 21919,
+      "celkem": 331604
+    },
+    {
+      "klic": "omeprazole",
+      "stitek": "omeprazole",
+      "icd": 73400,
+      "zminka": 85099,
+      "tvrzeni": 85038,
+      "icd_zminka": 67238,
+      "icd_tvrzeni": 67223,
+      "celkem": 331604
+    },
+    {
+      "klic": "lorazepam",
+      "stitek": "lorazepam",
+      "icd": 87093,
+      "zminka": 59377,
+      "tvrzeni": 59227,
+      "icd_zminka": 46692,
+      "icd_tvrzeni": 46590,
+      "celkem": 331604
+    },
+    {
+      "klic": "captopril",
+      "stitek": "captopril",
+      "icd": 4677,
+      "zminka": 2738,
+      "tvrzeni": 2735,
+      "icd_zminka": 2145,
+      "icd_tvrzeni": 2144,
+      "celkem": 331604
+    },
+    {
+      "klic": "albuterol",
+      "stitek": "albuterol",
+      "icd": 69557,
+      "zminka": 67042,
+      "tvrzeni": 66955,
+      "icd_zminka": 52391,
+      "icd_tvrzeni": 52365,
+      "celkem": 331604
+    },
+    {
+      "klic": "ranitidine",
+      "stitek": "ranitidine",
+      "icd": 28591,
+      "zminka": 27630,
+      "tvrzeni": 27617,
+      "icd_zminka": 21418,
+      "icd_tvrzeni": 21414,
+      "celkem": 331604
+    },
+    {
+      "klic": "isosorbide mononitrate",
+      "stitek": "isosorbide mononitrate",
+      "icd": 12376,
+      "zminka": 15111,
+      "tvrzeni": 15105,
+      "icd_zminka": 11707,
+      "icd_tvrzeni": 11706,
+      "celkem": 331604
+    },
+    {
+      "klic": "propofol",
+      "stitek": "propofol",
+      "icd": 23930,
+      "zminka": 4826,
+      "tvrzeni": 4807,
+      "icd_zminka": 3731,
+      "icd_tvrzeni": 3716,
+      "celkem": 331604
+    },
+    {
+      "klic": "diltiazem",
+      "stitek": "diltiazem",
+      "icd": 15273,
+      "zminka": 17234,
+      "tvrzeni": 17205,
+      "icd_zminka": 13319,
+      "icd_tvrzeni": 13305,
+      "celkem": 331604
+    },
+    {
+      "klic": "olanzapine",
+      "stitek": "olanzapine",
+      "icd": 13401,
+      "zminka": 9935,
+      "tvrzeni": 9892,
+      "icd_zminka": 7672,
+      "icd_tvrzeni": 7660,
+      "celkem": 331604
+    },
+    {
+      "klic": "octreotide",
+      "stitek": "octreotide",
+      "icd": 3906,
+      "zminka": 3626,
+      "tvrzeni": 3594,
+      "icd_zminka": 2799,
+      "icd_tvrzeni": 2792,
+      "celkem": 331604
+    },
+    {
+      "klic": "paroxetine",
+      "stitek": "paroxetine",
+      "icd": 5560,
+      "zminka": 7095,
+      "tvrzeni": 7092,
+      "icd_zminka": 5471,
+      "icd_tvrzeni": 5471,
+      "celkem": 331604
+    },
+    {
+      "klic": "ferric gluconate",
+      "stitek": "ferric gluconate",
+      "icd": 3494,
+      "zminka": 877,
+      "tvrzeni": 874,
+      "icd_zminka": 676,
+      "icd_tvrzeni": 674,
+      "celkem": 331604
+    },
+    {
+      "klic": "vancomycin",
+      "stitek": "vancomycin",
+      "icd": 70207,
+      "zminka": 56762,
+      "tvrzeni": 56533,
+      "icd_zminka": 43728,
+      "icd_tvrzeni": 43678,
+      "celkem": 331604
+    },
+    {
+      "klic": "prednisone",
+      "stitek": "prednisone",
+      "icd": 34416,
+      "zminka": 40704,
+      "tvrzeni": 40476,
+      "icd_zminka": 31293,
+      "icd_tvrzeni": 31283,
+      "celkem": 331604
+    },
+    {
+      "klic": "apixaban",
+      "stitek": "apixaban",
+      "icd": 7450,
+      "zminka": 9408,
+      "tvrzeni": 9400,
+      "icd_zminka": 7231,
+      "icd_tvrzeni": 7230,
+      "celkem": 331604
+    },
+    {
+      "klic": "tiotropium",
+      "stitek": "tiotropium",
+      "icd": 10848,
+      "zminka": 13373,
+      "tvrzeni": 13358,
+      "icd_zminka": 10275,
+      "icd_tvrzeni": 10269,
+      "celkem": 331604
+    },
+    {
+      "klic": "quetiapine",
+      "stitek": "quetiapine",
+      "icd": 16890,
+      "zminka": 16614,
+      "tvrzeni": 16597,
+      "icd_zminka": 12726,
+      "icd_tvrzeni": 12719,
+      "celkem": 331604
+    },
+    {
+      "klic": "doxazosin",
+      "stitek": "doxazosin",
+      "icd": 3523,
+      "zminka": 4484,
+      "tvrzeni": 4479,
+      "icd_zminka": 3416,
+      "icd_tvrzeni": 3414,
+      "celkem": 331604
+    },
+    {
+      "klic": "folic acid",
+      "stitek": "folic acid",
+      "icd": 34967,
+      "zminka": 37760,
+      "tvrzeni": 37754,
+      "icd_zminka": 28710,
+      "icd_tvrzeni": 28710,
+      "celkem": 331604
+    },
+    {
+      "klic": "sevelamer",
+      "stitek": "sevelamer",
+      "icd": 7466,
+      "zminka": 8534,
+      "tvrzeni": 8530,
+      "icd_zminka": 6487,
+      "icd_tvrzeni": 6485,
+      "celkem": 331604
+    },
+    {
+      "klic": "simvastatin",
+      "stitek": "simvastatin",
+      "icd": 40414,
+      "zminka": 51683,
+      "tvrzeni": 51657,
+      "icd_zminka": 39236,
+      "icd_tvrzeni": 39234,
+      "celkem": 331604
+    },
+    {
+      "klic": "baclofen",
+      "stitek": "baclofen",
+      "icd": 4482,
+      "zminka": 5207,
+      "tvrzeni": 5200,
+      "icd_zminka": 3939,
+      "icd_tvrzeni": 3937,
+      "celkem": 331604
+    },
+    {
+      "klic": "oxycodone",
+      "stitek": "oxycodone",
+      "icd": 116016,
+      "zminka": 114770,
+      "tvrzeni": 114656,
+      "icd_zminka": 86610,
+      "icd_tvrzeni": 86561,
+      "celkem": 331604
+    },
+    {
+      "klic": "duloxetine",
+      "stitek": "duloxetine",
+      "icd": 7980,
+      "zminka": 10375,
+      "tvrzeni": 10357,
+      "icd_zminka": 7827,
+      "icd_tvrzeni": 7826,
+      "celkem": 331604
+    },
+    {
+      "klic": "lamotrigine",
+      "stitek": "lamotrigine",
+      "icd": 6559,
+      "zminka": 8680,
+      "tvrzeni": 8671,
+      "icd_zminka": 6491,
+      "icd_tvrzeni": 6489,
+      "celkem": 331604
+    },
+    {
+      "klic": "glycopyrrolate",
+      "stitek": "glycopyrrolate",
+      "icd": 9067,
+      "zminka": 925,
+      "tvrzeni": 884,
+      "icd_zminka": 690,
+      "icd_tvrzeni": 683,
+      "celkem": 331604
+    },
+    {
+      "klic": "isosorbide dinitrate",
+      "stitek": "isosorbide dinitrate",
+      "icd": 3958,
+      "zminka": 3081,
+      "tvrzeni": 3069,
+      "icd_zminka": 2279,
+      "icd_tvrzeni": 2278,
+      "celkem": 331604
+    },
+    {
+      "klic": "guaifenesin-codeine",
+      "stitek": "guaifenesin-codeine",
+      "icd": 3448,
+      "zminka": 1681,
+      "tvrzeni": 1681,
+      "icd_zminka": 1235,
+      "icd_tvrzeni": 1235,
+      "celkem": 331604
+    },
+    {
+      "klic": "fluconazole",
+      "stitek": "fluconazole",
+      "icd": 8965,
+      "zminka": 9027,
+      "tvrzeni": 9010,
+      "icd_zminka": 6631,
+      "icd_tvrzeni": 6629,
+      "celkem": 331604
+    },
+    {
+      "klic": "nicardipine",
+      "stitek": "nicardipine",
+      "icd": 4950,
+      "zminka": 1633,
+      "tvrzeni": 1626,
+      "icd_zminka": 1197,
+      "icd_tvrzeni": 1195,
+      "celkem": 331604
+    },
+    {
+      "klic": "ezetimibe",
+      "stitek": "ezetimibe",
+      "icd": 3771,
+      "zminka": 4896,
+      "tvrzeni": 4893,
+      "icd_zminka": 3585,
+      "icd_tvrzeni": 3584,
+      "celkem": 331604
+    },
+    {
+      "klic": "lansoprazole",
+      "stitek": "lansoprazole",
+      "icd": 8152,
+      "zminka": 6420,
+      "tvrzeni": 6415,
+      "icd_zminka": 4684,
+      "icd_tvrzeni": 4682,
+      "celkem": 331604
+    },
+    {
+      "klic": "aripiprazole",
+      "stitek": "aripiprazole",
+      "icd": 4190,
+      "zminka": 5632,
+      "tvrzeni": 5614,
+      "icd_zminka": 4108,
+      "icd_tvrzeni": 4105,
+      "celkem": 331604
+    },
+    {
+      "klic": "nadolol",
+      "stitek": "nadolol",
+      "icd": 4524,
+      "zminka": 6017,
+      "tvrzeni": 5832,
+      "icd_zminka": 4380,
+      "icd_tvrzeni": 4373,
+      "celkem": 331604
+    },
+    {
+      "klic": "mycophenolic acid",
+      "stitek": "mycophenolic acid",
+      "icd": 6736,
+      "zminka": 9011,
+      "tvrzeni": 9002,
+      "icd_zminka": 6559,
+      "icd_tvrzeni": 6559,
+      "celkem": 331604
+    },
+    {
+      "klic": "metronidazole",
+      "stitek": "metronidazole",
+      "icd": 35011,
+      "zminka": 33810,
+      "tvrzeni": 33782,
+      "icd_zminka": 24535,
+      "icd_tvrzeni": 24521,
+      "celkem": 331604
+    },
+    {
+      "klic": "guaifenesin-dextromethorphan",
+      "stitek": "guaifenesin-dextromethorphan",
+      "icd": 4810,
+      "zminka": 1752,
+      "tvrzeni": 1752,
+      "icd_zminka": 1269,
+      "icd_tvrzeni": 1269,
+      "celkem": 331604
+    },
+    {
+      "klic": "losartan",
+      "stitek": "losartan",
+      "icd": 15601,
+      "zminka": 20539,
+      "tvrzeni": 20524,
+      "icd_zminka": 14859,
+      "icd_tvrzeni": 14858,
+      "celkem": 331604
+    },
+    {
+      "klic": "albumin",
+      "stitek": "albumin",
+      "icd": 17769,
+      "zminka": 537,
+      "tvrzeni": 536,
+      "icd_zminka": 388,
+      "icd_tvrzeni": 387,
+      "celkem": 331604
+    },
+    {
+      "klic": "multivitamins",
+      "stitek": "multivitamins",
+      "icd": 65433,
+      "zminka": 74494,
+      "tvrzeni": 74484,
+      "icd_zminka": 53579,
+      "icd_tvrzeni": 53577,
+      "celkem": 331604
+    },
+    {
+      "klic": "valsartan",
+      "stitek": "valsartan",
+      "icd": 8647,
+      "zminka": 11652,
+      "tvrzeni": 11643,
+      "icd_zminka": 8339,
+      "icd_tvrzeni": 8337,
+      "celkem": 331604
+    },
+    {
+      "klic": "hydroxyzine",
+      "stitek": "hydroxyzine",
+      "icd": 8952,
+      "zminka": 7459,
+      "tvrzeni": 7449,
+      "icd_zminka": 5338,
+      "icd_tvrzeni": 5334,
+      "celkem": 331604
+    },
+    {
+      "klic": "diazepam",
+      "stitek": "diazepam",
+      "icd": 18795,
+      "zminka": 16316,
+      "tvrzeni": 16108,
+      "icd_zminka": 11590,
+      "icd_tvrzeni": 11426,
+      "celkem": 331604
+    },
+    {
+      "klic": "topiramate",
+      "stitek": "topiramate",
+      "icd": 4417,
+      "zminka": 6084,
+      "tvrzeni": 6059,
+      "icd_zminka": 4319,
+      "icd_tvrzeni": 4316,
+      "celkem": 331604
+    },
+    {
+      "klic": "tizanidine",
+      "stitek": "tizanidine",
+      "icd": 4465,
+      "zminka": 5345,
+      "tvrzeni": 5336,
+      "icd_zminka": 3793,
+      "icd_tvrzeni": 3791,
+      "celkem": 331604
+    },
+    {
+      "klic": "atenolol",
+      "stitek": "atenolol",
+      "icd": 17354,
+      "zminka": 24106,
+      "tvrzeni": 24083,
+      "icd_zminka": 17007,
+      "icd_tvrzeni": 17007,
+      "celkem": 331604
+    },
+    {
+      "klic": "scopolamine",
+      "stitek": "scopolamine",
+      "icd": 6215,
+      "zminka": 1939,
+      "tvrzeni": 1935,
+      "icd_zminka": 1367,
+      "icd_tvrzeni": 1366,
+      "celkem": 331604
+    },
+    {
+      "klic": "lidocaine",
+      "stitek": "lidocaine",
+      "icd": 65329,
+      "zminka": 29963,
+      "tvrzeni": 29932,
+      "icd_zminka": 21083,
+      "icd_tvrzeni": 21068,
+      "celkem": 331604
+    },
+    {
+      "klic": "rosuvastatin",
+      "stitek": "rosuvastatin",
+      "icd": 10533,
+      "zminka": 14709,
+      "tvrzeni": 14706,
+      "icd_zminka": 10311,
+      "icd_tvrzeni": 10311,
+      "celkem": 331604
+    },
+    {
+      "klic": "pregabalin",
+      "stitek": "pregabalin",
+      "icd": 6887,
+      "zminka": 6834,
+      "tvrzeni": 6819,
+      "icd_zminka": 4786,
+      "icd_tvrzeni": 4786,
+      "celkem": 331604
+    },
+    {
+      "klic": "fluticasone-salmeterol",
+      "stitek": "fluticasone-salmeterol",
+      "icd": 15992,
+      "zminka": 19510,
+      "tvrzeni": 19467,
+      "icd_zminka": 13619,
+      "icd_tvrzeni": 13603,
+      "celkem": 331604
+    },
+    {
+      "klic": "miconazole",
+      "stitek": "miconazole",
+      "icd": 9013,
+      "zminka": 7189,
+      "tvrzeni": 7187,
+      "icd_zminka": 5017,
+      "icd_tvrzeni": 5016,
+      "celkem": 331604
+    },
+    {
+      "klic": "methadone",
+      "stitek": "methadone",
+      "icd": 5290,
+      "zminka": 7304,
+      "tvrzeni": 7259,
+      "icd_zminka": 5052,
+      "icd_tvrzeni": 5048,
+      "celkem": 331604
+    },
+    {
+      "klic": "spironolactone",
+      "stitek": "spironolactone",
+      "icd": 14567,
+      "zminka": 20285,
+      "tvrzeni": 20178,
+      "icd_zminka": 13937,
+      "icd_tvrzeni": 13933,
+      "celkem": 331604
+    },
+    {
+      "klic": "amitriptyline",
+      "stitek": "amitriptyline",
+      "icd": 5283,
+      "zminka": 7442,
+      "tvrzeni": 7431,
+      "icd_zminka": 5072,
+      "icd_tvrzeni": 5072,
+      "celkem": 331604
+    },
+    {
+      "klic": "alprazolam",
+      "stitek": "alprazolam",
+      "icd": 7194,
+      "zminka": 9030,
+      "tvrzeni": 9023,
+      "icd_zminka": 6151,
+      "icd_tvrzeni": 6151,
+      "celkem": 331604
+    },
+    {
+      "klic": "fexofenadine",
+      "stitek": "fexofenadine",
+      "icd": 5921,
+      "zminka": 5243,
+      "tvrzeni": 5241,
+      "icd_zminka": 3570,
+      "icd_tvrzeni": 3568,
+      "celkem": 331604
+    },
+    {
+      "klic": "clopidogrel",
+      "stitek": "clopidogrel",
+      "icd": 27137,
+      "zminka": 38474,
+      "tvrzeni": 37675,
+      "icd_zminka": 26136,
+      "icd_tvrzeni": 26102,
+      "celkem": 331604
+    },
+    {
+      "klic": "risperidone",
+      "stitek": "risperidone",
+      "icd": 4835,
+      "zminka": 6755,
+      "tvrzeni": 6741,
+      "icd_zminka": 4583,
+      "icd_tvrzeni": 4581,
+      "celkem": 331604
+    },
+    {
+      "klic": "tramadol",
+      "stitek": "tramadol",
+      "icd": 31416,
+      "zminka": 30393,
+      "tvrzeni": 30350,
+      "icd_zminka": 20562,
+      "icd_tvrzeni": 20546,
+      "celkem": 331604
+    },
+    {
+      "klic": "ferrous sulfate",
+      "stitek": "ferrous sulfate",
+      "icd": 21977,
+      "zminka": 28885,
+      "tvrzeni": 28874,
+      "icd_zminka": 19514,
+      "icd_tvrzeni": 19511,
+      "celkem": 331604
+    },
+    {
+      "klic": "pancrelipase",
+      "stitek": "pancrelipase",
+      "icd": 3557,
+      "zminka": 4563,
+      "tvrzeni": 4553,
+      "icd_zminka": 3078,
+      "icd_tvrzeni": 3075,
+      "celkem": 331604
+    },
+    {
+      "klic": "chlorhexidine",
+      "stitek": "chlorhexidine",
+      "icd": 23175,
+      "zminka": 3872,
+      "tvrzeni": 3858,
+      "icd_zminka": 2578,
+      "icd_tvrzeni": 2578,
+      "celkem": 331604
+    },
+    {
+      "klic": "venlafaxine",
+      "stitek": "venlafaxine",
+      "icd": 6182,
+      "zminka": 9199,
+      "tvrzeni": 9194,
+      "icd_zminka": 6097,
+      "icd_tvrzeni": 6097,
+      "celkem": 331604
+    },
+    {
+      "klic": "calcium carbonate",
+      "stitek": "calcium carbonate",
+      "icd": 49011,
+      "zminka": 42340,
+      "tvrzeni": 42290,
+      "icd_zminka": 28005,
+      "icd_tvrzeni": 27996,
+      "celkem": 331604
+    },
+    {
+      "klic": "rivaroxaban",
+      "stitek": "rivaroxaban",
+      "icd": 4173,
+      "zminka": 6134,
+      "tvrzeni": 6127,
+      "icd_zminka": 4044,
+      "icd_tvrzeni": 4043,
+      "celkem": 331604
+    },
+    {
+      "klic": "zolpidem",
+      "stitek": "zolpidem",
+      "icd": 17973,
+      "zminka": 16091,
+      "tvrzeni": 16069,
+      "icd_zminka": 10558,
+      "icd_tvrzeni": 10548,
+      "celkem": 331604
+    },
+    {
+      "klic": "simethicone",
+      "stitek": "simethicone",
+      "icd": 19661,
+      "zminka": 10799,
+      "tvrzeni": 10791,
+      "icd_zminka": 7039,
+      "icd_tvrzeni": 7033,
+      "celkem": 331604
+    },
+    {
+      "klic": "dexamethasone",
+      "stitek": "dexamethasone",
+      "icd": 14108,
+      "zminka": 14488,
+      "tvrzeni": 14455,
+      "icd_zminka": 9430,
+      "icd_tvrzeni": 9423,
+      "celkem": 331604
+    },
+    {
+      "klic": "acetaminophen-caffeine-butalbital",
+      "stitek": "acetaminophen-caffeine-butalbital",
+      "icd": 6786,
+      "zminka": 3012,
+      "tvrzeni": 2991,
+      "icd_zminka": 1949,
+      "icd_tvrzeni": 1936,
+      "celkem": 331604
+    },
+    {
+      "klic": "ceftriaxone",
+      "stitek": "ceftriaxone",
+      "icd": 35413,
+      "zminka": 39712,
+      "tvrzeni": 39683,
+      "icd_zminka": 25371,
+      "icd_tvrzeni": 25357,
+      "celkem": 331604
+    },
+    {
+      "klic": "lisinopril",
+      "stitek": "lisinopril",
+      "icd": 58520,
+      "zminka": 88703,
+      "tvrzeni": 88612,
+      "icd_zminka": 56539,
+      "icd_tvrzeni": 56527,
+      "celkem": 331604
+    },
+    {
+      "klic": "fentanyl",
+      "stitek": "fentanyl",
+      "icd": 28574,
+      "zminka": 13256,
+      "tvrzeni": 13234,
+      "icd_zminka": 8447,
+      "icd_tvrzeni": 8441,
+      "celkem": 331604
+    },
+    {
+      "klic": "oxybutynin",
+      "stitek": "oxybutynin",
+      "icd": 4388,
+      "zminka": 5934,
+      "tvrzeni": 5926,
+      "icd_zminka": 3781,
+      "icd_tvrzeni": 3776,
+      "celkem": 331604
+    },
+    {
+      "klic": "metolazone",
+      "stitek": "metolazone",
+      "icd": 4496,
+      "zminka": 3842,
+      "tvrzeni": 3834,
+      "icd_zminka": 2420,
+      "icd_tvrzeni": 2415,
+      "celkem": 331604
+    },
+    {
+      "klic": "aspirin",
+      "stitek": "aspirin",
+      "icd": 118766,
+      "zminka": 183959,
+      "tvrzeni": 180406,
+      "icd_zminka": 115671,
+      "icd_tvrzeni": 115591,
+      "celkem": 331604
+    },
+    {
+      "klic": "ipratropium",
+      "stitek": "ipratropium",
+      "icd": 29283,
+      "zminka": 24638,
+      "tvrzeni": 24631,
+      "icd_zminka": 15428,
+      "icd_tvrzeni": 15423,
+      "celkem": 331604
+    },
+    {
+      "klic": "cyanocobalamin",
+      "stitek": "cyanocobalamin",
+      "icd": 14551,
+      "zminka": 20611,
+      "tvrzeni": 20608,
+      "icd_zminka": 12820,
+      "icd_tvrzeni": 12819,
+      "celkem": 331604
+    },
+    {
+      "klic": "cyclobenzaprine",
+      "stitek": "cyclobenzaprine",
+      "icd": 7538,
+      "zminka": 9134,
+      "tvrzeni": 9121,
+      "icd_zminka": 5672,
+      "icd_tvrzeni": 5665,
+      "celkem": 331604
+    },
+    {
+      "klic": "phytonadione",
+      "stitek": "phytonadione",
+      "icd": 14013,
+      "zminka": 7670,
+      "tvrzeni": 7552,
+      "icd_zminka": 4744,
+      "icd_tvrzeni": 4704,
+      "celkem": 331604
+    },
+    {
+      "klic": "warfarin",
+      "stitek": "warfarin",
+      "icd": 36937,
+      "zminka": 58536,
+      "tvrzeni": 56335,
+      "icd_zminka": 36145,
+      "icd_tvrzeni": 36113,
+      "celkem": 331604
+    },
+    {
+      "klic": "clonidine",
+      "stitek": "clonidine",
+      "icd": 6328,
+      "zminka": 8913,
+      "tvrzeni": 8904,
+      "icd_zminka": 5467,
+      "icd_tvrzeni": 5465,
+      "celkem": 331604
+    },
+    {
+      "klic": "colchicine",
+      "stitek": "colchicine",
+      "icd": 4560,
+      "zminka": 6841,
+      "tvrzeni": 6799,
+      "icd_zminka": 4151,
+      "icd_tvrzeni": 4147,
+      "celkem": 331604
+    },
+    {
+      "klic": "artificial tears",
+      "stitek": "artificial tears",
+      "icd": 9038,
+      "zminka": 6401,
+      "tvrzeni": 6397,
+      "icd_zminka": 3845,
+      "icd_tvrzeni": 3843,
+      "celkem": 331604
+    },
+    {
+      "klic": "azithromycin",
+      "stitek": "azithromycin",
+      "icd": 15208,
+      "zminka": 19532,
+      "tvrzeni": 19505,
+      "icd_zminka": 11606,
+      "icd_tvrzeni": 11602,
+      "celkem": 331604
+    },
+    {
+      "klic": "metoclopramide",
+      "stitek": "metoclopramide",
+      "icd": 23257,
+      "zminka": 14055,
+      "tvrzeni": 14024,
+      "icd_zminka": 8315,
+      "icd_tvrzeni": 8302,
+      "celkem": 331604
+    },
+    {
+      "klic": "vitamin d",
+      "stitek": "vitamin d",
+      "icd": 52422,
+      "zminka": 32904,
+      "tvrzeni": 32893,
+      "icd_zminka": 19057,
+      "icd_tvrzeni": 19054,
+      "celkem": 331604
+    },
+    {
+      "klic": "loperamide",
+      "stitek": "loperamide",
+      "icd": 9810,
+      "zminka": 10464,
+      "tvrzeni": 10441,
+      "icd_zminka": 5992,
+      "icd_tvrzeni": 5985,
+      "celkem": 331604
+    },
+    {
+      "klic": "potassium phosphate",
+      "stitek": "potassium phosphate",
+      "icd": 16438,
+      "zminka": 95,
+      "tvrzeni": 95,
+      "icd_zminka": 54,
+      "icd_tvrzeni": 54,
+      "celkem": 331604
+    },
+    {
+      "klic": "cefepime",
+      "stitek": "cefepime",
+      "icd": 24826,
+      "zminka": 32650,
+      "tvrzeni": 32628,
+      "icd_zminka": 18504,
+      "icd_tvrzeni": 18492,
+      "celkem": 331604
+    },
+    {
+      "klic": "magnesium sulfate",
+      "stitek": "magnesium sulfate",
+      "icd": 109012,
+      "zminka": 1594,
+      "tvrzeni": 1590,
+      "icd_zminka": 888,
+      "icd_tvrzeni": 888,
+      "celkem": 331604
+    },
+    {
+      "klic": "hydrochlorothiazide",
+      "stitek": "hydrochlorothiazide",
+      "icd": 20590,
+      "zminka": 35306,
+      "tvrzeni": 35253,
+      "icd_zminka": 19661,
+      "icd_tvrzeni": 19653,
+      "celkem": 331604
+    },
+    {
+      "klic": "acetylcysteine",
+      "stitek": "acetylcysteine",
+      "icd": 5600,
+      "zminka": 3028,
+      "tvrzeni": 2999,
+      "icd_zminka": 1681,
+      "icd_tvrzeni": 1680,
+      "celkem": 331604
+    },
+    {
+      "klic": "piperacillin-tazobactam",
+      "stitek": "piperacillin-tazobactam",
+      "icd": 17808,
+      "zminka": 22710,
+      "tvrzeni": 22683,
+      "icd_zminka": 12486,
+      "icd_tvrzeni": 12481,
+      "celkem": 331604
+    },
+    {
+      "klic": "phenol",
+      "stitek": "phenol",
+      "icd": 6054,
+      "zminka": 1144,
+      "tvrzeni": 1143,
+      "icd_zminka": 628,
+      "icd_tvrzeni": 627,
+      "celkem": 331604
+    },
+    {
+      "klic": "ketorolac",
+      "stitek": "ketorolac",
+      "icd": 25760,
+      "zminka": 10445,
+      "tvrzeni": 10404,
+      "icd_zminka": 5685,
+      "icd_tvrzeni": 5657,
+      "celkem": 331604
+    },
+    {
+      "klic": "haloperidol",
+      "stitek": "haloperidol",
+      "icd": 14114,
+      "zminka": 9825,
+      "tvrzeni": 9784,
+      "icd_zminka": 5334,
+      "icd_tvrzeni": 5310,
+      "celkem": 331604
+    },
+    {
+      "klic": "cefpodoxime",
+      "stitek": "cefpodoxime",
+      "icd": 4326,
+      "zminka": 6783,
+      "tvrzeni": 6781,
+      "icd_zminka": 3681,
+      "icd_tvrzeni": 3679,
+      "celkem": 331604
+    },
+    {
+      "klic": "ciprofloxacin",
+      "stitek": "ciprofloxacin",
+      "icd": 40125,
+      "zminka": 58317,
+      "tvrzeni": 58243,
+      "icd_zminka": 31609,
+      "icd_tvrzeni": 31591,
+      "celkem": 331604
+    },
+    {
+      "klic": "magnesium oxide",
+      "stitek": "magnesium oxide",
+      "icd": 22108,
+      "zminka": 9679,
+      "tvrzeni": 9679,
+      "icd_zminka": 5243,
+      "icd_tvrzeni": 5243,
+      "celkem": 331604
+    },
+    {
+      "klic": "neostigmine",
+      "stitek": "neostigmine",
+      "icd": 5710,
+      "zminka": 84,
+      "tvrzeni": 82,
+      "icd_zminka": 45,
+      "icd_tvrzeni": 45,
+      "celkem": 331604
+    },
+    {
+      "klic": "prochlorperazine",
+      "stitek": "prochlorperazine",
+      "icd": 24763,
+      "zminka": 22363,
+      "tvrzeni": 22326,
+      "icd_zminka": 11942,
+      "icd_tvrzeni": 11928,
+      "celkem": 331604
+    },
+    {
+      "klic": "nifedipine",
+      "stitek": "nifedipine",
+      "icd": 4972,
+      "zminka": 9025,
+      "tvrzeni": 9021,
+      "icd_zminka": 4815,
+      "icd_tvrzeni": 4815,
+      "celkem": 331604
+    },
+    {
+      "klic": "fluticasone",
+      "stitek": "fluticasone",
+      "icd": 26501,
+      "zminka": 44837,
+      "tvrzeni": 44813,
+      "icd_zminka": 23864,
+      "icd_tvrzeni": 23860,
+      "celkem": 331604
+    },
+    {
+      "klic": "calcium gluconate",
+      "stitek": "calcium gluconate",
+      "icd": 44827,
+      "zminka": 2550,
+      "tvrzeni": 2538,
+      "icd_zminka": 1354,
+      "icd_tvrzeni": 1350,
+      "celkem": 331604
+    },
+    {
+      "klic": "diphenhydramine",
+      "stitek": "diphenhydramine",
+      "icd": 34285,
+      "zminka": 16757,
+      "tvrzeni": 16721,
+      "icd_zminka": 8661,
+      "icd_tvrzeni": 8641,
+      "celkem": 331604
+    },
+    {
+      "klic": "guaifenesin",
+      "stitek": "guaifenesin",
+      "icd": 14907,
+      "zminka": 15247,
+      "tvrzeni": 15245,
+      "icd_zminka": 7870,
+      "icd_tvrzeni": 7870,
+      "celkem": 331604
+    },
+    {
+      "klic": "nystatin",
+      "stitek": "nystatin",
+      "icd": 9190,
+      "zminka": 11065,
+      "tvrzeni": 11051,
+      "icd_zminka": 5646,
+      "icd_tvrzeni": 5642,
+      "celkem": 331604
+    },
+    {
+      "klic": "promethazine",
+      "stitek": "promethazine",
+      "icd": 7142,
+      "zminka": 4512,
+      "tvrzeni": 4503,
+      "icd_zminka": 2274,
+      "icd_tvrzeni": 2272,
+      "celkem": 331604
+    },
+    {
+      "klic": "magnesium hydroxide",
+      "stitek": "magnesium hydroxide",
+      "icd": 33482,
+      "zminka": 17863,
+      "tvrzeni": 17852,
+      "icd_zminka": 8754,
+      "icd_tvrzeni": 8750,
+      "celkem": 331604
+    },
+    {
+      "klic": "nitroglycerin",
+      "stitek": "nitroglycerin",
+      "icd": 24975,
+      "zminka": 24533,
+      "tvrzeni": 24386,
+      "icd_zminka": 11976,
+      "icd_tvrzeni": 11930,
+      "celkem": 331604
+    },
+    {
+      "klic": "morphine",
+      "stitek": "morphine",
+      "icd": 76300,
+      "zminka": 52298,
+      "tvrzeni": 52171,
+      "icd_zminka": 25268,
+      "icd_tvrzeni": 25210,
+      "celkem": 331604
+    },
+    {
+      "klic": "bupropion",
+      "stitek": "bupropion",
+      "icd": 7157,
+      "zminka": 14580,
+      "tvrzeni": 14560,
+      "icd_zminka": 7015,
+      "icd_tvrzeni": 7014,
+      "celkem": 331604
+    },
+    {
+      "klic": "sodium polystyrene sulfonate",
+      "stitek": "sodium polystyrene sulfonate",
+      "icd": 6139,
+      "zminka": 3638,
+      "tvrzeni": 3617,
+      "icd_zminka": 1725,
+      "icd_tvrzeni": 1714,
+      "celkem": 331604
+    },
+    {
+      "klic": "cetirizine",
+      "stitek": "cetirizine",
+      "icd": 3967,
+      "zminka": 7300,
+      "tvrzeni": 7290,
+      "icd_zminka": 3360,
+      "icd_tvrzeni": 3356,
+      "celkem": 331604
+    },
+    {
+      "klic": "sulfamethoxazole-trimethoprim",
+      "stitek": "sulfamethoxazole-trimethoprim",
+      "icd": 21998,
+      "zminka": 37737,
+      "tvrzeni": 37620,
+      "icd_zminka": 17331,
+      "icd_tvrzeni": 17305,
+      "celkem": 331604
+    },
+    {
+      "klic": "magnesium citrate",
+      "stitek": "magnesium citrate",
+      "icd": 5436,
+      "zminka": 1861,
+      "tvrzeni": 1855,
+      "icd_zminka": 836,
+      "icd_tvrzeni": 833,
+      "celkem": 331604
+    },
+    {
+      "klic": "ascorbic acid",
+      "stitek": "ascorbic acid",
+      "icd": 8274,
+      "zminka": 16580,
+      "tvrzeni": 16474,
+      "icd_zminka": 7373,
+      "icd_tvrzeni": 7373,
+      "celkem": 331604
+    },
+    {
+      "klic": "levofloxacin",
+      "stitek": "levofloxacin",
+      "icd": 19682,
+      "zminka": 37233,
+      "tvrzeni": 37204,
+      "icd_zminka": 16336,
+      "icd_tvrzeni": 16328,
+      "celkem": 331604
+    },
+    {
+      "klic": "timolol",
+      "stitek": "timolol",
+      "icd": 3517,
+      "zminka": 7864,
+      "tvrzeni": 7864,
+      "icd_zminka": 3407,
+      "icd_tvrzeni": 3407,
+      "celkem": 331604
+    },
+    {
+      "klic": "ipratropium-albuterol",
+      "stitek": "ipratropium-albuterol",
+      "icd": 15182,
+      "zminka": 11943,
+      "tvrzeni": 11937,
+      "icd_zminka": 5149,
+      "icd_tvrzeni": 5147,
+      "celkem": 331604
+    },
+    {
+      "klic": "doxycycline",
+      "stitek": "doxycycline",
+      "icd": 5516,
+      "zminka": 10581,
+      "tvrzeni": 10572,
+      "icd_zminka": 4515,
+      "icd_tvrzeni": 4512,
+      "celkem": 331604
+    },
+    {
+      "klic": "amoxicillin-clavulanic acid",
+      "stitek": "amoxicillin-clavulanic acid",
+      "icd": 8102,
+      "zminka": 16436,
+      "tvrzeni": 16408,
+      "icd_zminka": 7011,
+      "icd_tvrzeni": 7006,
+      "celkem": 331604
+    },
+    {
+      "klic": "methylprednisolone",
+      "stitek": "methylprednisolone",
+      "icd": 9927,
+      "zminka": 5828,
+      "tvrzeni": 5817,
+      "icd_zminka": 2466,
+      "icd_tvrzeni": 2461,
+      "celkem": 331604
+    },
+    {
+      "klic": "midazolam",
+      "stitek": "midazolam",
+      "icd": 11271,
+      "zminka": 4652,
+      "tvrzeni": 4546,
+      "icd_zminka": 1919,
+      "icd_tvrzeni": 1919,
+      "celkem": 331604
+    },
+    {
+      "klic": "influenza vaccine",
+      "stitek": "influenza vaccine",
+      "icd": 104061,
+      "zminka": 3217,
+      "tvrzeni": 2901,
+      "icd_zminka": 1300,
+      "icd_tvrzeni": 1118,
+      "celkem": 331604
+    },
+    {
+      "klic": "epoetin alfa",
+      "stitek": "epoetin alfa",
+      "icd": 5589,
+      "zminka": 3865,
+      "tvrzeni": 3844,
+      "icd_zminka": 1558,
+      "icd_tvrzeni": 1554,
+      "celkem": 331604
+    },
+    {
+      "klic": "loratadine",
+      "stitek": "loratadine",
+      "icd": 4817,
+      "zminka": 10121,
+      "tvrzeni": 10119,
+      "icd_zminka": 4059,
+      "icd_tvrzeni": 4059,
+      "celkem": 331604
+    },
+    {
+      "klic": "aluminum hydroxide-magnesium hydroxide-simethicone",
+      "stitek": "aluminum hydroxide-magnesium hydroxide-simethicone",
+      "icd": 20578,
+      "zminka": 4624,
+      "tvrzeni": 4598,
+      "icd_zminka": 1757,
+      "icd_tvrzeni": 1743,
+      "celkem": 331604
+    },
+    {
+      "klic": "oxycodone-acetaminophen",
+      "stitek": "oxycodone-acetaminophen",
+      "icd": 25764,
+      "zminka": 40625,
+      "tvrzeni": 40445,
+      "icd_zminka": 15405,
+      "icd_tvrzeni": 15366,
+      "celkem": 331604
+    },
+    {
+      "klic": "cefazolin",
+      "stitek": "cefazolin",
+      "icd": 39578,
+      "zminka": 17974,
+      "tvrzeni": 17967,
+      "icd_zminka": 6750,
+      "icd_tvrzeni": 6746,
+      "celkem": 331604
+    },
+    {
+      "klic": "ampicillin-sulbactam",
+      "stitek": "ampicillin-sulbactam",
+      "icd": 10243,
+      "zminka": 17545,
+      "tvrzeni": 17534,
+      "icd_zminka": 6543,
+      "icd_tvrzeni": 6536,
+      "celkem": 331604
+    },
+    {
+      "klic": "omega-3 fatty acids",
+      "stitek": "omega-3 fatty acids",
+      "icd": 5080,
+      "zminka": 14263,
+      "tvrzeni": 14259,
+      "icd_zminka": 4842,
+      "icd_tvrzeni": 4842,
+      "celkem": 331604
+    },
+    {
+      "klic": "meropenem",
+      "stitek": "meropenem",
+      "icd": 7956,
+      "zminka": 17903,
+      "tvrzeni": 17897,
+      "icd_zminka": 6076,
+      "icd_tvrzeni": 6072,
+      "celkem": 331604
+    },
+    {
+      "klic": "cephalexin",
+      "stitek": "cephalexin",
+      "icd": 7030,
+      "zminka": 17441,
+      "tvrzeni": 17427,
+      "icd_zminka": 5807,
+      "icd_tvrzeni": 5806,
+      "celkem": 331604
+    },
+    {
+      "klic": "clindamycin",
+      "stitek": "clindamycin",
+      "icd": 7476,
+      "zminka": 16719,
+      "tvrzeni": 16711,
+      "icd_zminka": 4914,
+      "icd_tvrzeni": 4910,
+      "celkem": 331604
+    },
+    {
+      "klic": "ibuprofen",
+      "stitek": "ibuprofen",
+      "icd": 26474,
+      "zminka": 60603,
+      "tvrzeni": 59794,
+      "icd_zminka": 17511,
+      "icd_tvrzeni": 17440,
+      "celkem": 331604
+    },
+    {
+      "klic": "benzocaine-menthol",
+      "stitek": "benzocaine-menthol",
+      "icd": 4963,
+      "zminka": 264,
+      "tvrzeni": 264,
+      "icd_zminka": 75,
+      "icd_tvrzeni": 75,
+      "celkem": 331604
+    },
+    {
+      "klic": "metformin",
+      "stitek": "metformin",
+      "icd": 10274,
+      "zminka": 35753,
+      "tvrzeni": 35667,
+      "icd_zminka": 10077,
+      "icd_tvrzeni": 10071,
+      "celkem": 331604
+    },
+    {
+      "klic": "glipizide",
+      "stitek": "glipizide",
+      "icd": 3423,
+      "zminka": 12295,
+      "tvrzeni": 12286,
+      "icd_zminka": 3308,
+      "icd_tvrzeni": 3308,
+      "celkem": 331604
+    },
+    {
+      "klic": "tuberculin purified protein derivative",
+      "stitek": "tuberculin purified protein derivative",
+      "icd": 3921,
+      "zminka": 116,
+      "tvrzeni": 116,
+      "icd_zminka": 31,
+      "icd_tvrzeni": 31,
+      "celkem": 331604
+    },
+    {
+      "klic": "mupirocin",
+      "stitek": "mupirocin",
+      "icd": 4472,
+      "zminka": 3213,
+      "tvrzeni": 3210,
+      "icd_zminka": 828,
+      "icd_tvrzeni": 826,
+      "celkem": 331604
+    },
+    {
+      "klic": "pneumococcal polysaccharide vaccine",
+      "stitek": "pneumococcal polysaccharide vaccine",
+      "icd": 50679,
+      "zminka": 764,
+      "tvrzeni": 747,
+      "icd_zminka": 192,
+      "icd_tvrzeni": 185,
+      "celkem": 331604
+    },
+    {
+      "klic": "epinephrine",
+      "stitek": "epinephrine",
+      "icd": 3334,
+      "zminka": 7028,
+      "tvrzeni": 6982,
+      "icd_zminka": 1527,
+      "icd_tvrzeni": 1527,
+      "celkem": 331604
+    },
+    {
+      "klic": "hydrocodone-acetaminophen",
+      "stitek": "hydrocodone-acetaminophen",
+      "icd": 4132,
+      "zminka": 16912,
+      "tvrzeni": 16885,
+      "icd_zminka": 2965,
+      "icd_tvrzeni": 2963,
+      "celkem": 331604
+    },
+    {
+      "klic": "menthol",
+      "stitek": "menthol",
+      "icd": 5322,
+      "zminka": 3873,
+      "tvrzeni": 3872,
+      "icd_zminka": 665,
+      "icd_tvrzeni": 665,
+      "celkem": 331604
+    },
+    {
+      "klic": "hydrocortisone",
+      "stitek": "hydrocortisone",
+      "icd": 5588,
+      "zminka": 8744,
+      "tvrzeni": 8738,
+      "icd_zminka": 1479,
+      "icd_tvrzeni": 1476,
+      "celkem": 331604
+    },
+    {
+      "klic": "ceftazidime",
+      "stitek": "ceftazidime",
+      "icd": 4569,
+      "zminka": 14797,
+      "tvrzeni": 14796,
+      "icd_zminka": 2474,
+      "icd_tvrzeni": 2474,
+      "celkem": 331604
+    },
+    {
+      "klic": "sodium phosphate",
+      "stitek": "sodium phosphate",
+      "icd": 10171,
+      "zminka": 862,
+      "tvrzeni": 861,
+      "icd_zminka": 129,
+      "icd_tvrzeni": 128,
+      "celkem": 331604
+    },
+    {
+      "klic": "naproxen",
+      "stitek": "naproxen",
+      "icd": 3665,
+      "zminka": 17653,
+      "tvrzeni": 17423,
+      "icd_zminka": 2134,
+      "icd_tvrzeni": 2132,
+      "celkem": 331604
+    },
+    {
+      "klic": "insulin human regular",
+      "stitek": "insulin human regular",
+      "icd": 12896,
+      "zminka": 3611,
+      "tvrzeni": 3580,
+      "icd_zminka": 430,
+      "icd_tvrzeni": 430,
+      "celkem": 331604
+    },
+    {
+      "klic": "naloxone",
+      "stitek": "naloxone",
+      "icd": 4432,
+      "zminka": 4518,
+      "tvrzeni": 4472,
+      "icd_zminka": 522,
+      "icd_tvrzeni": 518,
+      "celkem": 331604
+    },
+    {
+      "klic": "meperidine",
+      "stitek": "meperidine",
+      "icd": 5646,
+      "zminka": 5456,
+      "tvrzeni": 5449,
+      "icd_zminka": 504,
+      "icd_tvrzeni": 500,
+      "celkem": 331604
+    },
+    {
+      "klic": "atropine",
+      "stitek": "atropine",
+      "icd": 4950,
+      "zminka": 4636,
+      "tvrzeni": 4601,
+      "icd_zminka": 394,
+      "icd_tvrzeni": 385,
+      "celkem": 331604
+    },
+    {
+      "klic": "barium sulfate",
+      "stitek": "barium sulfate",
+      "icd": 12238,
+      "zminka": 174,
+      "tvrzeni": 174,
+      "icd_zminka": 9,
+      "icd_tvrzeni": 9,
+      "celkem": 331604
+    },
+    {
+      "klic": "neomycin-polymyxin b-bacitracin",
+      "stitek": "neomycin-polymyxin b-bacitracin",
+      "icd": 4135,
+      "zminka": 745,
+      "tvrzeni": 731,
+      "icd_zminka": 18,
+      "icd_tvrzeni": 18,
+      "celkem": 331604
+    },
+    {
+      "klic": "insulin glargine",
+      "stitek": "insulin glargine",
+      "icd": 3412,
+      "zminka": 22891,
+      "tvrzeni": 22861,
+      "icd_zminka": 223,
+      "icd_tvrzeni": 223,
+      "celkem": 331604
+    }
+  ]
+}
