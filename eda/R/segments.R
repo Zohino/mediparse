@@ -380,9 +380,10 @@ strip_share_text <- function(strip) {
   )
 }
 
-# Strip odstraní první diagnostickou část; druhá hlavička v jiné části může zůstat.
-# Hledá se jen ve zprávách s diagnostickou sekcí. Spojené celé části stačí, protože
-# začínají na začátku řádku, a spojení tak nevytvoří hlavičku přes hranici.
+# Strip vystřihne diagnostické sekce od prvního výskytu hlavičky; opakovaná hlavička
+# v jiné ponechané části zůstane i s diagnózou. Hledá se jen ve zprávách s diagnostickou
+# sekcí, protože bez ní by první výskyt synonyma byl sekcí. Spojené celé části stačí,
+# protože začínají na začátku řádku.
 strip_residue <- function(con, lexicon) {
   keys <- diagnostic_keys(lexicon)
   texts <- texts_without_sections(con, keys, "strip_residue_texts")
