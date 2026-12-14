@@ -18,6 +18,8 @@ read_extraction_categories <- function(path, lexicon) {
     if (!remainder && (!is.list(sections) || !is.null(names(sections)) || length(sections) == 0L ||
         !all(vapply(sections, scalar_text, logical(1))) ||
         !all(unlist(sections) %in% setdiff(lexicon$sections$sekce, OTHER_SECTION)))) invalid()
+    # category_texts vyřezává všechny přidělené oddíly třídy; kategorie se seznamem
+    # by se bez této stráže ověřovala nad textem bez vlastních oddílů.
     if (!is.null(entry$reference) && (!scalar_text(entry$reference) || !remainder ||
         entry$reference != ENTITY_CLASSES[[entry$entity_class]])) invalid()
     entry$reference <- if (is.null(entry$reference)) NA_character_ else entry$reference
