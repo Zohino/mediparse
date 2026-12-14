@@ -389,6 +389,5 @@ def with_duplicate_first_key(text: str) -> tuple[str, str]:
         Upravený text a opakovaný klíč.
     """
     key, value = next(iter(json.loads(text).items()))
-    return "{" + json.dumps(key) + ": " + json.dumps(value) + ", " + text.lstrip()[
-        1:
-    ], key
+    duplicate = f"{json.dumps(key)}: {json.dumps(value)}, "
+    return "{" + duplicate + text.lstrip()[1:], key
