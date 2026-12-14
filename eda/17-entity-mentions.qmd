@@ -28,6 +28,9 @@ terms <- read_extraction_terms(extraction_terms_path())
 negation <- read_text_mentions(text_mentions_path())$negation
 agreement <- entity_agreement(con, terms, read_candidates(candidates_path()), negation)
 summary <- entity_summary(agreement)
+class_medians <- function(column) {
+  join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary[[column]], 1)))
+}
 class_table <- function(kind) {
   rows <- agreement[[kind]]
   table <- agreement_table(rows, rows$stitek)
@@ -164,9 +167,9 @@ class_table("drugs")
 
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
-Mediány P(kód+ | zmínka) jsou: `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_icd_zminka, 1)))`. Mediány P(zmínka | kód+) jsou: `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_zminka_icd, 1)))`.
+Mediány P(kód+ | zmínka) jsou: `r class_medians("median_p_icd_zminka")`. Mediány P(zmínka | kód+) jsou: `r class_medians("median_p_zminka_icd")`.
 
-Bez zkreslujících oddílů jsou mediány P(kód+ | zmínka): `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_icd_zminka_bez_oddilu, 1)))` a mediány P(zmínka | kód+): `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_zminka_icd_bez_oddilu, 1)))`.
+Bez zkreslujících oddílů jsou mediány P(kód+ | zmínka): `r class_medians("median_p_icd_zminka_bez_oddilu")` a mediány P(zmínka | kód+): `r class_medians("median_p_zminka_icd_bez_oddilu")`.
 
 Počty všech entit v obou verzích se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. S68 nad nimi zvolí práh P(kód+ | zmínka) a vybere entity extrakce. Tento sešit práh nestanovuje. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
 
