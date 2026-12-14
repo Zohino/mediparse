@@ -112,9 +112,7 @@ Všechny entity včetně nul jsou seřazené podle klíče a uložené v `result
 ```{r}
 #| label: podani-entit
 #| include: false
-out <- entities
-names(out)[names(out) == "kandidat"] <- "klic"
-export_json(out)
+export_json(data.frame(klic = entities$kandidat, entities[-1]))
 ```
 
 {{< include _partials/appendix.qmd >}}
