@@ -47,7 +47,8 @@ four_classes <- function(df) {
 }
 
 test_that("entity_agreement vrátí čtyři ověřované kategorie seřazené podle P(kód+ | zmínka)", {
-  con <- corpus_con(c("SVT seen.", "Hypertension.", "Hypertension again.", "Nothing.", "Nothing.", "Cirrhosis."),
+  texts <- c("SVT seen.", "Hypertension.", "Hypertension again.", "Nothing.", "Nothing.", "Cirrhosis.")
+  con <- corpus_con(texts,
     codes = c("I471", "I10", "Z99", "I480", "I471", "K743"),
     prescriptions = data.frame(hadm_id = "h1", drug = "Heparin", drug_type = "MAIN"))
   terms <- entity_terms(list(
@@ -55,8 +56,7 @@ test_that("entity_agreement vrátí čtyři ověřované kategorie seřazené po
     `151` = list(keywords_en = "cirrhosis", acronyms_en = character()),
     `106` = list(keywords_en = "supraventricular tachycardia", acronyms_en = "SVT"),
     `99` = list(keywords_en = "renovascular hypertension", acronyms_en = character())))
-  sections_of(con, lapply(c("SVT seen.", "Hypertension.", "Hypertension again.", "Nothing.", "Nothing.", "Cirrhosis."),
-    function(text) c(other = text)))
+  sections_of(con, lapply(texts, function(text) c(other = text)))
   out <- entity_agreement(con, terms, read_candidates(candidates_path()),
     read_text_mentions(text_mentions_path())$negation, test_categories())
   expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "hospital_medications"))

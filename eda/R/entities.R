@@ -35,11 +35,15 @@ ccs_labels <- function(keys, ccs) {
   paste(keys, ccs$labels$nazev[match(keys, ccs$labels$kategorie)])
 }
 
+assigned_sections <- function(categories, kind) {
+  entries <- Filter(function(entry) entry$entity_class == kind &&
+    !identical(entry$sections, "remainder"), categories)
+  unlist(lapply(entries, `[[`, "sections"), use.names = FALSE)
+}
+
 category_texts <- function(con, categories, key) {
   kind <- categories[[key]]$entity_class
-  others <- Filter(function(entry) entry$entity_class == kind &&
-    !identical(entry$sections, "remainder"), categories)
-  sections <- unlist(lapply(others, `[[`, "sections"), use.names = FALSE)
+  sections <- assigned_sections(categories, kind)
   if (length(sections) == 0L) return("discharge")
   texts_without_sections(con, sections, paste0("category_texts_", kind))
 }
