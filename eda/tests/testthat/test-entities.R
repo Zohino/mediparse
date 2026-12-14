@@ -1,11 +1,10 @@
 test_categories <- function() read_extraction_categories(extraction_categories_path(), REAL_LEXICON())
 
-entity_terms <- function(diagnoses,
-    drugs = list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character()))) {
+entity_terms <- function(diagnoses) {
   list(diagnoses = diagnoses,
     symptoms = list(R55 = list(keywords_en = "syncope", acronyms_en = character(), label_en = "Syncope and collapse")),
     procedures = list(`44` = list(keywords_en = "coronary artery bypass", acronyms_en = character())),
-    drugs = drugs)
+    drugs = list(heparin = list(names = "heparin", keywords_en = "heparin", acronyms_en = character())))
 }
 
 test_that("diagnóza má kód jen z nesymptomových kódů mimo předpony poolu", {
