@@ -52,3 +52,6 @@
 !README.md
 !LICENSE
 **/__pycache__/
+!config/extraction_entities.json
+!config/extraction_terms.json
+!results/eda/17-entity-mentions/shoda-entit.json

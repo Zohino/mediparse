@@ -11,6 +11,7 @@ from mediparse.domain.extraction_scope import (
     EntityClass,
     ExtractionCategories,
     ReferenceTable,
+    SelectionMeasure,
 )
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.extraction_config import (
@@ -18,7 +19,12 @@ from mediparse.infrastructure.extraction_config import (
     load_extraction_categories,
 )
 from tests.section_support import REPOSITORY_LEXICON
-from tests.support import REPOSITORY_EXTRACTION_CATEGORIES
+from tests.support import (
+    REPOSITORY_ENTITY_AGREEMENT,
+    REPOSITORY_ENTITY_SELECTION,
+    REPOSITORY_EXTRACTION_CATEGORIES,
+    REPOSITORY_EXTRACTION_TERMS,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -143,3 +149,57 @@ def test_categories_require_context() -> None:
     ).model_dump()
     with pytest.raises(TypeError, match="context"):
         ExtractionCategories.model_validate(data)
+
+
+def test_selection_matches_agreement_threshold() -> None:
+    """Explicitní výběr odpovídá měření ověřované kategorie při daném prahu."""
+    selection = load_entity_selection(REPOSITORY_ENTITY_SELECTION)
+    categories = load_extraction_categories(
+        REPOSITORY_EXTRACTION_CATEGORIES, REPOSITORY_LEXICON
+    )
+    agreement = json.loads(REPOSITORY_ENTITY_AGREEMENT.read_text(encoding="utf-8"))
+    for entity_class, category in categories.verified.items():
+        denominator = (
+            "tvrzeni"
+            if selection.measures[entity_class] is SelectionMeasure.CODE_GIVEN_ASSERTION
+            else "icd"
+        )
+        expected = {
+            row["klic"]
+            for row in agreement[category]
+            if row[denominator]
+            and row["icd_tvrzeni"] / row[denominator] >= selection.threshold
+        }
+        assert set(selection.entities[entity_class]) == expected
+
+
+def test_selection_oracle() -> None:
+    """Počty a hraniční entity odpovídají nezávislému ručnímu výpočtu."""
+    entities = load_entity_selection(REPOSITORY_ENTITY_SELECTION).entities
+    assert {key: len(value) for key, value in entities.items()} == {
+        "diagnoses": 52,
+        "symptoms": 24,
+        "procedures": 9,
+        "drugs": 188,
+    }
+    assert "105" in entities[EntityClass.DIAGNOSES]
+    assert "141" not in entities[EntityClass.DIAGNOSES]
+    assert "37" in entities[EntityClass.PROCEDURES]
+    assert "47" not in entities[EntityClass.PROCEDURES]
+    assert "ascorbic acid" not in entities[EntityClass.DRUGS]
+    terms = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text(encoding="utf-8"))
+    assert set(terms["symptoms"]) - set(entities[EntityClass.SYMPTOMS]) == {
+        "R09",
+        "R26",
+        "R29",
+        "R40",
+    }
+    assert "R32" in entities[EntityClass.SYMPTOMS]
+
+
+def test_selected_entities_exist_in_terms() -> None:
+    """Vybrané klíče mají výrazy ve slovníku dané třídy."""
+    terms = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text(encoding="utf-8"))
+    selection = load_entity_selection(REPOSITORY_ENTITY_SELECTION)
+    for entity_class, entities in selection.entities.items():
+        assert set(entities) <= terms[entity_class].keys()
