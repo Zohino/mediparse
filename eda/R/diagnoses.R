@@ -382,3 +382,15 @@ pool_overlap <- function(con, pairs, keys, candidates) {
   data.frame(kandidat = keys, found[match(keys, found$kandidat), c("pool", "podil"), drop = FALSE],
     row.names = NULL)
 }
+
+pool_free_codes <- function(con, candidates) {
+  target <- "pool_free_codes"
+  if (target %in% DBI::dbListTables(con)) return(target)
+  icd9 <- unlist(lapply(candidates, `[[`, "icd9_prefixes"), use.names = FALSE)
+  icd10 <- unlist(lapply(candidates, `[[`, "icd10_prefixes"), use.names = FALSE)
+  DBI::dbExecute(con, sprintf(
+    "CREATE TEMP TABLE %s AS SELECT * FROM %s WHERE NOT %s",
+    target, nonsymptom_codes(con), match_sql(con, icd9, icd10)
+  ))
+  target
+}

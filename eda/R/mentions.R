@@ -1,3 +1,5 @@
+ENTITY_CLASSES <- c(diagnoses = "Diagnózy", symptoms = "Symptomy", procedures = "Výkony", drugs = "Léky")
+
 text_mentions_path <- function() config_path("text_mentions.json")
 
 extraction_terms_path <- function() config_path("extraction_terms.json")
@@ -21,7 +23,7 @@ extraction_entry <- function(entry, kind, invalid) {
 read_extraction_terms <- function(path) {
   invalid <- function() stop("Neplatný config extraction_terms.json: ", path, call. = FALSE)
   raw <- tryCatch(jsonlite::read_json(path), error = function(error) invalid())
-  kinds <- c("diagnoses", "symptoms", "procedures", "drugs")
+  kinds <- names(ENTITY_CLASSES)
   if (!object_keys(raw, kinds)) invalid()
   out <- lapply(kinds, function(kind) {
     entries <- raw[[kind]]
@@ -33,19 +35,23 @@ read_extraction_terms <- function(path) {
 }
 
 read_text_mentions <- function(path) {
-  raw <- jsonlite::fromJSON(path, simplifyVector = FALSE)
-  list(
-    negation = list(
-      cues = as.character(unlist(raw$negation$cues)),
-      window_chars = as.integer(raw$negation$window_chars)
-    ),
-    symptoms = list(keywords_en = as.character(unlist(raw$symptoms$keywords_en)))
-  )
+  invalid <- function() stop("Neplatný config text_mentions.json: ", path, call. = FALSE)
+  raw <- tryCatch(jsonlite::read_json(path), error = function(error) invalid())
+  valid <- object_keys(raw, "negation") &&
+    object_keys(raw$negation, c("cues", "window_chars")) &&
+    is.integer(raw$negation$window_chars) && length(raw$negation$window_chars) == 1L &&
+    raw$negation$window_chars >= 0L && all(vapply(raw$negation$cues, scalar_text, logical(1)))
+  if (!valid) invalid()
+  list(negation = list(
+    cues = as.character(unlist(raw$negation$cues)),
+    window_chars = as.integer(raw$negation$window_chars)
+  ))
 }
 
 MENTION_FLOOR <- 0.5
 SELECTION_SIZE <- 5L
-FLAGS_TABLE <- "mention_flags_input"
+# Paměť dotazu roste s počtem výrazů × délkou textu × počtem vláken.
+MENTION_BATCH <- 10L
 
 phrase_escape <- function(x) {
   gsub(" ", "\\s+", re2_escape(x), fixed = TRUE)
@@ -73,36 +79,17 @@ negated_pattern <- function(cues, window, mention) {
   )
 }
 
-mention_terms <- function(candidates, mentions) {
-  window <- mentions$negation$window_chars
-  cues <- mentions$negation$cues
-  term <- function(column, mention) {
-    list(
-      column = column, mention = mention,
-      negated = negated_pattern(cues, window, mention)
-    )
-  }
-  candidate_terms <- lapply(seq_along(candidates), function(index) {
-    entry <- candidates[[index]]
-    term(
-      sprintf("k%03d", index), mention_pattern(entry$keywords_en, entry$acronyms_en)
-    )
+mention_terms <- function(entities, negation) {
+  lapply(seq_along(entities), function(index) {
+    entry <- entities[[index]]
+    mention <- mention_pattern(entry$keywords_en, entry$acronyms_en)
+    list(column = sprintf("e%03d", index), mention = mention,
+      negated = negated_pattern(negation$cues, negation$window_chars, mention))
   })
-  symptom_terms <- lapply(seq_along(mentions$symptoms$keywords_en), function(index) {
-    term(
-      sprintf("p%03d", index),
-      mention_pattern(mentions$symptoms$keywords_en[[index]], character())
-    )
-  })
-  c(candidate_terms, symptom_terms)
 }
 
-mention_flags <- function(con, candidates, mentions) {
-  if (FLAGS_TABLE %in% DBI::dbListTables(con)) {
-    return(FLAGS_TABLE)
-  }
+mention_flags_batch <- function(con, terms, table) {
   quote <- function(x) DBI::dbQuoteString(con, x)
-  terms <- mention_terms(candidates, mentions)
   found <- vapply(terms, function(term) {
     sprintf("coalesce(regexp_matches(d.text, %s), false) AS %s_m", quote(term$mention), term$column)
   }, character(1))
@@ -112,19 +99,34 @@ mention_flags <- function(con, candidates, mentions) {
       term$column, quote(term$negated), quote(term$mention), term$column
     )
   }, character(1))
-  kept <- unlist(lapply(terms, function(term) paste0(term$column, c("_m", "_t"))))
   DBI::dbExecute(con, sprintf("
-    CREATE TEMP TABLE %s AS
+    CREATE OR REPLACE TEMP TABLE %s AS
     WITH corpus AS (%s),
     found AS (
       SELECT c.note_id, d.text, %s
       FROM corpus c JOIN discharge d ON d.note_id = c.note_id
     )
     SELECT note_id, %s, %s FROM found
-  ", FLAGS_TABLE, input_corpus_sql(con), paste(found, collapse = ", "),
+  ", table, input_corpus_sql(con), paste(found, collapse = ", "),
     paste(sprintf("%s_m", vapply(terms, `[[`, character(1), "column")), collapse = ", "),
     paste(asserted, collapse = ", ")))
-  FLAGS_TABLE
+}
+
+mention_flags <- function(con, entities, negation, table) {
+  terms <- mention_terms(entities, negation)
+  batches <- split(terms, ceiling(seq_along(terms) / MENTION_BATCH))
+  tables <- paste0(table, "_b", seq_along(batches))
+  for (index in seq_along(batches)) {
+    mention_flags_batch(con, batches[[index]], tables[[index]])
+  }
+  columns <- vapply(terms, `[[`, character(1), "column")
+  joined <- paste(c(tables[1], sprintf("JOIN %s USING (note_id)", tables[-1])), collapse = " ")
+  DBI::dbExecute(con, sprintf(
+    "CREATE OR REPLACE TEMP TABLE %s AS SELECT note_id, %s FROM %s", table,
+    paste(c(paste0(columns, "_m"), paste0(columns, "_t")), collapse = ", "), joined
+  ))
+  for (batch_table in tables) DBI::dbExecute(con, paste("DROP TABLE", batch_table))
+  table
 }
 
 count_flags <- function(column, within = NULL) {
@@ -135,44 +137,30 @@ count_flags <- function(column, within = NULL) {
   )
 }
 
-mention_agreement <- function(con, candidates, mentions) {
-  flags <- mention_flags(con, candidates, mentions)
-  notes <- candidate_notes(con, candidates)
-  terms <- mention_terms(candidates, mentions)
-  selects <- vapply(seq_along(candidates), function(index) {
-    key <- DBI::dbQuoteString(con, names(candidates)[[index]])
+mention_agreement <- function(con, entities, negation, coded, table) {
+  flags <- mention_flags(con, entities, negation, table)
+  notes <- paste0(table, "_coded")
+  DBI::dbExecute(con, sprintf(
+    "CREATE OR REPLACE TEMP TABLE %s AS SELECT DISTINCT note_id, kandidat FROM %s", notes, coded
+  ))
+  terms <- mention_terms(entities, negation)
+  selects <- vapply(seq_along(entities), function(index) {
+    key <- DBI::dbQuoteString(con, names(entities)[[index]])
     column <- terms[[index]]$column
-    coded <- sprintf("note_id IN (SELECT note_id FROM %s WHERE kandidat = %s)", notes, key)
+    within <- "c.note_id IS NOT NULL"
     all <- count_flags(column)
-    coded_counts <- count_flags(column, coded)
+    coded_counts <- count_flags(column, within)
     sprintf("
-      SELECT %s AS kandidat,
-        (SELECT count(DISTINCT note_id) FROM %s WHERE kandidat = %s) AS icd,
+      SELECT %s AS kandidat, count(*) FILTER (WHERE %s) AS icd,
         %s AS zminka, %s AS tvrzeni, %s AS icd_zminka, %s AS icd_tvrzeni,
         count(*) AS celkem
-      FROM %s
-    ", key, notes, key, all$zminka, all$tvrzeni, coded_counts$zminka, coded_counts$tvrzeni, flags)
+      FROM %s f LEFT JOIN (SELECT note_id FROM %s WHERE kandidat = %s) c USING (note_id)
+    ", key, within, all$zminka, all$tvrzeni, coded_counts$zminka, coded_counts$tvrzeni, flags, notes, key)
   }, character(1))
-  out <- DBI::dbGetQuery(con, paste(selects, collapse = " UNION ALL "))
+  # Samostatné dotazy uvolní hash tabulky kódů před další entitou.
+  out <- do.call(rbind, lapply(selects, function(sql) DBI::dbGetQuery(con, sql)))
   out[names(out) != "kandidat"] <- lapply(out[names(out) != "kandidat"], as.numeric)
-  out$kandidat <- names(candidates)[match(out$kandidat, names(candidates))]
-  out[match(names(candidates), out$kandidat), , drop = FALSE]
-}
-
-symptom_mentions <- function(con, candidates, mentions) {
-  flags <- mention_flags(con, candidates, mentions)
-  terms <- mention_terms(candidates, mentions)
-  keywords <- mentions$symptoms$keywords_en
-  selects <- vapply(seq_along(keywords), function(index) {
-    counts <- count_flags(terms[[length(candidates) + index]]$column)
-    sprintf(
-      "SELECT %s AS priznak, %s AS zminka, %s AS tvrzeni, count(*) AS celkem FROM %s",
-      DBI::dbQuoteString(con, keywords[[index]]), counts$zminka, counts$tvrzeni, flags
-    )
-  }, character(1))
-  out <- DBI::dbGetQuery(con, paste(selects, collapse = " UNION ALL "))
-  out[c("zminka", "tvrzeni", "celkem")] <- lapply(out[c("zminka", "tvrzeni", "celkem")], as.numeric)
-  out[match(keywords, out$priznak), , drop = FALSE]
+  out[match(names(entities), out$kandidat), , drop = FALSE]
 }
 
 agreement_verdict <- function(share) {
@@ -268,14 +256,16 @@ rubric_table <- function(rubric, selection, candidates) {
   )
 }
 
-agreement_table <- function(agreement, candidates) {
+agreement_table <- function(agreement, labels) {
   data.frame(
-    kandidat = candidate_labels(agreement$kandidat, candidates),
+    kandidat = labels,
     icd = number_text(agreement$icd),
-    zminka_icd = percent_text(agreement$icd_zminka, agreement$icd),
-    tvrzeni_icd = percent_text(agreement$icd_tvrzeni, agreement$icd),
-    icd_zminka = percent_text(agreement$icd_zminka, agreement$zminka),
-    icd_tvrzeni = percent_text(agreement$icd_tvrzeni, agreement$tvrzeni),
+    zminka = number_text(agreement$zminka),
+    icd_zminka = number_text(agreement$icd_zminka),
+    p_icd_zminka = percent_text(agreement$icd_zminka, agreement$zminka),
+    p_zminka_icd = percent_text(agreement$icd_zminka, agreement$icd),
+    p_tvrzeni_icd = percent_text(agreement$icd_tvrzeni, agreement$icd),
+    p_icd_tvrzeni = percent_text(agreement$icd_tvrzeni, agreement$tvrzeni),
     stringsAsFactors = FALSE,
     row.names = NULL
   )
@@ -292,26 +282,6 @@ agreement_points <- function(agreement, candidates) {
     ),
     metrika = factor(rep(unname(metrics), each = nrow(agreement)), levels = unname(metrics)),
     podil = c(agreement$icd_zminka / agreement$icd, agreement$icd_tvrzeni / agreement$icd),
-    stringsAsFactors = FALSE
-  )
-}
-
-symptom_table <- function(symptoms) {
-  data.frame(
-    priznak = symptoms$priznak,
-    zminka = number_text(symptoms$zminka),
-    podil = percent_text(symptoms$zminka, symptoms$celkem),
-    bez_negace = percent_text(symptoms$tvrzeni, symptoms$celkem),
-    stringsAsFactors = FALSE
-  )
-}
-
-symptom_bars <- function(symptoms) {
-  shown <- symptoms[order(-symptoms$zminka, symptoms$priznak), , drop = FALSE]
-  data.frame(
-    priznak = factor(shown$priznak, levels = rev(shown$priznak)),
-    podil = shown$zminka / shown$celkem,
-    bez_negace = shown$tvrzeni / shown$celkem,
     stringsAsFactors = FALSE
   )
 }
@@ -367,17 +337,6 @@ noise_text <- function(agreement, candidates) {
     count_phrase(length(low), c("kandidáta", "kandidátů", "kandidátů")), mention_floor_text(),
     join_labels(candidate_labels(low, candidates)),
     "U diagnóz s nízkou hodnotou nemusí být zpráva bez kódu, ale se zmínkou, opravdu negativní."
-  )
-}
-
-symptom_text <- function(symptoms) {
-  if (nrow(symptoms) == 0L) {
-    return("V lexikonu nejsou žádné příznaky.")
-  }
-  top <- symptoms[which.max(symptoms$zminka), ]
-  sprintf(
-    "Nejčastější je %s, zmínku má %s zpráv korpusu.",
-    top$priznak, percent_label(top$zminka, top$celkem)
   )
 }
 
