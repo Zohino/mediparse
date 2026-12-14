@@ -70,7 +70,7 @@ def _arguments(out: Path, **overrides: Path) -> list[str]:
 
 
 def test_writes_manifest_tables_and_marker(tmp_path: Path) -> None:
-    """Všech 13 tabulek má řetězcové sloupce manifestu; značka počítá zprávy korpusu."""
+    """Všechny tabulky manifestu mají řetězcové sloupce; značka počítá zprávy korpusu."""
     out = tmp_path / "tables"
     assert run(_arguments(out)) is ExitCode.OK
     shapes = read_manifest(REPOSITORY_MIMIC_MANIFEST)
