@@ -1,0 +1,120 @@
+---
+title: "Explorační analýza datové sady: pokrytí a podání léků v eMAR"
+abstract: |
+  Osmnáctý sešit měří pokrytí zpráv záznamy eMAR podle období ukotvení pacienta a podíl předpisových dvojic zpráva–entita léku se záznamem a s podáním. Pravidla vazby a podání jsou stanovena před renderem. Výsledky připravují rozhodnutí o referenci léků v S68b; dosavadní reference prescriptions se nemění.
+---
+
+```{r}
+#| include: false
+source("../R/thesis/dua.R")
+source("R/czech.R")
+source("R/db.R")
+source("R/patients.R")
+source("R/text.R")
+source("R/selection.R")
+source("R/icd.R")
+source("R/diagnoses.R")
+source("R/mentions.R")
+source("R/drugs.R")
+source("R/emar.R")
+source("../R/thesis/export.R")
+con <- eda_connect()
+drugs <- read_extraction_terms(extraction_terms_path())$drugs
+coverage <- emar_coverage(con)
+flags <- emar_pair_flags(con, drugs)
+entities <- emar_entities(con, flags, drugs)
+summary <- emar_summary(entities)
+periods <- emar_periods(con, flags)
+events <- emar_events(con)
+counts <- rbind(data.frame(obdobi = "Celkem", summary), periods)
+```
+
+# Úvod
+
+Objednávka léku nemusí znamenat podání: například lék při potížích (PRN) nemusí být potřeba a objednávka může být zrušena. Reference `prescriptions` tak může vytvářet FN i tehdy, když zpráva o nepodaném léku správně mlčí. Tento sešit poskytuje podklad pro rozhodnutí o referenci léků v nemocnici v S68b a pro referenční tabulku S69. Měří vstupní korpus, stejně jako sešity 14–17, a zveřejňuje jen agregáty.
+
+# Data a metody
+
+Čteme `discharge`, `diagnoses_icd`, `patients`, `prescriptions` a `emar` z MIMIC-IV 3.1 přes DuckDB. Vstupní korpus tvoří propouštěcí zprávy s kódem ICD, splňující `config/input_corpus.json`, po odstranění přesných duplicit textu. [Dokumentace eMAR](https://mimic.mit.edu/docs/iv/modules/hosp/emar.html) uvádí zavádění systému v letech 2011–2013 a neúplné pokrytí pacientů. [Prescriptions](https://mimic.mit.edu/docs/iv/modules/hosp/prescriptions.html) evidují předepsané léky, eMAR záznamy o jejich podávání.
+
+**Pravidla jsou stanovena před reálným renderem.** Objednávku navazujeme přes rovnost `pharmacy_id` **nebo** `poe_id`; shodu `emar.hadm_id` nevyžadujeme, protože může být `NULL`. Názvy `emar.medication` se nepoužívají. Hospitalizace je pokrytá, když má řádek `emar` podle `hadm_id`, nebo když některý její předpis má navázaný řádek. Zpráva je pokrytá právě tehdy, když je pokrytá její hospitalizace. Obdobím je `patients.anchor_year_group`; chybějící období je „`r UNKNOWN_PERIOD`“.
+
+Jednotkou podání je **dvojice (zpráva, entita léku)**. Předpis kteréhokoli názvu entity z `config/extraction_terms.json`, bez omezení `drug_type`, vytváří pozitivní dvojici stejně jako v sešitu 17. Normalizace převádí názvy na malá písmena, slučuje mezery a ořezává okraje. Více objednávek nebo názvů téže entity ve zprávě se počítá jednou. Dvojice má záznam nebo podání, když je má alespoň jedna její objednávka.
+
+Horní mez je **jakýkoli záznam** v eMAR. Dolní mez **podání** vyžaduje, aby `event_txt` bez ohledu na velikost písmen obsahoval `administered`, `applied` nebo `started` a nezačínal `not `. `NULL` není podání. Zahrnují se tedy i zpožděná a částečná podání, nové náplasti a zahájení či obnovení infuze. `Confirmed`, `Flushed`, `Hold Dose` a `Stopped` podáním nejsou. Predikát vychází z dokumentace a veřejného dema MIMIC-IV 2.2, nikoli z výsledků reálného renderu. Rozdělení událostí umožňuje jeho posouzení.
+
+Podíly záznamů a podání mají jmenovatel **pokryté předpisové dvojice**, aby se oddělilo nezavedení eMAR od absence podání konkrétního léku. Zveřejňujeme souhrn i rozdělení po obdobích, protože zavádění eMAR mohlo být postupné i mezi odděleními. Graf zahrnuje entity s alespoň `r ENTITY_MIN_COVERED` pokrytými dvojicemi; tento práh stabilizuje podíl a není pravidlem DUA.
+
+Hodnoty `event_txt` se počítají podle `emar.hadm_id` na zprávách korpusu. Popisek zveřejníme až od `r LABEL_MIN_NOTES` různých zpráv. Ostatní hodnoty tvoří „`r HIDDEN_LABEL`“, `NULL` je „`r UNKNOWN_LABEL`“. Počet koše je počet různých zpráv s aspoň jednou takovou hodnotou, nikoli součet počtů jednotlivých hodnot. Jedna zpráva může být ve více kategoriích, proto se podíly nesčítají na 100 %. Počty se nepotlačují. Jména entit pocházejí z configu a práh popisků z dat se na ně nevztahuje.
+
+# Výsledky
+
+## Pokrytí zpráv
+
+```{r}
+#| label: tbl-pokryti
+#| tbl-cap: "Pokrytí zpráv korpusu záznamy eMAR podle období ukotvení pacienta."
+export_table(data.frame(obdobi = coverage$obdobi, zpravy = number_text(coverage$zpravy),
+  pokryte = number_text(coverage$pokryte), podil = percent_text(coverage$pokryte, coverage$zpravy)),
+  col.names = c("Období", "Zprávy", "Pokryté", "Pokrytí (%)"), align = "lrrr")
+```
+
+## Záznamy a podání předpisových dvojic
+
+```{r}
+#| label: tbl-podani
+#| tbl-colwidths: [16, 14, 14, 14, 14, 14, 14]
+#| tbl-cap: "Dvojice zpráva–entita léku celkem a po obdobích. Oba podíly mají jmenovatel pokryté dvojice."
+export_table(data.frame(obdobi = counts$obdobi, predpis = number_text(counts$predpis),
+  pokryte = number_text(counts$pokryte), zaznam = number_text(counts$zaznam),
+  podani = number_text(counts$podani), p_zaznam = percent_text(counts$zaznam, counts$pokryte),
+  p_podani = percent_text(counts$podani, counts$pokryte)),
+  col.names = c("Období", "Předpis", "Pokryté", "Záznam", "Podání", "Záznam (%)", "Podání (%)"),
+  align = "lrrrrrr")
+```
+
+```{r}
+#| label: fig-podani-entit
+#| fig-cap: "Podíl pokrytých předpisových dvojic s podáním po entitách s alespoň deseti pokrytými dvojicemi."
+shown <- entities[entities$pokryte >= ENTITY_MIN_COVERED, , drop = FALSE]
+plot <- ggplot2::ggplot(shown, ggplot2::aes(x = podani / pokryte)) +
+  ggplot2::geom_histogram(binwidth = 0.1, boundary = 0) +
+  ggplot2::scale_x_continuous(limits = c(0, 1), labels = percent_axis) +
+  ggplot2::labs(x = "Podání / pokryté dvojice", y = "Počet entit") + theme_thesis()
+export_figure(plot, height_cm = 10)
+```
+
+## Události eMAR
+
+```{r}
+#| label: tbl-udalosti
+#| tbl-cap: "Události eMAR podle různých zpráv korpusu s danou hodnotou; zpráva může mít více hodnot."
+export_table(data.frame(udalost = events$kategorie, zpravy = number_text(events$n),
+  podil = percent_text(events$n, sum(coverage$zpravy))),
+  col.names = c("Událost", "Zprávy", "Korpus (%)"), align = "lrr")
+```
+
+# Shrnutí a rozhodnutí
+
+Záznam má `r percent_label(summary$zaznam, summary$pokryte)` a podání podle stanoveného predikátu `r percent_label(summary$podani, summary$pokryte)` pokrytých předpisových dvojic. Rozdíl mezi mezemi zahrnuje dokumentované události bez prokázaného podání. Absence podání podle predikátu sama neprokazuje, že lék pacient nedostal.
+
+Pro S68b zůstávají dvě možnosti, mezi nimiž rozhodne uživatel nad reálným renderem:
+
+- **Reference zůstane `prescriptions`**, s podílem objednávek bez doloženého podání jako limitací.
+- **Reference přejde na podání v `emar`**, s omezením na pokrytá období a posouzením postupného zavádění systému.
+
+Všechny entity včetně nul jsou seřazené podle klíče a uložené v `results/eda/18-emar/podani-entit.json` se sloupci `klic`, `predpis`, `pokryte`, `zaznam`, `podani`. Tento sešit referenci léků ani výběr entit nemění.
+
+# Omezení
+
+`anchor_year_group` je období pacienta, nikoli přijetí. Predikát podání vychází z dema a dokumentace a nemusí postihnout všechny způsoby evidence. U nepokrytých zpráv eMAR nic neříká. Vazba přes `poe_id` má granularitu objednávky v POE: jedna objednávka může zahrnovat více lékárenských objednávek i různých léků. Pokrytá hospitalizace nemusí mít eMAR na všech odděleních; podíly po obdobích umožňují sledovat ustálení po zavedení systému. Část podání na JIP se dokumentuje v `icu.inputevents`, kterou toto měření nezahrnuje. Rozdělení událostí přes `hadm_id` nezahrnuje řádky s chybějícím `hadm_id`; vazby objednávek a pokrytí je zahrnují přes identifikátory objednávky.
+
+```{r}
+#| label: podani-entit
+#| include: false
+out <- entities
+names(out)[names(out) == "kandidat"] <- "klic"
+export_json(out)
+```
+
+{{< include _partials/appendix.qmd >}}
