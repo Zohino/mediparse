@@ -598,6 +598,16 @@ test_that("strip_residue: zbytek je druhá hlavička v ponechané části, jmeno
   expect_equal(residue$zbytek, 2)
 })
 
+test_that("strip_residue nehledá zbytek ve zprávě bez diagnostické sekce", {
+  text <- "Discharge Diagnosis:\nx\n"
+  con <- corpus_con(text)
+  sections_of(con, list(c(other = text)))
+  residue <- strip_residue(con, REAL_LEXICON())
+
+  expect_equal(residue$zbytek, 0)
+  expect_equal(residue$se_sekci, 0)
+})
+
 test_that("strip_residue počítá zprávu jednou, i když má víc zbytkových hlaviček", {
   residue <- strip_residue(residue_con(RESIDUE_TEXTS[[5]]), REAL_LEXICON())
 
