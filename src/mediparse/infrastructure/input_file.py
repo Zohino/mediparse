@@ -32,6 +32,11 @@ def parse_file[T](path: Path, parse: Callable[[str], T]) -> T:
 def parse_config_file[T](path: Path, parse: Callable[[str], T]) -> T:
     """Přečte config JSON psaný člověkem a odmítne opakovaný klíč.
 
+    Args:
+        path: Cesta ke configu v UTF-8.
+        parse: Parser, který syntakticky neplatný JSON odmítne výjimkou
+            pydantic.ValidationError, aby ji bylo možné přeložit na chybu schématu.
+
     Returns:
         Výsledek parseru.
 
