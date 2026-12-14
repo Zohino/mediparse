@@ -8,7 +8,11 @@
       "tvrzeni": 5423,
       "icd_zminka": 4983,
       "icd_tvrzeni": 4978,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4093,
+      "tvrzeni_bez_oddilu": 4051,
+      "icd_zminka_bez_oddilu": 3671,
+      "icd_tvrzeni_bez_oddilu": 3666
     },
     {
       "klic": "38",
@@ -18,7 +22,11 @@
       "tvrzeni": 5608,
       "icd_zminka": 4929,
       "icd_tvrzeni": 4923,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5556,
+      "tvrzeni_bez_oddilu": 5540,
+      "icd_zminka_bez_oddilu": 4864,
+      "icd_tvrzeni_bez_oddilu": 4856
     },
     {
       "klic": "79",
@@ -28,7 +36,11 @@
       "tvrzeni": 15,
       "icd_zminka": 13,
       "icd_tvrzeni": 13,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 14,
+      "tvrzeni_bez_oddilu": 14,
+      "icd_zminka_bez_oddilu": 12,
+      "icd_tvrzeni_bez_oddilu": 12
     },
     {
       "klic": "53",
@@ -38,7 +50,11 @@
       "tvrzeni": 129329,
       "icd_zminka": 106582,
       "icd_tvrzeni": 106481,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 128542,
+      "tvrzeni_bez_oddilu": 127911,
+      "icd_zminka_bez_oddilu": 105509,
+      "icd_tvrzeni_bez_oddilu": 105397
     },
     {
       "klic": "131",
@@ -48,7 +64,11 @@
       "tvrzeni": 15616,
       "icd_zminka": 12516,
       "icd_tvrzeni": 12508,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 14371,
+      "tvrzeni_bez_oddilu": 14338,
+      "icd_zminka_bez_oddilu": 11394,
+      "icd_tvrzeni_bez_oddilu": 11385
     },
     {
       "klic": "48",
@@ -58,7 +78,11 @@
       "tvrzeni": 50406,
       "icd_zminka": 40161,
       "icd_tvrzeni": 40127,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 50341,
+      "tvrzeni_bez_oddilu": 49888,
+      "icd_zminka_bez_oddilu": 39731,
+      "icd_tvrzeni_bez_oddilu": 39697
     },
     {
       "klic": "138",
@@ -68,7 +92,11 @@
       "tvrzeni": 83509,
       "icd_zminka": 66040,
       "icd_tvrzeni": 65922,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 83292,
+      "tvrzeni_bez_oddilu": 82611,
+      "icd_zminka_bez_oddilu": 65325,
+      "icd_tvrzeni_bez_oddilu": 65199
     },
     {
       "klic": "164",
@@ -78,7 +106,11 @@
       "tvrzeni": 24389,
       "icd_zminka": 18326,
       "icd_tvrzeni": 18314,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 24227,
+      "tvrzeni_bez_oddilu": 24146,
+      "icd_zminka_bez_oddilu": 18125,
+      "icd_tvrzeni_bez_oddilu": 18113
     },
     {
       "klic": "52",
@@ -88,7 +120,11 @@
       "tvrzeni": 15511,
       "icd_zminka": 11491,
       "icd_tvrzeni": 11486,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 14238,
+      "tvrzeni_bez_oddilu": 14198,
+      "icd_zminka_bez_oddilu": 10292,
+      "icd_tvrzeni_bez_oddilu": 10287
     },
     {
       "klic": "660",
@@ -98,7 +134,11 @@
       "tvrzeni": 16481,
       "icd_zminka": 12203,
       "icd_tvrzeni": 12077,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 16176,
+      "tvrzeni_bez_oddilu": 15727,
+      "icd_zminka_bez_oddilu": 11545,
+      "icd_tvrzeni_bez_oddilu": 11406
     },
     {
       "klic": "54",
@@ -108,7 +148,11 @@
       "tvrzeni": 23531,
       "icd_zminka": 16848,
       "icd_tvrzeni": 16839,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 23593,
+      "tvrzeni_bez_oddilu": 23425,
+      "icd_zminka_bez_oddilu": 16775,
+      "icd_tvrzeni_bez_oddilu": 16764
     },
     {
       "klic": "235",
@@ -118,7 +162,11 @@
       "tvrzeni": 989,
       "icd_zminka": 715,
       "icd_tvrzeni": 707,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 933,
+      "tvrzeni_bez_oddilu": 913,
+      "icd_zminka_bez_oddilu": 648,
+      "icd_tvrzeni_bez_oddilu": 640
     },
     {
       "klic": "237",
@@ -128,7 +176,11 @@
       "tvrzeni": 2582,
       "icd_zminka": 1870,
       "icd_tvrzeni": 1853,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2535,
+      "tvrzeni_bez_oddilu": 2475,
+      "icd_zminka_bez_oddilu": 1782,
+      "icd_tvrzeni_bez_oddilu": 1764
     },
     {
       "klic": "202",
@@ -138,7 +190,11 @@
       "tvrzeni": 6920,
       "icd_zminka": 4919,
       "icd_tvrzeni": 4918,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6827,
+      "tvrzeni_bez_oddilu": 6771,
+      "icd_zminka_bez_oddilu": 4784,
+      "icd_tvrzeni_bez_oddilu": 4782
     },
     {
       "klic": "83",
@@ -148,7 +204,11 @@
       "tvrzeni": 7599,
       "icd_zminka": 5596,
       "icd_tvrzeni": 5500,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7812,
+      "tvrzeni_bez_oddilu": 7390,
+      "icd_zminka_bez_oddilu": 5423,
+      "icd_tvrzeni_bez_oddilu": 5319
     },
     {
       "klic": "206",
@@ -158,7 +218,11 @@
       "tvrzeni": 19380,
       "icd_zminka": 13543,
       "icd_tvrzeni": 13540,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 19307,
+      "tvrzeni_bez_oddilu": 19226,
+      "icd_zminka_bez_oddilu": 13434,
+      "icd_tvrzeni_bez_oddilu": 13431
     },
     {
       "klic": "58",
@@ -168,7 +232,11 @@
       "tvrzeni": 44618,
       "icd_zminka": 30867,
       "icd_tvrzeni": 30755,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 44476,
+      "tvrzeni_bez_oddilu": 43976,
+      "icd_zminka_bez_oddilu": 30334,
+      "icd_tvrzeni_bez_oddilu": 30219
     },
     {
       "klic": "657",
@@ -178,7 +246,11 @@
       "tvrzeni": 94650,
       "icd_zminka": 65105,
       "icd_tvrzeni": 65012,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 95547,
+      "tvrzeni_bez_oddilu": 93944,
+      "icd_zminka_bez_oddilu": 64612,
+      "icd_tvrzeni_bez_oddilu": 64521
     },
     {
       "klic": "95",
@@ -188,7 +260,11 @@
       "tvrzeni": 36620,
       "icd_zminka": 24851,
       "icd_tvrzeni": 24795,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 35323,
+      "tvrzeni_bez_oddilu": 35101,
+      "icd_zminka_bez_oddilu": 23596,
+      "icd_tvrzeni_bez_oddilu": 23536
     },
     {
       "klic": "101",
@@ -198,7 +274,11 @@
       "tvrzeni": 93055,
       "icd_zminka": 67595,
       "icd_tvrzeni": 66977,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 99677,
+      "tvrzeni_bez_oddilu": 92011,
+      "icd_zminka_bez_oddilu": 66856,
+      "icd_tvrzeni_bez_oddilu": 66093
     },
     {
       "klic": "144",
@@ -208,7 +288,11 @@
       "tvrzeni": 9437,
       "icd_zminka": 6422,
       "icd_tvrzeni": 6410,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9459,
+      "tvrzeni_bez_oddilu": 9322,
+      "icd_zminka_bez_oddilu": 6329,
+      "icd_tvrzeni_bez_oddilu": 6314
     },
     {
       "klic": "59",
@@ -218,7 +302,11 @@
       "tvrzeni": 86943,
       "icd_zminka": 57843,
       "icd_tvrzeni": 57769,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 84456,
+      "tvrzeni_bez_oddilu": 83879,
+      "icd_zminka_bez_oddilu": 56428,
+      "icd_tvrzeni_bez_oddilu": 56345
     },
     {
       "klic": "62",
@@ -228,7 +316,11 @@
       "tvrzeni": 25752,
       "icd_zminka": 17240,
       "icd_tvrzeni": 17179,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 25563,
+      "tvrzeni_bez_oddilu": 25090,
+      "icd_zminka_bez_oddilu": 16749,
+      "icd_tvrzeni_bez_oddilu": 16682
     },
     {
       "klic": "99",
@@ -238,7 +330,11 @@
       "tvrzeni": 4995,
       "icd_zminka": 3320,
       "icd_tvrzeni": 3287,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4491,
+      "tvrzeni_bez_oddilu": 4426,
+      "icd_zminka_bez_oddilu": 3046,
+      "icd_tvrzeni_bez_oddilu": 3013
     },
     {
       "klic": "199",
@@ -248,7 +344,11 @@
       "tvrzeni": 4911,
       "icd_zminka": 3844,
       "icd_tvrzeni": 3806,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5748,
+      "tvrzeni_bez_oddilu": 4762,
+      "icd_zminka_bez_oddilu": 3711,
+      "icd_tvrzeni_bez_oddilu": 3671
     },
     {
       "klic": "162",
@@ -258,7 +358,11 @@
       "tvrzeni": 4323,
       "icd_zminka": 2805,
       "icd_tvrzeni": 2804,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4266,
+      "tvrzeni_bez_oddilu": 4256,
+      "icd_zminka_bez_oddilu": 2747,
+      "icd_tvrzeni_bez_oddilu": 2746
     },
     {
       "klic": "33",
@@ -268,7 +372,11 @@
       "tvrzeni": 5405,
       "icd_zminka": 3471,
       "icd_tvrzeni": 3450,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5440,
+      "tvrzeni_bez_oddilu": 5330,
+      "icd_zminka_bez_oddilu": 3409,
+      "icd_tvrzeni_bez_oddilu": 3384
     },
     {
       "klic": "128",
@@ -278,7 +386,11 @@
       "tvrzeni": 41851,
       "icd_zminka": 26213,
       "icd_tvrzeni": 26173,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 42432,
+      "tvrzeni_bez_oddilu": 41686,
+      "icd_zminka_bez_oddilu": 26111,
+      "icd_tvrzeni_bez_oddilu": 26070
     },
     {
       "klic": "88",
@@ -288,7 +400,11 @@
       "tvrzeni": 13403,
       "icd_zminka": 8207,
       "icd_tvrzeni": 8204,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13374,
+      "tvrzeni_bez_oddilu": 13322,
+      "icd_zminka_bez_oddilu": 8163,
+      "icd_tvrzeni_bez_oddilu": 8159
     },
     {
       "klic": "652",
@@ -298,7 +414,11 @@
       "tvrzeni": 4134,
       "icd_zminka": 2513,
       "icd_tvrzeni": 2511,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4083,
+      "tvrzeni_bez_oddilu": 4068,
+      "icd_zminka_bez_oddilu": 2462,
+      "icd_tvrzeni_bez_oddilu": 2461
     },
     {
       "klic": "229",
@@ -308,7 +428,11 @@
       "tvrzeni": 4278,
       "icd_zminka": 2581,
       "icd_tvrzeni": 2576,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4124,
+      "tvrzeni_bez_oddilu": 4087,
+      "icd_zminka_bez_oddilu": 2411,
+      "icd_tvrzeni_bez_oddilu": 2406
     },
     {
       "klic": "42",
@@ -318,7 +442,11 @@
       "tvrzeni": 28095,
       "icd_zminka": 17751,
       "icd_tvrzeni": 17526,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 29766,
+      "tvrzeni_bez_oddilu": 27836,
+      "icd_zminka_bez_oddilu": 17566,
+      "icd_tvrzeni_bez_oddilu": 17333
     },
     {
       "klic": "238",
@@ -328,7 +456,11 @@
       "tvrzeni": 2860,
       "icd_zminka": 1803,
       "icd_tvrzeni": 1762,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2882,
+      "tvrzeni_bez_oddilu": 2669,
+      "icd_zminka_bez_oddilu": 1639,
+      "icd_tvrzeni_bez_oddilu": 1598
     },
     {
       "klic": "32",
@@ -338,7 +470,11 @@
       "tvrzeni": 4789,
       "icd_zminka": 2918,
       "icd_tvrzeni": 2905,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4919,
+      "tvrzeni_bez_oddilu": 4700,
+      "icd_zminka_bez_oddilu": 2848,
+      "icd_tvrzeni_bez_oddilu": 2834
     },
     {
       "klic": "151",
@@ -348,7 +484,11 @@
       "tvrzeni": 30109,
       "icd_zminka": 18055,
       "icd_tvrzeni": 17967,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 30828,
+      "tvrzeni_bez_oddilu": 29931,
+      "icd_zminka_bez_oddilu": 17920,
+      "icd_tvrzeni_bez_oddilu": 17830
     },
     {
       "klic": "129",
@@ -358,7 +498,11 @@
       "tvrzeni": 7215,
       "icd_zminka": 4238,
       "icd_tvrzeni": 4232,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6842,
+      "tvrzeni_bez_oddilu": 6763,
+      "icd_zminka_bez_oddilu": 3821,
+      "icd_tvrzeni_bez_oddilu": 3812
     },
     {
       "klic": "23",
@@ -368,7 +512,11 @@
       "tvrzeni": 4360,
       "icd_zminka": 2536,
       "icd_tvrzeni": 2535,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4330,
+      "tvrzeni_bez_oddilu": 4326,
+      "icd_zminka_bez_oddilu": 2512,
+      "icd_tvrzeni_bez_oddilu": 2511
     },
     {
       "klic": "181",
@@ -378,7 +526,11 @@
       "tvrzeni": 355,
       "icd_zminka": 207,
       "icd_tvrzeni": 206,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 316,
+      "tvrzeni_bez_oddilu": 313,
+      "icd_zminka_bez_oddilu": 169,
+      "icd_tvrzeni_bez_oddilu": 168
     },
     {
       "klic": "234",
@@ -388,7 +540,11 @@
       "tvrzeni": 1753,
       "icd_zminka": 1049,
       "icd_tvrzeni": 1038,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1742,
+      "tvrzeni_bez_oddilu": 1665,
+      "icd_zminka_bez_oddilu": 976,
+      "icd_tvrzeni_bez_oddilu": 963
     },
     {
       "klic": "653",
@@ -398,7 +554,11 @@
       "tvrzeni": 30130,
       "icd_zminka": 17484,
       "icd_tvrzeni": 17444,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 30067,
+      "tvrzeni_bez_oddilu": 29533,
+      "icd_zminka_bez_oddilu": 17176,
+      "icd_tvrzeni_bez_oddilu": 17129
     },
     {
       "klic": "55",
@@ -408,7 +568,11 @@
       "tvrzeni": 87173,
       "icd_zminka": 50754,
       "icd_tvrzeni": 50455,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 87785,
+      "tvrzeni_bez_oddilu": 85640,
+      "icd_zminka_bez_oddilu": 49445,
+      "icd_tvrzeni_bez_oddilu": 49136
     },
     {
       "klic": "98",
@@ -418,7 +582,11 @@
       "tvrzeni": 213124,
       "icd_zminka": 121983,
       "icd_tvrzeni": 121852,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 213755,
+      "tvrzeni_bez_oddilu": 212039,
+      "icd_zminka_bez_oddilu": 121460,
+      "icd_tvrzeni_bez_oddilu": 121315
     },
     {
       "klic": "233",
@@ -428,7 +596,11 @@
       "tvrzeni": 4672,
       "icd_zminka": 2695,
       "icd_tvrzeni": 2685,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4496,
+      "tvrzeni_bez_oddilu": 4395,
+      "icd_zminka_bez_oddilu": 2450,
+      "icd_tvrzeni_bez_oddilu": 2440
     },
     {
       "klic": "159",
@@ -438,7 +610,11 @@
       "tvrzeni": 47157,
       "icd_zminka": 27744,
       "icd_tvrzeni": 27686,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 48369,
+      "tvrzeni_bez_oddilu": 46265,
+      "icd_zminka_bez_oddilu": 27020,
+      "icd_tvrzeni_bez_oddilu": 26949
     },
     {
       "klic": "211",
@@ -448,7 +624,11 @@
       "tvrzeni": 17184,
       "icd_zminka": 9685,
       "icd_tvrzeni": 9637,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 17184,
+      "tvrzeni_bez_oddilu": 16941,
+      "icd_zminka_bez_oddilu": 9482,
+      "icd_tvrzeni_bez_oddilu": 9429
     },
     {
       "klic": "661",
@@ -458,7 +638,11 @@
       "tvrzeni": 11421,
       "icd_zminka": 6532,
       "icd_tvrzeni": 6433,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11526,
+      "tvrzeni_bez_oddilu": 11046,
+      "icd_zminka_bez_oddilu": 6244,
+      "icd_tvrzeni_bez_oddilu": 6142
     },
     {
       "klic": "29",
@@ -468,7 +652,11 @@
       "tvrzeni": 15316,
       "icd_zminka": 8556,
       "icd_tvrzeni": 8527,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 15530,
+      "tvrzeni_bez_oddilu": 15155,
+      "icd_zminka_bez_oddilu": 8422,
+      "icd_tvrzeni_bez_oddilu": 8384
     },
     {
       "klic": "197",
@@ -478,7 +666,11 @@
       "tvrzeni": 19381,
       "icd_zminka": 10667,
       "icd_tvrzeni": 10616,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 19730,
+      "tvrzeni_bez_oddilu": 18894,
+      "icd_zminka_bez_oddilu": 10274,
+      "icd_tvrzeni_bez_oddilu": 10217
     },
     {
       "klic": "114",
@@ -488,7 +680,11 @@
       "tvrzeni": 25496,
       "icd_zminka": 13606,
       "icd_tvrzeni": 13565,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 25213,
+      "tvrzeni_bez_oddilu": 24775,
+      "icd_zminka_bez_oddilu": 13137,
+      "icd_tvrzeni_bez_oddilu": 13088
     },
     {
       "klic": "39",
@@ -498,7 +694,11 @@
       "tvrzeni": 10519,
       "icd_zminka": 5692,
       "icd_tvrzeni": 5661,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 10817,
+      "tvrzeni_bez_oddilu": 10449,
+      "icd_zminka_bez_oddilu": 5648,
+      "icd_tvrzeni_bez_oddilu": 5596
     },
     {
       "klic": "670",
@@ -508,7 +708,11 @@
       "tvrzeni": 2030,
       "icd_zminka": 1072,
       "icd_tvrzeni": 1066,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2040,
+      "tvrzeni_bez_oddilu": 1996,
+      "icd_zminka_bez_oddilu": 1046,
+      "icd_tvrzeni_bez_oddilu": 1040
     },
     {
       "klic": "105",
@@ -518,7 +722,11 @@
       "tvrzeni": 15836,
       "icd_zminka": 7975,
       "icd_tvrzeni": 7941,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 15893,
+      "tvrzeni_bez_oddilu": 15650,
+      "icd_zminka_bez_oddilu": 7815,
+      "icd_tvrzeni_bez_oddilu": 7780
     },
     {
       "klic": "141",
@@ -528,7 +736,11 @@
       "tvrzeni": 9925,
       "icd_zminka": 4965,
       "icd_tvrzeni": 4954,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9979,
+      "tvrzeni_bez_oddilu": 9807,
+      "icd_zminka_bez_oddilu": 4884,
+      "icd_tvrzeni_bez_oddilu": 4870
     },
     {
       "klic": "651",
@@ -538,7 +750,11 @@
       "tvrzeni": 82584,
       "icd_zminka": 40071,
       "icd_tvrzeni": 40012,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 83285,
+      "tvrzeni_bez_oddilu": 82146,
+      "icd_zminka_bez_oddilu": 39790,
+      "icd_tvrzeni_bez_oddilu": 39731
     },
     {
       "klic": "87",
@@ -548,7 +764,11 @@
       "tvrzeni": 13788,
       "icd_zminka": 6586,
       "icd_tvrzeni": 6576,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13915,
+      "tvrzeni_bez_oddilu": 13717,
+      "icd_zminka_bez_oddilu": 6550,
+      "icd_tvrzeni_bez_oddilu": 6539
     },
     {
       "klic": "203",
@@ -558,7 +778,11 @@
       "tvrzeni": 31270,
       "icd_zminka": 14617,
       "icd_tvrzeni": 14611,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 29755,
+      "tvrzeni_bez_oddilu": 29666,
+      "icd_zminka_bez_oddilu": 13252,
+      "icd_tvrzeni_bez_oddilu": 13243
     },
     {
       "klic": "44",
@@ -568,7 +792,11 @@
       "tvrzeni": 3749,
       "icd_zminka": 1782,
       "icd_tvrzeni": 1775,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3799,
+      "tvrzeni_bez_oddilu": 3723,
+      "icd_zminka_bez_oddilu": 1766,
+      "icd_tvrzeni_bez_oddilu": 1758
     },
     {
       "klic": "16",
@@ -578,7 +806,11 @@
       "tvrzeni": 7996,
       "icd_zminka": 3923,
       "icd_tvrzeni": 3916,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8384,
+      "tvrzeni_bez_oddilu": 7953,
+      "icd_zminka_bez_oddilu": 3889,
+      "icd_tvrzeni_bez_oddilu": 3882
     },
     {
       "klic": "152",
@@ -588,7 +820,11 @@
       "tvrzeni": 19567,
       "icd_zminka": 9250,
       "icd_tvrzeni": 9227,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 19992,
+      "tvrzeni_bez_oddilu": 19423,
+      "icd_zminka_bez_oddilu": 9141,
+      "icd_tvrzeni_bez_oddilu": 9116
     },
     {
       "klic": "22",
@@ -598,7 +834,11 @@
       "tvrzeni": 7422,
       "icd_zminka": 3432,
       "icd_tvrzeni": 3427,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7560,
+      "tvrzeni_bez_oddilu": 7408,
+      "icd_zminka_bez_oddilu": 3426,
+      "icd_tvrzeni_bez_oddilu": 3421
     },
     {
       "klic": "84",
@@ -608,7 +848,11 @@
       "tvrzeni": 20888,
       "icd_zminka": 9373,
       "icd_tvrzeni": 9352,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 21253,
+      "tvrzeni_bez_oddilu": 20744,
+      "icd_zminka_bez_oddilu": 9290,
+      "icd_tvrzeni_bez_oddilu": 9263
     },
     {
       "klic": "6",
@@ -618,7 +862,11 @@
       "tvrzeni": 37682,
       "icd_zminka": 16483,
       "icd_tvrzeni": 16474,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 37652,
+      "tvrzeni_bez_oddilu": 37411,
+      "icd_zminka_bez_oddilu": 16319,
+      "icd_tvrzeni_bez_oddilu": 16308
     },
     {
       "klic": "89",
@@ -628,7 +876,11 @@
       "tvrzeni": 5770,
       "icd_zminka": 2565,
       "icd_tvrzeni": 2524,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5969,
+      "tvrzeni_bez_oddilu": 5713,
+      "icd_zminka_bez_oddilu": 2530,
+      "icd_tvrzeni_bez_oddilu": 2488
     },
     {
       "klic": "121",
@@ -638,7 +890,11 @@
       "tvrzeni": 12090,
       "icd_zminka": 5256,
       "icd_tvrzeni": 5236,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 12449,
+      "tvrzeni_bez_oddilu": 11987,
+      "icd_zminka_bez_oddilu": 5171,
+      "icd_tvrzeni_bez_oddilu": 5149
     },
     {
       "klic": "231",
@@ -648,7 +904,11 @@
       "tvrzeni": 10576,
       "icd_zminka": 4828,
       "icd_tvrzeni": 4748,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11326,
+      "tvrzeni_bez_oddilu": 10353,
+      "icd_zminka_bez_oddilu": 4664,
+      "icd_tvrzeni_bez_oddilu": 4582
     },
     {
       "klic": "659",
@@ -658,7 +918,11 @@
       "tvrzeni": 14219,
       "icd_zminka": 6261,
       "icd_tvrzeni": 6248,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 15352,
+      "tvrzeni_bez_oddilu": 14017,
+      "icd_zminka_bez_oddilu": 6176,
+      "icd_tvrzeni_bez_oddilu": 6152
     },
     {
       "klic": "82",
@@ -668,7 +932,11 @@
       "tvrzeni": 9820,
       "icd_zminka": 3995,
       "icd_tvrzeni": 3985,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9783,
+      "tvrzeni_bez_oddilu": 9670,
+      "icd_zminka_bez_oddilu": 3921,
+      "icd_tvrzeni_bez_oddilu": 3911
     },
     {
       "klic": "24",
@@ -678,7 +946,11 @@
       "tvrzeni": 26800,
       "icd_zminka": 10939,
       "icd_tvrzeni": 10903,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 27450,
+      "tvrzeni_bez_oddilu": 26657,
+      "icd_zminka_bez_oddilu": 10814,
+      "icd_tvrzeni_bez_oddilu": 10773
     },
     {
       "klic": "207",
@@ -688,7 +960,11 @@
       "tvrzeni": 1869,
       "icd_zminka": 840,
       "icd_tvrzeni": 824,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2107,
+      "tvrzeni_bez_oddilu": 1846,
+      "icd_zminka_bez_oddilu": 821,
+      "icd_tvrzeni_bez_oddilu": 805
     },
     {
       "klic": "210",
@@ -698,7 +974,11 @@
       "tvrzeni": 7791,
       "icd_zminka": 3069,
       "icd_tvrzeni": 3063,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7963,
+      "tvrzeni_bez_oddilu": 7763,
+      "icd_zminka_bez_oddilu": 3049,
+      "icd_tvrzeni_bez_oddilu": 3041
     },
     {
       "klic": "149",
@@ -708,7 +988,11 @@
       "tvrzeni": 31979,
       "icd_zminka": 13387,
       "icd_tvrzeni": 13196,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 34498,
+      "tvrzeni_bez_oddilu": 31570,
+      "icd_zminka_bez_oddilu": 13053,
+      "icd_tvrzeni_bez_oddilu": 12839
     },
     {
       "klic": "103",
@@ -718,7 +1002,11 @@
       "tvrzeni": 35741,
       "icd_zminka": 16175,
       "icd_tvrzeni": 15683,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 42352,
+      "tvrzeni_bez_oddilu": 34988,
+      "icd_zminka_bez_oddilu": 15611,
+      "icd_tvrzeni_bez_oddilu": 15091
     },
     {
       "klic": "205",
@@ -728,7 +1016,11 @@
       "tvrzeni": 67166,
       "icd_zminka": 25716,
       "icd_tvrzeni": 25583,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 68771,
+      "tvrzeni_bez_oddilu": 66398,
+      "icd_zminka_bez_oddilu": 25121,
+      "icd_tvrzeni_bez_oddilu": 24972
     },
     {
       "klic": "117",
@@ -738,7 +1030,11 @@
       "tvrzeni": 40084,
       "icd_zminka": 14885,
       "icd_tvrzeni": 14756,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 40415,
+      "tvrzeni_bez_oddilu": 39403,
+      "icd_zminka_bez_oddilu": 14431,
+      "icd_tvrzeni_bez_oddilu": 14300
     },
     {
       "klic": "148",
@@ -748,7 +1044,11 @@
       "tvrzeni": 4091,
       "icd_zminka": 1669,
       "icd_tvrzeni": 1660,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4327,
+      "tvrzeni_bez_oddilu": 3751,
+      "icd_zminka_bez_oddilu": 1400,
+      "icd_tvrzeni_bez_oddilu": 1388
     },
     {
       "klic": "96",
@@ -758,7 +1058,11 @@
       "tvrzeni": 63550,
       "icd_zminka": 22749,
       "icd_tvrzeni": 22683,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 64538,
+      "tvrzeni_bez_oddilu": 63242,
+      "icd_zminka_bez_oddilu": 22493,
+      "icd_tvrzeni_bez_oddilu": 22421
     },
     {
       "klic": "163",
@@ -768,7 +1072,11 @@
       "tvrzeni": 1749,
       "icd_zminka": 642,
       "icd_tvrzeni": 633,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1779,
+      "tvrzeni_bez_oddilu": 1691,
+      "icd_zminka_bez_oddilu": 611,
+      "icd_tvrzeni_bez_oddilu": 602
     },
     {
       "klic": "4",
@@ -778,7 +1086,11 @@
       "tvrzeni": 9550,
       "icd_zminka": 3998,
       "icd_tvrzeni": 3897,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11318,
+      "tvrzeni_bez_oddilu": 9409,
+      "icd_zminka_bez_oddilu": 3880,
+      "icd_tvrzeni_bez_oddilu": 3775
     },
     {
       "klic": "198",
@@ -788,7 +1100,11 @@
       "tvrzeni": 11417,
       "icd_zminka": 4064,
       "icd_tvrzeni": 4048,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11600,
+      "tvrzeni_bez_oddilu": 11360,
+      "icd_zminka_bez_oddilu": 4026,
+      "icd_tvrzeni_bez_oddilu": 4010
     },
     {
       "klic": "201",
@@ -798,7 +1114,11 @@
       "tvrzeni": 12862,
       "icd_zminka": 4862,
       "icd_tvrzeni": 4815,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13826,
+      "tvrzeni_bez_oddilu": 12672,
+      "icd_zminka_bez_oddilu": 4728,
+      "icd_tvrzeni_bez_oddilu": 4675
     },
     {
       "klic": "17",
@@ -808,7 +1128,11 @@
       "tvrzeni": 8134,
       "icd_zminka": 2907,
       "icd_tvrzeni": 2885,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8321,
+      "tvrzeni_bez_oddilu": 7997,
+      "icd_zminka_bez_oddilu": 2807,
+      "icd_tvrzeni_bez_oddilu": 2778
     },
     {
       "klic": "81",
@@ -818,7 +1142,11 @@
       "tvrzeni": 4376,
       "icd_zminka": 2007,
       "icd_tvrzeni": 1935,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5838,
+      "tvrzeni_bez_oddilu": 4299,
+      "icd_zminka_bez_oddilu": 1946,
+      "icd_tvrzeni_bez_oddilu": 1873
     },
     {
       "klic": "19",
@@ -828,7 +1156,11 @@
       "tvrzeni": 21073,
       "icd_zminka": 7086,
       "icd_tvrzeni": 7052,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 21334,
+      "tvrzeni_bez_oddilu": 20803,
+      "icd_zminka_bez_oddilu": 6837,
+      "icd_tvrzeni_bez_oddilu": 6798
     },
     {
       "klic": "156",
@@ -838,7 +1170,11 @@
       "tvrzeni": 2982,
       "icd_zminka": 972,
       "icd_tvrzeni": 966,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3042,
+      "tvrzeni_bez_oddilu": 2949,
+      "icd_zminka_bez_oddilu": 955,
+      "icd_tvrzeni_bez_oddilu": 949
     },
     {
       "klic": "145",
@@ -848,7 +1184,11 @@
       "tvrzeni": 20151,
       "icd_zminka": 7743,
       "icd_tvrzeni": 7639,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 24258,
+      "tvrzeni_bez_oddilu": 19877,
+      "icd_zminka_bez_oddilu": 7566,
+      "icd_tvrzeni_bez_oddilu": 7446
     },
     {
       "klic": "212",
@@ -858,7 +1198,11 @@
       "tvrzeni": 2501,
       "icd_zminka": 839,
       "icd_tvrzeni": 819,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2644,
+      "tvrzeni_bez_oddilu": 2444,
+      "icd_zminka_bez_oddilu": 795,
+      "icd_tvrzeni_bez_oddilu": 774
     },
     {
       "klic": "5",
@@ -868,7 +1212,11 @@
       "tvrzeni": 20340,
       "icd_zminka": 6302,
       "icd_tvrzeni": 6299,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 20522,
+      "tvrzeni_bez_oddilu": 20337,
+      "icd_zminka_bez_oddilu": 6302,
+      "icd_tvrzeni_bez_oddilu": 6299
     },
     {
       "klic": "115",
@@ -878,7 +1226,11 @@
       "tvrzeni": 13046,
       "icd_zminka": 5189,
       "icd_tvrzeni": 5097,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 17042,
+      "tvrzeni_bez_oddilu": 12954,
+      "icd_zminka_bez_oddilu": 5129,
+      "icd_tvrzeni_bez_oddilu": 5032
     },
     {
       "klic": "253",
@@ -888,7 +1240,11 @@
       "tvrzeni": 8987,
       "icd_zminka": 2713,
       "icd_tvrzeni": 2665,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9178,
+      "tvrzeni_bez_oddilu": 8899,
+      "icd_zminka_bez_oddilu": 2660,
+      "icd_tvrzeni_bez_oddilu": 2612
     },
     {
       "klic": "140",
@@ -898,7 +1254,11 @@
       "tvrzeni": 17221,
       "icd_zminka": 5048,
       "icd_tvrzeni": 5036,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 17197,
+      "tvrzeni_bez_oddilu": 17051,
+      "icd_zminka_bez_oddilu": 4941,
+      "icd_tvrzeni_bez_oddilu": 4929
     },
     {
       "klic": "139",
@@ -908,7 +1268,11 @@
       "tvrzeni": 13363,
       "icd_zminka": 3952,
       "icd_tvrzeni": 3932,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13377,
+      "tvrzeni_bez_oddilu": 13081,
+      "icd_zminka_bez_oddilu": 3834,
+      "icd_tvrzeni_bez_oddilu": 3812
     },
     {
       "klic": "146",
@@ -918,7 +1282,11 @@
       "tvrzeni": 28623,
       "icd_zminka": 8419,
       "icd_tvrzeni": 8408,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 29133,
+      "tvrzeni_bez_oddilu": 28529,
+      "icd_zminka_bez_oddilu": 8370,
+      "icd_tvrzeni_bez_oddilu": 8358
     },
     {
       "klic": "118",
@@ -928,7 +1296,11 @@
       "tvrzeni": 63718,
       "icd_zminka": 21872,
       "icd_tvrzeni": 21237,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 77399,
+      "tvrzeni_bez_oddilu": 63336,
+      "icd_zminka_bez_oddilu": 21606,
+      "icd_tvrzeni_bez_oddilu": 20910
     },
     {
       "klic": "51",
@@ -938,7 +1310,11 @@
       "tvrzeni": 21036,
       "icd_zminka": 5886,
       "icd_tvrzeni": 5834,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 21258,
+      "tvrzeni_bez_oddilu": 20797,
+      "icd_zminka_bez_oddilu": 5784,
+      "icd_tvrzeni_bez_oddilu": 5731
     },
     {
       "klic": "3",
@@ -948,7 +1324,11 @@
       "tvrzeni": 3939,
       "icd_zminka": 1166,
       "icd_tvrzeni": 1131,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4298,
+      "tvrzeni_bez_oddilu": 3891,
+      "icd_zminka_bez_oddilu": 1131,
+      "icd_tvrzeni_bez_oddilu": 1096
     },
     {
       "klic": "135",
@@ -958,7 +1338,11 @@
       "tvrzeni": 24894,
       "icd_zminka": 6708,
       "icd_tvrzeni": 6664,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 25235,
+      "tvrzeni_bez_oddilu": 24711,
+      "icd_zminka_bez_oddilu": 6557,
+      "icd_tvrzeni_bez_oddilu": 6509
     },
     {
       "klic": "63",
@@ -968,7 +1352,11 @@
       "tvrzeni": 47814,
       "icd_zminka": 14463,
       "icd_tvrzeni": 14339,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 55174,
+      "tvrzeni_bez_oddilu": 47389,
+      "icd_zminka_bez_oddilu": 14227,
+      "icd_tvrzeni_bez_oddilu": 14096
     },
     {
       "klic": "120",
@@ -978,7 +1366,11 @@
       "tvrzeni": 12736,
       "icd_zminka": 3369,
       "icd_tvrzeni": 3346,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13185,
+      "tvrzeni_bez_oddilu": 12689,
+      "icd_zminka_bez_oddilu": 3344,
+      "icd_tvrzeni_bez_oddilu": 3320
     },
     {
       "klic": "143",
@@ -988,7 +1380,11 @@
       "tvrzeni": 33471,
       "icd_zminka": 8254,
       "icd_tvrzeni": 8232,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 33723,
+      "tvrzeni_bez_oddilu": 33310,
+      "icd_zminka_bez_oddilu": 8186,
+      "icd_tvrzeni_bez_oddilu": 8163
     },
     {
       "klic": "134",
@@ -998,7 +1394,11 @@
       "tvrzeni": 7698,
       "icd_zminka": 1836,
       "icd_tvrzeni": 1828,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7702,
+      "tvrzeni_bez_oddilu": 7615,
+      "icd_zminka_bez_oddilu": 1798,
+      "icd_tvrzeni_bez_oddilu": 1790
     },
     {
       "klic": "160",
@@ -1008,7 +1408,11 @@
       "tvrzeni": 17879,
       "icd_zminka": 4486,
       "icd_tvrzeni": 4472,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 19165,
+      "tvrzeni_bez_oddilu": 17791,
+      "icd_zminka_bez_oddilu": 4444,
+      "icd_tvrzeni_bez_oddilu": 4428
     },
     {
       "klic": "230",
@@ -1018,7 +1422,11 @@
       "tvrzeni": 11547,
       "icd_zminka": 2698,
       "icd_tvrzeni": 2683,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11476,
+      "tvrzeni_bez_oddilu": 11241,
+      "icd_zminka_bez_oddilu": 2563,
+      "icd_tvrzeni_bez_oddilu": 2548
     },
     {
       "klic": "161",
@@ -1028,7 +1436,11 @@
       "tvrzeni": 12556,
       "icd_zminka": 4515,
       "icd_tvrzeni": 4125,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 20380,
+      "tvrzeni_bez_oddilu": 12485,
+      "icd_zminka_bez_oddilu": 4459,
+      "icd_tvrzeni_bez_oddilu": 4067
     },
     {
       "klic": "14",
@@ -1038,7 +1450,11 @@
       "tvrzeni": 17974,
       "icd_zminka": 4568,
       "icd_tvrzeni": 4495,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 20858,
+      "tvrzeni_bez_oddilu": 17837,
+      "icd_zminka_bez_oddilu": 4466,
+      "icd_tvrzeni_bez_oddilu": 4385
     },
     {
       "klic": "7",
@@ -1048,7 +1464,11 @@
       "tvrzeni": 11337,
       "icd_zminka": 2431,
       "icd_tvrzeni": 2407,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11373,
+      "tvrzeni_bez_oddilu": 11161,
+      "icd_zminka_bez_oddilu": 2325,
+      "icd_tvrzeni_bez_oddilu": 2300
     },
     {
       "klic": "126",
@@ -1058,7 +1478,11 @@
       "tvrzeni": 15509,
       "icd_zminka": 3612,
       "icd_tvrzeni": 3592,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 17626,
+      "tvrzeni_bez_oddilu": 15264,
+      "icd_zminka_bez_oddilu": 3445,
+      "icd_tvrzeni_bez_oddilu": 3418
     },
     {
       "klic": "8",
@@ -1068,7 +1492,11 @@
       "tvrzeni": 4197,
       "icd_zminka": 859,
       "icd_tvrzeni": 855,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4250,
+      "tvrzeni_bez_oddilu": 4184,
+      "icd_zminka_bez_oddilu": 853,
+      "icd_tvrzeni_bez_oddilu": 849
     },
     {
       "klic": "244",
@@ -1078,7 +1506,11 @@
       "tvrzeni": 1747,
       "icd_zminka": 344,
       "icd_tvrzeni": 339,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1758,
+      "tvrzeni_bez_oddilu": 1722,
+      "icd_zminka_bez_oddilu": 331,
+      "icd_tvrzeni_bez_oddilu": 326
     },
     {
       "klic": "97",
@@ -1088,7 +1520,11 @@
       "tvrzeni": 44587,
       "icd_zminka": 12442,
       "icd_tvrzeni": 12030,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 67506,
+      "tvrzeni_bez_oddilu": 44327,
+      "icd_zminka_bez_oddilu": 12338,
+      "icd_tvrzeni_bez_oddilu": 11890
     },
     {
       "klic": "239",
@@ -1098,7 +1534,11 @@
       "tvrzeni": 9068,
       "icd_zminka": 1820,
       "icd_tvrzeni": 1779,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9925,
+      "tvrzeni_bez_oddilu": 8930,
+      "icd_zminka_bez_oddilu": 1765,
+      "icd_tvrzeni_bez_oddilu": 1724
     },
     {
       "klic": "94",
@@ -1108,7 +1548,11 @@
       "tvrzeni": 15633,
       "icd_zminka": 2946,
       "icd_tvrzeni": 2923,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 16291,
+      "tvrzeni_bez_oddilu": 15591,
+      "icd_zminka_bez_oddilu": 2924,
+      "icd_tvrzeni_bez_oddilu": 2901
     },
     {
       "klic": "155",
@@ -1118,7 +1562,11 @@
       "tvrzeni": 166393,
       "icd_zminka": 30981,
       "icd_tvrzeni": 30513,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 175053,
+      "tvrzeni_bez_oddilu": 166154,
+      "icd_zminka_bez_oddilu": 30797,
+      "icd_tvrzeni_bez_oddilu": 30319
     },
     {
       "klic": "106",
@@ -1128,7 +1576,11 @@
       "tvrzeni": 20215,
       "icd_zminka": 5084,
       "icd_tvrzeni": 4732,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 28966,
+      "tvrzeni_bez_oddilu": 19780,
+      "icd_zminka_bez_oddilu": 4891,
+      "icd_tvrzeni_bez_oddilu": 4505
     },
     {
       "klic": "200",
@@ -1138,7 +1590,11 @@
       "tvrzeni": 4992,
       "icd_zminka": 882,
       "icd_tvrzeni": 879,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5091,
+      "tvrzeni_bez_oddilu": 4964,
+      "icd_zminka_bez_oddilu": 862,
+      "icd_tvrzeni_bez_oddilu": 859
     },
     {
       "klic": "153",
@@ -1148,7 +1604,11 @@
       "tvrzeni": 52573,
       "icd_zminka": 9170,
       "icd_tvrzeni": 8899,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 58581,
+      "tvrzeni_bez_oddilu": 52103,
+      "icd_zminka_bez_oddilu": 8932,
+      "icd_tvrzeni_bez_oddilu": 8630
     },
     {
       "klic": "133",
@@ -1158,7 +1618,11 @@
       "tvrzeni": 32818,
       "icd_zminka": 5892,
       "icd_tvrzeni": 5607,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 41018,
+      "tvrzeni_bez_oddilu": 32614,
+      "icd_zminka_bez_oddilu": 5816,
+      "icd_tvrzeni_bez_oddilu": 5524
     },
     {
       "klic": "47",
@@ -1168,7 +1632,11 @@
       "tvrzeni": 9106,
       "icd_zminka": 1300,
       "icd_tvrzeni": 1297,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9150,
+      "tvrzeni_bez_oddilu": 9068,
+      "icd_zminka_bez_oddilu": 1287,
+      "icd_tvrzeni_bez_oddilu": 1284
     },
     {
       "klic": "130",
@@ -1178,7 +1646,11 @@
       "tvrzeni": 93630,
       "icd_zminka": 13774,
       "icd_tvrzeni": 13647,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 105527,
+      "tvrzeni_bez_oddilu": 93532,
+      "icd_zminka_bez_oddilu": 13731,
+      "icd_tvrzeni_bez_oddilu": 13601
     },
     {
       "klic": "204",
@@ -1188,7 +1660,11 @@
       "tvrzeni": 5845,
       "icd_zminka": 816,
       "icd_tvrzeni": 777,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6605,
+      "tvrzeni_bez_oddilu": 5805,
+      "icd_zminka_bez_oddilu": 799,
+      "icd_tvrzeni_bez_oddilu": 759
     },
     {
       "klic": "213",
@@ -1198,7 +1674,11 @@
       "tvrzeni": 11712,
       "icd_zminka": 2665,
       "icd_tvrzeni": 2196,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 27655,
+      "tvrzeni_bez_oddilu": 11699,
+      "icd_zminka_bez_oddilu": 2663,
+      "icd_tvrzeni_bez_oddilu": 2193
     },
     {
       "klic": "91",
@@ -1208,7 +1688,11 @@
       "tvrzeni": 15701,
       "icd_zminka": 1675,
       "icd_tvrzeni": 1251,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 30931,
+      "tvrzeni_bez_oddilu": 15692,
+      "icd_zminka_bez_oddilu": 1671,
+      "icd_tvrzeni_bez_oddilu": 1245
     }
   ],
   "symptoms": [
@@ -1220,7 +1704,11 @@
       "tvrzeni": 15544,
       "icd_zminka": 9777,
       "icd_tvrzeni": 9759,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 15448,
+      "tvrzeni_bez_oddilu": 14790,
+      "icd_zminka_bez_oddilu": 9233,
+      "icd_tvrzeni_bez_oddilu": 9211
     },
     {
       "klic": "R62",
@@ -1230,7 +1718,11 @@
       "tvrzeni": 5294,
       "icd_zminka": 2608,
       "icd_tvrzeni": 2607,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5043,
+      "tvrzeni_bez_oddilu": 4967,
+      "icd_zminka_bez_oddilu": 2396,
+      "icd_tvrzeni_bez_oddilu": 2395
     },
     {
       "klic": "R18",
@@ -1240,7 +1732,11 @@
       "tvrzeni": 21425,
       "icd_zminka": 6996,
       "icd_tvrzeni": 6970,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 25317,
+      "tvrzeni_bez_oddilu": 21396,
+      "icd_zminka_bez_oddilu": 6981,
+      "icd_tvrzeni_bez_oddilu": 6955
     },
     {
       "klic": "R57",
@@ -1250,7 +1746,11 @@
       "tvrzeni": 11798,
       "icd_zminka": 2934,
       "icd_tvrzeni": 2925,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11216,
+      "tvrzeni_bez_oddilu": 10905,
+      "icd_zminka_bez_oddilu": 2782,
+      "icd_tvrzeni_bez_oddilu": 2772
     },
     {
       "klic": "R32",
@@ -1260,7 +1760,11 @@
       "tvrzeni": 10290,
       "icd_zminka": 2534,
       "icd_tvrzeni": 2519,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 10930,
+      "tvrzeni_bez_oddilu": 10009,
+      "icd_zminka_bez_oddilu": 2479,
+      "icd_tvrzeni_bez_oddilu": 2464
     },
     {
       "klic": "R13",
@@ -1270,7 +1774,11 @@
       "tvrzeni": 24937,
       "icd_zminka": 6074,
       "icd_tvrzeni": 6005,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 26487,
+      "tvrzeni_bez_oddilu": 23731,
+      "icd_zminka_bez_oddilu": 5719,
+      "icd_tvrzeni_bez_oddilu": 5643
     },
     {
       "klic": "R47",
@@ -1280,7 +1788,11 @@
       "tvrzeni": 18757,
       "icd_zminka": 4681,
       "icd_tvrzeni": 4528,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 25715,
+      "tvrzeni_bez_oddilu": 18425,
+      "icd_zminka_bez_oddilu": 4658,
+      "icd_tvrzeni_bez_oddilu": 4502
     },
     {
       "klic": "R09",
@@ -1290,7 +1802,11 @@
       "tvrzeni": 11507,
       "icd_zminka": 2219,
       "icd_tvrzeni": 2171,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 12111,
+      "tvrzeni_bez_oddilu": 11166,
+      "icd_zminka_bez_oddilu": 2118,
+      "icd_tvrzeni_bez_oddilu": 2068
     },
     {
       "klic": "R26",
@@ -1300,7 +1816,11 @@
       "tvrzeni": 9062,
       "icd_zminka": 1613,
       "icd_tvrzeni": 1607,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8456,
+      "tvrzeni_bez_oddilu": 8165,
+      "icd_zminka_bez_oddilu": 1442,
+      "icd_tvrzeni_bez_oddilu": 1435
     },
     {
       "klic": "R45",
@@ -1310,7 +1830,11 @@
       "tvrzeni": 30510,
       "icd_zminka": 5162,
       "icd_tvrzeni": 5034,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 30635,
+      "tvrzeni_bez_oddilu": 29052,
+      "icd_zminka_bez_oddilu": 5084,
+      "icd_tvrzeni_bez_oddilu": 4949
     },
     {
       "klic": "R29",
@@ -1320,7 +1844,11 @@
       "tvrzeni": 2198,
       "icd_zminka": 699,
       "icd_tvrzeni": 535,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4291,
+      "tvrzeni_bez_oddilu": 2085,
+      "icd_zminka_bez_oddilu": 665,
+      "icd_tvrzeni_bez_oddilu": 498
     },
     {
       "klic": "R55",
@@ -1330,7 +1858,11 @@
       "tvrzeni": 31757,
       "icd_zminka": 5357,
       "icd_tvrzeni": 5307,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 34048,
+      "tvrzeni_bez_oddilu": 30170,
+      "icd_zminka_bez_oddilu": 5232,
+      "icd_tvrzeni_bez_oddilu": 5173
     },
     {
       "klic": "R00",
@@ -1340,7 +1872,11 @@
       "tvrzeni": 91419,
       "icd_zminka": 14405,
       "icd_tvrzeni": 14187,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 101701,
+      "tvrzeni_bez_oddilu": 89136,
+      "icd_zminka_bez_oddilu": 14217,
+      "icd_tvrzeni_bez_oddilu": 13979
     },
     {
       "klic": "R31",
@@ -1350,7 +1886,11 @@
       "tvrzeni": 33644,
       "icd_zminka": 4251,
       "icd_tvrzeni": 4215,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 39234,
+      "tvrzeni_bez_oddilu": 33533,
+      "icd_zminka_bez_oddilu": 4201,
+      "icd_tvrzeni_bez_oddilu": 4165
     },
     {
       "klic": "R56",
@@ -1360,7 +1900,11 @@
       "tvrzeni": 42272,
       "icd_zminka": 4068,
       "icd_tvrzeni": 4043,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 42642,
+      "tvrzeni_bez_oddilu": 37127,
+      "icd_zminka_bez_oddilu": 3993,
+      "icd_tvrzeni_bez_oddilu": 3952
     },
     {
       "klic": "R40",
@@ -1370,7 +1914,11 @@
       "tvrzeni": 13271,
       "icd_zminka": 1135,
       "icd_tvrzeni": 1128,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13327,
+      "tvrzeni_bez_oddilu": 13100,
+      "icd_zminka_bez_oddilu": 1111,
+      "icd_tvrzeni_bez_oddilu": 1104
     },
     {
       "klic": "R10",
@@ -1380,7 +1928,11 @@
       "tvrzeni": 130137,
       "icd_zminka": 11778,
       "icd_tvrzeni": 11641,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 134308,
+      "tvrzeni_bez_oddilu": 117516,
+      "icd_zminka_bez_oddilu": 11505,
+      "icd_tvrzeni_bez_oddilu": 11338
     },
     {
       "klic": "R19",
@@ -1390,7 +1942,11 @@
       "tvrzeni": 108630,
       "icd_zminka": 10065,
       "icd_tvrzeni": 9743,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 112820,
+      "tvrzeni_bez_oddilu": 87413,
+      "icd_zminka_bez_oddilu": 9779,
+      "icd_tvrzeni_bez_oddilu": 9431
     },
     {
       "klic": "R11",
@@ -1400,7 +1956,11 @@
       "tvrzeni": 173262,
       "icd_zminka": 13225,
       "icd_tvrzeni": 13087,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 171278,
+      "tvrzeni_bez_oddilu": 144806,
+      "icd_zminka_bez_oddilu": 12921,
+      "icd_tvrzeni_bez_oddilu": 12742
     },
     {
       "klic": "R07",
@@ -1410,7 +1970,11 @@
       "tvrzeni": 132463,
       "icd_zminka": 11173,
       "icd_tvrzeni": 10841,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 146433,
+      "tvrzeni_bez_oddilu": 94607,
+      "icd_zminka_bez_oddilu": 10938,
+      "icd_tvrzeni_bez_oddilu": 10517
     },
     {
       "klic": "R41",
@@ -1420,7 +1984,11 @@
       "tvrzeni": 67412,
       "icd_zminka": 4310,
       "icd_tvrzeni": 4264,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 64736,
+      "tvrzeni_bez_oddilu": 60553,
+      "icd_zminka_bez_oddilu": 4179,
+      "icd_tvrzeni_bez_oddilu": 4130
     },
     {
       "klic": "R63",
@@ -1430,7 +1998,11 @@
       "tvrzeni": 62192,
       "icd_zminka": 4466,
       "icd_tvrzeni": 4370,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 69057,
+      "tvrzeni_bez_oddilu": 50746,
+      "icd_zminka_bez_oddilu": 4391,
+      "icd_tvrzeni_bez_oddilu": 4293
     },
     {
       "klic": "R50",
@@ -1440,7 +2012,11 @@
       "tvrzeni": 137885,
       "icd_zminka": 8984,
       "icd_tvrzeni": 8822,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 136873,
+      "tvrzeni_bez_oddilu": 97599,
+      "icd_zminka_bez_oddilu": 8599,
+      "icd_tvrzeni_bez_oddilu": 8389
     },
     {
       "klic": "R51",
@@ -1450,7 +2026,11 @@
       "tvrzeni": 68746,
       "icd_zminka": 4995,
       "icd_tvrzeni": 4876,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 93369,
+      "tvrzeni_bez_oddilu": 60600,
+      "icd_zminka_bez_oddilu": 4907,
+      "icd_tvrzeni_bez_oddilu": 4777
     },
     {
       "klic": "R53",
@@ -1460,7 +2040,11 @@
       "tvrzeni": 103468,
       "icd_zminka": 4242,
       "icd_tvrzeni": 4207,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 100465,
+      "tvrzeni_bez_oddilu": 90445,
+      "icd_zminka_bez_oddilu": 4135,
+      "icd_tvrzeni_bez_oddilu": 4090
     },
     {
       "klic": "R42",
@@ -1470,7 +2054,11 @@
       "tvrzeni": 80178,
       "icd_zminka": 2783,
       "icd_tvrzeni": 2744,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 67698,
+      "tvrzeni_bez_oddilu": 57393,
+      "icd_zminka_bez_oddilu": 2677,
+      "icd_tvrzeni_bez_oddilu": 2631
     },
     {
       "klic": "R06",
@@ -1480,7 +2068,11 @@
       "tvrzeni": 184422,
       "icd_zminka": 4951,
       "icd_tvrzeni": 4735,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 189978,
+      "tvrzeni_bez_oddilu": 153348,
+      "icd_zminka_bez_oddilu": 4789,
+      "icd_tvrzeni_bez_oddilu": 4542
     },
     {
       "klic": "R60",
@@ -1490,7 +2082,11 @@
       "tvrzeni": 152794,
       "icd_zminka": 4047,
       "icd_tvrzeni": 3900,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 239260,
+      "tvrzeni_bez_oddilu": 152437,
+      "icd_zminka_bez_oddilu": 4041,
+      "icd_tvrzeni_bez_oddilu": 3885
     }
   ],
   "procedures": [
@@ -1502,7 +2098,11 @@
       "tvrzeni": 2243,
       "icd_zminka": 2066,
       "icd_tvrzeni": 2041,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2243,
+      "tvrzeni_bez_oddilu": 2210,
+      "icd_zminka_bez_oddilu": 2059,
+      "icd_tvrzeni_bez_oddilu": 2034
     },
     {
       "klic": "58",
@@ -1512,7 +2112,11 @@
       "tvrzeni": 10703,
       "icd_zminka": 8119,
       "icd_tvrzeni": 8101,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9906,
+      "tvrzeni_bez_oddilu": 9759,
+      "icd_zminka_bez_oddilu": 7586,
+      "icd_tvrzeni_bez_oddilu": 7566
     },
     {
       "klic": "223",
@@ -1522,7 +2126,11 @@
       "tvrzeni": 14597,
       "icd_zminka": 10547,
       "icd_tvrzeni": 10516,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 14289,
+      "tvrzeni_bez_oddilu": 14129,
+      "icd_zminka_bez_oddilu": 10512,
+      "icd_tvrzeni_bez_oddilu": 10481
     },
     {
       "klic": "4",
@@ -1532,7 +2140,11 @@
       "tvrzeni": 5772,
       "icd_zminka": 3743,
       "icd_tvrzeni": 3731,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4274,
+      "tvrzeni_bez_oddilu": 4204,
+      "icd_zminka_bez_oddilu": 2795,
+      "icd_tvrzeni_bez_oddilu": 2775
     },
     {
       "klic": "54",
@@ -1542,7 +2154,11 @@
       "tvrzeni": 31546,
       "icd_zminka": 19459,
       "icd_tvrzeni": 19399,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 28735,
+      "tvrzeni_bez_oddilu": 28472,
+      "icd_zminka_bez_oddilu": 17603,
+      "icd_tvrzeni_bez_oddilu": 17527
     },
     {
       "klic": "88",
@@ -1552,7 +2168,11 @@
       "tvrzeni": 7271,
       "icd_zminka": 4561,
       "icd_tvrzeni": 4551,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6973,
+      "tvrzeni_bez_oddilu": 6745,
+      "icd_zminka_bez_oddilu": 4356,
+      "icd_tvrzeni_bez_oddilu": 4339
     },
     {
       "klic": "98",
@@ -1562,7 +2182,11 @@
       "tvrzeni": 5738,
       "icd_zminka": 3530,
       "icd_tvrzeni": 3513,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5112,
+      "tvrzeni_bez_oddilu": 5025,
+      "icd_zminka_bez_oddilu": 3316,
+      "icd_tvrzeni_bez_oddilu": 3299
     },
     {
       "klic": "216",
@@ -1572,7 +2196,11 @@
       "tvrzeni": 29413,
       "icd_zminka": 15254,
       "icd_tvrzeni": 15223,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 27994,
+      "tvrzeni_bez_oddilu": 27136,
+      "icd_zminka_bez_oddilu": 15053,
+      "icd_tvrzeni_bez_oddilu": 15022
     },
     {
       "klic": "37",
@@ -1582,7 +2210,11 @@
       "tvrzeni": 8840,
       "icd_zminka": 4436,
       "icd_tvrzeni": 4432,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6870,
+      "tvrzeni_bez_oddilu": 6786,
+      "icd_zminka_bez_oddilu": 3885,
+      "icd_tvrzeni_bez_oddilu": 3880
     },
     {
       "klic": "47",
@@ -1592,7 +2224,11 @@
       "tvrzeni": 26561,
       "icd_zminka": 13152,
       "icd_tvrzeni": 13150,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 23552,
+      "tvrzeni_bez_oddilu": 23175,
+      "icd_zminka_bez_oddilu": 12719,
+      "icd_tvrzeni_bez_oddilu": 12717
     },
     {
       "klic": "63",
@@ -1602,7 +2238,11 @@
       "tvrzeni": 1264,
       "icd_zminka": 610,
       "icd_tvrzeni": 608,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1040,
+      "tvrzeni_bez_oddilu": 1012,
+      "icd_zminka_bez_oddilu": 591,
+      "icd_tvrzeni_bez_oddilu": 589
     },
     {
       "klic": "39",
@@ -1612,7 +2252,11 @@
       "tvrzeni": 12532,
       "icd_zminka": 5743,
       "icd_tvrzeni": 5738,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11498,
+      "tvrzeni_bez_oddilu": 11297,
+      "icd_zminka_bez_oddilu": 5515,
+      "icd_tvrzeni_bez_oddilu": 5510
     },
     {
       "klic": "97",
@@ -1622,7 +2266,11 @@
       "tvrzeni": 386,
       "icd_zminka": 152,
       "icd_tvrzeni": 152,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 217,
+      "tvrzeni_bez_oddilu": 215,
+      "icd_zminka_bez_oddilu": 111,
+      "icd_tvrzeni_bez_oddilu": 111
     },
     {
       "klic": "67",
@@ -1632,7 +2280,11 @@
       "tvrzeni": 6328,
       "icd_zminka": 2464,
       "icd_tvrzeni": 2464,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3372,
+      "tvrzeni_bez_oddilu": 3362,
+      "icd_zminka_bez_oddilu": 1817,
+      "icd_tvrzeni_bez_oddilu": 1817
     },
     {
       "klic": "61",
@@ -1642,7 +2294,11 @@
       "tvrzeni": 448,
       "icd_zminka": 171,
       "icd_tvrzeni": 171,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 364,
+      "tvrzeni_bez_oddilu": 363,
+      "icd_zminka_bez_oddilu": 158,
+      "icd_tvrzeni_bez_oddilu": 158
     },
     {
       "klic": "96",
@@ -1652,7 +2308,11 @@
       "tvrzeni": 924,
       "icd_zminka": 343,
       "icd_tvrzeni": 342,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 509,
+      "tvrzeni_bez_oddilu": 504,
+      "icd_zminka_bez_oddilu": 269,
+      "icd_tvrzeni_bez_oddilu": 268
     },
     {
       "klic": "43",
@@ -1662,7 +2322,11 @@
       "tvrzeni": 12277,
       "icd_zminka": 4437,
       "icd_tvrzeni": 4434,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 10500,
+      "tvrzeni_bez_oddilu": 10424,
+      "icd_zminka_bez_oddilu": 4096,
+      "icd_tvrzeni_bez_oddilu": 4092
     },
     {
       "klic": "142",
@@ -1672,7 +2336,11 @@
       "tvrzeni": 125,
       "icd_zminka": 45,
       "icd_tvrzeni": 45,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 89,
+      "tvrzeni_bez_oddilu": 88,
+      "icd_zminka_bez_oddilu": 39,
+      "icd_tvrzeni_bez_oddilu": 39
     },
     {
       "klic": "70",
@@ -1682,7 +2350,11 @@
       "tvrzeni": 31479,
       "icd_zminka": 10958,
       "icd_tvrzeni": 10942,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 26473,
+      "tvrzeni_bez_oddilu": 25995,
+      "icd_zminka_bez_oddilu": 10618,
+      "icd_tvrzeni_bez_oddilu": 10596
     },
     {
       "klic": "49",
@@ -1692,7 +2364,11 @@
       "tvrzeni": 4169,
       "icd_zminka": 1429,
       "icd_tvrzeni": 1428,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3337,
+      "tvrzeni_bez_oddilu": 3304,
+      "icd_zminka_bez_oddilu": 1294,
+      "icd_tvrzeni_bez_oddilu": 1292
     },
     {
       "klic": "9",
@@ -1702,7 +2378,11 @@
       "tvrzeni": 2261,
       "icd_zminka": 767,
       "icd_tvrzeni": 766,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1789,
+      "tvrzeni_bez_oddilu": 1784,
+      "icd_zminka_bez_oddilu": 680,
+      "icd_tvrzeni_bez_oddilu": 679
     },
     {
       "klic": "231",
@@ -1712,7 +2392,11 @@
       "tvrzeni": 2656,
       "icd_zminka": 891,
       "icd_tvrzeni": 886,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2013,
+      "tvrzeni_bez_oddilu": 1934,
+      "icd_zminka_bez_oddilu": 796,
+      "icd_tvrzeni_bez_oddilu": 790
     },
     {
       "klic": "158",
@@ -1722,7 +2406,11 @@
       "tvrzeni": 4594,
       "icd_zminka": 1437,
       "icd_tvrzeni": 1436,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2341,
+      "tvrzeni_bez_oddilu": 2339,
+      "icd_zminka_bez_oddilu": 1061,
+      "icd_tvrzeni_bez_oddilu": 1060
     },
     {
       "klic": "225",
@@ -1732,7 +2420,11 @@
       "tvrzeni": 8945,
       "icd_zminka": 2544,
       "icd_tvrzeni": 2531,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7314,
+      "tvrzeni_bez_oddilu": 7111,
+      "icd_zminka_bez_oddilu": 2502,
+      "icd_tvrzeni_bez_oddilu": 2484
     },
     {
       "klic": "224",
@@ -1742,7 +2434,11 @@
       "tvrzeni": 26441,
       "icd_zminka": 7086,
       "icd_tvrzeni": 7083,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 22752,
+      "tvrzeni_bez_oddilu": 22194,
+      "icd_zminka_bez_oddilu": 6932,
+      "icd_tvrzeni_bez_oddilu": 6924
     },
     {
       "klic": "99",
@@ -1752,7 +2448,11 @@
       "tvrzeni": 5303,
       "icd_zminka": 1302,
       "icd_tvrzeni": 1302,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3912,
+      "tvrzeni_bez_oddilu": 3903,
+      "icd_zminka_bez_oddilu": 1206,
+      "icd_tvrzeni_bez_oddilu": 1206
     },
     {
       "klic": "45",
@@ -1762,7 +2462,11 @@
       "tvrzeni": 16269,
       "icd_zminka": 3662,
       "icd_tvrzeni": 3636,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11594,
+      "tvrzeni_bez_oddilu": 11213,
+      "icd_zminka_bez_oddilu": 3427,
+      "icd_tvrzeni_bez_oddilu": 3408
     },
     {
       "klic": "191",
@@ -1772,7 +2476,11 @@
       "tvrzeni": 4565,
       "icd_zminka": 943,
       "icd_tvrzeni": 942,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3921,
+      "tvrzeni_bez_oddilu": 3903,
+      "icd_zminka_bez_oddilu": 828,
+      "icd_tvrzeni_bez_oddilu": 827
     },
     {
       "klic": "160",
@@ -1782,7 +2490,11 @@
       "tvrzeni": 3882,
       "icd_zminka": 789,
       "icd_tvrzeni": 789,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1210,
+      "tvrzeni_bez_oddilu": 1203,
+      "icd_zminka_bez_oddilu": 571,
+      "icd_tvrzeni_bez_oddilu": 570
     },
     {
       "klic": "3",
@@ -1792,7 +2504,11 @@
       "tvrzeni": 10405,
       "icd_zminka": 1976,
       "icd_tvrzeni": 1975,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4343,
+      "tvrzeni_bez_oddilu": 4331,
+      "icd_zminka_bez_oddilu": 1253,
+      "icd_tvrzeni_bez_oddilu": 1247
     },
     {
       "klic": "44",
@@ -1802,7 +2518,11 @@
       "tvrzeni": 34984,
       "icd_zminka": 5602,
       "icd_tvrzeni": 5602,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 26269,
+      "tvrzeni_bez_oddilu": 26101,
+      "icd_zminka_bez_oddilu": 5513,
+      "icd_tvrzeni_bez_oddilu": 5513
     },
     {
       "klic": "76",
@@ -1812,7 +2532,11 @@
       "tvrzeni": 29524,
       "icd_zminka": 3743,
       "icd_tvrzeni": 3736,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 23273,
+      "tvrzeni_bez_oddilu": 22868,
+      "icd_zminka_bez_oddilu": 3617,
+      "icd_tvrzeni_bez_oddilu": 3609
     },
     {
       "klic": "84",
@@ -1822,7 +2546,11 @@
       "tvrzeni": 30642,
       "icd_zminka": 3605,
       "icd_tvrzeni": 3605,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13402,
+      "tvrzeni_bez_oddilu": 13351,
+      "icd_zminka_bez_oddilu": 3402,
+      "icd_tvrzeni_bez_oddilu": 3402
     },
     {
       "klic": "227",
@@ -1832,7 +2560,11 @@
       "tvrzeni": 774,
       "icd_zminka": 66,
       "icd_tvrzeni": 66,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 723,
+      "tvrzeni_bez_oddilu": 714,
+      "icd_zminka_bez_oddilu": 63,
+      "icd_tvrzeni_bez_oddilu": 63
     },
     {
       "klic": "222",
@@ -1842,7 +2574,11 @@
       "tvrzeni": 36083,
       "icd_zminka": 2499,
       "icd_tvrzeni": 2475,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 35912,
+      "tvrzeni_bez_oddilu": 34192,
+      "icd_zminka_bez_oddilu": 2462,
+      "icd_tvrzeni_bez_oddilu": 2439
     },
     {
       "klic": "193",
@@ -1852,7 +2588,11 @@
       "tvrzeni": 64792,
       "icd_zminka": 3195,
       "icd_tvrzeni": 3187,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 61589,
+      "tvrzeni_bez_oddilu": 61133,
+      "icd_zminka_bez_oddilu": 3166,
+      "icd_tvrzeni_bez_oddilu": 3159
     }
   ],
   "drugs": [
@@ -1864,7 +2604,11 @@
       "tvrzeni": 47273,
       "icd_zminka": 45770,
       "icd_tvrzeni": 45763,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 24914,
+      "tvrzeni_bez_oddilu": 24796,
+      "icd_zminka_bez_oddilu": 24144,
+      "icd_tvrzeni_bez_oddilu": 24104
     },
     {
       "klic": "insulin",
@@ -1874,7 +2618,11 @@
       "tvrzeni": 63197,
       "icd_zminka": 59611,
       "icd_tvrzeni": 58870,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 48820,
+      "tvrzeni_bez_oddilu": 47543,
+      "icd_zminka_bez_oddilu": 44439,
+      "icd_tvrzeni_bez_oddilu": 43574
     },
     {
       "klic": "thiamine",
@@ -1884,7 +2632,11 @@
       "tvrzeni": 17489,
       "icd_zminka": 15995,
       "icd_tvrzeni": 15990,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9837,
+      "tvrzeni_bez_oddilu": 9820,
+      "icd_zminka_bez_oddilu": 9152,
+      "icd_tvrzeni_bez_oddilu": 9136
     },
     {
       "klic": "latanoprost",
@@ -1894,7 +2646,11 @@
       "tvrzeni": 8816,
       "icd_zminka": 8057,
       "icd_tvrzeni": 8057,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1879,
+      "tvrzeni_bez_oddilu": 1875,
+      "icd_zminka_bez_oddilu": 1797,
+      "icd_tvrzeni_bez_oddilu": 1794
     },
     {
       "klic": "vitamin b complex-vitamin c-folic acid",
@@ -1904,7 +2660,11 @@
       "tvrzeni": 6973,
       "icd_zminka": 6372,
       "icd_tvrzeni": 6370,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3327,
+      "tvrzeni_bez_oddilu": 3323,
+      "icd_zminka_bez_oddilu": 3133,
+      "icd_tvrzeni_bez_oddilu": 3130
     },
     {
       "klic": "senna",
@@ -1914,7 +2674,11 @@
       "tvrzeni": 88944,
       "icd_zminka": 81193,
       "icd_tvrzeni": 81183,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 15946,
+      "tvrzeni_bez_oddilu": 15908,
+      "icd_zminka_bez_oddilu": 14169,
+      "icd_tvrzeni_bez_oddilu": 14140
     },
     {
       "klic": "ramelteon",
@@ -1924,7 +2688,11 @@
       "tvrzeni": 2886,
       "icd_zminka": 2626,
       "icd_tvrzeni": 2622,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1283,
+      "tvrzeni_bez_oddilu": 1276,
+      "icd_zminka_bez_oddilu": 1182,
+      "icd_tvrzeni_bez_oddilu": 1177
     },
     {
       "klic": "pantoprazole",
@@ -1934,7 +2702,11 @@
       "tvrzeni": 52485,
       "icd_zminka": 47590,
       "icd_tvrzeni": 47581,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 21013,
+      "tvrzeni_bez_oddilu": 20969,
+      "icd_zminka_bez_oddilu": 18881,
+      "icd_tvrzeni_bez_oddilu": 18851
     },
     {
       "klic": "metoprolol",
@@ -1944,7 +2716,11 @@
       "tvrzeni": 98322,
       "icd_zminka": 88493,
       "icd_tvrzeni": 88467,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 61385,
+      "tvrzeni_bez_oddilu": 61236,
+      "icd_zminka_bez_oddilu": 55620,
+      "icd_tvrzeni_bez_oddilu": 55535
     },
     {
       "klic": "rifaximin",
@@ -1954,7 +2730,11 @@
       "tvrzeni": 7653,
       "icd_zminka": 6914,
       "icd_tvrzeni": 6912,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5641,
+      "tvrzeni_bez_oddilu": 5581,
+      "icd_zminka_bez_oddilu": 5144,
+      "icd_tvrzeni_bez_oddilu": 5128
     },
     {
       "klic": "dexmedetomidine",
@@ -1964,7 +2744,11 @@
       "tvrzeni": 1036,
       "icd_zminka": 929,
       "icd_tvrzeni": 927,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 993,
+      "tvrzeni_bez_oddilu": 991,
+      "icd_zminka_bez_oddilu": 914,
+      "icd_tvrzeni_bez_oddilu": 912
     },
     {
       "klic": "heparin",
@@ -1974,7 +2758,11 @@
       "tvrzeni": 66350,
       "icd_zminka": 59877,
       "icd_tvrzeni": 59354,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 53327,
+      "tvrzeni_bez_oddilu": 52323,
+      "icd_zminka_bez_oddilu": 48853,
+      "icd_tvrzeni_bez_oddilu": 48278
     },
     {
       "klic": "carvedilol",
@@ -1984,7 +2772,11 @@
       "tvrzeni": 16189,
       "icd_zminka": 14386,
       "icd_tvrzeni": 14385,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 10783,
+      "tvrzeni_bez_oddilu": 10763,
+      "icd_zminka_bez_oddilu": 9775,
+      "icd_tvrzeni_bez_oddilu": 9768
     },
     {
       "klic": "finasteride",
@@ -1994,7 +2786,11 @@
       "tvrzeni": 9866,
       "icd_zminka": 8682,
       "icd_tvrzeni": 8679,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4787,
+      "tvrzeni_bez_oddilu": 4757,
+      "icd_zminka_bez_oddilu": 4304,
+      "icd_tvrzeni_bez_oddilu": 4290
     },
     {
       "klic": "vasopressin",
@@ -2004,7 +2800,11 @@
       "tvrzeni": 1532,
       "icd_zminka": 1347,
       "icd_tvrzeni": 1344,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1522,
+      "tvrzeni_bez_oddilu": 1518,
+      "icd_zminka_bez_oddilu": 1335,
+      "icd_tvrzeni_bez_oddilu": 1332
     },
     {
       "klic": "acetaminophen",
@@ -2014,7 +2814,11 @@
       "tvrzeni": 187113,
       "icd_zminka": 164908,
       "icd_tvrzeni": 164288,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 87371,
+      "tvrzeni_bez_oddilu": 84537,
+      "icd_zminka_bez_oddilu": 76904,
+      "icd_tvrzeni_bez_oddilu": 74995
     },
     {
       "klic": "tacrolimus",
@@ -2024,7 +2828,11 @@
       "tvrzeni": 9098,
       "icd_zminka": 7974,
       "icd_tvrzeni": 7973,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7185,
+      "tvrzeni_bez_oddilu": 7170,
+      "icd_zminka_bez_oddilu": 6438,
+      "icd_tvrzeni_bez_oddilu": 6431
     },
     {
       "klic": "montelukast",
@@ -2034,7 +2842,11 @@
       "tvrzeni": 8465,
       "icd_zminka": 7413,
       "icd_tvrzeni": 7413,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2830,
+      "tvrzeni_bez_oddilu": 2819,
+      "icd_zminka_bez_oddilu": 2636,
+      "icd_tvrzeni_bez_oddilu": 2629
     },
     {
       "klic": "atovaquone",
@@ -2044,7 +2856,11 @@
       "tvrzeni": 4089,
       "icd_zminka": 3579,
       "icd_tvrzeni": 3578,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2971,
+      "tvrzeni_bez_oddilu": 2949,
+      "icd_zminka_bez_oddilu": 2615,
+      "icd_tvrzeni_bez_oddilu": 2607
     },
     {
       "klic": "docusate",
@@ -2054,7 +2870,11 @@
       "tvrzeni": 145382,
       "icd_zminka": 126462,
       "icd_tvrzeni": 126455,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 48742,
+      "tvrzeni_bez_oddilu": 48699,
+      "icd_zminka_bez_oddilu": 39504,
+      "icd_tvrzeni_bez_oddilu": 39470
     },
     {
       "klic": "tamsulosin",
@@ -2064,7 +2884,11 @@
       "tvrzeni": 24327,
       "icd_zminka": 21192,
       "icd_tvrzeni": 21182,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11909,
+      "tvrzeni_bez_oddilu": 11828,
+      "icd_zminka_bez_oddilu": 10451,
+      "icd_tvrzeni_bez_oddilu": 10412
     },
     {
       "klic": "camphor-menthol",
@@ -2074,7 +2898,11 @@
       "tvrzeni": 6132,
       "icd_zminka": 5329,
       "icd_tvrzeni": 5325,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1651,
+      "tvrzeni_bez_oddilu": 1646,
+      "icd_zminka_bez_oddilu": 1515,
+      "icd_tvrzeni_bez_oddilu": 1510
     },
     {
       "klic": "glucagon",
@@ -2084,7 +2912,11 @@
       "tvrzeni": 3160,
       "icd_zminka": 2746,
       "icd_tvrzeni": 2742,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 757,
+      "tvrzeni_bez_oddilu": 749,
+      "icd_zminka_bez_oddilu": 450,
+      "icd_tvrzeni_bez_oddilu": 446
     },
     {
       "klic": "ursodiol",
@@ -2094,7 +2926,11 @@
       "tvrzeni": 6072,
       "icd_zminka": 5266,
       "icd_tvrzeni": 5264,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2974,
+      "tvrzeni_bez_oddilu": 2968,
+      "icd_zminka_bez_oddilu": 2580,
+      "icd_tvrzeni_bez_oddilu": 2575
     },
     {
       "klic": "bisacodyl",
@@ -2104,7 +2940,11 @@
       "tvrzeni": 36196,
       "icd_zminka": 31192,
       "icd_tvrzeni": 31185,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6124,
+      "tvrzeni_bez_oddilu": 6105,
+      "icd_zminka_bez_oddilu": 4814,
+      "icd_tvrzeni_bez_oddilu": 4798
     },
     {
       "klic": "acyclovir",
@@ -2114,7 +2954,11 @@
       "tvrzeni": 14875,
       "icd_zminka": 12787,
       "icd_tvrzeni": 12778,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 10745,
+      "tvrzeni_bez_oddilu": 10706,
+      "icd_zminka_bez_oddilu": 9548,
+      "icd_tvrzeni_bez_oddilu": 9532
     },
     {
       "klic": "calcium acetate",
@@ -2124,7 +2968,11 @@
       "tvrzeni": 4067,
       "icd_zminka": 3489,
       "icd_tvrzeni": 3487,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1474,
+      "tvrzeni_bez_oddilu": 1471,
+      "icd_zminka_bez_oddilu": 1367,
+      "icd_tvrzeni_bez_oddilu": 1364
     },
     {
       "klic": "levetiracetam",
@@ -2134,7 +2982,11 @@
       "tvrzeni": 18227,
       "icd_zminka": 15654,
       "icd_tvrzeni": 15645,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 15221,
+      "tvrzeni_bez_oddilu": 15126,
+      "icd_zminka_bez_oddilu": 13127,
+      "icd_tvrzeni_bez_oddilu": 13105
     },
     {
       "klic": "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid",
@@ -2144,7 +2996,11 @@
       "tvrzeni": 439,
       "icd_zminka": 377,
       "icd_tvrzeni": 373,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 425,
+      "tvrzeni_bez_oddilu": 421,
+      "icd_zminka_bez_oddilu": 375,
+      "icd_tvrzeni_bez_oddilu": 371
     },
     {
       "klic": "donepezil",
@@ -2154,7 +3010,11 @@
       "tvrzeni": 5738,
       "icd_zminka": 4870,
       "icd_tvrzeni": 4868,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2995,
+      "tvrzeni_bez_oddilu": 2988,
+      "icd_zminka_bez_oddilu": 2612,
+      "icd_tvrzeni_bez_oddilu": 2608
     },
     {
       "klic": "norepinephrine",
@@ -2164,7 +3024,11 @@
       "tvrzeni": 6823,
       "icd_zminka": 5789,
       "icd_tvrzeni": 5783,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6804,
+      "tvrzeni_bez_oddilu": 6794,
+      "icd_zminka_bez_oddilu": 5766,
+      "icd_tvrzeni_bez_oddilu": 5760
     },
     {
       "klic": "hydralazine",
@@ -2174,7 +3038,11 @@
       "tvrzeni": 12868,
       "icd_zminka": 10919,
       "icd_tvrzeni": 10900,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9143,
+      "tvrzeni_bez_oddilu": 9101,
+      "icd_zminka_bez_oddilu": 8020,
+      "icd_tvrzeni_bez_oddilu": 7996
     },
     {
       "klic": "calcitriol",
@@ -2184,7 +3052,11 @@
       "tvrzeni": 8170,
       "icd_zminka": 6875,
       "icd_tvrzeni": 6875,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2951,
+      "tvrzeni_bez_oddilu": 2940,
+      "icd_zminka_bez_oddilu": 2615,
+      "icd_tvrzeni_bez_oddilu": 2608
     },
     {
       "klic": "midodrine",
@@ -2194,7 +3066,11 @@
       "tvrzeni": 5037,
       "icd_zminka": 4267,
       "icd_tvrzeni": 4261,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4025,
+      "tvrzeni_bez_oddilu": 3981,
+      "icd_zminka_bez_oddilu": 3474,
+      "icd_tvrzeni_bez_oddilu": 3463
     },
     {
       "klic": "nicotine",
@@ -2204,7 +3080,11 @@
       "tvrzeni": 8921,
       "icd_zminka": 7560,
       "icd_tvrzeni": 7547,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4760,
+      "tvrzeni_bez_oddilu": 4666,
+      "icd_zminka_bez_oddilu": 3890,
+      "icd_tvrzeni_bez_oddilu": 3874
     },
     {
       "klic": "sodium bicarbonate",
@@ -2214,7 +3094,11 @@
       "tvrzeni": 5850,
       "icd_zminka": 4907,
       "icd_tvrzeni": 4897,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3409,
+      "tvrzeni_bez_oddilu": 3388,
+      "icd_zminka_bez_oddilu": 2943,
+      "icd_tvrzeni_bez_oddilu": 2927
     },
     {
       "klic": "escitalopram",
@@ -2224,7 +3108,11 @@
       "tvrzeni": 7197,
       "icd_zminka": 6012,
       "icd_tvrzeni": 6012,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3412,
+      "tvrzeni_bez_oddilu": 3396,
+      "icd_zminka_bez_oddilu": 2805,
+      "icd_tvrzeni_bez_oddilu": 2801
     },
     {
       "klic": "atorvastatin",
@@ -2234,7 +3122,11 @@
       "tvrzeni": 73927,
       "icd_zminka": 61678,
       "icd_tvrzeni": 61661,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 32283,
+      "tvrzeni_bez_oddilu": 32189,
+      "icd_zminka_bez_oddilu": 28794,
+      "icd_tvrzeni_bez_oddilu": 28753
     },
     {
       "klic": "citalopram",
@@ -2244,7 +3136,11 @@
       "tvrzeni": 23705,
       "icd_zminka": 19755,
       "icd_tvrzeni": 19754,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11120,
+      "tvrzeni_bez_oddilu": 11052,
+      "icd_zminka_bez_oddilu": 9291,
+      "icd_tvrzeni_bez_oddilu": 9265
     },
     {
       "klic": "mirtazapine",
@@ -2254,7 +3150,11 @@
       "tvrzeni": 14414,
       "icd_zminka": 11999,
       "icd_tvrzeni": 11996,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6987,
+      "tvrzeni_bez_oddilu": 6969,
+      "icd_zminka_bez_oddilu": 5927,
+      "icd_tvrzeni_bez_oddilu": 5921
     },
     {
       "klic": "labetalol",
@@ -2264,7 +3164,11 @@
       "tvrzeni": 10858,
       "icd_zminka": 9034,
       "icd_tvrzeni": 9029,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7270,
+      "tvrzeni_bez_oddilu": 7255,
+      "icd_zminka_bez_oddilu": 6074,
+      "icd_tvrzeni_bez_oddilu": 6065
     },
     {
       "klic": "famotidine",
@@ -2274,7 +3178,11 @@
       "tvrzeni": 14784,
       "icd_zminka": 12290,
       "icd_tvrzeni": 12288,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5774,
+      "tvrzeni_bez_oddilu": 5763,
+      "icd_zminka_bez_oddilu": 4313,
+      "icd_tvrzeni_bez_oddilu": 4309
     },
     {
       "klic": "lactulose",
@@ -2284,7 +3192,11 @@
       "tvrzeni": 17866,
       "icd_zminka": 14946,
       "icd_tvrzeni": 14929,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 10836,
+      "tvrzeni_bez_oddilu": 10661,
+      "icd_zminka_bez_oddilu": 9810,
+      "icd_tvrzeni_bez_oddilu": 9750
     },
     {
       "klic": "sertraline",
@@ -2294,7 +3206,11 @@
       "tvrzeni": 18822,
       "icd_zminka": 15643,
       "icd_tvrzeni": 15641,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9073,
+      "tvrzeni_bez_oddilu": 9042,
+      "icd_zminka_bez_oddilu": 7539,
+      "icd_tvrzeni_bez_oddilu": 7527
     },
     {
       "klic": "gabapentin",
@@ -2304,7 +3220,11 @@
       "tvrzeni": 52115,
       "icd_zminka": 43021,
       "icd_tvrzeni": 43012,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 23209,
+      "tvrzeni_bez_oddilu": 23145,
+      "icd_zminka_bez_oddilu": 20061,
+      "icd_tvrzeni_bez_oddilu": 20028
     },
     {
       "klic": "furosemide",
@@ -2314,7 +3234,11 @@
       "tvrzeni": 78488,
       "icd_zminka": 64810,
       "icd_tvrzeni": 64723,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 56668,
+      "tvrzeni_bez_oddilu": 56338,
+      "icd_zminka_bez_oddilu": 47730,
+      "icd_tvrzeni_bez_oddilu": 47582
     },
     {
       "klic": "ondansetron",
@@ -2324,7 +3248,11 @@
       "tvrzeni": 50518,
       "icd_zminka": 41664,
       "icd_tvrzeni": 41580,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 28970,
+      "tvrzeni_bez_oddilu": 28858,
+      "icd_zminka_bez_oddilu": 23376,
+      "icd_tvrzeni_bez_oddilu": 23288
     },
     {
       "klic": "digoxin",
@@ -2334,7 +3262,11 @@
       "tvrzeni": 9360,
       "icd_zminka": 7700,
       "icd_tvrzeni": 7698,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7160,
+      "tvrzeni_bez_oddilu": 7138,
+      "icd_zminka_bez_oddilu": 5888,
+      "icd_tvrzeni_bez_oddilu": 5880
     },
     {
       "klic": "sucralfate",
@@ -2344,7 +3276,11 @@
       "tvrzeni": 7661,
       "icd_zminka": 6286,
       "icd_tvrzeni": 6282,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3915,
+      "tvrzeni_bez_oddilu": 3900,
+      "icd_zminka_bez_oddilu": 3484,
+      "icd_tvrzeni_bez_oddilu": 3476
     },
     {
       "klic": "brimonidine",
@@ -2354,7 +3290,11 @@
       "tvrzeni": 4994,
       "icd_zminka": 4079,
       "icd_tvrzeni": 4079,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 943,
+      "tvrzeni_bez_oddilu": 941,
+      "icd_zminka_bez_oddilu": 865,
+      "icd_tvrzeni_bez_oddilu": 863
     },
     {
       "klic": "torsemide",
@@ -2364,7 +3304,11 @@
       "tvrzeni": 15843,
       "icd_zminka": 12949,
       "icd_tvrzeni": 12946,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13175,
+      "tvrzeni_bez_oddilu": 13147,
+      "icd_zminka_bez_oddilu": 11128,
+      "icd_tvrzeni_bez_oddilu": 11112
     },
     {
       "klic": "potassium phosphate-sodium phosphate",
@@ -2374,7 +3318,11 @@
       "tvrzeni": 747,
       "icd_zminka": 609,
       "icd_tvrzeni": 609,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 248,
+      "tvrzeni_bez_oddilu": 248,
+      "icd_zminka_bez_oddilu": 202,
+      "icd_tvrzeni_bez_oddilu": 202
     },
     {
       "klic": "potassium chloride",
@@ -2384,7 +3332,11 @@
       "tvrzeni": 22595,
       "icd_zminka": 18420,
       "icd_tvrzeni": 18419,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3799,
+      "tvrzeni_bez_oddilu": 3787,
+      "icd_zminka_bez_oddilu": 3001,
+      "icd_tvrzeni_bez_oddilu": 2994
     },
     {
       "klic": "phenylephrine",
@@ -2394,7 +3346,11 @@
       "tvrzeni": 5043,
       "icd_zminka": 4115,
       "icd_tvrzeni": 4111,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4868,
+      "tvrzeni_bez_oddilu": 4861,
+      "icd_zminka_bez_oddilu": 4087,
+      "icd_tvrzeni_bez_oddilu": 4083
     },
     {
       "klic": "polyethylene glycol",
@@ -2404,7 +3360,11 @@
       "tvrzeni": 42306,
       "icd_zminka": 34480,
       "icd_tvrzeni": 34473,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11139,
+      "tvrzeni_bez_oddilu": 11102,
+      "icd_zminka_bez_oddilu": 8244,
+      "icd_tvrzeni_bez_oddilu": 8218
     },
     {
       "klic": "dextrose",
@@ -2414,7 +3374,11 @@
       "tvrzeni": 5096,
       "icd_zminka": 4142,
       "icd_tvrzeni": 4141,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2654,
+      "tvrzeni_bez_oddilu": 2652,
+      "icd_zminka_bez_oddilu": 1918,
+      "icd_tvrzeni_bez_oddilu": 1917
     },
     {
       "klic": "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine",
@@ -2424,7 +3388,11 @@
       "tvrzeni": 1847,
       "icd_zminka": 1498,
       "icd_tvrzeni": 1493,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 826,
+      "tvrzeni_bez_oddilu": 819,
+      "icd_zminka_bez_oddilu": 705,
+      "icd_tvrzeni_bez_oddilu": 700
     },
     {
       "klic": "allopurinol",
@@ -2434,7 +3402,11 @@
       "tvrzeni": 19792,
       "icd_zminka": 16013,
       "icd_tvrzeni": 16004,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 10179,
+      "tvrzeni_bez_oddilu": 10040,
+      "icd_zminka_bez_oddilu": 8630,
+      "icd_tvrzeni_bez_oddilu": 8574
     },
     {
       "klic": "clonazepam",
@@ -2444,7 +3416,11 @@
       "tvrzeni": 18854,
       "icd_zminka": 15207,
       "icd_tvrzeni": 15205,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9236,
+      "tvrzeni_bez_oddilu": 9190,
+      "icd_zminka_bez_oddilu": 7353,
+      "icd_tvrzeni_bez_oddilu": 7329
     },
     {
       "klic": "benzonatate",
@@ -2454,7 +3430,11 @@
       "tvrzeni": 6987,
       "icd_zminka": 5624,
       "icd_tvrzeni": 5623,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2395,
+      "tvrzeni_bez_oddilu": 2391,
+      "icd_zminka_bez_oddilu": 2083,
+      "icd_tvrzeni_bez_oddilu": 2080
     },
     {
       "klic": "hydromorphone",
@@ -2464,7 +3444,11 @@
       "tvrzeni": 50956,
       "icd_zminka": 41002,
       "icd_tvrzeni": 40966,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 35787,
+      "tvrzeni_bez_oddilu": 35692,
+      "icd_zminka_bez_oddilu": 29532,
+      "icd_tvrzeni_bez_oddilu": 29462
     },
     {
       "klic": "amiodarone",
@@ -2474,7 +3458,11 @@
       "tvrzeni": 15389,
       "icd_zminka": 12343,
       "icd_tvrzeni": 12336,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 12445,
+      "tvrzeni_bez_oddilu": 12389,
+      "icd_zminka_bez_oddilu": 10056,
+      "icd_tvrzeni_bez_oddilu": 10040
     },
     {
       "klic": "amlodipine",
@@ -2484,7 +3472,11 @@
       "tvrzeni": 51132,
       "icd_zminka": 40923,
       "icd_tvrzeni": 40917,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 27861,
+      "tvrzeni_bez_oddilu": 27784,
+      "icd_zminka_bez_oddilu": 23584,
+      "icd_tvrzeni_bez_oddilu": 23554
     },
     {
       "klic": "pravastatin",
@@ -2494,7 +3486,11 @@
       "tvrzeni": 16548,
       "icd_zminka": 13171,
       "icd_tvrzeni": 13169,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6150,
+      "tvrzeni_bez_oddilu": 6135,
+      "icd_zminka_bez_oddilu": 5242,
+      "icd_tvrzeni_bez_oddilu": 5235
     },
     {
       "klic": "sodium chloride",
@@ -2504,7 +3500,11 @@
       "tvrzeni": 2734,
       "icd_zminka": 2172,
       "icd_tvrzeni": 2170,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 820,
+      "tvrzeni_bez_oddilu": 813,
+      "icd_zminka_bez_oddilu": 677,
+      "icd_tvrzeni_bez_oddilu": 674
     },
     {
       "klic": "fluoxetine",
@@ -2514,7 +3514,11 @@
       "tvrzeni": 14278,
       "icd_zminka": 11321,
       "icd_tvrzeni": 11321,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6983,
+      "tvrzeni_bez_oddilu": 6965,
+      "icd_zminka_bez_oddilu": 5446,
+      "icd_tvrzeni_bez_oddilu": 5442
     },
     {
       "klic": "enoxaparin",
@@ -2524,7 +3528,11 @@
       "tvrzeni": 33142,
       "icd_zminka": 26362,
       "icd_tvrzeni": 26336,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 30506,
+      "tvrzeni_bez_oddilu": 30302,
+      "icd_zminka_bez_oddilu": 24756,
+      "icd_tvrzeni_bez_oddilu": 24715
     },
     {
       "klic": "trazodone",
@@ -2534,7 +3542,11 @@
       "tvrzeni": 27723,
       "icd_zminka": 21926,
       "icd_tvrzeni": 21919,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8212,
+      "tvrzeni_bez_oddilu": 8179,
+      "icd_zminka_bez_oddilu": 6679,
+      "icd_tvrzeni_bez_oddilu": 6657
     },
     {
       "klic": "omeprazole",
@@ -2544,7 +3556,11 @@
       "tvrzeni": 85038,
       "icd_zminka": 67238,
       "icd_tvrzeni": 67223,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 27621,
+      "tvrzeni_bez_oddilu": 27525,
+      "icd_zminka_bez_oddilu": 22327,
+      "icd_tvrzeni_bez_oddilu": 22276
     },
     {
       "klic": "lorazepam",
@@ -2554,7 +3570,11 @@
       "tvrzeni": 59227,
       "icd_zminka": 46692,
       "icd_tvrzeni": 46590,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 32505,
+      "tvrzeni_bez_oddilu": 32287,
+      "icd_zminka_bez_oddilu": 25602,
+      "icd_tvrzeni_bez_oddilu": 25447
     },
     {
       "klic": "captopril",
@@ -2564,7 +3584,11 @@
       "tvrzeni": 2735,
       "icd_zminka": 2145,
       "icd_tvrzeni": 2144,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1914,
+      "tvrzeni_bez_oddilu": 1909,
+      "icd_zminka_bez_oddilu": 1706,
+      "icd_tvrzeni_bez_oddilu": 1704
     },
     {
       "klic": "albuterol",
@@ -2574,7 +3598,11 @@
       "tvrzeni": 66955,
       "icd_zminka": 52391,
       "icd_tvrzeni": 52365,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 24836,
+      "tvrzeni_bez_oddilu": 24609,
+      "icd_zminka_bez_oddilu": 20946,
+      "icd_tvrzeni_bez_oddilu": 20809
     },
     {
       "klic": "ranitidine",
@@ -2584,7 +3612,11 @@
       "tvrzeni": 27617,
       "icd_zminka": 21418,
       "icd_tvrzeni": 21414,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9277,
+      "tvrzeni_bez_oddilu": 9244,
+      "icd_zminka_bez_oddilu": 6925,
+      "icd_tvrzeni_bez_oddilu": 6907
     },
     {
       "klic": "isosorbide mononitrate",
@@ -2594,7 +3626,11 @@
       "tvrzeni": 15105,
       "icd_zminka": 11707,
       "icd_tvrzeni": 11706,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8576,
+      "tvrzeni_bez_oddilu": 8563,
+      "icd_zminka_bez_oddilu": 6857,
+      "icd_tvrzeni_bez_oddilu": 6849
     },
     {
       "klic": "propofol",
@@ -2604,7 +3640,11 @@
       "tvrzeni": 4807,
       "icd_zminka": 3731,
       "icd_tvrzeni": 3716,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4554,
+      "tvrzeni_bez_oddilu": 4535,
+      "icd_zminka_bez_oddilu": 3646,
+      "icd_tvrzeni_bez_oddilu": 3631
     },
     {
       "klic": "diltiazem",
@@ -2614,7 +3654,11 @@
       "tvrzeni": 17205,
       "icd_zminka": 13319,
       "icd_tvrzeni": 13305,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11637,
+      "tvrzeni_bez_oddilu": 11589,
+      "icd_zminka_bez_oddilu": 9280,
+      "icd_tvrzeni_bez_oddilu": 9253
     },
     {
       "klic": "olanzapine",
@@ -2624,7 +3668,11 @@
       "tvrzeni": 9892,
       "icd_zminka": 7672,
       "icd_tvrzeni": 7660,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7095,
+      "tvrzeni_bez_oddilu": 7040,
+      "icd_zminka_bez_oddilu": 5550,
+      "icd_tvrzeni_bez_oddilu": 5531
     },
     {
       "klic": "octreotide",
@@ -2634,7 +3682,11 @@
       "tvrzeni": 3594,
       "icd_zminka": 2799,
       "icd_tvrzeni": 2792,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3407,
+      "tvrzeni_bez_oddilu": 3374,
+      "icd_zminka_bez_oddilu": 2688,
+      "icd_tvrzeni_bez_oddilu": 2680
     },
     {
       "klic": "paroxetine",
@@ -2644,7 +3696,11 @@
       "tvrzeni": 7092,
       "icd_zminka": 5471,
       "icd_tvrzeni": 5471,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3110,
+      "tvrzeni_bez_oddilu": 3105,
+      "icd_zminka_bez_oddilu": 2449,
+      "icd_tvrzeni_bez_oddilu": 2447
     },
     {
       "klic": "ferric gluconate",
@@ -2654,7 +3710,11 @@
       "tvrzeni": 874,
       "icd_zminka": 676,
       "icd_tvrzeni": 674,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 709,
+      "tvrzeni_bez_oddilu": 706,
+      "icd_zminka_bez_oddilu": 646,
+      "icd_tvrzeni_bez_oddilu": 644
     },
     {
       "klic": "vancomycin",
@@ -2664,7 +3724,11 @@
       "tvrzeni": 56533,
       "icd_zminka": 43728,
       "icd_tvrzeni": 43678,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 51103,
+      "tvrzeni_bez_oddilu": 50865,
+      "icd_zminka_bez_oddilu": 42460,
+      "icd_tvrzeni_bez_oddilu": 42406
     },
     {
       "klic": "prednisone",
@@ -2674,7 +3738,11 @@
       "tvrzeni": 40476,
       "icd_zminka": 31293,
       "icd_tvrzeni": 31283,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 33651,
+      "tvrzeni_bez_oddilu": 33405,
+      "icd_zminka_bez_oddilu": 26690,
+      "icd_tvrzeni_bez_oddilu": 26664
     },
     {
       "klic": "apixaban",
@@ -2684,7 +3752,11 @@
       "tvrzeni": 9400,
       "icd_zminka": 7231,
       "icd_tvrzeni": 7230,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8531,
+      "tvrzeni_bez_oddilu": 8515,
+      "icd_zminka_bez_oddilu": 6552,
+      "icd_tvrzeni_bez_oddilu": 6545
     },
     {
       "klic": "tiotropium",
@@ -2694,7 +3766,11 @@
       "tvrzeni": 13358,
       "icd_zminka": 10275,
       "icd_tvrzeni": 10269,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5394,
+      "tvrzeni_bez_oddilu": 5342,
+      "icd_zminka_bez_oddilu": 4346,
+      "icd_tvrzeni_bez_oddilu": 4311
     },
     {
       "klic": "quetiapine",
@@ -2704,7 +3780,11 @@
       "tvrzeni": 16597,
       "icd_zminka": 12726,
       "icd_tvrzeni": 12719,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 10436,
+      "tvrzeni_bez_oddilu": 10406,
+      "icd_zminka_bez_oddilu": 8431,
+      "icd_tvrzeni_bez_oddilu": 8415
     },
     {
       "klic": "doxazosin",
@@ -2714,7 +3794,11 @@
       "tvrzeni": 4479,
       "icd_zminka": 3416,
       "icd_tvrzeni": 3414,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1812,
+      "tvrzeni_bez_oddilu": 1803,
+      "icd_zminka_bez_oddilu": 1500,
+      "icd_tvrzeni_bez_oddilu": 1497
     },
     {
       "klic": "folic acid",
@@ -2724,7 +3808,11 @@
       "tvrzeni": 37754,
       "icd_zminka": 28710,
       "icd_tvrzeni": 28710,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5982,
+      "tvrzeni_bez_oddilu": 5973,
+      "icd_zminka_bez_oddilu": 5297,
+      "icd_tvrzeni_bez_oddilu": 5292
     },
     {
       "klic": "sevelamer",
@@ -2734,7 +3822,11 @@
       "tvrzeni": 8530,
       "icd_zminka": 6487,
       "icd_tvrzeni": 6485,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3757,
+      "tvrzeni_bez_oddilu": 3747,
+      "icd_zminka_bez_oddilu": 3082,
+      "icd_tvrzeni_bez_oddilu": 3076
     },
     {
       "klic": "simvastatin",
@@ -2744,7 +3836,11 @@
       "tvrzeni": 51657,
       "icd_zminka": 39236,
       "icd_tvrzeni": 39234,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 18557,
+      "tvrzeni_bez_oddilu": 18494,
+      "icd_zminka_bez_oddilu": 13675,
+      "icd_tvrzeni_bez_oddilu": 13650
     },
     {
       "klic": "baclofen",
@@ -2754,7 +3850,11 @@
       "tvrzeni": 5200,
       "icd_zminka": 3939,
       "icd_tvrzeni": 3937,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2615,
+      "tvrzeni_bez_oddilu": 2602,
+      "icd_zminka_bez_oddilu": 2098,
+      "icd_tvrzeni_bez_oddilu": 2092
     },
     {
       "klic": "oxycodone",
@@ -2764,7 +3864,11 @@
       "tvrzeni": 114656,
       "icd_zminka": 86610,
       "icd_tvrzeni": 86561,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 51216,
+      "tvrzeni_bez_oddilu": 50962,
+      "icd_zminka_bez_oddilu": 43237,
+      "icd_tvrzeni_bez_oddilu": 43066
     },
     {
       "klic": "duloxetine",
@@ -2774,7 +3878,11 @@
       "tvrzeni": 10357,
       "icd_zminka": 7827,
       "icd_tvrzeni": 7826,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5088,
+      "tvrzeni_bez_oddilu": 5062,
+      "icd_zminka_bez_oddilu": 3909,
+      "icd_tvrzeni_bez_oddilu": 3900
     },
     {
       "klic": "lamotrigine",
@@ -2784,7 +3892,11 @@
       "tvrzeni": 8671,
       "icd_zminka": 6491,
       "icd_tvrzeni": 6489,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5082,
+      "tvrzeni_bez_oddilu": 5067,
+      "icd_zminka_bez_oddilu": 3900,
+      "icd_tvrzeni_bez_oddilu": 3894
     },
     {
       "klic": "glycopyrrolate",
@@ -2794,7 +3906,11 @@
       "tvrzeni": 884,
       "icd_zminka": 690,
       "icd_tvrzeni": 683,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 462,
+      "tvrzeni_bez_oddilu": 420,
+      "icd_zminka_bez_oddilu": 307,
+      "icd_tvrzeni_bez_oddilu": 299
     },
     {
       "klic": "isosorbide dinitrate",
@@ -2804,7 +3920,11 @@
       "tvrzeni": 3069,
       "icd_zminka": 2279,
       "icd_tvrzeni": 2278,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1597,
+      "tvrzeni_bez_oddilu": 1584,
+      "icd_zminka_bez_oddilu": 1288,
+      "icd_tvrzeni_bez_oddilu": 1286
     },
     {
       "klic": "guaifenesin-codeine",
@@ -2814,7 +3934,11 @@
       "tvrzeni": 1681,
       "icd_zminka": 1235,
       "icd_tvrzeni": 1235,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 344,
+      "tvrzeni_bez_oddilu": 343,
+      "icd_zminka_bez_oddilu": 289,
+      "icd_tvrzeni_bez_oddilu": 288
     },
     {
       "klic": "fluconazole",
@@ -2824,7 +3948,11 @@
       "tvrzeni": 9010,
       "icd_zminka": 6631,
       "icd_tvrzeni": 6629,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6683,
+      "tvrzeni_bez_oddilu": 6656,
+      "icd_zminka_bez_oddilu": 5171,
+      "icd_tvrzeni_bez_oddilu": 5161
     },
     {
       "klic": "nicardipine",
@@ -2834,7 +3962,11 @@
       "tvrzeni": 1626,
       "icd_zminka": 1197,
       "icd_tvrzeni": 1195,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1576,
+      "tvrzeni_bez_oddilu": 1569,
+      "icd_zminka_bez_oddilu": 1185,
+      "icd_tvrzeni_bez_oddilu": 1183
     },
     {
       "klic": "ezetimibe",
@@ -2844,7 +3976,11 @@
       "tvrzeni": 4893,
       "icd_zminka": 3585,
       "icd_tvrzeni": 3584,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1673,
+      "tvrzeni_bez_oddilu": 1668,
+      "icd_zminka_bez_oddilu": 1380,
+      "icd_tvrzeni_bez_oddilu": 1377
     },
     {
       "klic": "lansoprazole",
@@ -2854,7 +3990,11 @@
       "tvrzeni": 6415,
       "icd_zminka": 4684,
       "icd_tvrzeni": 4682,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1627,
+      "tvrzeni_bez_oddilu": 1619,
+      "icd_zminka_bez_oddilu": 1255,
+      "icd_tvrzeni_bez_oddilu": 1251
     },
     {
       "klic": "aripiprazole",
@@ -2864,7 +4004,11 @@
       "tvrzeni": 5614,
       "icd_zminka": 4108,
       "icd_tvrzeni": 4105,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3463,
+      "tvrzeni_bez_oddilu": 3440,
+      "icd_zminka_bez_oddilu": 2458,
+      "icd_tvrzeni_bez_oddilu": 2449
     },
     {
       "klic": "nadolol",
@@ -2874,7 +4018,11 @@
       "tvrzeni": 5832,
       "icd_zminka": 4380,
       "icd_tvrzeni": 4373,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4229,
+      "tvrzeni_bez_oddilu": 4020,
+      "icd_zminka_bez_oddilu": 3113,
+      "icd_tvrzeni_bez_oddilu": 3099
     },
     {
       "klic": "mycophenolic acid",
@@ -2884,7 +4032,11 @@
       "tvrzeni": 9002,
       "icd_zminka": 6559,
       "icd_tvrzeni": 6559,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7040,
+      "tvrzeni_bez_oddilu": 7025,
+      "icd_zminka_bez_oddilu": 5009,
+      "icd_tvrzeni_bez_oddilu": 5004
     },
     {
       "klic": "metronidazole",
@@ -2894,7 +4046,11 @@
       "tvrzeni": 33782,
       "icd_zminka": 24535,
       "icd_tvrzeni": 24521,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 29013,
+      "tvrzeni_bez_oddilu": 28976,
+      "icd_zminka_bez_oddilu": 23216,
+      "icd_tvrzeni_bez_oddilu": 23197
     },
     {
       "klic": "guaifenesin-dextromethorphan",
@@ -2904,7 +4060,11 @@
       "tvrzeni": 1752,
       "icd_zminka": 1269,
       "icd_tvrzeni": 1269,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 322,
+      "tvrzeni_bez_oddilu": 321,
+      "icd_zminka_bez_oddilu": 242,
+      "icd_tvrzeni_bez_oddilu": 242
     },
     {
       "klic": "losartan",
@@ -2914,7 +4074,11 @@
       "tvrzeni": 20524,
       "icd_zminka": 14859,
       "icd_tvrzeni": 14858,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11350,
+      "tvrzeni_bez_oddilu": 11314,
+      "icd_zminka_bez_oddilu": 8477,
+      "icd_tvrzeni_bez_oddilu": 8470
     },
     {
       "klic": "albumin",
@@ -2924,7 +4088,11 @@
       "tvrzeni": 536,
       "icd_zminka": 388,
       "icd_tvrzeni": 387,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 468,
+      "tvrzeni_bez_oddilu": 467,
+      "icd_zminka_bez_oddilu": 347,
+      "icd_tvrzeni_bez_oddilu": 346
     },
     {
       "klic": "multivitamins",
@@ -2934,7 +4102,11 @@
       "tvrzeni": 74484,
       "icd_zminka": 53579,
       "icd_tvrzeni": 53577,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11235,
+      "tvrzeni_bez_oddilu": 11221,
+      "icd_zminka_bez_oddilu": 7849,
+      "icd_tvrzeni_bez_oddilu": 7844
     },
     {
       "klic": "valsartan",
@@ -2944,7 +4116,11 @@
       "tvrzeni": 11643,
       "icd_zminka": 8339,
       "icd_tvrzeni": 8337,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5863,
+      "tvrzeni_bez_oddilu": 5842,
+      "icd_zminka_bez_oddilu": 4395,
+      "icd_tvrzeni_bez_oddilu": 4386
     },
     {
       "klic": "hydroxyzine",
@@ -2954,7 +4130,11 @@
       "tvrzeni": 7449,
       "icd_zminka": 5338,
       "icd_tvrzeni": 5334,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3247,
+      "tvrzeni_bez_oddilu": 3233,
+      "icd_zminka_bez_oddilu": 2669,
+      "icd_tvrzeni_bez_oddilu": 2660
     },
     {
       "klic": "diazepam",
@@ -2964,7 +4144,11 @@
       "tvrzeni": 16108,
       "icd_zminka": 11590,
       "icd_tvrzeni": 11426,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9654,
+      "tvrzeni_bez_oddilu": 9428,
+      "icd_zminka_bez_oddilu": 7018,
+      "icd_tvrzeni_bez_oddilu": 6840
     },
     {
       "klic": "topiramate",
@@ -2974,7 +4158,11 @@
       "tvrzeni": 6059,
       "icd_zminka": 4319,
       "icd_tvrzeni": 4316,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3035,
+      "tvrzeni_bez_oddilu": 3005,
+      "icd_zminka_bez_oddilu": 2247,
+      "icd_tvrzeni_bez_oddilu": 2241
     },
     {
       "klic": "tizanidine",
@@ -2984,7 +4172,11 @@
       "tvrzeni": 5336,
       "icd_zminka": 3793,
       "icd_tvrzeni": 3791,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2233,
+      "tvrzeni_bez_oddilu": 2215,
+      "icd_zminka_bez_oddilu": 1770,
+      "icd_tvrzeni_bez_oddilu": 1763
     },
     {
       "klic": "atenolol",
@@ -2994,7 +4186,11 @@
       "tvrzeni": 24083,
       "icd_zminka": 17007,
       "icd_tvrzeni": 17007,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11490,
+      "tvrzeni_bez_oddilu": 11441,
+      "icd_zminka_bez_oddilu": 8166,
+      "icd_tvrzeni_bez_oddilu": 8150
     },
     {
       "klic": "scopolamine",
@@ -3004,7 +4200,11 @@
       "tvrzeni": 1935,
       "icd_zminka": 1367,
       "icd_tvrzeni": 1366,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 961,
+      "tvrzeni_bez_oddilu": 955,
+      "icd_zminka_bez_oddilu": 820,
+      "icd_tvrzeni_bez_oddilu": 818
     },
     {
       "klic": "lidocaine",
@@ -3014,7 +4214,11 @@
       "tvrzeni": 29932,
       "icd_zminka": 21083,
       "icd_tvrzeni": 21068,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13935,
+      "tvrzeni_bez_oddilu": 13889,
+      "icd_zminka_bez_oddilu": 10241,
+      "icd_tvrzeni_bez_oddilu": 10211
     },
     {
       "klic": "rosuvastatin",
@@ -3024,7 +4228,11 @@
       "tvrzeni": 14706,
       "icd_zminka": 10311,
       "icd_tvrzeni": 10311,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6964,
+      "tvrzeni_bez_oddilu": 6955,
+      "icd_zminka_bez_oddilu": 4286,
+      "icd_tvrzeni_bez_oddilu": 4282
     },
     {
       "klic": "pregabalin",
@@ -3034,7 +4242,11 @@
       "tvrzeni": 6819,
       "icd_zminka": 4786,
       "icd_tvrzeni": 4786,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3024,
+      "tvrzeni_bez_oddilu": 3005,
+      "icd_zminka_bez_oddilu": 2409,
+      "icd_tvrzeni_bez_oddilu": 2407
     },
     {
       "klic": "fluticasone-salmeterol",
@@ -3044,7 +4256,11 @@
       "tvrzeni": 19467,
       "icd_zminka": 13619,
       "icd_tvrzeni": 13603,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8534,
+      "tvrzeni_bez_oddilu": 8458,
+      "icd_zminka_bez_oddilu": 6376,
+      "icd_tvrzeni_bez_oddilu": 6337
     },
     {
       "klic": "miconazole",
@@ -3054,7 +4270,11 @@
       "tvrzeni": 7187,
       "icd_zminka": 5017,
       "icd_tvrzeni": 5016,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1680,
+      "tvrzeni_bez_oddilu": 1677,
+      "icd_zminka_bez_oddilu": 1129,
+      "icd_tvrzeni_bez_oddilu": 1127
     },
     {
       "klic": "methadone",
@@ -3064,7 +4284,11 @@
       "tvrzeni": 7259,
       "icd_zminka": 5052,
       "icd_tvrzeni": 5048,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5910,
+      "tvrzeni_bez_oddilu": 5862,
+      "icd_zminka_bez_oddilu": 4154,
+      "icd_tvrzeni_bez_oddilu": 4147
     },
     {
       "klic": "spironolactone",
@@ -3074,7 +4298,11 @@
       "tvrzeni": 20178,
       "icd_zminka": 13937,
       "icd_tvrzeni": 13933,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 13649,
+      "tvrzeni_bez_oddilu": 13514,
+      "icd_zminka_bez_oddilu": 9790,
+      "icd_tvrzeni_bez_oddilu": 9776
     },
     {
       "klic": "amitriptyline",
@@ -3084,7 +4312,11 @@
       "tvrzeni": 7431,
       "icd_zminka": 5072,
       "icd_tvrzeni": 5072,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2454,
+      "tvrzeni_bez_oddilu": 2437,
+      "icd_zminka_bez_oddilu": 1741,
+      "icd_tvrzeni_bez_oddilu": 1733
     },
     {
       "klic": "alprazolam",
@@ -3094,7 +4326,11 @@
       "tvrzeni": 9023,
       "icd_zminka": 6151,
       "icd_tvrzeni": 6151,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3841,
+      "tvrzeni_bez_oddilu": 3820,
+      "icd_zminka_bez_oddilu": 2527,
+      "icd_tvrzeni_bez_oddilu": 2524
     },
     {
       "klic": "fexofenadine",
@@ -3104,7 +4340,11 @@
       "tvrzeni": 5241,
       "icd_zminka": 3570,
       "icd_tvrzeni": 3568,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1244,
+      "tvrzeni_bez_oddilu": 1238,
+      "icd_zminka_bez_oddilu": 1036,
+      "icd_tvrzeni_bez_oddilu": 1032
     },
     {
       "klic": "clopidogrel",
@@ -3114,7 +4354,11 @@
       "tvrzeni": 37675,
       "icd_zminka": 26136,
       "icd_tvrzeni": 26102,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 31857,
+      "tvrzeni_bez_oddilu": 30994,
+      "icd_zminka_bez_oddilu": 21328,
+      "icd_tvrzeni_bez_oddilu": 21250
     },
     {
       "klic": "risperidone",
@@ -3124,7 +4368,11 @@
       "tvrzeni": 6741,
       "icd_zminka": 4583,
       "icd_tvrzeni": 4581,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4384,
+      "tvrzeni_bez_oddilu": 4364,
+      "icd_zminka_bez_oddilu": 3029,
+      "icd_tvrzeni_bez_oddilu": 3021
     },
     {
       "klic": "tramadol",
@@ -3134,7 +4382,11 @@
       "tvrzeni": 30350,
       "icd_zminka": 20562,
       "icd_tvrzeni": 20546,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 12301,
+      "tvrzeni_bez_oddilu": 12220,
+      "icd_zminka_bez_oddilu": 9959,
+      "icd_tvrzeni_bez_oddilu": 9919
     },
     {
       "klic": "ferrous sulfate",
@@ -3144,7 +4396,11 @@
       "tvrzeni": 28874,
       "icd_zminka": 19514,
       "icd_tvrzeni": 19511,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4513,
+      "tvrzeni_bez_oddilu": 4494,
+      "icd_zminka_bez_oddilu": 3336,
+      "icd_tvrzeni_bez_oddilu": 3329
     },
     {
       "klic": "pancrelipase",
@@ -3154,7 +4410,11 @@
       "tvrzeni": 4553,
       "icd_zminka": 3078,
       "icd_tvrzeni": 3075,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1828,
+      "tvrzeni_bez_oddilu": 1809,
+      "icd_zminka_bez_oddilu": 1401,
+      "icd_tvrzeni_bez_oddilu": 1389
     },
     {
       "klic": "chlorhexidine",
@@ -3164,7 +4424,11 @@
       "tvrzeni": 3858,
       "icd_zminka": 2578,
       "icd_tvrzeni": 2578,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 884,
+      "tvrzeni_bez_oddilu": 880,
+      "icd_zminka_bez_oddilu": 627,
+      "icd_tvrzeni_bez_oddilu": 625
     },
     {
       "klic": "venlafaxine",
@@ -3174,7 +4438,11 @@
       "tvrzeni": 9194,
       "icd_zminka": 6097,
       "icd_tvrzeni": 6097,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4511,
+      "tvrzeni_bez_oddilu": 4499,
+      "icd_zminka_bez_oddilu": 3034,
+      "icd_tvrzeni_bez_oddilu": 3030
     },
     {
       "klic": "calcium carbonate",
@@ -3184,7 +4452,11 @@
       "tvrzeni": 42290,
       "icd_zminka": 28005,
       "icd_tvrzeni": 27996,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5601,
+      "tvrzeni_bez_oddilu": 5544,
+      "icd_zminka_bez_oddilu": 3795,
+      "icd_tvrzeni_bez_oddilu": 3781
     },
     {
       "klic": "rivaroxaban",
@@ -3194,7 +4466,11 @@
       "tvrzeni": 6127,
       "icd_zminka": 4044,
       "icd_tvrzeni": 4043,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5612,
+      "tvrzeni_bez_oddilu": 5597,
+      "icd_zminka_bez_oddilu": 3732,
+      "icd_tvrzeni_bez_oddilu": 3728
     },
     {
       "klic": "zolpidem",
@@ -3204,7 +4480,11 @@
       "tvrzeni": 16069,
       "icd_zminka": 10558,
       "icd_tvrzeni": 10548,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3914,
+      "tvrzeni_bez_oddilu": 3874,
+      "icd_zminka_bez_oddilu": 2731,
+      "icd_tvrzeni_bez_oddilu": 2714
     },
     {
       "klic": "simethicone",
@@ -3214,7 +4494,11 @@
       "tvrzeni": 10791,
       "icd_zminka": 7039,
       "icd_tvrzeni": 7033,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2662,
+      "tvrzeni_bez_oddilu": 2651,
+      "icd_zminka_bez_oddilu": 1870,
+      "icd_tvrzeni_bez_oddilu": 1860
     },
     {
       "klic": "dexamethasone",
@@ -3224,7 +4508,11 @@
       "tvrzeni": 14455,
       "icd_zminka": 9430,
       "icd_tvrzeni": 9423,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11568,
+      "tvrzeni_bez_oddilu": 11528,
+      "icd_zminka_bez_oddilu": 8021,
+      "icd_tvrzeni_bez_oddilu": 8007
     },
     {
       "klic": "acetaminophen-caffeine-butalbital",
@@ -3234,7 +4522,11 @@
       "tvrzeni": 2991,
       "icd_zminka": 1949,
       "icd_tvrzeni": 1936,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1990,
+      "tvrzeni_bez_oddilu": 1971,
+      "icd_zminka_bez_oddilu": 1488,
+      "icd_tvrzeni_bez_oddilu": 1478
     },
     {
       "klic": "ceftriaxone",
@@ -3244,7 +4536,11 @@
       "tvrzeni": 39683,
       "icd_zminka": 25371,
       "icd_tvrzeni": 25357,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 38286,
+      "tvrzeni_bez_oddilu": 38256,
+      "icd_zminka_bez_oddilu": 25082,
+      "icd_tvrzeni_bez_oddilu": 25068
     },
     {
       "klic": "lisinopril",
@@ -3254,7 +4550,11 @@
       "tvrzeni": 88612,
       "icd_zminka": 56539,
       "icd_tvrzeni": 56527,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 43144,
+      "tvrzeni_bez_oddilu": 42938,
+      "icd_zminka_bez_oddilu": 32313,
+      "icd_tvrzeni_bez_oddilu": 32250
     },
     {
       "klic": "fentanyl",
@@ -3264,7 +4564,11 @@
       "tvrzeni": 13234,
       "icd_zminka": 8447,
       "icd_tvrzeni": 8441,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9725,
+      "tvrzeni_bez_oddilu": 9691,
+      "icd_zminka_bez_oddilu": 6592,
+      "icd_tvrzeni_bez_oddilu": 6577
     },
     {
       "klic": "oxybutynin",
@@ -3274,7 +4578,11 @@
       "tvrzeni": 5926,
       "icd_zminka": 3781,
       "icd_tvrzeni": 3776,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1982,
+      "tvrzeni_bez_oddilu": 1968,
+      "icd_zminka_bez_oddilu": 1273,
+      "icd_tvrzeni_bez_oddilu": 1265
     },
     {
       "klic": "metolazone",
@@ -3284,7 +4592,11 @@
       "tvrzeni": 3834,
       "icd_zminka": 2420,
       "icd_tvrzeni": 2415,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2844,
+      "tvrzeni_bez_oddilu": 2829,
+      "icd_zminka_bez_oddilu": 1943,
+      "icd_tvrzeni_bez_oddilu": 1936
     },
     {
       "klic": "aspirin",
@@ -3294,7 +4606,11 @@
       "tvrzeni": 180406,
       "icd_zminka": 115671,
       "icd_tvrzeni": 115591,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 126945,
+      "tvrzeni_bez_oddilu": 122499,
+      "icd_zminka_bez_oddilu": 75203,
+      "icd_tvrzeni_bez_oddilu": 74841
     },
     {
       "klic": "ipratropium",
@@ -3304,7 +4620,11 @@
       "tvrzeni": 24631,
       "icd_zminka": 15428,
       "icd_tvrzeni": 15423,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8911,
+      "tvrzeni_bez_oddilu": 8897,
+      "icd_zminka_bez_oddilu": 6370,
+      "icd_tvrzeni_bez_oddilu": 6362
     },
     {
       "klic": "cyanocobalamin",
@@ -3314,7 +4634,11 @@
       "tvrzeni": 20608,
       "icd_zminka": 12820,
       "icd_tvrzeni": 12819,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2270,
+      "tvrzeni_bez_oddilu": 2267,
+      "icd_zminka_bez_oddilu": 1696,
+      "icd_tvrzeni_bez_oddilu": 1694
     },
     {
       "klic": "cyclobenzaprine",
@@ -3324,7 +4648,11 @@
       "tvrzeni": 9121,
       "icd_zminka": 5672,
       "icd_tvrzeni": 5665,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3361,
+      "tvrzeni_bez_oddilu": 3346,
+      "icd_zminka_bez_oddilu": 2395,
+      "icd_tvrzeni_bez_oddilu": 2384
     },
     {
       "klic": "phytonadione",
@@ -3334,7 +4662,11 @@
       "tvrzeni": 7552,
       "icd_zminka": 4744,
       "icd_tvrzeni": 4704,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7127,
+      "tvrzeni_bez_oddilu": 7017,
+      "icd_zminka_bez_oddilu": 4630,
+      "icd_tvrzeni_bez_oddilu": 4590
     },
     {
       "klic": "warfarin",
@@ -3344,7 +4676,11 @@
       "tvrzeni": 56335,
       "icd_zminka": 36145,
       "icd_tvrzeni": 36113,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 56437,
+      "tvrzeni_bez_oddilu": 54174,
+      "icd_zminka_bez_oddilu": 34977,
+      "icd_tvrzeni_bez_oddilu": 34930
     },
     {
       "klic": "clonidine",
@@ -3354,7 +4690,11 @@
       "tvrzeni": 8904,
       "icd_zminka": 5467,
       "icd_tvrzeni": 5465,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5320,
+      "tvrzeni_bez_oddilu": 5294,
+      "icd_zminka_bez_oddilu": 3475,
+      "icd_tvrzeni_bez_oddilu": 3468
     },
     {
       "klic": "colchicine",
@@ -3364,7 +4704,11 @@
       "tvrzeni": 6799,
       "icd_zminka": 4151,
       "icd_tvrzeni": 4147,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4075,
+      "tvrzeni_bez_oddilu": 4016,
+      "icd_zminka_bez_oddilu": 2946,
+      "icd_tvrzeni_bez_oddilu": 2940
     },
     {
       "klic": "artificial tears",
@@ -3374,7 +4718,11 @@
       "tvrzeni": 6397,
       "icd_zminka": 3845,
       "icd_tvrzeni": 3843,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1202,
+      "tvrzeni_bez_oddilu": 1198,
+      "icd_zminka_bez_oddilu": 740,
+      "icd_tvrzeni_bez_oddilu": 738
     },
     {
       "klic": "azithromycin",
@@ -3384,7 +4732,11 @@
       "tvrzeni": 19505,
       "icd_zminka": 11606,
       "icd_tvrzeni": 11602,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 16420,
+      "tvrzeni_bez_oddilu": 16386,
+      "icd_zminka_bez_oddilu": 11105,
+      "icd_tvrzeni_bez_oddilu": 11097
     },
     {
       "klic": "metoclopramide",
@@ -3394,7 +4746,11 @@
       "tvrzeni": 14024,
       "icd_zminka": 8315,
       "icd_tvrzeni": 8302,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6576,
+      "tvrzeni_bez_oddilu": 6534,
+      "icd_zminka_bez_oddilu": 4707,
+      "icd_tvrzeni_bez_oddilu": 4686
     },
     {
       "klic": "vitamin d",
@@ -3404,7 +4760,11 @@
       "tvrzeni": 32893,
       "icd_zminka": 19057,
       "icd_tvrzeni": 19054,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2840,
+      "tvrzeni_bez_oddilu": 2832,
+      "icd_zminka_bez_oddilu": 1712,
+      "icd_tvrzeni_bez_oddilu": 1709
     },
     {
       "klic": "loperamide",
@@ -3414,7 +4774,11 @@
       "tvrzeni": 10441,
       "icd_zminka": 5992,
       "icd_tvrzeni": 5985,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4592,
+      "tvrzeni_bez_oddilu": 4543,
+      "icd_zminka_bez_oddilu": 3227,
+      "icd_tvrzeni_bez_oddilu": 3209
     },
     {
       "klic": "potassium phosphate",
@@ -3424,7 +4788,11 @@
       "tvrzeni": 95,
       "icd_zminka": 54,
       "icd_tvrzeni": 54,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 43,
+      "tvrzeni_bez_oddilu": 43,
+      "icd_zminka_bez_oddilu": 29,
+      "icd_tvrzeni_bez_oddilu": 29
     },
     {
       "klic": "cefepime",
@@ -3434,7 +4802,11 @@
       "tvrzeni": 32628,
       "icd_zminka": 18504,
       "icd_tvrzeni": 18492,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 31501,
+      "tvrzeni_bez_oddilu": 31479,
+      "icd_zminka_bez_oddilu": 18356,
+      "icd_tvrzeni_bez_oddilu": 18344
     },
     {
       "klic": "magnesium sulfate",
@@ -3444,7 +4816,11 @@
       "tvrzeni": 1590,
       "icd_zminka": 888,
       "icd_tvrzeni": 888,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1282,
+      "tvrzeni_bez_oddilu": 1278,
+      "icd_zminka_bez_oddilu": 677,
+      "icd_tvrzeni_bez_oddilu": 677
     },
     {
       "klic": "hydrochlorothiazide",
@@ -3454,7 +4830,11 @@
       "tvrzeni": 35253,
       "icd_zminka": 19661,
       "icd_tvrzeni": 19653,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 15793,
+      "tvrzeni_bez_oddilu": 15698,
+      "icd_zminka_bez_oddilu": 8892,
+      "icd_tvrzeni_bez_oddilu": 8863
     },
     {
       "klic": "acetylcysteine",
@@ -3464,7 +4844,11 @@
       "tvrzeni": 2999,
       "icd_zminka": 1681,
       "icd_tvrzeni": 1680,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2135,
+      "tvrzeni_bez_oddilu": 2104,
+      "icd_zminka_bez_oddilu": 1115,
+      "icd_tvrzeni_bez_oddilu": 1113
     },
     {
       "klic": "piperacillin-tazobactam",
@@ -3474,7 +4858,11 @@
       "tvrzeni": 22683,
       "icd_zminka": 12486,
       "icd_tvrzeni": 12481,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 21744,
+      "tvrzeni_bez_oddilu": 21716,
+      "icd_zminka_bez_oddilu": 12389,
+      "icd_tvrzeni_bez_oddilu": 12383
     },
     {
       "klic": "phenol",
@@ -3484,7 +4872,11 @@
       "tvrzeni": 1143,
       "icd_zminka": 628,
       "icd_tvrzeni": 627,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 156,
+      "tvrzeni_bez_oddilu": 154,
+      "icd_zminka_bez_oddilu": 111,
+      "icd_tvrzeni_bez_oddilu": 109
     },
     {
       "klic": "ketorolac",
@@ -3494,7 +4886,11 @@
       "tvrzeni": 10404,
       "icd_zminka": 5685,
       "icd_tvrzeni": 5657,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8504,
+      "tvrzeni_bez_oddilu": 8469,
+      "icd_zminka_bez_oddilu": 5520,
+      "icd_tvrzeni_bez_oddilu": 5498
     },
     {
       "klic": "haloperidol",
@@ -3504,7 +4900,11 @@
       "tvrzeni": 9784,
       "icd_zminka": 5334,
       "icd_tvrzeni": 5310,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7003,
+      "tvrzeni_bez_oddilu": 6950,
+      "icd_zminka_bez_oddilu": 4719,
+      "icd_tvrzeni_bez_oddilu": 4691
     },
     {
       "klic": "cefpodoxime",
@@ -3514,7 +4914,11 @@
       "tvrzeni": 6781,
       "icd_zminka": 3681,
       "icd_tvrzeni": 3679,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5876,
+      "tvrzeni_bez_oddilu": 5873,
+      "icd_zminka_bez_oddilu": 3330,
+      "icd_tvrzeni_bez_oddilu": 3327
     },
     {
       "klic": "ciprofloxacin",
@@ -3524,7 +4928,11 @@
       "tvrzeni": 58243,
       "icd_zminka": 31609,
       "icd_tvrzeni": 31591,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 46820,
+      "tvrzeni_bez_oddilu": 46725,
+      "icd_zminka_bez_oddilu": 28940,
+      "icd_tvrzeni_bez_oddilu": 28913
     },
     {
       "klic": "magnesium oxide",
@@ -3534,7 +4942,11 @@
       "tvrzeni": 9679,
       "icd_zminka": 5243,
       "icd_tvrzeni": 5243,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1278,
+      "tvrzeni_bez_oddilu": 1277,
+      "icd_zminka_bez_oddilu": 781,
+      "icd_tvrzeni_bez_oddilu": 781
     },
     {
       "klic": "neostigmine",
@@ -3544,7 +4956,11 @@
       "tvrzeni": 82,
       "icd_zminka": 45,
       "icd_tvrzeni": 45,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 84,
+      "tvrzeni_bez_oddilu": 82,
+      "icd_zminka_bez_oddilu": 45,
+      "icd_tvrzeni_bez_oddilu": 45
     },
     {
       "klic": "prochlorperazine",
@@ -3554,7 +4970,11 @@
       "tvrzeni": 22326,
       "icd_zminka": 11942,
       "icd_tvrzeni": 11928,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6249,
+      "tvrzeni_bez_oddilu": 6204,
+      "icd_zminka_bez_oddilu": 4601,
+      "icd_tvrzeni_bez_oddilu": 4579
     },
     {
       "klic": "nifedipine",
@@ -3564,7 +4984,11 @@
       "tvrzeni": 9021,
       "icd_zminka": 4815,
       "icd_tvrzeni": 4815,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4695,
+      "tvrzeni_bez_oddilu": 4681,
+      "icd_zminka_bez_oddilu": 2806,
+      "icd_tvrzeni_bez_oddilu": 2801
     },
     {
       "klic": "fluticasone",
@@ -3574,7 +4998,11 @@
       "tvrzeni": 44813,
       "icd_zminka": 23864,
       "icd_tvrzeni": 23860,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9886,
+      "tvrzeni_bez_oddilu": 9818,
+      "icd_zminka_bez_oddilu": 6766,
+      "icd_tvrzeni_bez_oddilu": 6738
     },
     {
       "klic": "calcium gluconate",
@@ -3584,7 +5012,11 @@
       "tvrzeni": 2538,
       "icd_zminka": 1354,
       "icd_tvrzeni": 1350,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2465,
+      "tvrzeni_bez_oddilu": 2453,
+      "icd_zminka_bez_oddilu": 1285,
+      "icd_tvrzeni_bez_oddilu": 1281
     },
     {
       "klic": "diphenhydramine",
@@ -3594,7 +5026,11 @@
       "tvrzeni": 16721,
       "icd_zminka": 8661,
       "icd_tvrzeni": 8641,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 8295,
+      "tvrzeni_bez_oddilu": 8249,
+      "icd_zminka_bez_oddilu": 5054,
+      "icd_tvrzeni_bez_oddilu": 5026
     },
     {
       "klic": "guaifenesin",
@@ -3604,7 +5040,11 @@
       "tvrzeni": 15245,
       "icd_zminka": 7870,
       "icd_tvrzeni": 7870,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3993,
+      "tvrzeni_bez_oddilu": 3987,
+      "icd_zminka_bez_oddilu": 2306,
+      "icd_tvrzeni_bez_oddilu": 2304
     },
     {
       "klic": "nystatin",
@@ -3614,7 +5054,11 @@
       "tvrzeni": 11051,
       "icd_zminka": 5646,
       "icd_tvrzeni": 5642,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3253,
+      "tvrzeni_bez_oddilu": 3234,
+      "icd_zminka_bez_oddilu": 2203,
+      "icd_tvrzeni_bez_oddilu": 2195
     },
     {
       "klic": "promethazine",
@@ -3624,7 +5068,11 @@
       "tvrzeni": 4503,
       "icd_zminka": 2274,
       "icd_tvrzeni": 2272,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1731,
+      "tvrzeni_bez_oddilu": 1720,
+      "icd_zminka_bez_oddilu": 1220,
+      "icd_tvrzeni_bez_oddilu": 1215
     },
     {
       "klic": "magnesium hydroxide",
@@ -3634,7 +5082,11 @@
       "tvrzeni": 17852,
       "icd_zminka": 8754,
       "icd_tvrzeni": 8750,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6154,
+      "tvrzeni_bez_oddilu": 6138,
+      "icd_zminka_bez_oddilu": 995,
+      "icd_tvrzeni_bez_oddilu": 988
     },
     {
       "klic": "nitroglycerin",
@@ -3644,7 +5096,11 @@
       "tvrzeni": 24386,
       "icd_zminka": 11976,
       "icd_tvrzeni": 11930,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 10547,
+      "tvrzeni_bez_oddilu": 10289,
+      "icd_zminka_bez_oddilu": 5930,
+      "icd_tvrzeni_bez_oddilu": 5818
     },
     {
       "klic": "morphine",
@@ -3654,7 +5110,11 @@
       "tvrzeni": 52171,
       "icd_zminka": 25268,
       "icd_tvrzeni": 25210,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 33512,
+      "tvrzeni_bez_oddilu": 33357,
+      "icd_zminka_bez_oddilu": 20461,
+      "icd_tvrzeni_bez_oddilu": 20386
     },
     {
       "klic": "bupropion",
@@ -3664,7 +5124,11 @@
       "tvrzeni": 14560,
       "icd_zminka": 7015,
       "icd_tvrzeni": 7014,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 5632,
+      "tvrzeni_bez_oddilu": 5601,
+      "icd_zminka_bez_oddilu": 2572,
+      "icd_tvrzeni_bez_oddilu": 2565
     },
     {
       "klic": "sodium polystyrene sulfonate",
@@ -3674,7 +5138,11 @@
       "tvrzeni": 3617,
       "icd_zminka": 1725,
       "icd_tvrzeni": 1714,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2259,
+      "tvrzeni_bez_oddilu": 2237,
+      "icd_zminka_bez_oddilu": 1434,
+      "icd_tvrzeni_bez_oddilu": 1423
     },
     {
       "klic": "cetirizine",
@@ -3684,7 +5152,11 @@
       "tvrzeni": 7290,
       "icd_zminka": 3360,
       "icd_tvrzeni": 3356,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1737,
+      "tvrzeni_bez_oddilu": 1724,
+      "icd_zminka_bez_oddilu": 1113,
+      "icd_tvrzeni_bez_oddilu": 1107
     },
     {
       "klic": "sulfamethoxazole-trimethoprim",
@@ -3694,7 +5166,11 @@
       "tvrzeni": 37620,
       "icd_zminka": 17331,
       "icd_tvrzeni": 17305,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 22936,
+      "tvrzeni_bez_oddilu": 22807,
+      "icd_zminka_bez_oddilu": 14354,
+      "icd_tvrzeni_bez_oddilu": 14324
     },
     {
       "klic": "magnesium citrate",
@@ -3704,7 +5180,11 @@
       "tvrzeni": 1855,
       "icd_zminka": 836,
       "icd_tvrzeni": 833,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1204,
+      "tvrzeni_bez_oddilu": 1195,
+      "icd_zminka_bez_oddilu": 596,
+      "icd_tvrzeni_bez_oddilu": 591
     },
     {
       "klic": "ascorbic acid",
@@ -3714,7 +5194,11 @@
       "tvrzeni": 16474,
       "icd_zminka": 7373,
       "icd_tvrzeni": 7373,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1824,
+      "tvrzeni_bez_oddilu": 1713,
+      "icd_zminka_bez_oddilu": 1075,
+      "icd_tvrzeni_bez_oddilu": 1072
     },
     {
       "klic": "levofloxacin",
@@ -3724,7 +5208,11 @@
       "tvrzeni": 37204,
       "icd_zminka": 16336,
       "icd_tvrzeni": 16328,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 30779,
+      "tvrzeni_bez_oddilu": 30744,
+      "icd_zminka_bez_oddilu": 15501,
+      "icd_tvrzeni_bez_oddilu": 15487
     },
     {
       "klic": "timolol",
@@ -3734,7 +5222,11 @@
       "tvrzeni": 7864,
       "icd_zminka": 3407,
       "icd_tvrzeni": 3407,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1666,
+      "tvrzeni_bez_oddilu": 1665,
+      "icd_zminka_bez_oddilu": 886,
+      "icd_tvrzeni_bez_oddilu": 885
     },
     {
       "klic": "ipratropium-albuterol",
@@ -3744,7 +5236,11 @@
       "tvrzeni": 11937,
       "icd_zminka": 5149,
       "icd_tvrzeni": 5147,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 3594,
+      "tvrzeni_bez_oddilu": 3582,
+      "icd_zminka_bez_oddilu": 1354,
+      "icd_tvrzeni_bez_oddilu": 1350
     },
     {
       "klic": "doxycycline",
@@ -3754,7 +5250,11 @@
       "tvrzeni": 10572,
       "icd_zminka": 4515,
       "icd_tvrzeni": 4512,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7043,
+      "tvrzeni_bez_oddilu": 7031,
+      "icd_zminka_bez_oddilu": 3927,
+      "icd_tvrzeni_bez_oddilu": 3923
     },
     {
       "klic": "amoxicillin-clavulanic acid",
@@ -3764,7 +5264,11 @@
       "tvrzeni": 16408,
       "icd_zminka": 7011,
       "icd_tvrzeni": 7006,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11830,
+      "tvrzeni_bez_oddilu": 11795,
+      "icd_zminka_bez_oddilu": 6224,
+      "icd_tvrzeni_bez_oddilu": 6216
     },
     {
       "klic": "methylprednisolone",
@@ -3774,7 +5278,11 @@
       "tvrzeni": 5817,
       "icd_zminka": 2466,
       "icd_tvrzeni": 2461,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4944,
+      "tvrzeni_bez_oddilu": 4932,
+      "icd_zminka_bez_oddilu": 2251,
+      "icd_tvrzeni_bez_oddilu": 2245
     },
     {
       "klic": "midazolam",
@@ -3784,7 +5292,11 @@
       "tvrzeni": 4546,
       "icd_zminka": 1919,
       "icd_tvrzeni": 1919,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4088,
+      "tvrzeni_bez_oddilu": 3981,
+      "icd_zminka_bez_oddilu": 1849,
+      "icd_tvrzeni_bez_oddilu": 1849
     },
     {
       "klic": "influenza vaccine",
@@ -3794,7 +5306,11 @@
       "tvrzeni": 2901,
       "icd_zminka": 1300,
       "icd_tvrzeni": 1118,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2166,
+      "tvrzeni_bez_oddilu": 1849,
+      "icd_zminka_bez_oddilu": 902,
+      "icd_tvrzeni_bez_oddilu": 720
     },
     {
       "klic": "epoetin alfa",
@@ -3804,7 +5320,11 @@
       "tvrzeni": 3844,
       "icd_zminka": 1558,
       "icd_tvrzeni": 1554,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1744,
+      "tvrzeni_bez_oddilu": 1725,
+      "icd_zminka_bez_oddilu": 688,
+      "icd_tvrzeni_bez_oddilu": 685
     },
     {
       "klic": "loratadine",
@@ -3814,7 +5334,11 @@
       "tvrzeni": 10119,
       "icd_zminka": 4059,
       "icd_tvrzeni": 4059,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1550,
+      "tvrzeni_bez_oddilu": 1546,
+      "icd_zminka_bez_oddilu": 815,
+      "icd_tvrzeni_bez_oddilu": 815
     },
     {
       "klic": "aluminum hydroxide-magnesium hydroxide-simethicone",
@@ -3824,7 +5348,11 @@
       "tvrzeni": 4598,
       "icd_zminka": 1757,
       "icd_tvrzeni": 1743,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2738,
+      "tvrzeni_bez_oddilu": 2710,
+      "icd_zminka_bez_oddilu": 1383,
+      "icd_tvrzeni_bez_oddilu": 1367
     },
     {
       "klic": "oxycodone-acetaminophen",
@@ -3834,7 +5362,11 @@
       "tvrzeni": 40445,
       "icd_zminka": 15405,
       "icd_tvrzeni": 15366,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 18185,
+      "tvrzeni_bez_oddilu": 17842,
+      "icd_zminka_bez_oddilu": 6108,
+      "icd_tvrzeni_bez_oddilu": 5938
     },
     {
       "klic": "cefazolin",
@@ -3844,7 +5376,11 @@
       "tvrzeni": 17967,
       "icd_zminka": 6750,
       "icd_tvrzeni": 6746,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 16985,
+      "tvrzeni_bez_oddilu": 16978,
+      "icd_zminka_bez_oddilu": 6629,
+      "icd_tvrzeni_bez_oddilu": 6625
     },
     {
       "klic": "ampicillin-sulbactam",
@@ -3854,7 +5390,11 @@
       "tvrzeni": 17534,
       "icd_zminka": 6543,
       "icd_tvrzeni": 6536,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 17269,
+      "tvrzeni_bez_oddilu": 17258,
+      "icd_zminka_bez_oddilu": 6505,
+      "icd_tvrzeni_bez_oddilu": 6498
     },
     {
       "klic": "omega-3 fatty acids",
@@ -3864,7 +5404,11 @@
       "tvrzeni": 14259,
       "icd_zminka": 4842,
       "icd_tvrzeni": 4842,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2122,
+      "tvrzeni_bez_oddilu": 2116,
+      "icd_zminka_bez_oddilu": 813,
+      "icd_tvrzeni_bez_oddilu": 813
     },
     {
       "klic": "meropenem",
@@ -3874,7 +5418,11 @@
       "tvrzeni": 17897,
       "icd_zminka": 6076,
       "icd_tvrzeni": 6072,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 17491,
+      "tvrzeni_bez_oddilu": 17485,
+      "icd_zminka_bez_oddilu": 5996,
+      "icd_tvrzeni_bez_oddilu": 5992
     },
     {
       "klic": "cephalexin",
@@ -3884,7 +5432,11 @@
       "tvrzeni": 17427,
       "icd_zminka": 5807,
       "icd_tvrzeni": 5806,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 9516,
+      "tvrzeni_bez_oddilu": 9492,
+      "icd_zminka_bez_oddilu": 4518,
+      "icd_tvrzeni_bez_oddilu": 4510
     },
     {
       "klic": "clindamycin",
@@ -3894,7 +5446,11 @@
       "tvrzeni": 16711,
       "icd_zminka": 4914,
       "icd_tvrzeni": 4910,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 11923,
+      "tvrzeni_bez_oddilu": 11912,
+      "icd_zminka_bez_oddilu": 4432,
+      "icd_tvrzeni_bez_oddilu": 4427
     },
     {
       "klic": "ibuprofen",
@@ -3904,7 +5460,11 @@
       "tvrzeni": 59794,
       "icd_zminka": 17511,
       "icd_tvrzeni": 17440,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 40798,
+      "tvrzeni_bez_oddilu": 39524,
+      "icd_zminka_bez_oddilu": 10297,
+      "icd_tvrzeni_bez_oddilu": 9848
     },
     {
       "klic": "benzocaine-menthol",
@@ -3914,7 +5474,11 @@
       "tvrzeni": 264,
       "icd_zminka": 75,
       "icd_tvrzeni": 75,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6,
+      "tvrzeni_bez_oddilu": 6,
+      "icd_zminka_bez_oddilu": 2,
+      "icd_tvrzeni_bez_oddilu": 2
     },
     {
       "klic": "metformin",
@@ -3924,7 +5488,11 @@
       "tvrzeni": 35667,
       "icd_zminka": 10077,
       "icd_tvrzeni": 10071,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 18989,
+      "tvrzeni_bez_oddilu": 18805,
+      "icd_zminka_bez_oddilu": 4307,
+      "icd_tvrzeni_bez_oddilu": 4282
     },
     {
       "klic": "glipizide",
@@ -3934,7 +5502,11 @@
       "tvrzeni": 12286,
       "icd_zminka": 3308,
       "icd_tvrzeni": 3308,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 6117,
+      "tvrzeni_bez_oddilu": 6092,
+      "icd_zminka_bez_oddilu": 1413,
+      "icd_tvrzeni_bez_oddilu": 1411
     },
     {
       "klic": "tuberculin purified protein derivative",
@@ -3944,7 +5516,11 @@
       "tvrzeni": 116,
       "icd_zminka": 31,
       "icd_tvrzeni": 31,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 49,
+      "tvrzeni_bez_oddilu": 49,
+      "icd_zminka_bez_oddilu": 24,
+      "icd_tvrzeni_bez_oddilu": 24
     },
     {
       "klic": "mupirocin",
@@ -3954,7 +5530,11 @@
       "tvrzeni": 3210,
       "icd_zminka": 828,
       "icd_tvrzeni": 826,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 1204,
+      "tvrzeni_bez_oddilu": 1199,
+      "icd_zminka_bez_oddilu": 358,
+      "icd_tvrzeni_bez_oddilu": 355
     },
     {
       "klic": "pneumococcal polysaccharide vaccine",
@@ -3964,7 +5544,11 @@
       "tvrzeni": 747,
       "icd_zminka": 192,
       "icd_tvrzeni": 185,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 580,
+      "tvrzeni_bez_oddilu": 564,
+      "icd_zminka_bez_oddilu": 183,
+      "icd_tvrzeni_bez_oddilu": 177
     },
     {
       "klic": "epinephrine",
@@ -3974,7 +5558,11 @@
       "tvrzeni": 6982,
       "icd_zminka": 1527,
       "icd_tvrzeni": 1527,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4314,
+      "tvrzeni_bez_oddilu": 4266,
+      "icd_zminka_bez_oddilu": 1512,
+      "icd_tvrzeni_bez_oddilu": 1512
     },
     {
       "klic": "hydrocodone-acetaminophen",
@@ -3984,7 +5572,11 @@
       "tvrzeni": 16885,
       "icd_zminka": 2965,
       "icd_tvrzeni": 2963,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 7627,
+      "tvrzeni_bez_oddilu": 7579,
+      "icd_zminka_bez_oddilu": 1135,
+      "icd_tvrzeni_bez_oddilu": 1131
     },
     {
       "klic": "menthol",
@@ -3994,7 +5586,11 @@
       "tvrzeni": 3872,
       "icd_zminka": 665,
       "icd_tvrzeni": 665,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 146,
+      "tvrzeni_bez_oddilu": 143,
+      "icd_zminka_bez_oddilu": 28,
+      "icd_tvrzeni_bez_oddilu": 26
     },
     {
       "klic": "hydrocortisone",
@@ -4004,7 +5600,11 @@
       "tvrzeni": 8738,
       "icd_zminka": 1479,
       "icd_tvrzeni": 1476,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 4074,
+      "tvrzeni_bez_oddilu": 4064,
+      "icd_zminka_bez_oddilu": 1283,
+      "icd_tvrzeni_bez_oddilu": 1280
     },
     {
       "klic": "ceftazidime",
@@ -4014,7 +5614,11 @@
       "tvrzeni": 14796,
       "icd_zminka": 2474,
       "icd_tvrzeni": 2474,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 14472,
+      "tvrzeni_bez_oddilu": 14471,
+      "icd_zminka_bez_oddilu": 2334,
+      "icd_tvrzeni_bez_oddilu": 2334
     },
     {
       "klic": "sodium phosphate",
@@ -4024,7 +5628,11 @@
       "tvrzeni": 861,
       "icd_zminka": 129,
       "icd_tvrzeni": 128,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 51,
+      "tvrzeni_bez_oddilu": 50,
+      "icd_zminka_bez_oddilu": 17,
+      "icd_tvrzeni_bez_oddilu": 16
     },
     {
       "klic": "naproxen",
@@ -4034,7 +5642,11 @@
       "tvrzeni": 17423,
       "icd_zminka": 2134,
       "icd_tvrzeni": 2132,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 12214,
+      "tvrzeni_bez_oddilu": 11968,
+      "icd_zminka_bez_oddilu": 1346,
+      "icd_tvrzeni_bez_oddilu": 1342
     },
     {
       "klic": "insulin human regular",
@@ -4044,7 +5656,11 @@
       "tvrzeni": 3580,
       "icd_zminka": 430,
       "icd_tvrzeni": 430,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2340,
+      "tvrzeni_bez_oddilu": 2309,
+      "icd_zminka_bez_oddilu": 310,
+      "icd_tvrzeni_bez_oddilu": 310
     },
     {
       "klic": "naloxone",
@@ -4054,7 +5670,11 @@
       "tvrzeni": 4472,
       "icd_zminka": 522,
       "icd_tvrzeni": 518,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2627,
+      "tvrzeni_bez_oddilu": 2578,
+      "icd_zminka_bez_oddilu": 497,
+      "icd_tvrzeni_bez_oddilu": 493
     },
     {
       "klic": "meperidine",
@@ -4064,7 +5684,11 @@
       "tvrzeni": 5449,
       "icd_zminka": 504,
       "icd_tvrzeni": 500,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 837,
+      "tvrzeni_bez_oddilu": 829,
+      "icd_zminka_bez_oddilu": 444,
+      "icd_tvrzeni_bez_oddilu": 441
     },
     {
       "klic": "atropine",
@@ -4074,7 +5698,11 @@
       "tvrzeni": 4601,
       "icd_zminka": 394,
       "icd_tvrzeni": 385,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 2230,
+      "tvrzeni_bez_oddilu": 2193,
+      "icd_zminka_bez_oddilu": 359,
+      "icd_tvrzeni_bez_oddilu": 350
     },
     {
       "klic": "barium sulfate",
@@ -4084,7 +5712,11 @@
       "tvrzeni": 174,
       "icd_zminka": 9,
       "icd_tvrzeni": 9,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 31,
+      "tvrzeni_bez_oddilu": 31,
+      "icd_zminka_bez_oddilu": 4,
+      "icd_tvrzeni_bez_oddilu": 4
     },
     {
       "klic": "neomycin-polymyxin b-bacitracin",
@@ -4094,7 +5726,11 @@
       "tvrzeni": 731,
       "icd_zminka": 18,
       "icd_tvrzeni": 18,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 224,
+      "tvrzeni_bez_oddilu": 210,
+      "icd_zminka_bez_oddilu": 14,
+      "icd_tvrzeni_bez_oddilu": 14
     },
     {
       "klic": "insulin glargine",
@@ -4104,7 +5740,11 @@
       "tvrzeni": 22861,
       "icd_zminka": 223,
       "icd_tvrzeni": 223,
-      "celkem": 331604
+      "celkem": 331604,
+      "zminka_bez_oddilu": 15436,
+      "tvrzeni_bez_oddilu": 15393,
+      "icd_zminka_bez_oddilu": 113,
+      "icd_tvrzeni_bez_oddilu": 113
     }
   ]
 }
