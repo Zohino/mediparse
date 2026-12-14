@@ -43,3 +43,35 @@ def test_drugs_follow_notes_and_cover_publication_cases(*, reversed_eras: bool) 
     assert "Furosemide" not in by_name
     assert "Furosemide" in {row["medication"] for row in tables["pharmacy"]}
     assert len({row["hadm_id"] for row in prescriptions}) < 400
+
+
+@pytest.mark.parametrize("reversed_eras", [False, True])
+def test_emar_links_orders_in_ten_era(*, reversed_eras: bool) -> None:
+    """Podání zachová identitu předpisu, éru a osm buněk pro kanárek."""
+    notes, versions = half_era_notes()
+    if reversed_eras:
+        versions = {
+            subject: IcdVersion.TEN if version is IcdVersion.NINE else IcdVersion.NINE
+            for subject, version in versions.items()
+        }
+    tables = drug_tables(notes, versions)
+    prescriptions = tables["prescriptions"]
+    assert all(row["pharmacy_id"] and row["poe_id"] for row in prescriptions)
+    emar = tables["emar"]
+    assert emar
+    for event in emar:
+        linked = [
+            order
+            for order in prescriptions
+            if order["pharmacy_id"] == event.get("pharmacy_id")
+            or order["poe_id"] == event["poe_id"]
+        ]
+        assert linked
+        assert all(
+            (event["subject_id"], event["hadm_id"])
+            == (order["subject_id"], order["hadm_id"])
+            for order in linked
+        )
+        assert versions[int(event["subject_id"])] is IcdVersion.TEN
+    assert sum("event_txt" not in row for row in emar) == 8
+    assert any("pharmacy_id" not in row for row in emar)
