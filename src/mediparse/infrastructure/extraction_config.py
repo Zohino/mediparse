@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from mediparse.domain.extraction_scope import EntitySelection, ExtractionCategories
-from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.input_file import parse_file, reject_duplicate_keys
 
 if TYPE_CHECKING:
     from mediparse.domain.section_headers import SectionLexicon
@@ -24,13 +23,15 @@ def load_extraction_categories(
     Returns:
         Validované kategorie výstupu.
     """
-    return parse_file(
-        path,
-        partial(
-            ExtractionCategories.model_validate_json,
-            context={"sections": frozenset(lexicon.sections)},
-        ),
-    )
+
+    def parse(text: str) -> ExtractionCategories:
+        categories = ExtractionCategories.model_validate_json(
+            text, context={"sections": frozenset(lexicon.sections)}
+        )
+        reject_duplicate_keys(text)
+        return categories
+
+    return parse_file(path, parse)
 
 
 def load_entity_selection(path: Path) -> EntitySelection:
@@ -39,4 +40,10 @@ def load_entity_selection(path: Path) -> EntitySelection:
     Returns:
         Validovaný výběr entit.
     """
-    return parse_file(path, EntitySelection.model_validate_json)
+
+    def parse(text: str) -> EntitySelection:
+        selection = EntitySelection.model_validate_json(text)
+        reject_duplicate_keys(text)
+        return selection
+
+    return parse_file(path, parse)
