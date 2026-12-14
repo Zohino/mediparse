@@ -53,7 +53,7 @@ Slovník `config/extraction_terms.json` obsahuje `r length(terms$diagnoses)` dia
 
 *Zmínka* a *tvrzení* mají stejnou definici jako v sešitu 8. Fráze se hledají bez ohledu na velikost písmen, mezera odpovídá libovolnému bílému znaku včetně zalomení řádku; zkratky rozlišují velikost. Hledá se na hranicích slov. Tvrzení je zmínka nalezená po vyříznutí negovaných úseků podle `config/text_mentions.json`: negační výraz a nejvýš `r negation$window_chars` znaků ke zmínce, bez překročení tečky, středníku nebo konce řádku. Entity se hledají nezávisle: fráze obsažená v delší frázi jiné entity se započte oběma. DuckDB počítá příznaky po dávkách nejvýš `r MENTION_BATCH` entit a pro každou ověřovanou kategorii je spojí do jedné dočasné tabulky.
 
-Kategorie výstupu určuje oddíl zprávy podle `config/extraction_categories.json`. Každá ověřovaná kategorie se měří nad textem bez oddílů ostatních kategorií své třídy entit. Diagnózy, symptomy a výkony pokrývají celou zprávu; léky v nemocnici nezahrnují Allergies a Medications on Admission, ale zahrnují Discharge Medications. Jmenovatelem zůstává celý korpus: zpráva bez textu kategorie je platná zmínka−. Kategorie bez ověřovacího zdroje se neměří. @tbl-kategorie popisuje přiřazení oddílů a zdrojů.
+Kategorie výstupu určuje oddíl zprávy podle `config/extraction_categories.json`. Každá ověřovaná kategorie se měří nad textem bez oddílů ostatních kategorií své třídy entit. Diagnózy, symptomy a výkony pokrývají celou zprávu; léky v nemocnici nezahrnují Allergies a Medications on Admission, ale zahrnují Discharge Medications. Jmenovatelem zůstává celý korpus: zpráva bez textu kategorie je platná zmínka−. Kategorie bez ověřovacího zdroje (v tabulce –) se neměří. @tbl-kategorie popisuje přiřazení oddílů a zdrojů.
 
 ```{r}
 #| label: tbl-kategorie
@@ -74,9 +74,9 @@ export_table(data.frame(
   trida = vapply(categories, `[[`, character(1), "entity_class"),
   oddily = vapply(categories, category_sections, character(1)),
   zdroj = vapply(categories, function(entry) {
-    if (is.na(entry$reference)) "bez ověření" else paste0("`", entry$reference, "`")
+    if (is.na(entry$reference)) "–" else entry$reference
   }, character(1))),
-  col.names = c("Kategorie", "Třída entit", "Oddíly", "Ověřovací zdroj"), align = "llll")
+  col.names = c("Kategorie", "Třída entit", "Oddíly", "Ověřovací zdroj"), align = "llll", code = c("trida", "zdroj"))
 ```
 
 Strukturované protějšky jsou tyto:
