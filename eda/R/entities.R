@@ -1,3 +1,5 @@
+is_remainder <- function(entry) identical(entry$sections, "remainder")
+
 extraction_categories_path <- function() config_path("extraction_categories.json")
 
 read_extraction_categories <- function(path, lexicon) {
@@ -11,11 +13,11 @@ read_extraction_categories <- function(path, lexicon) {
     if (!object_keys(entry, c("label_cs", "entity_class", "reference", "sections")) ||
         !scalar_text(entry$label_cs) || !scalar_text(entry$entity_class) ||
         !entry$entity_class %in% names(ENTITY_CLASSES)) invalid()
-    remainder <- identical(entry$sections, "remainder")
+    remainder <- is_remainder(entry)
     sections <- entry$sections
     if (!remainder && (!is.list(sections) || !is.null(names(sections)) || length(sections) == 0L ||
         !all(vapply(sections, scalar_text, logical(1))) ||
-        !all(unlist(sections) %in% setdiff(lexicon$sections$sekce, "other")))) invalid()
+        !all(unlist(sections) %in% setdiff(lexicon$sections$sekce, OTHER_SECTION)))) invalid()
     if (!is.null(entry$reference) && (!scalar_text(entry$reference) || !remainder ||
         entry$reference != ENTITY_CLASSES[[entry$entity_class]])) invalid()
     entry$reference <- if (is.null(entry$reference)) NA_character_ else entry$reference
@@ -23,10 +25,8 @@ read_extraction_categories <- function(path, lexicon) {
     entry
   })
   for (kind in names(ENTITY_CLASSES)) {
-    entries <- Filter(function(entry) entry$entity_class == kind, categories)
-    remainder <- vapply(entries, function(entry) identical(entry$sections, "remainder"), logical(1))
-    sections <- unlist(lapply(entries[!remainder], `[[`, "sections"), use.names = FALSE)
-    if (sum(remainder) != 1L || anyDuplicated(sections)) invalid()
+    remainders <- Filter(function(entry) entry$entity_class == kind && is_remainder(entry), categories)
+    if (length(remainders) != 1L || anyDuplicated(assigned_sections(categories, kind))) invalid()
   }
   categories
 }
@@ -37,7 +37,7 @@ ccs_labels <- function(keys, ccs) {
 
 assigned_sections <- function(categories, kind) {
   entries <- Filter(function(entry) entry$entity_class == kind &&
-    !identical(entry$sections, "remainder"), categories)
+    !is_remainder(entry), categories)
   unlist(lapply(entries, `[[`, "sections"), use.names = FALSE)
 }
 

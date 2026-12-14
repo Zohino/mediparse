@@ -60,11 +60,8 @@ Kategorie výstupu určuje oddíl zprávy podle `config/extraction_categories.js
 #| tbl-cap: "Kategorie výstupu, oddíly a ověřovací zdroje."
 section_labels <- lexicon_keys(lexicon)
 category_sections <- function(entry) {
-  sections <- entry$sections
-  remainder <- identical(sections, "remainder")
-  if (remainder) {
-    sections <- assigned_sections(categories, entry$entity_class)
-  }
+  remainder <- is_remainder(entry)
+  sections <- if (remainder) assigned_sections(categories, entry$entity_class) else entry$sections
   if (length(sections) == 0L) return("celá zpráva")
   labels <- paste(section_labels$label_cs[section_labels$sekce %in% sections], collapse = ", ")
   if (remainder) paste0("zbytek zprávy (bez: ", labels, ")") else labels
