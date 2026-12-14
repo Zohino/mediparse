@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, Final
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.input_file import parse_config_file
 from mediparse.synthetic.domain.labels import IpfNotConvergedError, max_entropy_joint
 from mediparse.synthetic.domain.synthetic_plan import SamplerConfig
 
@@ -27,7 +27,7 @@ def load_sampler_config(path: Path) -> SamplerConfig:
     Returns:
         Konfigurace, která prošla schématem i invarianty.
     """
-    return parse_file(path, SamplerConfig.model_validate_json)
+    return parse_config_file(path, SamplerConfig.model_validate_json)
 
 
 @dataclass(frozen=True)
@@ -47,7 +47,7 @@ class SamplerConfigFile:
         Config, který nejde přečíst, nebo výsledek, který neprojde schématem či IPF,
         skončí chybou vstupu a soubor zůstane beze změny.
         """
-        tree = parse_file(self.path, _read_tree)
+        tree = parse_config_file(self.path, _read_tree)
         keys = parameters.selection
         tree["labels"]["prevalence"] = {k: parameters.prevalence[k] for k in keys}
         tree["labels"]["conditional"] = {

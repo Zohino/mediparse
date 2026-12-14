@@ -18,7 +18,7 @@ from mediparse.synthetic.infrastructure.sampler_config import (
 from mediparse.synthetic.infrastructure.synthetic_parameters_file import (
     SyntheticParametersFile,
 )
-from tests.support import REPOSITORY_CONFIG, export_payload
+from tests.support import REPOSITORY_CONFIG, export_payload, with_duplicate_first_key
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -186,5 +186,20 @@ def test_roundtrip_with_same_notes_keeps_bytes(
     SamplerConfigFile(path).apply(
         _own_values(sampler_config), sampler_config.patients.notes
     )
+
+    assert path.read_bytes() == before
+
+
+def test_config_with_duplicate_key_is_invalid_input_and_untouched(
+    tmp_path: Path, sampler_config: SamplerConfig
+) -> None:
+    """Duplicitní klíč zabrání aktualizaci a zachová celý obsah configu."""
+    path = _config_copy(tmp_path)
+    text, _ = with_duplicate_first_key(path.read_text(encoding="utf-8"))
+    path.write_text(text, encoding="utf-8")
+    before = path.read_bytes()
+
+    with pytest.raises(InvalidInputError, match="duplicitní klíč"):
+        SamplerConfigFile(path).apply(_own_values(sampler_config), 200)
 
     assert path.read_bytes() == before

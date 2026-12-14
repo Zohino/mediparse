@@ -29,6 +29,31 @@ def parse_file[T](path: Path, parse: Callable[[str], T]) -> T:
         return parse(path.read_text(encoding="utf-8"))
 
 
+def parse_config_file[T](path: Path, parse: Callable[[str], T]) -> T:
+    """Přečte config JSON psaný člověkem a odmítne opakovaný klíč.
+
+    Args:
+        path: Cesta ke configu v UTF-8.
+        parse: Parser, který syntakticky neplatný JSON odmítne výjimkou
+            pydantic.ValidationError, aby ji bylo možné přeložit na chybu schématu.
+
+    Returns:
+        Výsledek parseru.
+
+    Raises:
+        InvalidInputError: Soubor chybí, nelze ho přečíst, neodpovídá schématu
+            nebo obsahuje duplicitní klíč.
+    """
+
+    def strict(text: str) -> T:
+        # Validace přeloží i syntaktickou chybu; json.loads by propustil JSONDecodeError.
+        result = parse(text)
+        reject_duplicate_keys(text)
+        return result
+
+    return parse_file(path, strict)
+
+
 @contextmanager
 def input_errors(path: Path) -> Generator[None]:
     """Přeloží chyby čtení a validace vstupního souboru na doménovou výjimku.

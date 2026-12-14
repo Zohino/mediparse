@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from mediparse.domain.cohort import InputCorpusRule
-from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.input_file import parse_config_file
 
 CORPUS_RULE_PATH = Path("config/input_corpus.json")
 
@@ -19,4 +19,4 @@ def load_input_corpus_rule(path: Path) -> InputCorpusRule:
     Raises:
         InvalidInputError: Soubor nelze přečíst nebo neodpovídá schématu.
     """
-    return parse_file(path, InputCorpusRule.model_validate_json)
+    return parse_config_file(path, InputCorpusRule.model_validate_json)
