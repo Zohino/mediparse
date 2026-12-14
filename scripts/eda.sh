@@ -24,8 +24,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/eda-render.sh"
 
 export MEDIPARSE_PARQUET=${MEDIPARSE_PARQUET:-$root/resources/mimic/parquet}
 export MEDIPARSE_EDA_CACHE=${MEDIPARSE_EDA_CACHE:-$root/resources/mimic/eda-cache}
-# Výpočet nad celou discharge stojí minuty a potřebuje ho jen sešit 9.
-if [[ "$number" == 9 ]]; then
+# Výpočet nad celou discharge stojí minuty a potřebují ho jen sešity 9 a 17.
+if [[ "$number" == 9 || "$number" == 17 ]]; then
     mediparse-eda-note-features --parquet "$MEDIPARSE_PARQUET" --out "$MEDIPARSE_EDA_CACHE" --root "$root"
 fi
 if [[ "$number" == 4 ]]; then
