@@ -1,4 +1,4 @@
-"""Deterministické předpisy a výdeje z veřejných generických názvů."""
+"""Deterministické předpisy, výdeje a podání z veřejných generických názvů."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def _era_notes(
 def drug_tables(
     discharge: Sequence[Mapping[str, str]], versions: Mapping[int, IcdVersion]
 ) -> dict[str, list[dict[str, str]]]:
-    """Přiřadí předpisy a výdeje zprávám podle rozvrhu a éry pacienta.
+    """Přiřadí předpisy, výdeje a podání podle rozvrhu a éry pacienta.
 
     Returns:
         Tabulky prescriptions, pharmacy a emar se syntetickými názvy.

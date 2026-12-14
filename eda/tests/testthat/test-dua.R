@@ -55,7 +55,6 @@ test_that("percent_text vrátí pomlčku pro neznámý čitatel i jmenovatel", {
   expect_equal(percent_text(c(1, 2, 3), c(10, NA, 10)), c("10,0", "–", "30,0"))
 })
 
-
 test_that("published_categories počítá různé zprávy a dovolí veřejný číselník", {
   pairs <- data.frame(note_id = c(as.character(1:19), "18", "19"),
     kategorie = c(rep("A", 10), rep("B", 9), NA, NA))

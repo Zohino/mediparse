@@ -39,7 +39,6 @@ share_table <- function(df) {
   out
 }
 
-
 published_categories <- function(pairs, always_public = character()) {
   pairs <- unique(pairs)
   known <- pairs[!is.na(pairs$kategorie), , drop = FALSE]
