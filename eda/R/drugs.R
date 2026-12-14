@@ -92,7 +92,7 @@ drug_entity_names <- function(con, drugs) {
 }
 
 drug_entity_pairs <- function(con, drugs) {
-  names <- drug_entity_names(con, drugs)
+  entity_names <- drug_entity_names(con, drugs)
   sprintf("(SELECT DISTINCT p.note_id, n.kandidat FROM %s p
-    JOIN %s n ON p.kandidat = n.name)", drug_pairs(con), names)
+    JOIN %s n ON p.kandidat = n.name)", drug_pairs(con), entity_names)
 }

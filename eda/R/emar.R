@@ -50,21 +50,20 @@ emar_coverage <- function(con) {
 
 emar_pair_flags <- function(con, drugs) {
   target <- "emar_pair_flags"
-  names <- drug_entity_names(con, drugs)
+  pairs <- drug_entity_pairs(con, drugs)
   DBI::dbExecute(con, sprintf("
     CREATE OR REPLACE TEMP TABLE %s AS
-    SELECT r.note_id, n.kandidat, coalesce(p.anchor_year_group, %s) AS obdobi,
+    SELECT ep.note_id, ep.kandidat, coalesce(p.anchor_year_group, %s) AS obdobi,
       h.hadm_id IS NOT NULL AS pokryta,
       bool_or(coalesce(l.zaznam, false)) AS zaznam,
       bool_or(coalesce(l.podani, false)) AS podani
-    FROM %s r JOIN %s n ON r.kandidat = n.name
-    JOIN (%s) c USING (note_id)
+    FROM %s ep JOIN (%s) c USING (note_id)
     LEFT JOIN patients p USING (subject_id)
     LEFT JOIN %s h USING (hadm_id)
-    LEFT JOIN %s l ON r.note_id = l.note_id AND r.kandidat = l.kandidat
-    WHERE r.kandidat <> ''
-    GROUP BY r.note_id, n.kandidat, obdobi, pokryta
-  ", target, DBI::dbQuoteString(con, UNKNOWN_PERIOD), drug_rows(con), names,
+    LEFT JOIN drug_entity_names n ON n.kandidat = ep.kandidat
+    LEFT JOIN %s l ON l.note_id = ep.note_id AND l.kandidat = n.name
+    GROUP BY ep.note_id, ep.kandidat, obdobi, pokryta
+  ", target, DBI::dbQuoteString(con, UNKNOWN_PERIOD), pairs,
     input_corpus_sql(con), emar_covered_hadm(con), emar_order_links(con)))
   target
 }
