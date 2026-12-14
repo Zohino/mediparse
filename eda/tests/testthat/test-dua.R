@@ -63,3 +63,9 @@ test_that("published_categories počítá různé zprávy a dovolí veřejný č
   expect_equal(published_categories(pairs, always_public = "B"), data.frame(
     kategorie = c("A", "B", UNKNOWN_LABEL), n = c(10, 9, 2)))
 })
+
+test_that("published_categories řadí shodné počty podle bajtů nezávisle na locale", {
+  withr::local_collate("en_US.UTF-8")
+  pairs <- data.frame(note_id = as.character(1:20), kategorie = rep(c("a", "B"), each = 10))
+  expect_equal(published_categories(pairs), data.frame(kategorie = c("B", "a"), n = c(10, 10)))
+})

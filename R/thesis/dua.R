@@ -45,7 +45,7 @@ published_categories <- function(pairs, always_public = character()) {
   counts <- table(known$kategorie)
   public <- names(counts)[counts >= LABEL_MIN_NOTES | names(counts) %in% always_public]
   out <- data.frame(kategorie = as.character(public), n = as.numeric(counts[public]))
-  out <- out[order(-out$n, out$kategorie), , drop = FALSE]
+  out <- out[order(-out$n, out$kategorie, method = "radix"), , drop = FALSE]
   bins <- data.frame(kategorie = c(HIDDEN_LABEL, UNKNOWN_LABEL), n = c(
     length(unique(known$note_id[!known$kategorie %in% public])),
     length(unique(pairs$note_id[is.na(pairs$kategorie)]))))
