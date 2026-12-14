@@ -1,0 +1,44 @@
+{
+  "categories": {
+    "diagnoses": {
+      "label_cs": "Diagnózy",
+      "entity_class": "diagnoses",
+      "reference": "diagnoses_icd",
+      "sections": "remainder"
+    },
+    "symptoms": {
+      "label_cs": "Symptomy",
+      "entity_class": "symptoms",
+      "reference": "diagnoses_icd",
+      "sections": "remainder"
+    },
+    "procedures": {
+      "label_cs": "Výkony",
+      "entity_class": "procedures",
+      "reference": "procedures_icd",
+      "sections": "remainder"
+    },
+    "hospital_medications": {
+      "label_cs": "Léky v nemocnici",
+      "entity_class": "drugs",
+      "reference": "prescriptions",
+      "sections": "remainder"
+    },
+    "home_medications": {
+      "label_cs": "Domácí medikace",
+      "entity_class": "drugs",
+      "reference": null,
+      "sections": [
+        "medications_on_admission"
+      ]
+    },
+    "allergies": {
+      "label_cs": "Alergie",
+      "entity_class": "drugs",
+      "reference": null,
+      "sections": [
+        "allergies"
+      ]
+    }
+  }
+}

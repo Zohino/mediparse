@@ -95,3 +95,44 @@ test_that("entity_export zachová celé počty a klíče tříd", {
   expect_equal(nrow(out$symptoms), 0L)
   expect_match(jsonlite::toJSON(out, auto_unbox = TRUE), '"symptoms":[]', fixed = TRUE)
 })
+
+test_that("read_extraction_categories načte šest kategorií", {
+  out <- read_extraction_categories(extraction_categories_path(), read_section_headers(section_headers_path()))
+  expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "hospital_medications", "home_medications", "allergies"))
+  expect_identical(out$home_medications$reference, NA_character_)
+  expect_identical(out$allergies$reference, NA_character_)
+  expect_equal(out$allergies$sections, "allergies")
+})
+
+CATEGORY_INVALID <- list(
+  json = c('{', ''),
+  top_key = c('"categories": {', '"extra": 1, "categories": {'),
+  empty_key = c('"diagnoses": {', '"": {'),
+  duplicate_key = c('"symptoms": {', '"diagnoses": {'),
+  unknown_field = c('"label_cs": "Diagnózy"', '"extra": 1, "label_cs": "Diagnózy"'),
+  empty_label = c('"label_cs": "Diagnózy"', '"label_cs": ""'),
+  empty_sections = c('[\n        "medications_on_admission"\n      ]', '[]'),
+  scalar_sections = c('[\n        "allergies"\n      ]', '"allergies"'),
+  remainder_array = c('[\n        "allergies"\n      ]', '["remainder"]'),
+  missing_label = c('"label_cs": "Diagnózy",', ''),
+  unknown_class = c('"entity_class": "diagnoses"', '"entity_class": "labs"'),
+  two_remainders = c('[\n        "medications_on_admission"\n      ]', '"remainder"'),
+  no_remainder = c('    "procedures": {\n      "label_cs": "Výkony",\n      "entity_class": "procedures",\n      "reference": "procedures_icd",\n      "sections": "remainder"\n    },\n', ''),
+  unknown_section = c('"medications_on_admission"', '"nonexistent"'),
+  other_section = c('"medications_on_admission"', '"other"'),
+  duplicate_section = c('"medications_on_admission"', '"allergies"'),
+  wrong_reference = c('"reference": "diagnoses_icd"', '"reference": "prescriptions"'),
+  section_reference = c('"reference": null', '"reference": "prescriptions"')
+)
+for (case in names(CATEGORY_INVALID)) {
+  test_that(paste("read_extraction_categories odmítne neplatný config", case), {
+    original <- paste(readLines(extraction_categories_path()), collapse = "\n")
+    replacement <- CATEGORY_INVALID[[case]]
+    changed <- sub(replacement[[1]], replacement[[2]], original, fixed = TRUE)
+    expect_false(identical(changed, original))
+    path <- withr::local_tempfile(fileext = ".json")
+    writeLines(changed, path)
+    expect_error(read_extraction_categories(path, read_section_headers(section_headers_path())),
+      "Neplatný config extraction_categories.json")
+  })
+}

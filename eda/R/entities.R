@@ -1,3 +1,36 @@
+extraction_categories_path <- function() config_path("extraction_categories.json")
+
+read_extraction_categories <- function(path, lexicon) {
+  invalid <- function() stop("Neplatný config extraction_categories.json: ", path, call. = FALSE)
+  raw <- tryCatch(jsonlite::read_json(path), error = function(error) invalid())
+  if (!object_keys(raw, "categories")) invalid()
+  categories <- raw$categories
+  if (!is.list(categories) || length(categories) == 0L || is.null(names(categories)) ||
+      any(!nzchar(names(categories))) || anyDuplicated(names(categories))) invalid()
+  categories <- lapply(categories, function(entry) {
+    if (!object_keys(entry, c("label_cs", "entity_class", "reference", "sections")) ||
+        !scalar_text(entry$label_cs) || !scalar_text(entry$entity_class) ||
+        !entry$entity_class %in% names(ENTITY_CLASSES)) invalid()
+    remainder <- identical(entry$sections, "remainder")
+    sections <- entry$sections
+    if (!remainder && (!is.list(sections) || !is.null(names(sections)) || length(sections) == 0L ||
+        !all(vapply(sections, scalar_text, logical(1))) ||
+        !all(unlist(sections) %in% setdiff(lexicon$sections$sekce, "other")))) invalid()
+    if (!is.null(entry$reference) && (!scalar_text(entry$reference) || !remainder ||
+        entry$reference != ENTITY_CLASSES[[entry$entity_class]])) invalid()
+    entry$reference <- if (is.null(entry$reference)) NA_character_ else entry$reference
+    entry$sections <- as.character(unlist(sections, use.names = FALSE))
+    entry
+  })
+  for (kind in names(ENTITY_CLASSES)) {
+    entries <- Filter(function(entry) entry$entity_class == kind, categories)
+    remainder <- vapply(entries, function(entry) identical(entry$sections, "remainder"), logical(1))
+    sections <- unlist(lapply(entries[!remainder], `[[`, "sections"), use.names = FALSE)
+    if (sum(remainder) != 1L || anyDuplicated(sections)) invalid()
+  }
+  categories
+}
+
 ccs_labels <- function(keys, ccs) {
   paste(keys, ccs$labels$nazev[match(keys, ccs$labels$kategorie)])
 }

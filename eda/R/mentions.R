@@ -1,4 +1,4 @@
-ENTITY_CLASSES <- c(diagnoses = "Diagnózy", symptoms = "Symptomy", procedures = "Výkony", drugs = "Léky")
+ENTITY_CLASSES <- c(diagnoses = "diagnoses_icd", symptoms = "diagnoses_icd", procedures = "procedures_icd", drugs = "prescriptions")
 
 text_mentions_path <- function() config_path("text_mentions.json")
 
