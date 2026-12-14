@@ -163,3 +163,11 @@ test_that("entity_agreement měří léky v nemocnici bez alergií a domácí me
   expect_equal(unlist(out$hospital_medications[1, c("icd", "zminka", "icd_zminka", "celkem")], use.names = FALSE), c(2, 2, 1, 4))
   expect_equal(c(out$hospital_medications$p_icd_zminka, out$hospital_medications$p_zminka_icd), c(0.5, 0.5))
 })
+
+test_that("category_texts nechá třídy bez dalších kategorií nad discharge", {
+  categories <- test_categories()
+  for (key in c("diagnoses", "symptoms", "procedures")) {
+    expect_identical(category_texts(NULL, categories, key), "discharge")
+  }
+  expect_setequal(assigned_sections(categories, "drugs"), c("medications_on_admission", "allergies"))
+})
