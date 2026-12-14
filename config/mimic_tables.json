@@ -25,6 +25,10 @@
       "sha256": "47665a41b2a3ad990d6f314062d5bd6d29d467b0fd402dd94662044ec8b073d2"
     },
     {
+      "url": "https://physionet.org/files/mimiciv/3.1/hosp/emar.csv.gz",
+      "sha256": "1c147c152c8cc12dfb22bd2b26328ec7817100bbcc4e84dd8fcb92960a01fdec"
+    },
+    {
       "url": "https://physionet.org/files/mimiciv/3.1/hosp/omr.csv.gz",
       "sha256": "8280a8023203bddc6cc4419bd8cd253a015b8bc0bc53852ec92f98c7353f31e2"
     },
