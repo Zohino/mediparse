@@ -17,6 +17,10 @@ source("R/diagnoses.R")
 source("R/mentions.R")
 source("R/procedures.R")
 source("R/drugs.R")
+source("../R/thesis/contract.R")
+source("R/note_features.R")
+source("R/sections.R")
+source("R/segments.R")
 source("R/entities.R")
 source("../R/thesis/export.R")
 con <- eda_connect()
@@ -25,11 +29,20 @@ negation <- read_text_mentions(text_mentions_path())$negation
 agreement <- entity_agreement(con, terms, read_candidates(candidates_path()), negation)
 summary <- entity_summary(agreement)
 class_table <- function(kind) {
-  export_table(agreement_table(agreement[[kind]], agreement[[kind]]$stitek),
+  rows <- agreement[[kind]]
+  table <- agreement_table(rows, rows$stitek)
+  table$p_icd_zminka_bez_oddilu <- percent_text(rows$p_icd_zminka_bez_oddilu, 1)
+  table$p_zminka_icd_bez_oddilu <- percent_text(rows$p_zminka_icd_bez_oddilu, 1)
+  export_table(table,
     col.names = c("Entita", "S kódem", "Se zmínkou", "Kód a zmínka", "P(kód+ | zmínka) (%)",
-      "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)"),
-    align = "lrrrrrrr")
+      "P(zmínka | kód+) (%)", "P(tvrzení | kód+) (%)", "P(kód+ | tvrzení) (%)",
+      "P(kód+ | zmínka) bez oddílů (%)", "P(zmínka | kód+) bez oddílů (%)"),
+    align = "lrrrrrrrrr")
 }
+lexicon <- read_section_headers(section_headers_path())
+section_labels <- lapply(DISTORTING_SECTIONS, function(keys) {
+  join_labels(sprintf("%s (`%s`)", lexicon$sections$label_cs[match(keys, lexicon$sections$sekce)], keys))
+})
 notes_text <- count_phrase(era_summary(con)$notes, c("zpráva", "zprávy", "zpráv"))
 ```
 
@@ -56,6 +69,15 @@ Strukturované protějšky jsou tyto:
 
 Počítají se zprávy s kódem, se zmínkou, s tvrzením, s kódem a zmínkou a s kódem a tvrzením. Z nich vznikají P(kód+ | zmínka), P(zmínka | kód+), P(tvrzení | kód+) a P(kód+ | tvrzení). Nulový jmenovatel znamená nedefinovaný podíl, v tabulce „–“. Všechny počty se omezují na vstupní korpus. Entity se řadí sestupně podle P(kód+ | zmínka), nedefinované na konec a při shodě podle pořadí v configu.
 
+## Shoda bez zkreslujících oddílů
+
+Vedle hlavní míry nad celou zprávou se měří shoda bez oddílů určených konstantou `DISTORTING_SECTIONS`. Hranice dodává parser sekcí ze [sešitu 9](9-text-structure.qmd); ponechané části se spojí v původním pořadí. Každá zpráva zůstává v populaci, i když má po vyřazení prázdný text. Hlavní mírou zůstává celá zpráva.
+
+- **Diagnózy:** vyřazují se `r section_labels$diagnoses`, protože diagnostický seznam opisuje kódy pobytu a nadhodnocuje P(zmínka | kód+).
+- **Symptomy:** vyřazují se `r section_labels$symptoms`, protože symptomové diagnózy stojí v diagnostickém seznamu a pokyny vyjmenovávají i varovné příznaky bez vztahu ke kódu pobytu.
+- **Výkony:** vyřazují se `r section_labels$procedures`, protože seznam výkonů opisuje kódy pobytu a anamnéza zahrnuje i dřívější operace.
+- **Léky:** vyřazují se `r section_labels$drugs`, protože alergie a domácí či propouštěcí medikace mohou jmenovat lék bez předpisu v hospitalizaci.
+
 Štítky pocházejí z configu nebo veřejných map CCS, proto se na ně práh popisků z dat nevztahuje. Počty se zveřejňují přesně. Souhrn uvádí mediány jen z definovaných podílů, graf vynechává entity s nedefinovanou osou.
 
 # Výsledky {#sec-vysledky}
@@ -71,9 +93,12 @@ export_table(data.frame(
   trida = summary$trida, entit = number_text(summary$entit),
   bez_zminky = number_text(summary$bez_zminky),
   median_p_icd_zminka = percent_text(summary$median_p_icd_zminka, 1),
-  median_p_zminka_icd = percent_text(summary$median_p_zminka_icd, 1)),
-  col.names = c("Třída", "Entit", "Bez zmínky", "Medián P(kód+ | zmínka) (%)", "Medián P(zmínka | kód+) (%)"),
-  align = "lrrrr")
+  median_p_zminka_icd = percent_text(summary$median_p_zminka_icd, 1),
+  median_p_icd_zminka_bez_oddilu = percent_text(summary$median_p_icd_zminka_bez_oddilu, 1),
+  median_p_zminka_icd_bez_oddilu = percent_text(summary$median_p_zminka_icd_bez_oddilu, 1)),
+  col.names = c("Třída", "Entit", "Bez zmínky", "Medián P(kód+ | zmínka) (%)", "Medián P(zmínka | kód+) (%)",
+    "Medián P(kód+ | zmínka) bez oddílů (%)", "Medián P(zmínka | kód+) bez oddílů (%)"),
+  align = "lrrrrrr")
 ```
 
 *Zdroj:* shoda slovníku `config/extraction_terms.json` s kódy a textem vstupního korpusu.
@@ -98,7 +123,7 @@ export_figure(plot, height_cm = 14)
 ```{r}
 #| label: tbl-diagnozy
 #| tbl-cap: "Diagnózy: shoda kódu a zmínky."
-#| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
+#| tbl-colwidths: [22, 7, 7, 7, 8, 8, 8, 8, 12, 13]
 class_table("diagnoses")
 ```
 
@@ -109,7 +134,7 @@ class_table("diagnoses")
 ```{r}
 #| label: tbl-symptomy
 #| tbl-cap: "Symptomy: shoda kódu a zmínky."
-#| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
+#| tbl-colwidths: [22, 7, 7, 7, 8, 8, 8, 8, 12, 13]
 class_table("symptoms")
 ```
 
@@ -120,7 +145,7 @@ class_table("symptoms")
 ```{r}
 #| label: tbl-vykony
 #| tbl-cap: "Výkony: shoda kódu a zmínky."
-#| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
+#| tbl-colwidths: [22, 7, 7, 7, 8, 8, 8, 8, 12, 13]
 class_table("procedures")
 ```
 
@@ -131,7 +156,7 @@ class_table("procedures")
 ```{r}
 #| label: tbl-leky
 #| tbl-cap: "Léky: shoda kódu a zmínky."
-#| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
+#| tbl-colwidths: [22, 7, 7, 7, 8, 8, 8, 8, 12, 13]
 class_table("drugs")
 ```
 
@@ -141,13 +166,17 @@ class_table("drugs")
 
 Mediány P(kód+ | zmínka) jsou: `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_icd_zminka, 1)))`. Mediány P(zmínka | kód+) jsou: `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_zminka_icd, 1)))`.
 
-Počty všech entit se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. S68 nad nimi zvolí práh P(kód+ | zmínka) a vybere entity extrakce. Tento sešit práh nestanovuje. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
+Bez zkreslujících oddílů jsou mediány P(kód+ | zmínka): `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_icd_zminka_bez_oddilu, 1)))` a mediány P(zmínka | kód+): `r join_labels(sprintf("%s %s", tolower(summary$trida), percent_label(summary$median_p_zminka_icd_bez_oddilu, 1)))`.
+
+Počty všech entit v obou verzích se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. S68 nad nimi zvolí práh P(kód+ | zmínka) a vybere entity extrakce. Tento sešit práh nestanovuje. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
 
 # Omezení {#sec-omezeni}
 
-Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | kód+). Léky v textu zahrnují domácí a propouštěcí medikaci bez předpisu v hospitalizaci, což snižuje P(kód+ | zmínka). Výkon v textu může patřit dřívější hospitalizaci. Symptomy se kódují neúplně, takže P(kód+ | zmínka) podhodnocuje přesnost zmínky; S68 to musí při výběru zohlednit.
+Vliv diagnostického seznamu, alergií, domácí a propouštěcí medikace i vybraných oddílů výkonů a symptomů ukazuje změřená verze bez oddílů. Zpráva bez rozpoznaných hlaviček (jen `other`) se nemění. Obsah pod hlavičkou mimo lexikon patří k předchozí rozpoznané části a vyřadí se jen s ní; druhý výskyt hlavičky po jiné sekci zůstává jako okrajový zbytek popsaný v sešitu 9.
 
-Výrazy napsal jazykový model z definic, nejsou z validovaného lexikonu. Zkratky jsou víceznačné. Oddíl Allergies jmenuje léky bez negačního výrazu a typicky bez předpisu, takže snižuje P(kód+ | zmínka) i P(kód+ | tvrzení), hlavně u antibiotik a opioidů. U kategorií s kódy pod předponami poolu snižuje odečet poolu i P(kód+ | zmínka) obecných výrazů: „arrhythmia“ u zprávy jen s fibrilací síní zůstává zmínkou bez kódu této entity, protože entita je pojmově užší než slovo.
+U výkonů posouvají oba vyřazené oddíly P(kód+ | zmínka) opačnými směry, takže rozdíl není čistou velikostí jednoho zkreslení. Dřívější výkony navíc zůstávají v History of Present Illness. U symptomů vyřazení Discharge Instructions bere i pravdivé zmínky v laickém shrnutí pobytu. Výběr oddílů výkonů a symptomů je úsudek z typického obsahu. Symptomy se kódují neúplně, takže P(kód+ | zmínka) podhodnocuje přesnost zmínky; S68 to musí při výběru zohlednit.
+
+Výrazy napsal jazykový model z definic, nejsou z validovaného lexikonu. Zkratky jsou víceznačné. U kategorií s kódy pod předponami poolu snižuje odečet poolu i P(kód+ | zmínka) obecných výrazů: „arrhythmia“ u zprávy jen s fibrilací síní zůstává zmínkou bez kódu této entity, protože entita je pojmově užší než slovo.
 
 Negace je dolní odhad jako v sešitu 8: nepozná negaci za termínem, hypotézy ani časovost; hladové okno může naopak vyříznout i kladnou zmínku. Měří se celý vstupní korpus včetně evaluačních pacientů, takže výběr entit v S68 je vidí (riziko D41). Výrazy se po měření nemění.
 
