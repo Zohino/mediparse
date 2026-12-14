@@ -724,10 +724,10 @@ test_that("texts_without_sections ponechá zprávu, jejíž všechny části jso
 test_that("texts_without_sections nad offsety parseru vyřízne Allergies", {
   con <- corpus_con("Allergies:\nžluť\n\nChief Complaint:\npain\n")
   fixture_segments(con)
-  for (section in c("allergies", "chief_complaint")) {
+  kept <- c(allergies = "Chief Complaint:\npain\n", chief_complaint = "Allergies:\nžluť\n\n")
+  for (section in names(kept)) {
     table <- texts_without_sections(con, section, "t")
-    kept <- if (section == "allergies") "Chief Complaint:\npain\n" else "Allergies:\nžluť\n\n"
     expect_equal(DBI::dbGetQuery(con, paste("SELECT text FROM", table))$text,
-      paste0(corpus_padding("h1"), kept))
+      paste0(corpus_padding("h1"), kept[[section]]))
   }
 })
