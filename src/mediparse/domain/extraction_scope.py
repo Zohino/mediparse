@@ -1,5 +1,6 @@
 """Třídy, kategorie výstupu a výběr entit extrakce."""
 
+from collections import Counter
 from enum import StrEnum
 from typing import Annotated, Final, Literal, Self
 
@@ -65,24 +66,10 @@ class ExtractionCategories(BaseModel):
     ]
 
     @model_validator(mode="after")
-    def _validate_categories(self, info: ValidationInfo) -> Self:
+    def _sections_in_lexicon_once(self, info: ValidationInfo) -> Self:
         if info.context is None or "sections" not in info.context:
             msg = "ExtractionCategories vyžaduje kontext sections (model_validate*, context=...)"
             raise TypeError(msg)
-        if {category.entity_class for category in self.categories.values()} != set(
-            EntityClass
-        ):
-            msg = "Kategorie musí obsahovat všechny třídy entit."
-            raise ValueError(msg)
-        for entity_class in EntityClass:
-            categories = [
-                category
-                for category in self.categories.values()
-                if category.entity_class == entity_class
-            ]
-            if sum(category.sections == REMAINDER for category in categories) != 1:
-                msg = f"Třída {entity_class} musí mít právě jednu kategorii remainder."
-                raise ValueError(msg)
         used: dict[EntityClass, set[str]] = {
             entity_class: set() for entity_class in EntityClass
         }
@@ -99,6 +86,19 @@ class ExtractionCategories(BaseModel):
                     )
                     raise ValueError(msg)
                 used[category.entity_class].add(section)
+        return self
+
+    @model_validator(mode="after")
+    def _one_remainder_per_class(self) -> Self:
+        remainders = Counter(
+            category.entity_class
+            for category in self.categories.values()
+            if category.sections == REMAINDER
+        )
+        for entity_class in EntityClass:
+            if remainders[entity_class] != 1:
+                msg = f"Třída {entity_class} musí mít právě jednu kategorii remainder."
+                raise ValueError(msg)
         return self
 
     @model_validator(mode="after")

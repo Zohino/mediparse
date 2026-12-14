@@ -85,7 +85,10 @@ def test_repository_categories_load() -> None:
             ),
             "právě jednu.*remainder",
         ),
-        (lambda data: data["categories"].pop("procedures"), "všechny třídy"),
+        (
+            lambda data: data["categories"].pop("procedures"),
+            "procedures musí mít právě jednu",
+        ),
         (
             lambda data: data["categories"]["allergies"].update(
                 sections=["allergies", "medications_on_admission"]
