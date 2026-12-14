@@ -30,16 +30,26 @@ segment_corpus <- function(con) {
   )
 }
 
+# Řazený agregát nespilluje; dávky omezí jeho paměť na text jedné dávky zpráv.
+SECTION_TEXT_BATCHES <- 32L
+
 # Spojení všech částí vrací původní text a části začínají na začátku řádku, takže
 # vyřazení nespojí slova. Prázdný text zachová zprávu i populaci bez ponechaných částí.
 texts_without_sections <- function(con, sections, table) {
   segment_corpus(con)
-  DBI::dbExecute(con, sprintf("
-    CREATE OR REPLACE TEMP TABLE %s AS
-    SELECT s.note_id, coalesce(string_agg(%s, '' ORDER BY s.position)
-      FILTER (WHERE s.section NOT IN (%s)), '') AS text
-    FROM %s s JOIN discharge d ON d.note_id = s.note_id GROUP BY s.note_id
-  ", table, part_text_sql(), paste(DBI::dbQuoteString(con, sections), collapse = ", "), SECTIONS_TABLE))
+  DBI::dbExecute(con, sprintf(
+    "CREATE OR REPLACE TEMP TABLE %s AS SELECT note_id, ''::VARCHAR AS text FROM discharge WHERE false", table
+  ))
+  for (batch in seq_len(SECTION_TEXT_BATCHES) - 1L) {
+    DBI::dbExecute(con, sprintf("
+      INSERT INTO %s
+      SELECT s.note_id, coalesce(string_agg(%s, '' ORDER BY s.position)
+        FILTER (WHERE s.section NOT IN (%s)), '') AS text
+      FROM %s s JOIN discharge d ON d.note_id = s.note_id
+      WHERE hash(s.note_id) %% %d = %d GROUP BY s.note_id
+    ", table, part_text_sql(), paste(DBI::dbQuoteString(con, sections), collapse = ", "),
+      SECTIONS_TABLE, SECTION_TEXT_BATCHES, batch))
+  }
   table
 }
 
