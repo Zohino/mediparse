@@ -65,7 +65,7 @@ def drug_tables(
             subject = note["subject_id"]
             sequences[subject] += 1
             row = {
-                "subject_id": note["subject_id"],
+                "subject_id": subject,
                 "hadm_id": note["hadm_id"],
                 "drug_type": drug_type,
                 "pharmacy_id": str(len(prescriptions) + 1),
