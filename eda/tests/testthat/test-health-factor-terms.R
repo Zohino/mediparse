@@ -32,3 +32,17 @@ test_that("profylaxe a léčba bez údaje o trvání nejsou dlouhodobým užív�
     "Aspirin therapy.", "Daily aspirin."
   )), c(FALSE, TRUE))
 })
+
+test_that("faktory rozpoznají schválené varianty bez spojovníku a jednotná čísla", {
+  variants <- list(
+    smoking = "Ex smoker.",
+    long_term_nsaids = c("Long term nsaid.", "Long term nsaids."),
+    long_term_antibiotics = "Long term antibiotics.",
+    long_term_steroids = c("Long term steroids.", "Chronic corticosteroid.", "Inhaled corticosteroid."),
+    long_term_aspirin = "Long term aspirin.",
+    long_term_insulin = "Long term insulin."
+  )
+  for (key in names(variants)) {
+    expect_true(all(factor_matches(key, variants[[key]])), info = key)
+  }
+})

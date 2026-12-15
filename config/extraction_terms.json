@@ -2267,6 +2267,7 @@
         "former smoker",
         "active smoker",
         "ex-smoker",
+        "ex smoker",
         "heavy smoker",
         "smokes cigarettes",
         "smoking history",
@@ -2458,7 +2459,9 @@
         "chronic nsaid",
         "chronic nsaids",
         "long-term nsaid",
-        "long-term nsaids"
+        "long term nsaid",
+        "long-term nsaids",
+        "long term nsaids"
       ],
       "acronyms_en": []
     },
@@ -2473,6 +2476,7 @@
       "keywords_en": [
         "chronic antibiotics",
         "long-term antibiotics",
+        "long term antibiotics",
         "suppressive antibiotics"
       ],
       "acronyms_en": []
@@ -2490,13 +2494,16 @@
         "chronic steroid",
         "chronic steroids",
         "chronic corticosteroids",
+        "chronic corticosteroid",
         "chronic prednisone",
         "long-term steroids",
+        "long term steroids",
         "maintenance steroids",
         "steroid dependent",
         "steroid-dependent",
         "inhaled steroids",
-        "inhaled corticosteroids"
+        "inhaled corticosteroids",
+        "inhaled corticosteroid"
       ],
       "acronyms_en": []
     },
@@ -2510,6 +2517,7 @@
       ],
       "keywords_en": [
         "long-term aspirin",
+        "long term aspirin",
         "chronic aspirin",
         "daily aspirin"
       ],
@@ -2525,6 +2533,7 @@
       ],
       "keywords_en": [
         "long-term insulin",
+        "long term insulin",
         "chronic insulin",
         "home insulin"
       ],
