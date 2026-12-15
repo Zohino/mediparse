@@ -24,6 +24,7 @@ test_that("read_extraction_terms načte platný minimální config", {
 test_that("read_extraction_terms odmítne neplatný config", {
   replacements <- list(
     c('["3051"]', '[]'),
+    c('["F172"]', '[]'),
     c('"label_cs": "Kouření"', '"label_cs": ""'),
     c('"diagnoses":', '"extra": {}, "diagnoses":'),
     c('"keywords_en": ["hypertension"], ', ''),
