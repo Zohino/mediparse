@@ -6,11 +6,14 @@ import re
 from collections.abc import Mapping
 from enum import IntEnum
 from itertools import combinations
-from typing import Final, Self
+from typing import TYPE_CHECKING, Final, Self
 
 from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from mediparse.domain.diagnosis import Diagnosis, PerDiagnosis
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
 
 type RawCode = tuple[str | None, str | None]
 type IcdPrefixes = Mapping[IcdVersion, tuple[str, ...]]
@@ -152,3 +155,22 @@ def parse_raw_code(raw: RawCode) -> IcdCode | None:
         return IcdCode(version=IcdVersion(int(version)), code=code)
     except ValueError:
         return None
+
+
+def assign_codes[T](
+    raw: Iterable[RawCode], assign: Callable[[IcdCode], T]
+) -> tuple[dict[RawCode, T], int]:
+    """Přiřadí hodnoty platným odlišným dvojicím a spočítá neplatné.
+
+    Returns:
+        Přiřazení surovým dvojicím a počet odlišných neplatných dvojic.
+    """
+    assigned = {}
+    invalid = 0
+    for pair in set(raw):
+        code = parse_raw_code(pair)
+        if code is None:
+            invalid += 1
+        else:
+            assigned[pair] = assign(code)
+    return assigned, invalid

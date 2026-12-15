@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from mediparse.domain.extraction_reference import ReferenceLabels, ReferenceManifest
 from mediparse.domain.extraction_scope import EntityClass, ReferenceTable
-from mediparse.domain.icd import parse_raw_code
+from mediparse.domain.icd import assign_codes
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
@@ -128,15 +128,7 @@ def _labels(
         (ReferenceTable.DIAGNOSES_ICD, rules.diagnosis_entities),
         (ReferenceTable.PROCEDURES_ICD, rules.procedure_entities),
     ):
-        values = {}
-        invalid[table.value] = 0
-        for raw in source.codes(table):
-            code = parse_raw_code(raw)
-            if code is None:
-                invalid[table.value] += 1
-            else:
-                values[raw] = assign(code)
-        codes[table] = values
+        codes[table], invalid[table.value] = assign_codes(source.codes(table), assign)
     return ReferenceLabels(
         codes, {name: rules.drug_entities(name) for name in source.drug_names()}
     ), invalid

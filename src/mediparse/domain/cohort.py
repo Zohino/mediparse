@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from mediparse.domain.diagnosis import Diagnosis, PerDiagnosis
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
-from mediparse.domain.icd import DiagnosisCodes, RawCode, parse_raw_code
+from mediparse.domain.icd import DiagnosisCodes, RawCode, assign_codes
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mimic_table import TableProvenance
 from mediparse.domain.min_cell import MIN_CELL, below_min_cell
@@ -45,17 +45,15 @@ def label_codes(raw: Iterable[RawCode], codes: DiagnosisCodes) -> CodeLabels:
     Returns:
         Mapování surových dvojic na diagnózu a počet neplatných dvojic.
     """
-    diagnoses: dict[RawCode, Diagnosis] = {}
-    invalid = 0
-    for pair in set(raw):
-        code = parse_raw_code(pair)
-        if code is None:
-            invalid += 1
-            continue
-        diagnosis = codes.diagnosis_of(code)
-        if diagnosis is not None:
-            diagnoses[pair] = diagnosis
-    return CodeLabels(diagnoses=diagnoses, invalid=invalid)
+    assigned, invalid = assign_codes(raw, codes.diagnosis_of)
+    return CodeLabels(
+        diagnoses={
+            pair: diagnosis
+            for pair, diagnosis in assigned.items()
+            if diagnosis is not None
+        },
+        invalid=invalid,
+    )
 
 
 class FunnelStepName(StrEnum):

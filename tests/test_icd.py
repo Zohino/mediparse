@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from mediparse.domain.diagnosis import Diagnosis
-from mediparse.domain.icd import DiagnosisCodes, IcdCode, IcdVersion
+from mediparse.domain.icd import DiagnosisCodes, IcdCode, IcdVersion, assign_codes
 from tests.cohort_support import PREFIXES
 
 NINE = IcdVersion.NINE
@@ -113,3 +113,13 @@ def test_unnormalized_prefix_is_rejected(prefix: str) -> None:
     """Předpona s malými písmeny nebo mezerou by v EDA neodpovídala kódům, proto je chyba."""
     with pytest.raises(ValidationError, match="normaliz"):
         DiagnosisCodes(prefixes=_prefixes(ckd={NINE: ("585",), TEN: (prefix,)}))
+
+
+def test_assign_codes_counts_distinct_invalid_pairs() -> None:
+    """Dvě různé neplatné dvojice dávají dva, opakování se nepočítá."""
+    assigned, invalid = assign_codes(
+        [(None, "I10"), ("other", "I10"), (None, "I10"), ("10", " i10 ")],
+        lambda code: code.code,
+    )
+    assert assigned == {("10", " i10 "): "I10"}
+    assert invalid == 2
