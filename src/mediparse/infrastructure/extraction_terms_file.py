@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.icd import EntityPrefixes, IcdVersion
@@ -30,6 +30,11 @@ class ReferenceTerms(BaseModel):
     procedures: dict[str, dict]
     health_factors: dict[str, _Prefixes]
     drugs: dict[str, _Drug]
+
+    @model_validator(mode="after")
+    def _valid_factors(self) -> ReferenceTerms:
+        _ = self.factors
+        return self
 
     @property
     def keys(self) -> dict[EntityClass, frozenset[str]]:

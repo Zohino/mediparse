@@ -74,6 +74,7 @@ wildcard_constraints:
 
 include: "rules/lemmatization.smk"
 include: "rules/cohort.smk"
+include: "rules/extraction.smk"
 include: "rules/experiment.smk"
 
 

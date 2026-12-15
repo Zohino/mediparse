@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 NO_DIAGNOSIS: Final = "NoDx"
 _COMBINATION_FLAG: Final = 2
 _FIELDS: Final = 3
+_FLAG_LENGTH: Final = 5
 
 
 class GemRow(NamedTuple):
@@ -52,6 +53,9 @@ def _parse(
             msg = f"Řádek GEMs nemá {_FIELDS} pole."
             raise InvalidInputError(msg)
         source, target, flags = fields
+        if len(flags) != _FLAG_LENGTH or not flags.isdecimal():
+            msg = "Řádek GEMs má neplatné příznaky."
+            raise InvalidInputError(msg)
         rows.append(
             GemRow(
                 source=IcdCode(version=source_version, code=source),

@@ -46,7 +46,7 @@ def test_invalid_ccs_is_refused(tmp_path: Path, kind: str) -> None:
     """Chyba veřejného archivu se přeloží na doménovou výjimku."""
     path = tmp_path / "ccs.zip"
     if kind == "corrupt":
-        path.write_text("broken")
+        path.write_text("broken", encoding="utf-8")
     if kind == "member":
         with ZipFile(path, "w"):
             pass

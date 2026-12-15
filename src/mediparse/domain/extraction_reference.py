@@ -11,8 +11,8 @@ from pydantic import BaseModel, ConfigDict
 
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
-from mediparse.domain.extraction_scope import EntityClass
-from mediparse.domain.icd import EntityPrefixes, IcdCode, IcdVersion
+from mediparse.domain.extraction_scope import EntityClass, ReferenceTable
+from mediparse.domain.icd import EntityPrefixes, IcdCode, IcdVersion, RawCode
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mimic_table import TableProvenance
 
@@ -148,3 +148,11 @@ class ReferenceManifest(BaseModel):
     notes: int
     counts: dict[EntityClass, dict[str, int]]
     invalid_codes: dict[str, int]
+
+
+@dataclass(frozen=True)
+class ReferenceLabels:
+    """Přiřazení odlišných surových hodnot k entitám podle zdrojové tabulky."""
+
+    codes: Mapping[ReferenceTable, Mapping[RawCode, frozenset[Entity]]]
+    drugs: Mapping[str | None, frozenset[Entity]]

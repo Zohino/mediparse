@@ -46,7 +46,7 @@ def test_icd_oracle(rules: ReferenceRules) -> None:
     counts = defaultdict(lambda: defaultdict(lambda: {"9": 0, "10": 0}))
     for cls, key, version, _ in pairs:
         counts[cls][key][version] += 1
-    expected = json.loads((FIXTURES / "icd-codes.json").read_text())
+    expected = json.loads((FIXTURES / "icd-codes.json").read_text(encoding="utf-8"))
     assert counts == expected["codes"]
     assert len(pairs) == expected["pairs"] == 78384
     assert (
@@ -95,7 +95,9 @@ def test_wrong_version(rules: ReferenceRules) -> None:
 
 def test_drug_oracle(rules: ReferenceRules) -> None:
     """Společné příklady léků odlišují vnitřní nedělitelnou mezeru."""
-    for name, key in json.loads((FIXTURES / "drug-names.json").read_text()):
+    for name, key in json.loads(
+        (FIXTURES / "drug-names.json").read_text(encoding="utf-8")
+    ):
         assert rules.drug_entities(name) == (
             frozenset() if key is None else {Entity(EntityClass.DRUGS, key)}
         )
