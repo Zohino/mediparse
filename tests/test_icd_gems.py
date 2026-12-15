@@ -183,7 +183,7 @@ def test_truncated_gem_flags_are_refused(tmp_path: Path) -> None:
     """Useknuté příznaky GEMs se odmítnou jako neplatný vstup."""
     path = tmp_path / "gems.txt"
     path.write_text("25000 E119 0", encoding="utf-8")
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match="neplatné příznaky"):
         read_gem_rows(path, IcdVersion.NINE, IcdVersion.TEN)
 
 
@@ -191,5 +191,5 @@ def test_empty_gems_are_refused(tmp_path: Path) -> None:
     """Prázdný GEMs není platná převodní mapa."""
     path = tmp_path / "gems.txt"
     path.write_text("", encoding="utf-8")
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match="prázdný"):
         read_gem_rows(path, IcdVersion.NINE, IcdVersion.TEN)

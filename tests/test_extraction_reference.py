@@ -7,7 +7,6 @@ import json
 import re
 from collections import defaultdict
 from dataclasses import replace
-from typing import TYPE_CHECKING
 
 import pytest
 
@@ -16,12 +15,7 @@ from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.icd_gems import read_gem_rows
-from mediparse.infrastructure.reference_rules_file import load_reference_rules
 from tests.reference_support import FIXTURES, ICD, reference_rules
-from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES, REPOSITORY_EXTRACTION_TERMS
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 @pytest.fixture(scope="module")
@@ -136,11 +130,10 @@ def test_drug_without_name(rules: ReferenceRules) -> None:
         )
 
 
-def test_duplicate_drug_name_is_rejected(tmp_path: Path) -> None:
+def test_duplicate_drug_name_is_rejected(rules: ReferenceRules) -> None:
     """Název heparin nesmí tiše připadnout warfarinu."""
-    terms = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text(encoding="utf-8"))
-    terms["drugs"]["warfarin"]["names"].append("heparin")
-    path = tmp_path / "terms.json"
-    path.write_text(json.dumps(terms), encoding="utf-8")
     with pytest.raises(InvalidInputError, match="heparin"):
-        load_reference_rules(path, candidates=REPOSITORY_DIAGNOSIS_CANDIDATES, icd=ICD)
+        replace(
+            rules,
+            drugs={**rules.drugs, "warfarin": (*rules.drugs["warfarin"], "heparin")},
+        )

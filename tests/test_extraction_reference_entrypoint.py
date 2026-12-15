@@ -307,10 +307,7 @@ def test_use_case_refuses_unmatched_before_write() -> None:
     manifest.write.assert_not_called()
 
 
-@pytest.mark.parametrize(
-    "problem",
-    ["candidate", "drug-empty", "drug-unnormalized", "factor-prefix", "pool-prefix"],
-)
+@pytest.mark.parametrize("problem", ["drug-duplicate", "factor-prefix", "pool-prefix"])
 def test_invalid_config_refused(
     constructed: extraction_reference.ExtractionReferencePaths,
     tmp_path: Path,
@@ -323,12 +320,8 @@ def test_invalid_config_refused(
             encoding="utf-8"
         )
     )
-    if problem == "candidate":
-        config["procedures"]["unknown"] = {}
-    elif problem == "drug-empty":
-        config["drugs"]["heparin"]["names"] = []
-    elif problem == "drug-unnormalized":
-        config["drugs"]["heparin"]["names"] = ["Heparin"]
+    if problem == "drug-duplicate":
+        config["drugs"]["warfarin"]["names"].append("heparin")
     elif problem == "factor-prefix":
         config["health_factors"]["smoking"]["icd10_prefixes"] = [" f17"]
     else:

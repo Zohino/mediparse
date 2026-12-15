@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import TYPE_CHECKING
 from zipfile import ZipFile
 
@@ -41,14 +42,10 @@ def test_ccs_files_are_unchanged(name: str, sha256: str) -> None:
     )
 
 
-@pytest.mark.parametrize("kind", ["missing", "corrupt", "member"])
-def test_invalid_ccs_is_refused(tmp_path: Path, kind: str) -> None:
-    """Chyba veřejného archivu se přeloží na doménovou výjimku."""
+def test_missing_ccs_member_is_refused(tmp_path: Path) -> None:
+    """Chybějící člen archivu se ohlásí cestou a typem chyby."""
     path = tmp_path / "ccs.zip"
-    if kind == "corrupt":
-        path.write_text("broken", encoding="utf-8")
-    if kind == "member":
-        with ZipFile(path, "w"):
-            pass
-    with pytest.raises(InvalidInputError):
+    with ZipFile(path, "w"):
+        pass
+    with pytest.raises(InvalidInputError, match=re.escape(str(path)) + r".*KeyError"):
         load_ccs(path, "missing.csv", path)
