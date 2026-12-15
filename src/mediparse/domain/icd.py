@@ -12,6 +12,9 @@ from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 from mediparse.domain.diagnosis import Diagnosis, PerDiagnosis
 
+type RawCode = tuple[str | None, str | None]
+type IcdPrefixes = Mapping[IcdVersion, tuple[str, ...]]
+
 _CODE: Final = re.compile(r"^[0-9A-Z]+$")
 
 
@@ -53,39 +56,8 @@ class DiagnosisCodes(BaseModel):
 
     @model_validator(mode="after")
     def _valid_prefixes(self) -> Self:
-        self._check_nonempty()
-        self._check_normalized()
-        self._check_disjoint()
+        validate_prefixes(self.prefixes)
         return self
-
-    def _check_nonempty(self) -> None:
-        for diagnosis, by_version in self.prefixes.items():
-            if not any(by_version.values()):
-                msg = f"Diagnóza {diagnosis.value} nemá žádnou předponu."
-                raise ValueError(msg)
-
-    def _check_normalized(self) -> None:
-        for by_version in self.prefixes.values():
-            for prefix in (p for ps in by_version.values() for p in ps):
-                if _normalized(prefix) != prefix:
-                    msg = f"Předpona {prefix!r} není normalizovaná (velká písmena, bez mezer)."
-                    raise ValueError(msg)
-
-    def _check_disjoint(self) -> None:
-        for version in IcdVersion:
-            owned = [
-                (diagnosis, prefix)
-                for diagnosis, by_version in self.prefixes.items()
-                for prefix in by_version.get(version, ())
-            ]
-            for (first, a), (second, b) in combinations(owned, 2):
-                if first is second or not (a.startswith(b) or b.startswith(a)):
-                    continue
-                msg = (
-                    f"Předpony {a} ({first.value}) a {b} ({second.value}) "
-                    f"se v ICD-{version.value} překrývají."
-                )
-                raise ValueError(msg)
 
     def representative(self, diagnosis: Diagnosis, version: IcdVersion) -> str | None:
         """Vybere reprezentativní kód diagnózy ve zvolené verzi.
@@ -102,7 +74,81 @@ class DiagnosisCodes(BaseModel):
         Returns:
             Diagnóza nebo None, když kód nepatří do žádné skupiny.
         """
-        for diagnosis, by_version in self.prefixes.items():
-            if code.code.startswith(by_version.get(code.version, ())):
-                return diagnosis
+        return prefix_key(self.prefixes, code)
+
+
+def validate_prefixes[K](prefixes: Mapping[K, IcdPrefixes]) -> None:
+    """Ověří neprázdné, normalizované a navzájem oddělené předpony.
+
+    Raises:
+        ValueError: Předpony jsou prázdné, nenormalizované nebo se překrývají.
+    """
+    for key, by_version in prefixes.items():
+        if not any(by_version.values()):
+            msg = f"Entita {key} nemá žádnou předponu."
+            raise ValueError(msg)
+        for prefix in (p for ps in by_version.values() for p in ps):
+            if _normalized(prefix) != prefix:
+                msg = "Předpona není normalizovaná (velká písmena, bez mezer)."
+                raise ValueError(msg)
+    for version in IcdVersion:
+        owned = [
+            (key, p)
+            for key, versions in prefixes.items()
+            for p in versions.get(version, ())
+        ]
+        for (first, a), (second, b) in combinations(owned, 2):
+            if first != second and (a.startswith(b) or b.startswith(a)):
+                msg = f"Předpony {a} ({first}) a {b} ({second}) se překrývají."
+                raise ValueError(msg)
+
+
+def prefix_key[K](prefixes: Mapping[K, IcdPrefixes], code: IcdCode) -> K | None:
+    """Najde vlastníka předpony kódu ve stejné verzi.
+
+    Returns:
+        Klíč entity nebo None.
+    """
+    return next(
+        (
+            key
+            for key, versions in prefixes.items()
+            if code.code.startswith(versions.get(code.version, ()))
+        ),
+        None,
+    )
+
+
+class EntityPrefixes(BaseModel):
+    """Předpony libovolných entit podle verze ICD."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+    prefixes: Mapping[str, IcdPrefixes]
+
+    @model_validator(mode="after")
+    def _valid(self) -> Self:
+        validate_prefixes(self.prefixes)
+        return self
+
+    def key_of(self, code: IcdCode) -> str | None:
+        """Najde entitu podle předpony.
+
+        Returns:
+            Klíč entity nebo None.
+        """
+        return prefix_key(self.prefixes, code)
+
+
+def parse_raw_code(raw: RawCode) -> IcdCode | None:
+    """Převede surovou dvojici verze a kódu.
+
+    Returns:
+        Platný kód nebo None pro neplatnou dvojici.
+    """
+    version, code = raw
+    if version is None or code is None:
+        return None
+    try:
+        return IcdCode(version=IcdVersion(int(version)), code=code)
+    except ValueError:
         return None

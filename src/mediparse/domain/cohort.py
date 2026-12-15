@@ -11,15 +11,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from mediparse.domain.diagnosis import Diagnosis, PerDiagnosis
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
-from mediparse.domain.icd import DiagnosisCodes, IcdCode, IcdVersion
+from mediparse.domain.icd import DiagnosisCodes, RawCode, parse_raw_code
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mimic_table import TableProvenance
 from mediparse.domain.min_cell import MIN_CELL, below_min_cell
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
-
-type RawCode = tuple[str | None, str | None]
 
 
 class InputCorpusRule(BaseModel):
@@ -38,16 +36,6 @@ class CodeLabels:
     invalid: int
 
 
-def _parsed(raw: RawCode) -> IcdCode | None:
-    version, code = raw
-    if version is None or code is None:
-        return None
-    try:
-        return IcdCode(version=IcdVersion(int(version)), code=code)
-    except ValueError:
-        return None
-
-
 def label_codes(raw: Iterable[RawCode], codes: DiagnosisCodes) -> CodeLabels:
     """Přiřadí diagnózu každé odlišné dvojici verze a kódu.
 
@@ -60,7 +48,7 @@ def label_codes(raw: Iterable[RawCode], codes: DiagnosisCodes) -> CodeLabels:
     diagnoses: dict[RawCode, Diagnosis] = {}
     invalid = 0
     for pair in set(raw):
-        code = _parsed(pair)
+        code = parse_raw_code(pair)
         if code is None:
             invalid += 1
             continue

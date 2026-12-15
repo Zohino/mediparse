@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis, PerDiagnosis
-from mediparse.domain.icd import DiagnosisCodes, IcdVersion
+from mediparse.domain.icd import DiagnosisCodes, EntityPrefixes, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.input_file import parse_config_file
 
@@ -247,3 +247,26 @@ class CandidatesNormalizations:
             Normalizace nebo None pro neupravený text.
         """
         return text_normalization(self.candidates, level)
+
+
+def load_candidate_prefixes(path: Path) -> EntityPrefixes:
+    """Načte předpony všech kandidátů diagnóz.
+
+    Returns:
+        Předpony celého poolu.
+    """
+    return parse_config_file(path, _parse_prefixes)
+
+
+def _parse_prefixes(text: str) -> EntityPrefixes:
+    candidates = _Candidates.model_validate_json(text).candidates
+    parsed = {key: _Prefixes.model_validate(value) for key, value in candidates.items()}
+    return EntityPrefixes(
+        prefixes={
+            key: {
+                IcdVersion.NINE: value.icd9_prefixes,
+                IcdVersion.TEN: value.icd10_prefixes,
+            }
+            for key, value in parsed.items()
+        }
+    )

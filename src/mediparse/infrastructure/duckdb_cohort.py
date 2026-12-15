@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator, Mapping
     from pathlib import Path
 
-    from mediparse.domain.cohort import RawCode
+    from mediparse.domain.icd import RawCode
 
 BATCH_ROWS: Final = 4096
 LANGUAGE: Final = Language.EN

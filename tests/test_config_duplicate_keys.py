@@ -12,6 +12,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure import data_access_rules
 from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.diagnosis_candidates_file import (
+    load_candidate_prefixes,
     load_diagnosis_codes,
     load_diagnosis_variants,
     load_text_normalization,
@@ -40,6 +41,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG_LOADERS = (
+    pytest.param(
+        "diagnosis_candidates.json", load_candidate_prefixes, id="candidate-prefixes"
+    ),
     pytest.param(
         "decision_rule.json",
         load_decision_rule,

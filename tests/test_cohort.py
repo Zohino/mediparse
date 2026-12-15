@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import TYPE_CHECKING
 
 import pytest
 from pydantic import ValidationError
@@ -12,7 +13,6 @@ from mediparse.domain.cohort import (
     CohortManifest,
     FunnelStep,
     FunnelStepName,
-    RawCode,
     ensure_publishable,
     label_codes,
 )
@@ -29,6 +29,9 @@ from tests.cohort_support import (
     UNIQUE,
     make_counts,
 )
+
+if TYPE_CHECKING:
+    from mediparse.domain.icd import RawCode
 
 
 def test_valid_codes_of_both_versions_get_diagnosis() -> None:

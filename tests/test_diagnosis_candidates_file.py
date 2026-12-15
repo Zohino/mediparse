@@ -13,6 +13,7 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.diagnosis_candidates_file import (
+    load_candidate_prefixes,
     load_diagnosis_codes,
     load_diagnosis_variants,
     load_text_normalization,
@@ -387,3 +388,13 @@ def test_repository_misspellings_are_one_edit_from_their_targets() -> None:
                     "SELECT damerau_levenshtein(?, ?)", [form, target]
                 ).fetchone()
                 assert distance == (1,), (diagnosis, form, target, distance)
+
+
+def test_all_candidate_prefixes() -> None:
+    """Celý pool obsahuje i diagnózy mimo pětici."""
+    prefixes = load_candidate_prefixes(REPOSITORY_DIAGNOSIS_CANDIDATES)
+    assert len(prefixes.prefixes) == 10
+    assert (
+        prefixes.key_of(IcdCode(version=IcdVersion.TEN, code="I509")) == "heart_failure"
+    )
+    assert prefixes.key_of(IcdCode(version=IcdVersion.NINE, code="5849")) == "aki"
