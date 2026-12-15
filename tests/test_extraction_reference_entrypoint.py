@@ -6,6 +6,7 @@ import hashlib
 import json
 from contextlib import nullcontext
 from dataclasses import replace
+from functools import partial
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -391,18 +392,25 @@ def test_reference_spill_follows_output(
     assert (source.out.parent / "duckdb-tmp").is_dir()
 
 
+@pytest.mark.parametrize(
+    "table", [ReferenceTable.DIAGNOSES_ICD, ReferenceTable.PRESCRIPTIONS]
+)
 def test_reference_missing_column_masks_cells(
     constructed: extraction_reference.ExtractionReferencePaths,
+    table: ReferenceTable,
 ) -> None:
     """Chyba sloupce nese jen typ chyby a nemá řetězenou příčinu."""
-    write_string_table(
-        constructed.diagnoses,
-        ("hadm_id", "icd_version"),
-        [{"hadm_id": "SYNTHETIC_CELL_CANARY", "icd_version": "10"}],
-    )
+    is_diagnosis_table = table is ReferenceTable.DIAGNOSES_ICD
+    path = constructed.diagnoses if is_diagnosis_table else constructed.prescriptions
+    columns = ("hadm_id", "icd_version") if is_diagnosis_table else ("hadm_id",)
+    row = dict.fromkeys(columns, "10")
+    row["hadm_id"] = "SYNTHETIC_CELL_CANARY"
+    write_string_table(path, columns, [row])
+    source = _reference_source(constructed)
+    read = partial(source.codes, table) if is_diagnosis_table else source.drug_names
     with pytest.raises(InvalidInputError) as caught:
-        _reference_source(constructed).codes(ReferenceTable.DIAGNOSES_ICD)
-    assert str(caught.value) == "Tabulku diagnoses_icd nelze číst: BinderException."
+        read()
+    assert str(caught.value) == f"Tabulku {table.value} nelze číst: BinderException."
     assert "SYNTHETIC_CELL_CANARY" not in str(caught.value)
     assert caught.value.__cause__ is None
 
