@@ -120,12 +120,6 @@ def test_tables_have_string_columns_and_synthetic_urls(
         discharge.with_name("prescriptions.parquet"),
     ):
         assert all(field.type == pa.string() for field in pq.read_schema(path))
-    for path in (
-        discharge,
-        diagnoses,
-        discharge.with_name("procedures_icd.parquet"),
-        discharge.with_name("prescriptions.parquet"),
-    ):
         written = json.loads(provenance_path(path).read_text(encoding="utf-8"))
         assert written == {
             "source": f"https://mediparse.invalid/synthetic/{path.stem}",
