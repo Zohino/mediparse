@@ -202,6 +202,14 @@ def test_invalid_categories_rejected(
         ),
         (lambda data: data["pool"].update(extra=True), "Extra inputs"),
         (lambda data: data["pool"]["by_threshold"].append(""), "at least 1"),
+        (
+            lambda data: data["pool"].update(exceptions=["pneumonia", "pneumonia"]),
+            "duplicitní diagnózy",
+        ),
+        (
+            lambda data: data["pool"].update(by_threshold=[]),
+            "klasifikace: atrial_fibrillation, ckd, copd, diabetes",
+        ),
     ],
     ids=[
         "zero-threshold",
@@ -221,12 +229,14 @@ def test_invalid_categories_rejected(
         "pool-exception-outside-classification",
         "pool-extra",
         "pool-empty-key",
+        "pool-duplicate-exception",
+        "pool-missing-order",
     ],
 )
 def test_invalid_selection_rejected(
     tmp_path: Path, modify: Callable[[dict[str, Any]], object], message: str
 ) -> None:
-    """Výběr vyžaduje úplné třídy, platný práh a jedinečné entity."""
+    """Výběr vyžaduje úplné třídy, platný práh a jedinečné entity i úplný pool."""
     data: dict[str, Any] = {
         "pool": {
             "by_threshold": ["diabetes", "copd", "ckd", "atrial_fibrillation"],
