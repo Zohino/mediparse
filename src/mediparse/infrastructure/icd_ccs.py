@@ -23,6 +23,7 @@ def load_ccs(icd9: Path, member: str, icd10: Path) -> dict[IcdCode, str]:
     Raises:
         InvalidInputError: Archiv nebo jeho člen chybí nebo je poškozený.
     """
+    # ICD-9 má před hlavičkou ještě řádek s poznámkou, ICD-10 začíná hlavičkou.
     return _load_member(icd9, member, IcdVersion.NINE, 2) | _load_member(
         icd10, icd10.stem + ".csv", IcdVersion.TEN, 1
     )
