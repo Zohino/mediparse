@@ -12,10 +12,10 @@ from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
-    from pathlib import Path
+    from importlib.resources.abc import Traversable
 
 
-def parse_file[T](path: Path, parse: Callable[[str], T]) -> T:
+def parse_file[T](path: Traversable, parse: Callable[[str], T]) -> T:
     """Přečte soubor v UTF-8 a předá jeho text parseru.
 
     Returns:
@@ -29,7 +29,7 @@ def parse_file[T](path: Path, parse: Callable[[str], T]) -> T:
         return parse(path.read_text(encoding="utf-8"))
 
 
-def parse_config_file[T](path: Path, parse: Callable[[str], T]) -> T:
+def parse_config_file[T](path: Traversable, parse: Callable[[str], T]) -> T:
     """Přečte config JSON psaný člověkem a odmítne opakovaný klíč.
 
     Args:
@@ -48,14 +48,14 @@ def parse_config_file[T](path: Path, parse: Callable[[str], T]) -> T:
     def strict(text: str) -> T:
         # Validace přeloží i syntaktickou chybu; json.loads by propustil JSONDecodeError.
         result = parse(text)
-        reject_duplicate_keys(text)
+        _reject_duplicate_keys(text)
         return result
 
     return parse_file(path, strict)
 
 
 @contextmanager
-def input_errors(path: Path) -> Generator[None]:
+def input_errors(path: Traversable) -> Generator[None]:
     """Přeloží chyby čtení a validace vstupního souboru na doménovou výjimku.
 
     Yields:
@@ -77,7 +77,7 @@ def input_errors(path: Path) -> Generator[None]:
         raise InvalidInputError(msg) from error
 
 
-def reject_duplicate_keys(text: str) -> None:
+def _reject_duplicate_keys(text: str) -> None:
     """Odmítne opakované klíče v syntakticky platném JSON.
 
     Raises:

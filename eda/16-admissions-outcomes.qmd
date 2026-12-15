@@ -1,7 +1,7 @@
 ---
 title: "Explorační analýza datové sady: přijetí, výsledky a ambulantní měření"
 abstract: |
-  Šestnáctý sešit popisuje přijetí, délku pobytu a úmrtnost vstupního korpusu. Zjišťuje pokrytí zpráv ambulantními měřeními omr v hospitalizaci, od 30 dní před přijetím a kdykoli v historii pacienta. Předem stanovené pravidlo alespoň 1 % zpráv v hospitalizaci poskytuje podklad pro S68; rozsah extrakce podle D30 se nemění.
+  Šestnáctý sešit popisuje přijetí, délku pobytu a úmrtnost vstupního korpusu. Zjišťuje pokrytí zpráv ambulantními měřeními omr v hospitalizaci, od 30 dní před přijetím a kdykoli v historii pacienta. Předem stanovené pravidlo alespoň 1 % zpráv v hospitalizaci poskytlo podklad pro S68; měření omr zůstávají podle D30 mimo rozsah extrakce.
 ---
 
 ```{r}
@@ -34,7 +34,7 @@ filled <- sum(categories$n[categories$atribut == "Kam" & categories$kategorie !=
 
 # Úvod {#sec-uvod}
 
-Sešit popisuje charakteristiky přijetí a výsledky hospitalizací vstupního korpusu. Měří, zda má hodnota vitální funkce nebo antropometrického údaje ve zprávě nezávislý strukturovaný protějšek v téže epizodě, a vyplněnost místa propuštění. Výsledky jsou podkladem pro S68; rozsah extrakce podle ADR D30 zůstává u diagnóz, výkonů a léků.
+Sešit popisuje charakteristiky přijetí a výsledky hospitalizací vstupního korpusu. Měří, zda má hodnota vitální funkce nebo antropometrického údaje ve zprávě nezávislý strukturovaný protějšek v téže epizodě, a vyplněnost místa propuštění. Podle ADR D30 zůstávají měření `omr` i místo propuštění mimo rozsah extrakce, která zahrnuje diagnózy, symptomy, výkony a léky.
 
 # Data a metody {#sec-metody}
 
@@ -124,11 +124,11 @@ export_table(omr_table(prevalence),
 
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
-- **Protějšky pro S68.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % zpráv v hospitalizaci splňují: ", if (nrow(candidates)) join_labels(candidates$kandidat) else "žádné měření", ".") else "Protějšky nelze posoudit: korpus je prázdný."` Rozsah D30 se nemění; jde o podklad pro rozhodnutí v S68.
+- **Protějšky pro S68.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % zpráv v hospitalizaci splňují: ", if (nrow(candidates)) join_labels(candidates$kandidat) else "žádné měření", ".") else "Protějšky nelze posoudit: korpus je prázdný."` Měření `omr` zůstávají podle D30 mimo rozsah extrakce.
 - **Přínos širších oken.** `r if (summary$notes > 0) window_gain_text(prevalence, summary$notes) else "Přírůstky pokrytí nelze určit: korpus je prázdný."` Širší okno může připojit hodnotu z jiné epizody.
 - **Rozdíly ér.** `r era_gap_text(gaps, gaps$gaps$kandidat, "dostupnost ambulantních záznamů a populaci")`
 - **Normalizace slotu.** `r if (nrow(omr_name_rows)) "Tabulka názvů ukazuje převoditelnost a kvantily variant s jednotkou i bez jednotky v názvu. Před případnou extrakcí je třeba ověřit jednotky, sjednotit varianty a ošetřit nepřevoditelné hodnoty; souhrn tlaku zachycuje jen systolickou složku." else "Jednotky a převoditelnost nelze posoudit: pacienti korpusu nemají řádky omr."`
-- **Místo propuštění.** `r if (summary$notes > 0) paste0("Vyplněnou hodnotu má ", percent_label(filled, summary$notes), " zpráv korpusu.") else "Vyplněnost nelze určit: korpus je prázdný."` Sekce Místo určení po propuštění (Discharge Disposition) v sešitu 9 dává textový protějšek; tento podíl je podklad pro S68, bez pravidla výběru.
+- **Místo propuštění.** `r if (summary$notes > 0) paste0("Vyplněnou hodnotu má ", percent_label(filled, summary$notes), " zpráv korpusu.") else "Vyplněnost nelze určit: korpus je prázdný."` Sekce Místo určení po propuštění (Discharge Disposition) v sešitu 9 dává textový protějšek; tento podíl je jen popisný, místo propuštění zůstává podle D30 mimo rozsah extrakce.
 - **Popis korpusu.** `r if (summary$notes > 0) "Typ přijetí, délka pobytu a úmrtnost popisují korpus; extrakčními entitami nejsou." else "Typ přijetí, délku pobytu a úmrtnost nelze shrnout: korpus je prázdný. Extrakčními entitami nejsou."`
 
 # Omezení {#sec-omezeni}

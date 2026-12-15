@@ -31,7 +31,7 @@ missing <- candidates$kandidat[candidates$kandidat %in% ccs$icd10_missing]
 
 # Úvod {#sec-uvod}
 
-Čtrnáctý sešit zjišťuje, jaké výkony mají nezávislý strukturovaný protějšek pro extrakci z propouštěcích zpráv. Cílem je popsat pokrytí, četnost a rozdíly ér a předat kandidátní kategorie sešitu S67, který změří zmínky v textu a p(icd|mention).
+Čtrnáctý sešit zjišťuje, jaké výkony mají nezávislý strukturovaný protějšek pro extrakci z propouštěcích zpráv. Cílem je popsat pokrytí, četnost a rozdíly ér a předat kandidátní kategorie [sešitu 17](17-entity-mentions.qmd), který měří jejich zmínky v textu a P(kód+ | zmínka).
 
 Výstupy obsahují jen agregáty. Počty kategorií CCS se zveřejňují přesně: CCS je pevný veřejný číselník. Práh deseti zpráv platí jen pro plné kódy ICD a jejich názvy z dat, nikoli pro kategorie CCS nebo počty skupin pacientů.
 
@@ -147,14 +147,14 @@ export_figure(plot, height_cm = 20)
 
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
-- **Kandidáti extrakce pro S67.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % zpráv splňují: ", join_labels(candidates$nazev), ". S67 změří jejich zmínky v textu a p(icd|mention).") else "Kandidáty nelze vybrat: korpus je prázdný."`
+- **Kandidáti extrakce pro S67.** `r if (summary$notes > 0) paste0("Pravidlo alespoň 1 % zpráv splňují: ", join_labels(candidates$nazev), ". Jejich zmínky v textu a P(kód+ | zmínka) měří [sešit 17](17-entity-mentions.qmd).") else "Kandidáty nelze vybrat: korpus je prázdný."`
 - **Rozdíly ér.** `r era_gap_text(gaps, label_of(gaps$gaps$kandidat), "beta mapu nebo kódovací praxi a populaci")`
 - **Kategorie bez PCS.** `r if (length(missing) == 0L) "Žádný kandidát nepatří mezi kategorie bez protějšku PCS." else paste0("Kandidáti z kategorií bez protějšku PCS: ", join_labels(label_of(missing)), ". U nich je rozdíl ér daný mapou.")`
 - **Prázdný slot.** `r if (summary$notes > 0) paste0("Bez výkonu je ", percent_label(summary$notes - summary$with_procedure, summary$notes), " zpráv. Prázdný slot výkonu je u nich platný stav, ne chyba extrakce.") else "Podíl zpráv bez výkonu nelze určit: korpus je prázdný."`
-- **Nezmapované výkony.** `r if (nrow(coverage)) paste0(join_labels(paste0("ICD-", coverage$version, ": ", percent_label(coverage$rows - coverage$mapped, coverage$rows))), " řádků není zmapováno.", if (any(coverage$rows > coverage$mapped)) " S67 musí počítat s neúplností reference." else " Všechny řádky výkonů jsou zmapované.") else "Pokrytí mapou nelze určit: nejsou řádky výkonů."`
+- **Nezmapované výkony.** `r if (nrow(coverage)) paste0(join_labels(paste0("ICD-", coverage$version, ": ", percent_label(coverage$rows - coverage$mapped, coverage$rows))), " řádků není zmapováno.", if (any(coverage$rows > coverage$mapped)) " Shoda v sešitu 17 proto stojí na neúplné referenci." else " Všechny řádky výkonů jsou zmapované.") else "Pokrytí mapou nelze určit: nejsou řádky výkonů."`
 
 # Omezení {#sec-omezeni}
 
-Kód výkonu nedokládá zmínku v textu; shodu změří S67. CCS pro PCS je beta a končí FY2020, takže pozdější kódy mohou zůstat nezmapované. Tabulka `hcpcsevents` se nestahuje. Kategorie CCS seskupují výkony různé klinické povahy a nejsou automaticky jednou extrahovatelnou entitou. Anglické názvy jsou pouze výchozím termínem pro hledání v textu, nikoli hotovým seznamem synonym.
+Kód výkonu nedokládá zmínku v textu; shodu měří [sešit 17](17-entity-mentions.qmd). CCS pro PCS je beta a končí FY2020, takže pozdější kódy mohou zůstat nezmapované. Tabulka `hcpcsevents` se nestahuje. Kategorie CCS seskupují výkony různé klinické povahy a nejsou automaticky jednou extrahovatelnou entitou. Anglické názvy jsou pouze výchozím termínem pro hledání v textu, nikoli hotovým seznamem synonym.
 
 {{< include _partials/appendix.qmd >}}

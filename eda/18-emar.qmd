@@ -98,10 +98,7 @@ export_table(data.frame(udalost = events$kategorie, zpravy = number_text(events$
 
 Záznam má `r percent_label(summary$zaznam, summary$pokryte)` a podání podle stanoveného predikátu `r percent_label(summary$podani, summary$pokryte)` pokrytých předpisových dvojic. Rozdíl mezi mezemi zahrnuje dokumentované události bez prokázaného podání. Absence podání podle predikátu sama neprokazuje, že lék pacient nedostal.
 
-Pro S68b zůstávají dvě možnosti, mezi nimiž rozhodne uživatel nad reálným renderem:
-
-- **Reference zůstane `prescriptions`**, s podílem objednávek bez doloženého podání jako limitací.
-- **Reference přejde na podání v `emar`**, s omezením na pokrytá období a posouzením postupného zavádění systému.
+Referencí léků v nemocnici zůstává `prescriptions`, protože předpis má téměř každá zpráva vstupního korpusu ([sešit 15](15-drugs.qmd)) a předpisy jsou ve všech obdobích. Podání v `emar` by referenci omezilo na pokryté zprávy a část podání na JIP v něm chybí. Objednávky bez doloženého podání jsou limitací reference.
 
 Všechny entity včetně nul jsou seřazené podle klíče a uložené v `results/eda/18-emar/podani-entit.json` se sloupci `klic`, `predpis`, `pokryte`, `zaznam`, `podani`. Tento sešit referenci léků ani výběr entit nemění.
 

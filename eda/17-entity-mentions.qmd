@@ -170,15 +170,15 @@ class_table("hospital_medications")
 
 Mediány P(kód+ | zmínka) jsou: `r join_labels(sprintf("%s %s", tolower(summary$kategorie), percent_label(summary$median_p_icd_zminka, 1)))`. Mediány P(zmínka | kód+) jsou: `r join_labels(sprintf("%s %s", tolower(summary$kategorie), percent_label(summary$median_p_zminka_icd, 1)))`.
 
-Počty všech entit se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. S68b nad nimi zvolí práh P(kód+ | zmínka) a vybere entity extrakce. Tento sešit práh nestanovuje. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
+Počty všech entit se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. Tento sešit práh nestanovuje. Výběr entit extrakce nad těmito počty zapisuje `config/extraction_entities.json`: diagnózy, výkony a léky v nemocnici vybírá práh na P(kód+ | tvrzení), protože extrakce hlásí až tvrzenou entitu, a symptomy práh na P(tvrzení | kód+), protože se kódují neúplně. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
 
 # Omezení {#sec-omezeni}
 
-Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | kód+). Discharge Medications obsahuje i pokračující domácí léky. Reference `prescriptions` zachycuje objednávky léků v hospitalizaci, nikoli jejich podání; lék jen na propouštěcím seznamu bez objednávky je zmínka bez kódu. Výkon v textu může patřit dřívější hospitalizaci. Symptomy se kódují neúplně, takže P(kód+ | zmínka) podhodnocuje přesnost zmínky; S68b to musí při výběru zohlednit.
+Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | kód+). Discharge Medications obsahuje i pokračující domácí léky. Reference `prescriptions` zachycuje objednávky léků v hospitalizaci, nikoli jejich podání; lék jen na propouštěcím seznamu bez objednávky je zmínka bez kódu. Výkon v textu může patřit dřívější hospitalizaci. Symptomy se kódují neúplně, takže P(kód+ | zmínka) podhodnocuje přesnost zmínky; výběr entit je proto měří podle P(tvrzení | kód+).
 
 Výrazy napsal jazykový model z definic, nejsou z validovaného lexikonu. Zkratky jsou víceznačné. Domácí medikace a alergie se neověřují, protože pro ně MIMIC-IV nemá referenční tabulku. Oddíl pod hlavičkou mimo lexikon (například Home Medications) patří předchozí rozpoznané části. Hranicí oddílu je první výskyt hlavičky: opakovaný oddíl Allergies nebo Medications on Admission zůstane v textu předchozí části, stejně jako zbytek stripu v sešitu 9. U kategorií s kódy pod předponami poolu snižuje odečet poolu i P(kód+ | zmínka) obecných výrazů: „arrhythmia“ u zprávy jen s fibrilací síní zůstává zmínkou bez kódu této entity, protože entita je pojmově užší než slovo.
 
-Negace je dolní odhad jako v sešitu 8: nepozná negaci za termínem, hypotézy ani časovost; hladové okno může naopak vyříznout i kladnou zmínku. Měří se celý vstupní korpus včetně evaluačních pacientů, takže výběr entit v S68b je vidí (riziko D41). Výrazy se po měření nemění.
+Negace je dolní odhad jako v sešitu 8: nepozná negaci za termínem, hypotézy ani časovost; hladové okno může naopak vyříznout i kladnou zmínku. Měří se celý vstupní korpus včetně evaluačních pacientů, takže výběr entit je vidí (riziko D41). Výrazy se po měření nemění.
 
 ```{r}
 #| label: shoda-entit
