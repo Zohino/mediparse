@@ -122,9 +122,7 @@ class DuckDbCohort:
         """
         with (
             closing(self.connect()) as con,
-            duckdb_errors(
-                f"Tabulka {self.diagnoses} nejde číst", errors=(duckdb.Error,)
-            ),
+            duckdb_errors(f"Tabulka {self.diagnoses} nejde číst"),
         ):
             return con.execute(
                 "SELECT DISTINCT icd_version, icd_code FROM diagnoses_icd"
@@ -143,7 +141,6 @@ class DuckDbCohort:
         with closing(self.connect()) as con:
             with duckdb_errors(
                 f"Kohortu nelze sestavit z {self.discharge} a {self.diagnoses}",
-                errors=(duckdb.Error,),
             ):
                 _select(con, labels, self.min_chars)
                 counts = _counts(con)

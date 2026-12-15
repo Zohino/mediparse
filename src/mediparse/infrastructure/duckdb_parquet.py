@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 # Spill leží vedle dat pod resources/mimic, kam míří deny pravidla pro dočasná data.
 SPILL_DIRECTORY: Final = "duckdb-tmp"
+_TABLE_ERRORS: Final = (duckdb.Error, OSError, ValueError)
 
 
 def create_parquet_view(con: duckdb.DuckDBPyConnection, name: str, path: Path) -> None:
@@ -62,7 +63,6 @@ def duckdb_errors(
     message: str,
     *,
     output: Path | None = None,
-    errors: tuple[type[Exception], ...] = (duckdb.Error, OSError, ValueError),
 ) -> Generator[None]:
     """Přeloží technické chyby bez hodnot buněk a uklidí neúspěšný výstup.
 
@@ -74,7 +74,7 @@ def duckdb_errors(
     """
     try:
         yield
-    except errors as error:
+    except _TABLE_ERRORS as error:
         if output is None and isinstance(error, InvalidInputError):
             raise
         if output is not None:
