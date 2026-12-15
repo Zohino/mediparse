@@ -37,6 +37,19 @@ def normalized_drug_name(name: str) -> str:
     return re.sub(r"[\t\n\f\r ]+", " ", name).strip().lower()
 
 
+def symptom_group(code: IcdCode) -> str | None:
+    """Určí skupinu symptomu v klasifikaci ICD-10.
+
+    Returns:
+        První tři znaky kódu kapitoly R, jinak None.
+    """
+    return (
+        code.code[:3]
+        if code.version is IcdVersion.TEN and code.code.startswith("R")
+        else None
+    )
+
+
 @dataclass(frozen=True)
 class ReferenceRules:
     """Veřejné mapy a kandidáti určující reference bez závislosti na tabulkách."""
@@ -114,8 +127,8 @@ class ReferenceRules:
             if (key := prefixes.key_of(code)) is not None:
                 entities.add(Entity(cls, key))
         symptoms = (
-            frozenset({code.code[:3]})
-            if code.version is IcdVersion.TEN and code.code.startswith("R")
+            frozenset({group})
+            if (group := symptom_group(code)) is not None
             else self.symptoms.get(code, frozenset())
         )
         if (
