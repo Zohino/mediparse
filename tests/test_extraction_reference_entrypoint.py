@@ -69,27 +69,23 @@ def _table(
 
 @pytest.fixture
 def constructed(tmp_path: Path) -> extraction_reference.ExtractionReferencePaths:
-    """Připraví dvě zprávy jedné hospitalizace a jednu bez entit.
+    """Připraví sdílenou hospitalizaci, zprávu bez kódů a zprávu s cizí verzí ICD.
 
     Returns:
         Cesty ke konstruovaným tabulkám.
     """
     paths = _paths(tmp_path)
-    _table(
-        paths.cohort,
-        ("note_id",),
-        [
-            {"note_id": key}
-            for key in ("synthetic-note-a", "synthetic-note-b", "synthetic-note-c")
-        ],
-    )
+    admissions = {
+        "synthetic-note-a": "h",
+        "synthetic-note-b": "h",
+        "synthetic-note-c": "empty",
+        "synthetic-note-other-era": "other-era",
+    }
+    _table(paths.cohort, ("note_id",), [{"note_id": key} for key in admissions])
     _table(
         paths.discharge,
         ("note_id", "hadm_id"),
-        [
-            {"note_id": key, "hadm_id": "h" if key != "synthetic-note-c" else "empty"}
-            for key in ("synthetic-note-a", "synthetic-note-b", "synthetic-note-c")
-        ],
+        [{"note_id": key, "hadm_id": hadm} for key, hadm in admissions.items()],
     )
     diagnoses: list[dict[str, str | None]] = [
         {"hadm_id": "h", "icd_version": str(version), "icd_code": code}
@@ -107,6 +103,7 @@ def constructed(tmp_path: Path) -> extraction_reference.ExtractionReferencePaths
         )
     ]
     diagnoses.extend([
+        {"hadm_id": "other-era", "icd_version": "9", "icd_code": "I10"},
         {"hadm_id": None, "icd_version": "10", "icd_code": "I10"},
         {"hadm_id": "other", "icd_version": "10", "icd_code": "I10"},
         {"hadm_id": "h", "icd_version": "unknown", "icd_code": "private-cell"},
@@ -159,7 +156,7 @@ def test_constructed_reference(
     assert table.schema.names == ["note_id", "entity_class", "entity"]
     assert all(not field.nullable for field in table.schema)
     manifest = json.loads(constructed.manifest.read_text(encoding="utf-8"))
-    assert manifest["notes"] == 3
+    assert manifest["notes"] == 4
     assert manifest["invalid_codes"] == {"diagnoses_icd": 1, "procedures_icd": 0}
     assert sum(sum(values.values()) for values in manifest["counts"].values()) == 16
     assert {cls: len(values) for cls, values in manifest["counts"].items()} == {
