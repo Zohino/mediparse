@@ -4,6 +4,7 @@
     "diagnoses": "code_given_assertion",
     "symptoms": "assertion_given_code",
     "procedures": "code_given_assertion",
+    "health_factors": "code_given_assertion",
     "drugs": "code_given_assertion"
   },
   "pool": {
@@ -110,6 +111,24 @@
       "37",
       "88",
       "4"
+    ],
+    "health_factors": [
+      "smoking",
+      "palliative_care",
+      "dnr",
+      "chemotherapy",
+      "radiotherapy",
+      "homelessness",
+      "nonadherence",
+      "mrsa_carrier",
+      "long_term_anticoagulants",
+      "long_term_antiplatelets",
+      "long_term_nsaids",
+      "long_term_antibiotics",
+      "long_term_steroids",
+      "long_term_aspirin",
+      "long_term_insulin",
+      "long_term_bisphosphonates"
     ],
     "drugs": [
       "acetaminophen",

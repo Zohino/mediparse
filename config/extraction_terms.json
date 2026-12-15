@@ -320,7 +320,6 @@
         "substance abuse",
         "drug dependence",
         "cocaine abuse",
-        "nicotine dependence",
         "opioid withdrawal",
         "substance use disorder"
       ],
@@ -2249,6 +2248,301 @@
         "IABP",
         "LVAD"
       ]
+    }
+  },
+  "health_factors": {
+    "smoking": {
+      "label_cs": "Kouření a užívání tabáku",
+      "icd9_prefixes": [
+        "3051",
+        "V1582"
+      ],
+      "icd10_prefixes": [
+        "F172",
+        "Z720",
+        "Z87891"
+      ],
+      "keywords_en": [
+        "current smoker",
+        "former smoker",
+        "active smoker",
+        "ex-smoker",
+        "heavy smoker",
+        "smokes cigarettes",
+        "smoking history",
+        "history of smoking",
+        "quit smoking",
+        "cigarette smoking",
+        "tobacco use",
+        "tobacco abuse",
+        "tobacco dependence",
+        "nicotine dependence",
+        "pack-year",
+        "pack-years",
+        "pack year",
+        "pack years"
+      ],
+      "acronyms_en": []
+    },
+    "palliative_care": {
+      "label_cs": "Paliativní péče",
+      "icd9_prefixes": [
+        "V667"
+      ],
+      "icd10_prefixes": [
+        "Z515"
+      ],
+      "keywords_en": [
+        "palliative care",
+        "hospice",
+        "comfort care",
+        "comfort measures"
+      ],
+      "acronyms_en": [
+        "CMO"
+      ]
+    },
+    "dnr": {
+      "label_cs": "Zákaz resuscitace (DNR)",
+      "icd9_prefixes": [
+        "V4986"
+      ],
+      "icd10_prefixes": [
+        "Z66"
+      ],
+      "keywords_en": [
+        "do not resuscitate",
+        "do-not-resuscitate"
+      ],
+      "acronyms_en": [
+        "DNR"
+      ]
+    },
+    "chemotherapy": {
+      "label_cs": "Chemoterapie",
+      "icd9_prefixes": [
+        "V5811",
+        "V8741"
+      ],
+      "icd10_prefixes": [
+        "Z5111",
+        "Z9221"
+      ],
+      "keywords_en": [
+        "chemotherapy",
+        "chemo"
+      ],
+      "acronyms_en": []
+    },
+    "radiotherapy": {
+      "label_cs": "Radioterapie",
+      "icd9_prefixes": [
+        "V580",
+        "V153"
+      ],
+      "icd10_prefixes": [
+        "Z510",
+        "Z923"
+      ],
+      "keywords_en": [
+        "radiotherapy",
+        "radiation therapy",
+        "radiation treatment",
+        "external beam radiation",
+        "irradiation"
+      ],
+      "acronyms_en": [
+        "XRT",
+        "WBRT",
+        "EBRT"
+      ]
+    },
+    "homelessness": {
+      "label_cs": "Bezdomovectví",
+      "icd9_prefixes": [
+        "V600"
+      ],
+      "icd10_prefixes": [
+        "Z590"
+      ],
+      "keywords_en": [
+        "homeless",
+        "homelessness",
+        "undomiciled",
+        "unhoused"
+      ],
+      "acronyms_en": []
+    },
+    "nonadherence": {
+      "label_cs": "Nespolupráce při léčbě",
+      "icd9_prefixes": [
+        "V1581",
+        "V4512"
+      ],
+      "icd10_prefixes": [
+        "Z911"
+      ],
+      "keywords_en": [
+        "noncompliance",
+        "non-compliance",
+        "noncompliant",
+        "non-compliant",
+        "nonadherence",
+        "non-adherence",
+        "nonadherent",
+        "non-adherent"
+      ],
+      "acronyms_en": []
+    },
+    "mrsa_carrier": {
+      "label_cs": "Nosičství MRSA",
+      "icd9_prefixes": [
+        "V0254"
+      ],
+      "icd10_prefixes": [
+        "Z22322"
+      ],
+      "keywords_en": [
+        "mrsa carrier",
+        "mrsa carriage",
+        "mrsa colonization",
+        "mrsa colonized",
+        "colonized with mrsa"
+      ],
+      "acronyms_en": []
+    },
+    "long_term_anticoagulants": {
+      "label_cs": "Dlouhodobé užívání antikoagulancií",
+      "icd9_prefixes": [
+        "V5861"
+      ],
+      "icd10_prefixes": [
+        "Z7901"
+      ],
+      "keywords_en": [
+        "anticoagulation",
+        "anticoagulated",
+        "anticoagulant",
+        "anticoagulants"
+      ],
+      "acronyms_en": []
+    },
+    "long_term_antiplatelets": {
+      "label_cs": "Dlouhodobé užívání protidestičkových léků",
+      "icd9_prefixes": [
+        "V5863"
+      ],
+      "icd10_prefixes": [
+        "Z7902"
+      ],
+      "keywords_en": [
+        "antiplatelet",
+        "antiplatelets"
+      ],
+      "acronyms_en": [
+        "DAPT"
+      ]
+    },
+    "long_term_nsaids": {
+      "label_cs": "Dlouhodobé užívání NSAID",
+      "icd9_prefixes": [
+        "V5864"
+      ],
+      "icd10_prefixes": [
+        "Z791"
+      ],
+      "keywords_en": [
+        "chronic nsaid",
+        "chronic nsaids",
+        "long-term nsaid",
+        "long-term nsaids"
+      ],
+      "acronyms_en": []
+    },
+    "long_term_antibiotics": {
+      "label_cs": "Dlouhodobé užívání antibiotik",
+      "icd9_prefixes": [
+        "V5862"
+      ],
+      "icd10_prefixes": [
+        "Z792"
+      ],
+      "keywords_en": [
+        "chronic antibiotics",
+        "long-term antibiotics",
+        "suppressive antibiotics",
+        "prophylactic antibiotics",
+        "antibiotic prophylaxis"
+      ],
+      "acronyms_en": []
+    },
+    "long_term_steroids": {
+      "label_cs": "Dlouhodobé užívání steroidů",
+      "icd9_prefixes": [
+        "V5865"
+      ],
+      "icd10_prefixes": [
+        "Z7951",
+        "Z7952"
+      ],
+      "keywords_en": [
+        "chronic steroid",
+        "chronic steroids",
+        "chronic corticosteroids",
+        "chronic prednisone",
+        "long-term steroids",
+        "maintenance steroids",
+        "steroid dependent",
+        "steroid-dependent",
+        "inhaled steroids",
+        "inhaled corticosteroids"
+      ],
+      "acronyms_en": []
+    },
+    "long_term_aspirin": {
+      "label_cs": "Dlouhodobé užívání aspirinu",
+      "icd9_prefixes": [
+        "V5866"
+      ],
+      "icd10_prefixes": [
+        "Z7982"
+      ],
+      "keywords_en": [
+        "long-term aspirin",
+        "chronic aspirin",
+        "daily aspirin",
+        "aspirin therapy"
+      ],
+      "acronyms_en": []
+    },
+    "long_term_insulin": {
+      "label_cs": "Dlouhodobé užívání inzulinu",
+      "icd9_prefixes": [
+        "V5867"
+      ],
+      "icd10_prefixes": [
+        "Z794"
+      ],
+      "keywords_en": [
+        "long-term insulin",
+        "chronic insulin",
+        "home insulin"
+      ],
+      "acronyms_en": []
+    },
+    "long_term_bisphosphonates": {
+      "label_cs": "Dlouhodobé užívání bisfosfonátů",
+      "icd9_prefixes": [
+        "V5868"
+      ],
+      "icd10_prefixes": [
+        "Z7983"
+      ],
+      "keywords_en": [
+        "bisphosphonate",
+        "bisphosphonates"
+      ],
+      "acronyms_en": []
     }
   },
   "drugs": {

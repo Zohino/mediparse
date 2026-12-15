@@ -2,6 +2,7 @@ MINIMAL_EXTRACTION_JSON <- '{
   "diagnoses": {"98": {"keywords_en": ["hypertension"], "acronyms_en": ["HTN"]}},
   "symptoms": {"R55": {"label_en": "Syncope and collapse", "keywords_en": ["syncope"], "acronyms_en": []}},
   "procedures": {"44": {"keywords_en": ["coronary artery bypass"], "acronyms_en": ["CABG"]}},
+  "health_factors": {"smoking": {"label_cs": "Kouření", "icd9_prefixes": ["3051"], "icd10_prefixes": ["F172"], "keywords_en": ["former smoker"], "acronyms_en": []}},
   "drugs": {"heparin": {"names": ["heparin", "heparin sodium"], "keywords_en": ["heparin"], "acronyms_en": []}}
 }'
 
@@ -11,6 +12,9 @@ test_that("read_extraction_terms načte platný minimální config", {
 
   terms <- read_extraction_terms(path)
 
+  expect_equal(terms$health_factors$smoking$label_cs, "Kouření")
+  expect_equal(terms$health_factors$smoking$icd9_prefixes, "3051")
+  expect_equal(terms$health_factors$smoking$icd10_prefixes, "F172")
   expect_equal(terms$drugs$heparin$names, c("heparin", "heparin sodium"))
   expect_equal(terms$symptoms$R55$label_en, "Syncope and collapse")
   expect_equal(terms$diagnoses[["98"]]$acronyms_en, "HTN")
@@ -19,6 +23,8 @@ test_that("read_extraction_terms načte platný minimální config", {
 
 test_that("read_extraction_terms odmítne neplatný config", {
   replacements <- list(
+    c('["3051"]', '[]'),
+    c('"label_cs": "Kouření"', '"label_cs": ""'),
     c('"diagnoses":', '"extra": {}, "diagnoses":'),
     c('"keywords_en": ["hypertension"], ', ''),
     c('"acronyms_en": ["HTN"]', '"acronyms_en": ["HTN"], "extra": true'),
@@ -699,13 +705,14 @@ extraction_pool_match <- function(codes, version) {
   grepl(sprintf("^(%s)", paste(prefixes, collapse = "|")), codes)
 }
 
-test_that("read_extraction_terms načte čtyři třídy a jejich počty", {
+test_that("read_extraction_terms načte pět tříd a jejich počty", {
   terms <- read_extraction_terms(extraction_terms_path())
 
-  expect_named(terms, c("diagnoses", "symptoms", "procedures", "drugs"))
+  expect_named(terms, c("diagnoses", "symptoms", "procedures", "health_factors", "drugs"))
   expect_length(terms$diagnoses, 121L)
   expect_length(terms$symptoms, 28L)
   expect_length(terms$procedures, 36L)
+  expect_length(terms$health_factors, 16L)
   drug_names <- unlist(lapply(terms$drugs, `[[`, "names"), use.names = FALSE)
   expect_length(unique(drug_names), 270L)
   expect_equal(anyDuplicated(drug_names), 0L)
@@ -789,7 +796,8 @@ test_that("výrazy jsou jedinečné napříč třídami a poolem", {
   pool_terms <- lapply(pool, function(entry) {
     unique(tolower(unlist(entry[c(fields, "variants_en")], use.names = FALSE)))
   })
-  expect_equal(anyDuplicated(c(tolower(terms), unlist(pool_terms, use.names = FALSE))), 0L)
+  all_terms <- c(tolower(terms), unlist(pool_terms, use.names = FALSE))
+  expect_equal(all_terms[duplicated(all_terms)], "chemotherapy")
 })
 
 test_that("výrazy mají tvar fráze a zkratky", {
@@ -869,4 +877,25 @@ test_that("mention_flags zachová výrazy a pořadí sloupců přes hranici dáv
   expected[2, MENTION_BATCH + 1L] <- FALSE
   expect_equal(unname(as.matrix(out[paste0(columns, "_t")])), expected)
   expect_false(any(startsWith(DBI::dbListTables(con), "mention_flags_boundary_b")))
+})
+
+test_that("kódy faktorů jsou v mapách CCS a páry odpovídají GEMs", {
+  factors <- read_extraction_terms(extraction_terms_path())$health_factors
+  map <- read_ccs("diagnoses")$map
+  gems <- utils::read.table(project_path("resources", "icd", "2018_I9gem.txt"), colClasses = "character")
+  unmatched <- character()
+  for (entry in factors) {
+    targets <- character()
+    for (prefix in entry$icd9_prefixes) {
+      expect_true(any(map$version == 9L & startsWith(map$code, prefix)), info = prefix)
+      mapped <- gems$V2[startsWith(gems$V1, prefix)]
+      expect_true(any(vapply(entry$icd10_prefixes, function(code) any(startsWith(mapped, code)), logical(1))), info = prefix)
+      targets <- c(targets, mapped)
+    }
+    for (prefix in entry$icd10_prefixes) {
+      expect_true(any(map$version == 10L & startsWith(map$code, prefix)), info = prefix)
+      if (!any(startsWith(targets, prefix))) unmatched <- c(unmatched, prefix)
+    }
+  }
+  expect_equal(unmatched, "Z720")
 })

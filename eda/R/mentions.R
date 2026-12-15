@@ -1,12 +1,13 @@
-ENTITY_CLASSES <- c(diagnoses = "diagnoses_icd", symptoms = "diagnoses_icd", procedures = "procedures_icd", drugs = "prescriptions")
+ENTITY_CLASSES <- c(diagnoses = "diagnoses_icd", symptoms = "diagnoses_icd", procedures = "procedures_icd", health_factors = "diagnoses_icd", drugs = "prescriptions")
 
 text_mentions_path <- function() config_path("text_mentions.json")
 
 extraction_terms_path <- function() config_path("extraction_terms.json")
 
 extraction_entry <- function(entry, kind, invalid) {
-  arrays <- c("keywords_en", "acronyms_en", if (kind == "drugs") "names")
-  fields <- c(arrays, if (kind == "symptoms") "label_en")
+  arrays <- c("keywords_en", "acronyms_en", if (kind == "drugs") "names",
+    if (kind == "health_factors") c("icd9_prefixes", "icd10_prefixes"))
+  fields <- c(arrays, if (kind == "symptoms") "label_en", if (kind == "health_factors") "label_cs")
   valid <- object_keys(entry, fields) && all(vapply(arrays, function(field) {
     value <- entry[[field]]
     is.list(value) && is.null(names(value)) &&
@@ -14,6 +15,7 @@ extraction_entry <- function(entry, kind, invalid) {
       all(vapply(value, scalar_text, logical(1)))
   }, logical(1)))
   if (kind == "symptoms") valid <- valid && scalar_text(entry$label_en)
+  if (kind == "health_factors") valid <- valid && scalar_text(entry$label_cs)
   if (kind == "drugs") valid <- valid && !anyDuplicated(entry$names)
   if (!valid) invalid()
   entry[arrays] <- lapply(entry[arrays], function(value) as.character(unlist(value, use.names = FALSE)))
