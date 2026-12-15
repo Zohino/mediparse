@@ -136,7 +136,7 @@ Dokument změřil shodu kódů ICD a zmínek v textu a vybral pětici diagnóz. 
 
 # Omezení {#sec-omezeni}
 
-Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | ICD+), protože parser sekcí vznikne až později a odebrání oddílu je jen ablace. Regulární výraz nepozná synonyma mimo lexikon, překlepy, hypotézy ani časovost. Odečtení negace je dolní odhad negace, takže tvrzení je spíš nadhodnocené, ale hladové okno může kladnou zmínku vyříznout a tvrzení podhodnotit. Zkratky jsou víceznačné (AF, MI). Čísla předchozího projektu jsou kvůli oddělení zkratek a odlišné definici tvrzené zmínky srovnatelná jen přibližně. Kód ICD je od zmínky nezávislý strukturovaný protějšek, ne výstup modelu; sešit proto mluví o shodě kódu a zmínky, ne o kvalitě štítků.
+Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | ICD+), protože sešit měří celou zprávu včetně tohoto oddílu. Parser sekcí (`domain/section_headers.py`, [sešit 9](9-text-structure.qmd)) ho umí oddělit, jeho odebrání je ale jen ablace. Regulární výraz nepozná synonyma mimo lexikon, překlepy, hypotézy ani časovost. Odečtení negace je dolní odhad negace, takže tvrzení je spíš nadhodnocené, ale hladové okno může kladnou zmínku vyříznout a tvrzení podhodnotit. Zkratky jsou víceznačné (AF, MI). Čísla předchozího projektu jsou kvůli oddělení zkratek a odlišné definici tvrzené zmínky srovnatelná jen přibližně. Kód ICD je od zmínky nezávislý strukturovaný protějšek, ne výstup modelu; sešit proto mluví o shodě kódu a zmínky, ne o kvalitě štítků.
 
 ```{r}
 #| label: parametry-syntetiky
