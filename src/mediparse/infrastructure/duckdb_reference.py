@@ -123,18 +123,18 @@ class DuckDbReference:
                 ).fetchall()[0][0]
                 queries = []
                 for table, codes in entities.codes.items():
+                    name = f"{table.value}_labels"
                     con.register(
-                        "code_labels",
+                        name,
                         pa.Table.from_pylist(
                             [
                                 {
                                     "icd_version": version,
                                     "icd_code": code,
-                                    "entity_class": entity.entity_class.value,
-                                    "entity": entity.key,
+                                    "entity_class": cls,
+                                    "entity": key,
                                 }
-                                for (version, code), assigned in codes.items()
-                                for entity in assigned
+                                for (version, code), cls, key in _label_rows(codes)
                             ],
                             schema=_CODE_SCHEMA,
                         ),
@@ -143,21 +143,18 @@ class DuckDbReference:
                         con
                         .table("population")
                         .join(con.table(table.value), "hadm_id")
-                        .join(con.table("code_labels"), "icd_version, icd_code")
+                        .join(con.table(name), "icd_version, icd_code")
                     )
-                    name = table.value + "_reference"
-                    joined.select("note_id, entity_class, entity").create(
-                        "temp_" + name
+                    queries.append(
+                        joined.select("note_id, entity_class, entity").sql_query()
                     )
-                    queries.append(con.table("temp_" + name).sql_query())
                 drug_rows = [
                     {
                         "drug": name,
-                        "entity_class": entity.entity_class.value,
-                        "entity": entity.key,
+                        "entity_class": cls,
+                        "entity": key,
                     }
-                    for name, assigned in entities.drugs.items()
-                    for entity in assigned
+                    for name, cls, key in _label_rows(entities.drugs)
                 ]
                 con.register(
                     "drug_labels", pa.Table.from_pylist(drug_rows, schema=_DRUG_SCHEMA)
@@ -166,12 +163,7 @@ class DuckDbReference:
                     "SELECT p.note_id, l.entity_class, l.entity FROM population p JOIN prescriptions i USING (hadm_id) JOIN drug_labels l ON i.drug = l.drug"
                 )
                 con.execute("CREATE TEMP TABLE reference AS " + " UNION ".join(queries))
-                counts = {
-                    Entity(EntityClass(cls), key): count
-                    for cls, key, count in con.execute(
-                        "SELECT entity_class, entity, count(*) FROM reference GROUP BY ALL"
-                    ).fetchall()
-                }
+                counts = _counts(con)
             yield DuckDbSelectedReference(con, self.out, notes, unmatched, counts)
 
 
@@ -196,3 +188,20 @@ class DuckDbSelectedReference:
                 "SELECT * FROM reference ORDER BY note_id, entity_class, entity"
             ).to_arrow_reader(4096)
             write_batches(self.out, (batch.cast(SCHEMA) for batch in reader), SCHEMA)
+
+
+def _label_rows[K](labels: Mapping[K, frozenset[Entity]]) -> list[tuple[K, str, str]]:
+    return [
+        (raw, entity.entity_class.value, entity.key)
+        for raw, assigned in labels.items()
+        for entity in assigned
+    ]
+
+
+def _counts(con: duckdb.DuckDBPyConnection) -> dict[Entity, int]:
+    return {
+        Entity(EntityClass(cls), key): count
+        for cls, key, count in con.execute(
+            "SELECT entity_class, entity, count(*) FROM reference GROUP BY ALL"
+        ).fetchall()
+    }
