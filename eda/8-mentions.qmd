@@ -64,7 +64,7 @@ Pojmy a jednotky jsou tyto:
 - *tvrzená zmínka* vzniká tak, že se z textu vyříznou negované úseky a zbylý text se prohledá znovu. Negovaný úsek začíná negačním výrazem (například „no“, „denies“, „without“, „family history“; konfigurace obsahuje `r cue_count`) a sahá až `r window_text` dál, nejvýš ke konci věty, středníku nebo řádku, a končí zmínkou. Hladový rozsah pokryje výčty typu „no fever, chills or cough“. Zpráva má tvrzenou zmínku, když výraz najde zmínku i ve zbylém textu. Zpráva s jednou negovanou a jednou kladnou zmínkou tak tvrzení má. Odečtení negace je dolní odhad negace, a tvrzení je proto spíš nadhodnocené: výraz nepozná negaci za termínem, hypotézy ani rodinnou anamnézu mimo výraz „family history“. Hladové okno naopak může přes čárku vyříznout i kladnou zmínku („no distress, but pneumonia“) a tvrzení podhodnotit, směr chyby tedy není jednoznačný,
 - *shoda kódu a zmínky*: ze čtyř počtů (zprávy s kódem, zprávy se zmínkou, zprávy s kódem i zmínkou, zprávy celkem) se počítají P(zmínka | ICD+), P(tvrzení | ICD+), P(ICD+ | zmínka) a P(ICD+ | tvrzení). Počet zpráv s kódem je tentýž, který uvádí sedmý sešit,
 - *Charlsonovy kategorie*: Charlsonův index komorbidit [@charlson1987] je prognostický index roční mortality, který váží 19 komorbidit. Deyo a kol. [-@deyo1992] ho přizpůsobili kódům ICD-9-CM a sloučili do 17 kategorií. Quan a kol. [-@quan2005] převedli těchto 17 kategorií do ICD-10 a rozšířili mapu ICD-9-CM; tu používá sedmý sešit. Kategorie jsou přítomnost komorbidity, ne vážený index,
-- *rubrika* je stanovena předem, před pohledem na data, a má dvě kritéria: pásmo prevalence `r band_text` zpráv a P(zmínka | ICD+) aspoň `r floor_text` na surové zmínce. Pásmo zajišťuje dost pozitivních zpráv a vyřazuje příliš časté diagnózy, práh shody vyřazuje diagnózy, které se v textu téměř neobjevují, takže by pro extrakci z textu neměly oporu. P(ICD+ | zmínka) a varianta po odečtení negace jsou jen diagnostika a výběr neovlivní; kandidáty s P(ICD+ | zmínka) pod `r floor_text` sešit jmenuje jako riziko šumu v negativní třídě, což je popisná hranice, ne brána rubriky. Předběžná čísla z předchozího projektu byla při návrhu známa; výběrové pravidlo se proto zdůvodňuje metodou, ne čísly,
+- *rubrika* je stanovena předem, před pohledem na data, a má dvě kritéria: pásmo prevalence `r band_text` zpráv a P(zmínka | ICD+) aspoň `r floor_text` na surové zmínce. Pásmo zajišťuje dost pozitivních zpráv a vyřazuje příliš časté diagnózy, práh shody vyřazuje diagnózy, které se v textu téměř neobjevují, takže by pro extrakci z textu neměly oporu. P(ICD+ | zmínka) a varianta po odečtení negace jsou pro pětici jen diagnostika a její výběr neovlivní; kandidáty s P(ICD+ | zmínka) pod `r floor_text` sešit jmenuje jako riziko šumu v negativní třídě, což je popisná hranice, ne brána rubriky. Předběžná čísla z předchozího projektu byla při návrhu známa; výběrové pravidlo se proto zdůvodňuje metodou, ne čísly,
 - *výběr pětice*: z kandidátů, kteří projdou rubrikou, se z každé kapitoly ICD-10 vybere ten s nejvyšší P(zmínka | ICD+); při shodě rozhoduje pořadí v konfiguraci. Pool pokrývá `r chapter_count` (`r join_labels(chapters)`), takže pravidlo zajišťuje diverzitu orgánových systémů objektivně. Kapitolu bez prošlého kandidáta doplní nejlepší zbývající prošlý kandidát podle téže metriky. Projde-li rubrikou méně než pět kandidátů, vyberou se všichni prošlí a o doplnění rozhodne navazující úloha. Zamítnuto bylo vybrat pět nejlepších podle shody s diverzitou jen jako kontrolou, protože by mohlo vybrat tři srdeční diagnózy, a vybírat po pohledu na data, protože to je cherry-picking, před kterým rubrika chrání,
 - *zveřejnění*: počty se uvádějí přesně. Práh popisků se zde neuplatní, protože názvy kandidátů pochází z konfigurace.
 
@@ -133,6 +133,7 @@ Dokument změřil shodu kódů ICD a zmínek v textu a vybral pětici diagnóz. 
 - **Pětice diagnóz.** `r selection_text(selection, candidates)`
 - **Riziko pro negativní třídu.** `r noise_text(agreement, candidates)`
 - **Parametry syntetiky.** Sešit zapíše pro vybranou pětici prevalenci, matici P(j | i) a míry zmínek do `results/eda/8-mentions/parametry-syntetiky.json`; příkaz `mediparse-synthetic-parameters` je převezme do plánu syntetického korpusu.
+- **Výběr diagnóz extrakce.** Počty shody všech kandidátů se zapisují do `results/eda/8-mentions/shoda-poolu.json`. Diagnózy poolu pro extrakci nad nimi vybírá `config/extraction_entities.json`, pravidlo popisuje [sešit 17](17-entity-mentions.qmd).
 
 # Omezení {#sec-omezeni}
 
@@ -142,6 +143,12 @@ Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | ICD+), protože 
 #| label: parametry-syntetiky
 #| include: false
 export_json(synthetic_parameters(selection, prevalence, agreement, cells, candidates))
+```
+
+```{r}
+#| label: shoda-poolu
+#| include: false
+export_json(data.frame(klic = agreement$kandidat, agreement[-1]))
 ```
 
 {{< include _partials/appendix.qmd >}}

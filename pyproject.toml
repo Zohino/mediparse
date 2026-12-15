@@ -111,6 +111,7 @@ also_copy = [
     "workflow", "config", "translation", "scripts",
     "resources/synthetic", "resources/icd", "results/mimic", "results/refinement",
     "results/eda/17-entity-mentions",
+    "results/eda/8-mentions",
     "pixi.lock", "README.md", "LICENSE",
 ]
 

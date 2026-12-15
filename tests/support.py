@@ -62,6 +62,9 @@ REPOSITORY_EXTRACTION_TERMS: Final = REPOSITORY / "config/extraction_terms.json"
 REPOSITORY_ENTITY_AGREEMENT: Final = (
     REPOSITORY / "results/eda/17-entity-mentions/shoda-entit.json"
 )
+REPOSITORY_POOL_AGREEMENT: Final = (
+    REPOSITORY / "results/eda/8-mentions/shoda-poolu.json"
+)
 TRANSLATION: Final = REPOSITORY / "translation"
 AGE_MARKER_CASES: Final = json.loads(
     (REPOSITORY / "tests/fixtures/age_marker_cases.json").read_text(encoding="utf-8")

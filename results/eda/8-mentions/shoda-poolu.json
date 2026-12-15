@@ -1,0 +1,92 @@
+[
+  {
+    "klic": "diabetes",
+    "icd": 91149,
+    "zminka": 126017,
+    "tvrzeni": 120607,
+    "icd_zminka": 85192,
+    "icd_tvrzeni": 84973,
+    "celkem": 331604
+  },
+  {
+    "klic": "heart_failure",
+    "icd": 56676,
+    "zminka": 67222,
+    "tvrzeni": 63421,
+    "icd_zminka": 48701,
+    "icd_tvrzeni": 48387,
+    "celkem": 331604
+  },
+  {
+    "klic": "copd",
+    "icd": 35462,
+    "zminka": 44860,
+    "tvrzeni": 44196,
+    "icd_zminka": 31406,
+    "icd_tvrzeni": 31367,
+    "celkem": 331604
+  },
+  {
+    "klic": "ckd",
+    "icd": 58547,
+    "zminka": 58061,
+    "tvrzeni": 57790,
+    "icd_zminka": 50985,
+    "icd_tvrzeni": 50939,
+    "celkem": 331604
+  },
+  {
+    "klic": "pneumonia",
+    "icd": 21173,
+    "zminka": 73858,
+    "tvrzeni": 62612,
+    "icd_zminka": 19650,
+    "icd_tvrzeni": 19566,
+    "celkem": 331604
+  },
+  {
+    "klic": "ami",
+    "icd": 11827,
+    "zminka": 80661,
+    "tvrzeni": 69971,
+    "icd_zminka": 11064,
+    "icd_tvrzeni": 10982,
+    "celkem": 331604
+  },
+  {
+    "klic": "cerebrovascular",
+    "icd": 26371,
+    "zminka": 91007,
+    "tvrzeni": 73868,
+    "icd_zminka": 20407,
+    "icd_tvrzeni": 19655,
+    "celkem": 331604
+  },
+  {
+    "klic": "atrial_fibrillation",
+    "icd": 55410,
+    "zminka": 63760,
+    "tvrzeni": 63131,
+    "icd_zminka": 52371,
+    "icd_tvrzeni": 52339,
+    "celkem": 331604
+  },
+  {
+    "klic": "sepsis",
+    "icd": 15764,
+    "zminka": 36931,
+    "tvrzeni": 35791,
+    "icd_zminka": 13318,
+    "icd_tvrzeni": 13296,
+    "celkem": 331604
+  },
+  {
+    "klic": "aki",
+    "icd": 52315,
+    "zminka": 29852,
+    "tvrzeni": 29627,
+    "icd_zminka": 25407,
+    "icd_tvrzeni": 25371,
+    "celkem": 331604
+  }
+]

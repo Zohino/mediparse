@@ -6,6 +6,19 @@
     "procedures": "code_given_assertion",
     "drugs": "code_given_assertion"
   },
+  "pool": {
+    "by_threshold": [
+      "diabetes",
+      "heart_failure",
+      "copd",
+      "ckd",
+      "atrial_fibrillation",
+      "aki"
+    ],
+    "exceptions": [
+      "pneumonia"
+    ]
+  },
   "entities": {
     "diagnoses": [
       "98",

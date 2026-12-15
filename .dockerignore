@@ -29,6 +29,7 @@
 !results/refinement/embeddings_manifest.json
 !results/refinement/networks_manifest.json
 !results/eda/17-entity-mentions/shoda-entit.json
+!results/eda/8-mentions/shoda-poolu.json
 !translation/corpus.py
 !translation/prepare.py
 !translation/note_parts.py

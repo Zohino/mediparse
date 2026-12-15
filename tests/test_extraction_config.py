@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.extraction_scope import (
     EntityClass,
     ExtractionCategories,
@@ -20,10 +21,12 @@ from mediparse.infrastructure.extraction_config import (
 )
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import (
+    REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_ENTITY_AGREEMENT,
     REPOSITORY_ENTITY_SELECTION,
     REPOSITORY_EXTRACTION_CATEGORIES,
     REPOSITORY_EXTRACTION_TERMS,
+    REPOSITORY_POOL_AGREEMENT,
 )
 
 if TYPE_CHECKING:
@@ -181,6 +184,33 @@ def test_invalid_categories_rejected(
             "Input should be 'code_given_assertion'",
         ),
         (lambda data: data.update(threshold="0.5"), "valid number"),
+        (lambda data: data.pop("pool"), "Field required"),
+        (
+            lambda data: data["pool"]["by_threshold"].append("diabetes"),
+            "duplicitní diagnózy",
+        ),
+        (
+            lambda data: data["pool"]["by_threshold"].append("pneumonia"),
+            "duplicitní diagnózy",
+        ),
+        (
+            lambda data: data["pool"]["by_threshold"].remove("copd"),
+            "chybí diagnózy klasifikace: copd",
+        ),
+        (
+            lambda data: data["pool"]["exceptions"].append("heart_failure"),
+            "Input should be 'diabetes'",
+        ),
+        (lambda data: data["pool"].update(extra=True), "Extra inputs"),
+        (lambda data: data["pool"]["by_threshold"].append(""), "at least 1"),
+        (
+            lambda data: data["pool"].update(exceptions=["pneumonia", "pneumonia"]),
+            "duplicitní diagnózy",
+        ),
+        (
+            lambda data: data["pool"].update(by_threshold=[]),
+            "klasifikace: atrial_fibrillation, ckd, copd, diabetes",
+        ),
     ],
     ids=[
         "zero-threshold",
@@ -193,13 +223,26 @@ def test_invalid_categories_rejected(
         "root-extra",
         "unknown-measure",
         "string-threshold",
+        "missing-pool",
+        "duplicate-pool",
+        "pool-overlap",
+        "pool-missing-classification",
+        "pool-exception-outside-classification",
+        "pool-extra",
+        "pool-empty-key",
+        "pool-duplicate-exception",
+        "pool-missing-order",
     ],
 )
 def test_invalid_selection_rejected(
     tmp_path: Path, modify: Callable[[dict[str, Any]], object], message: str
 ) -> None:
-    """Výběr vyžaduje úplné třídy, platný práh a jedinečné entity."""
+    """Výběr vyžaduje úplné třídy, platný práh a jedinečné entity i úplný pool."""
     data: dict[str, Any] = {
+        "pool": {
+            "by_threshold": ["diabetes", "copd", "ckd", "atrial_fibrillation"],
+            "exceptions": ["pneumonia"],
+        },
         "threshold": 0.5,
         "measures": dict.fromkeys(EntityClass, "code_given_assertion"),
         "entities": {entity_class: ["a"] for entity_class in EntityClass},
@@ -230,23 +273,48 @@ def test_selection_matches_agreement_threshold() -> None:
     )
     agreement = json.loads(REPOSITORY_ENTITY_AGREEMENT.read_text(encoding="utf-8"))
     for entity_class, category in categories.verified.items():
-        denominator = (
-            "tvrzeni"
-            if selection.measures[entity_class] is SelectionMeasure.CODE_GIVEN_ASSERTION
-            else "icd"
+        assert set(selection.entities[entity_class]) == _reaching_threshold(
+            agreement[category], selection.measures[entity_class], selection.threshold
         )
-        expected = {
-            row["klic"]
-            for row in agreement[category]
-            if row[denominator]
-            and row["icd_tvrzeni"] / row[denominator] >= selection.threshold
-        }
-        assert set(selection.entities[entity_class]) == expected
+
+
+def _reaching_threshold(
+    rows: list[dict[str, Any]], measure: SelectionMeasure, threshold: float
+) -> set[str]:
+    denominator = (
+        "tvrzeni" if measure is SelectionMeasure.CODE_GIVEN_ASSERTION else "icd"
+    )
+    return {
+        row["klic"]
+        for row in rows
+        if row[denominator] and row["icd_tvrzeni"] / row[denominator] >= threshold
+    }
+
+
+def test_pool_matches_agreement_threshold() -> None:
+    """Pool odpovídá měřené shodě a výjimky doplňují klasifikační pětici."""
+    selection = load_entity_selection(REPOSITORY_ENTITY_SELECTION)
+    agreement = json.loads(REPOSITORY_POOL_AGREEMENT.read_text(encoding="utf-8"))
+    expected = _reaching_threshold(
+        agreement, selection.measures[EntityClass.DIAGNOSES], selection.threshold
+    )
+    assert set(selection.pool.by_threshold) == expected
+    assert set(selection.pool.exceptions) == set(Diagnosis) - expected
 
 
 def test_selection_oracle() -> None:
     """Počty a hraniční entity odpovídají nezávislému ručnímu výpočtu."""
-    entities = load_entity_selection(REPOSITORY_ENTITY_SELECTION).entities
+    selection = load_entity_selection(REPOSITORY_ENTITY_SELECTION)
+    assert set(selection.pool.by_threshold) == {
+        "diabetes",
+        "heart_failure",
+        "copd",
+        "ckd",
+        "atrial_fibrillation",
+        "aki",
+    }
+    assert selection.pool.exceptions == (Diagnosis.PNEUMONIA,)
+    entities = selection.entities
     assert {key: len(value) for key, value in entities.items()} == {
         "diagnoses": 52,
         "symptoms": 24,
@@ -269,8 +337,12 @@ def test_selection_oracle() -> None:
 
 
 def test_selected_entities_exist_in_terms() -> None:
-    """Vybrané klíče mají výrazy ve slovníku dané třídy."""
+    """Vybrané klíče mají výrazy ve slovníku třídy nebo v kandidátech poolu."""
     terms = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text(encoding="utf-8"))
     selection = load_entity_selection(REPOSITORY_ENTITY_SELECTION)
     for entity_class, entities in selection.entities.items():
         assert set(entities) <= terms[entity_class].keys()
+    candidates = json.loads(REPOSITORY_DIAGNOSIS_CANDIDATES.read_text(encoding="utf-8"))
+    assert {*selection.pool.by_threshold, *selection.pool.exceptions} <= candidates[
+        "candidates"
+    ].keys()
