@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 def write_tables(
     sink: SyntheticTableSink,
     shapes: Mapping[str, TableShape],
-    tables: Mapping[str, Sequence[Mapping[str, str]]],
+    tables: Mapping[str, Sequence[Mapping[str, str | None]]],
     marker: SyntheticMarker,
 ) -> None:
     """Zapíše tabulky v pořadí vstupu a nakonec značku syntetiky."""

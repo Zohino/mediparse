@@ -43,7 +43,10 @@ class TableDirectory:
         return read_string_table(self.directory / f"{table}.parquet", columns)
 
     def write(
-        self, table: str, columns: Sequence[str], rows: Sequence[Mapping[str, str]]
+        self,
+        table: str,
+        columns: Sequence[str],
+        rows: Sequence[Mapping[str, str | None]],
     ) -> None:
         """Zapíše tabulku do adresáře."""
         write_string_table(self.directory / f"{table}.parquet", columns, rows)
@@ -71,7 +74,10 @@ class SyntheticMimicTables:
         return str(self.directory)
 
     def write(
-        self, table: str, columns: Sequence[str], rows: Sequence[Mapping[str, str]]
+        self,
+        table: str,
+        columns: Sequence[str],
+        rows: Sequence[Mapping[str, str | None]],
     ) -> None:
         """Zapíše tabulku a její provenanci."""
         path = self.files[table]

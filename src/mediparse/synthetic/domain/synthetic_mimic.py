@@ -9,6 +9,8 @@ from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note import order_of
+from mediparse.synthetic.domain.synthetic_drugs import drug_tables
+from mediparse.synthetic.domain.synthetic_procedures import procedure_tables
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -87,11 +89,11 @@ def synthetic_mimic_rows(
     notes: Sequence[InputNote],
     codes: DiagnosisCodes,
     shapes: Mapping[str, TableShape],
-) -> dict[str, list[dict[str, str]]]:
+) -> dict[str, list[dict[str, str | None]]]:
     """Převede labely zpráv na kódy ICD a ověří sloupce požadované manifestem.
 
     Returns:
-        Tabulky discharge a diagnoses_icd se samými řetězci.
+        Čtyři tabulky pro kohortu a referenci smoketestu.
 
     Raises:
         InvalidInputError: Chybí tvar tabulky, sloupec není známý, výplň patří
@@ -109,7 +111,31 @@ def synthetic_mimic_rows(
         tables["discharge"].append(_discharge(note, hadm))
         tables["diagnoses_icd"].extend(_diagnoses(note, hadm, version, codes))
     _validate_shapes(shapes, tables)
-    return tables
+    completed: dict[str, list[dict[str, str | None]]] = {
+        name: [dict(row) for row in rows] for name, rows in tables.items()
+    }
+    for name, rows in (
+        (
+            "procedures_icd",
+            procedure_tables(tables["discharge"], versions)["procedures_icd"],
+        ),
+        ("prescriptions", drug_tables(tables["discharge"], versions)["prescriptions"]),
+    ):
+        completed[name] = _complete_rows(name, rows, shapes)
+    return completed
+
+
+def _complete_rows(
+    name: str, rows: Sequence[Mapping[str, str]], shapes: Mapping[str, TableShape]
+) -> list[dict[str, str | None]]:
+    if name not in shapes:
+        msg = f"V manifestu chybí tabulka {name}."
+        raise InvalidInputError(msg)
+    columns = shapes[name].columns
+    if any(row.keys() - set(columns) for row in rows):
+        msg = f"Generátor tabulky {name} má sloupec mimo manifest."
+        raise InvalidInputError(msg)
+    return [{column: row.get(column) for column in columns} for row in rows]
 
 
 def _patient_versions(notes: Sequence[InputNote]) -> dict[int, IcdVersion]:

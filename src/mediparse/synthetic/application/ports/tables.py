@@ -18,7 +18,10 @@ class SyntheticTableSink(Protocol):
         """Vrátí místo zápisu pro log."""
 
     def write(
-        self, table: str, columns: Sequence[str], rows: Sequence[Mapping[str, str]]
+        self,
+        table: str,
+        columns: Sequence[str],
+        rows: Sequence[Mapping[str, str | None]],
     ) -> None:
         """Zapíše tabulku se sloupci v zadaném pořadí."""
 

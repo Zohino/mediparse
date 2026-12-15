@@ -11,6 +11,8 @@ paths = SyntheticMimicPaths(
     manifest=Path(snakemake.params.manifest),
     discharge=Path(snakemake.output.discharge),
     diagnoses=Path(snakemake.output.diagnoses),
+    procedures=Path(snakemake.output.procedures),
+    prescriptions=Path(snakemake.output.prescriptions),
     artifacts=Path(snakemake.output.artifacts_marker).parent,
 )
 

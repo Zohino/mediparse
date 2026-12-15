@@ -28,6 +28,8 @@ class SyntheticMimicPaths:
     manifest: Path
     discharge: Path
     diagnoses: Path
+    procedures: Path
+    prescriptions: Path
     artifacts: Path
 
 
@@ -55,7 +57,12 @@ def run(*, paths: SyntheticMimicPaths) -> ExitCode:
         CorpusDirectory(paths.corpus),
         SyntheticMimicTables(
             directory=paths.discharge.parent,
-            files={"discharge": paths.discharge, "diagnoses_icd": paths.diagnoses},
+            files={
+                "discharge": paths.discharge,
+                "diagnoses_icd": paths.diagnoses,
+                "procedures_icd": paths.procedures,
+                "prescriptions": paths.prescriptions,
+            },
             artifacts=paths.artifacts,
         ),
     ).run(codes, shapes)

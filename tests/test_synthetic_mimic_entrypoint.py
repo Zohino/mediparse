@@ -113,9 +113,19 @@ def test_tables_have_string_columns_and_synthetic_urls(
 ) -> None:
     """Vstup odpovídá typům MIMIC a URL nemohou vést na skutečný zdroj dat."""
     discharge, diagnoses = synthetic_tables
-    for path in (discharge, diagnoses):
+    for path in (
+        discharge,
+        diagnoses,
+        discharge.with_name("procedures_icd.parquet"),
+        discharge.with_name("prescriptions.parquet"),
+    ):
         assert all(field.type == pa.string() for field in pq.read_schema(path))
-    for path in (discharge, diagnoses):
+    for path in (
+        discharge,
+        diagnoses,
+        discharge.with_name("procedures_icd.parquet"),
+        discharge.with_name("prescriptions.parquet"),
+    ):
         written = json.loads(provenance_path(path).read_text(encoding="utf-8"))
         assert written == {
             "source": f"https://mediparse.invalid/synthetic/{path.stem}",
@@ -143,6 +153,8 @@ def test_unpaired_corpus_is_refused_before_writing(
                 manifest=REPOSITORY_MIMIC_MANIFEST,
                 discharge=discharge,
                 diagnoses=diagnoses,
+                procedures=discharge.parent / "procedures_icd.parquet",
+                prescriptions=discharge.parent / "prescriptions.parquet",
                 artifacts=tmp_path,
             )
         )
@@ -167,6 +179,8 @@ def test_missing_manifest_is_refused_before_writing(tmp_path: Path) -> None:
                 manifest=tmp_path / "missing.json",
                 discharge=output / "discharge.parquet",
                 diagnoses=output / "diagnoses_icd.parquet",
+                procedures=output / "procedures_icd.parquet",
+                prescriptions=output / "prescriptions.parquet",
                 artifacts=output,
             )
         )
@@ -197,6 +211,8 @@ def test_written_columns_follow_manifest(tmp_path: Path, table: str) -> None:
                 manifest=manifest,
                 discharge=discharge,
                 diagnoses=diagnoses,
+                procedures=discharge.parent / "procedures_icd.parquet",
+                prescriptions=discharge.parent / "prescriptions.parquet",
                 artifacts=tmp_path,
             )
         )

@@ -83,7 +83,12 @@ def test_rows_have_fixed_identity_values_and_diagnosis_order() -> None:
     ])
     tables = synthetic_mimic_rows(notes, CODES, SHAPES)
 
-    assert set(tables) == {"discharge", "diagnoses_icd"}
+    assert set(tables) == {
+        "discharge",
+        "diagnoses_icd",
+        "procedures_icd",
+        "prescriptions",
+    }
     assert tables["discharge"][0] == {
         "note_id": "90000000-DS-10",
         "subject_id": "90000000",
@@ -291,3 +296,20 @@ def test_versions_follow_patients_in_fixture_f() -> None:
         ("2", "491"),
         ("3", "249"),
     ]
+
+
+@pytest.mark.parametrize("table", ["procedures_icd", "prescriptions"])
+def test_generator_column_outside_manifest_is_refused(table: str) -> None:
+    """Nové tabulky smějí doplnit NULL, ale nesmějí zahodit sloupec generátoru."""
+    shapes = {**SHAPES, table: TableShape(records=0, columns=("hadm_id",))}
+    with pytest.raises(InvalidInputError, match="mimo manifest"):
+        synthetic_mimic_rows(_notes([set()]), CODES, shapes)
+
+
+def test_missing_cells_are_explicit_nulls() -> None:
+    """Jen nové tabulky dostávají NULL do chybějících buněk."""
+    tables = synthetic_mimic_rows(_notes([set()]), CODES, SHAPES)
+    assert tables["procedures_icd"][0]["chartdate"] is None
+    assert any(row["drug"] is None for row in tables["prescriptions"])
+    for name in ("procedures_icd", "prescriptions"):
+        assert all(set(row) == set(SHAPES[name].columns) for row in tables[name])
