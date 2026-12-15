@@ -267,11 +267,6 @@ def test_categories_require_context() -> None:
         ExtractionCategories.model_validate(data)
 
 
-@pytest.mark.xfail(
-    reason="Faktory zdravotního stavu čekají na reálný render sešitu 17.",
-    raises=KeyError,
-    strict=True,
-)
 def test_selection_matches_agreement_threshold() -> None:
     """Explicitní výběr odpovídá měření ověřované kategorie při daném prahu."""
     selection = load_entity_selection(REPOSITORY_ENTITY_SELECTION)
@@ -326,9 +321,16 @@ def test_selection_oracle() -> None:
         "diagnoses": 52,
         "symptoms": 24,
         "procedures": 9,
-        "health_factors": 16,
+        "health_factors": 4,
         "drugs": 188,
     }
+    assert set(entities[EntityClass.HEALTH_FACTORS]) == {
+        "smoking",
+        "dnr",
+        "homelessness",
+        "long_term_insulin",
+    }
+    assert "661" in entities[EntityClass.DIAGNOSES]
     assert "105" in entities[EntityClass.DIAGNOSES]
     assert "141" not in entities[EntityClass.DIAGNOSES]
     assert "37" in entities[EntityClass.PROCEDURES]

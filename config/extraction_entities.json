@@ -114,21 +114,9 @@
     ],
     "health_factors": [
       "smoking",
-      "palliative_care",
       "dnr",
-      "chemotherapy",
-      "radiotherapy",
       "homelessness",
-      "nonadherence",
-      "mrsa_carrier",
-      "long_term_anticoagulants",
-      "long_term_antiplatelets",
-      "long_term_nsaids",
-      "long_term_antibiotics",
-      "long_term_steroids",
-      "long_term_aspirin",
-      "long_term_insulin",
-      "long_term_bisphosphonates"
+      "long_term_insulin"
     ],
     "drugs": [
       "acetaminophen",
