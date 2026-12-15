@@ -698,11 +698,15 @@ test_that("výběr nelze a prázdný výběr dají prázdné objekty", {
 
 extraction_records <- function() unlist(read_extraction_terms(extraction_terms_path()), recursive = FALSE)
 
+extraction_prefix_match <- function(codes, prefixes) {
+  grepl(sprintf("^(%s)", paste(prefixes, collapse = "|")), codes)
+}
+
 extraction_pool_match <- function(codes, version) {
   pool <- read_candidates(candidates_path())
   field <- if (version == 9L) "icd9_prefixes" else "icd10_prefixes"
   prefixes <- unlist(lapply(pool, `[[`, field), use.names = FALSE)
-  grepl(sprintf("^(%s)", paste(prefixes, collapse = "|")), codes)
+  extraction_prefix_match(codes, prefixes)
 }
 
 test_that("read_extraction_terms načte pět tříd a jejich počty", {
@@ -881,21 +885,37 @@ test_that("mention_flags zachová výrazy a pořadí sloupců přes hranici dáv
 
 test_that("kódy faktorů jsou v mapách CCS a páry odpovídají GEMs", {
   factors <- read_extraction_terms(extraction_terms_path())$health_factors
+  pool <- read_candidates(candidates_path())
   map <- read_ccs("diagnoses")$map
-  gems <- utils::read.table(project_path("resources", "icd", "2018_I9gem.txt"), colClasses = "character")
+  gems <- lapply(c("9", "10"), function(version) {
+    utils::read.table(project_path("resources", "icd", paste0("2018_I", version, "gem.txt")), colClasses = "character")
+  })
+  names(gems) <- c("9", "10")
   unmatched <- character()
-  for (entry in factors) {
-    targets <- character()
-    for (prefix in entry$icd9_prefixes) {
-      expect_true(any(map$version == 9L & startsWith(map$code, prefix)), info = prefix)
-      mapped <- gems$V2[startsWith(gems$V1, prefix)]
-      expect_true(any(vapply(entry$icd10_prefixes, function(code) any(startsWith(mapped, code)), logical(1))), info = prefix)
-      targets <- c(targets, mapped)
+  for (version in c(9L, 10L)) {
+    field <- paste0("icd", version, "_prefixes")
+    target_field <- if (version == 9L) "icd10_prefixes" else "icd9_prefixes"
+    gem <- gems[[as.character(version)]]
+    for (entry in factors) {
+      prefixes <- entry[[field]]
+      for (prefix in prefixes) {
+        expect_true(any(map$version == version & startsWith(map$code, prefix)), info = prefix)
+      }
+      rows <- gem[extraction_prefix_match(gem$V1, prefixes), ]
+      matches <- extraction_prefix_match(rows$V2, entry[[target_field]])
+      if (version == 9L) {
+        expect_true(all(matches), info = paste(rows$V1[!matches], collapse = ", "))
+      } else {
+        unmatched <- c(unmatched, rows$V1[!matches])
+      }
     }
-    for (prefix in entry$icd10_prefixes) {
-      expect_true(any(map$version == 10L & startsWith(map$code, prefix)), info = prefix)
-      if (!any(startsWith(targets, prefix))) unmatched <- c(unmatched, prefix)
-    }
+    prefixes <- unlist(lapply(factors, `[[`, field), use.names = FALSE)
+    codes <- unique(map$code[map$version == version & extraction_prefix_match(map$code, prefixes)])
+    owners <- Reduce(`+`, lapply(c(factors, pool), function(entry) {
+      as.integer(extraction_prefix_match(codes, entry[[field]]))
+    }))
+    expect_equal(owners, rep(1L, length(codes)), info = paste(codes[owners != 1L], collapse = ", "))
   }
-  expect_equal(unmatched, "Z720")
+  exceptions <- c("Z720", gems[["10"]]$V1[grepl("^F172.[389]$", gems[["10"]]$V1)])
+  expect_setequal(unmatched, exceptions)
 })
