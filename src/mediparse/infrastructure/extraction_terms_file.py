@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from mediparse.domain.extraction_scope import EntityClass
-from mediparse.domain.icd import EntityPrefixes, IcdVersion
-from mediparse.infrastructure.diagnosis_candidates_file import _Prefixes
+from mediparse.domain.icd import EntityPrefixes
+from mediparse.infrastructure.diagnosis_candidates_file import Prefixes
 from mediparse.infrastructure.input_file import parse_config_file
 
 if TYPE_CHECKING:
@@ -28,7 +28,7 @@ class ReferenceTerms(BaseModel):
     diagnoses: dict[str, dict]
     symptoms: dict[str, dict]
     procedures: dict[str, dict]
-    health_factors: dict[str, _Prefixes]
+    health_factors: dict[str, Prefixes]
     drugs: dict[str, _Drug]
 
     @model_validator(mode="after")
@@ -54,11 +54,7 @@ class ReferenceTerms(BaseModel):
         """
         return EntityPrefixes(
             prefixes={
-                key: {
-                    IcdVersion.NINE: value.icd9_prefixes,
-                    IcdVersion.TEN: value.icd10_prefixes,
-                }
-                for key, value in self.health_factors.items()
+                key: value.by_version for key, value in self.health_factors.items()
             }
         )
 

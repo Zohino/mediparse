@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis, PerDiagnosis
-from mediparse.domain.icd import DiagnosisCodes, EntityPrefixes, IcdVersion
+from mediparse.domain.icd import DiagnosisCodes, EntityPrefixes, IcdPrefixes, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.input_file import parse_config_file
 
@@ -25,11 +25,25 @@ if TYPE_CHECKING:
 CANDIDATES_PATH = Path("config/diagnosis_candidates.json")
 
 
-class _Prefixes(BaseModel):
+class Prefixes(BaseModel):
+    """Předpony obou verzí ICD ve sdílených configech."""
+
     model_config = ConfigDict(frozen=True, extra="ignore")
 
     icd9_prefixes: tuple[str, ...]
     icd10_prefixes: tuple[str, ...]
+
+    @property
+    def by_version(self) -> IcdPrefixes:
+        """Vrátí předpony klíčované verzí ICD.
+
+        Returns:
+            Doménový tvar předpon.
+        """
+        return {
+            IcdVersion.NINE: self.icd9_prefixes,
+            IcdVersion.TEN: self.icd10_prefixes,
+        }
 
 
 class _Candidates(BaseModel):
@@ -49,14 +63,10 @@ def load_diagnosis_codes(path: Path) -> DiagnosisCodes:
 
 def _parse(text: str) -> DiagnosisCodes:
     candidates = _Candidates.model_validate_json(text).candidates
-    parsed = _selected(candidates, _Prefixes)
+    parsed = _selected(candidates, Prefixes)
     return DiagnosisCodes(
         prefixes={
-            diagnosis: {
-                IcdVersion.NINE: prefixes.icd9_prefixes,
-                IcdVersion.TEN: prefixes.icd10_prefixes,
-            }
-            for diagnosis, prefixes in parsed.items()
+            diagnosis: prefixes.by_version for diagnosis, prefixes in parsed.items()
         }
     )
 
@@ -260,13 +270,7 @@ def load_candidate_prefixes(path: Path) -> EntityPrefixes:
 
 def _parse_prefixes(text: str) -> EntityPrefixes:
     candidates = _Candidates.model_validate_json(text).candidates
-    parsed = {key: _Prefixes.model_validate(value) for key, value in candidates.items()}
+    parsed = {key: Prefixes.model_validate(value) for key, value in candidates.items()}
     return EntityPrefixes(
-        prefixes={
-            key: {
-                IcdVersion.NINE: value.icd9_prefixes,
-                IcdVersion.TEN: value.icd10_prefixes,
-            }
-            for key, value in parsed.items()
-        }
+        prefixes={key: value.by_version for key, value in parsed.items()}
     )
