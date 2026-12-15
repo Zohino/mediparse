@@ -381,6 +381,8 @@ def synthetic_tables(tmp_path: Path) -> tuple[Path, Path]:
                 manifest=REPOSITORY_MIMIC_MANIFEST,
                 discharge=discharge,
                 diagnoses=diagnoses,
+                procedures=discharge.parent / "procedures_icd.parquet",
+                prescriptions=discharge.parent / "prescriptions.parquet",
                 artifacts=tmp_path,
             )
         )

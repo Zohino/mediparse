@@ -24,6 +24,7 @@ def dry_run(
         "workflow",
         "config",
         "resources/synthetic",
+        "resources/icd",
         "resources/morphodita",
         "results/mimic",
         "results/refinement",

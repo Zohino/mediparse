@@ -16,6 +16,7 @@ import pytest
 
 from mediparse.entrypoints import (
     cohort,
+    extraction_reference,
     mimic_parquet,
     model_evaluation,
     model_inference,
@@ -36,6 +37,7 @@ from tests.support import (
     REPOSITORY,
     REPOSITORY_DECISION_RULE,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
+    REPOSITORY_EXTRACTION_TERMS,
     REPOSITORY_INPUT_CORPUS,
     REPOSITORY_SECTION_HEADERS,
     REPOSITORY_TRAINING_SETTINGS,
@@ -76,6 +78,23 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 corpus_rule=REPOSITORY_INPUT_CORPUS,
                 cohort=notes,
                 manifest=root / "cohort/manifest.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
+        "extraction_reference": partial(
+            extraction_reference.run,
+            paths=extraction_reference.ExtractionReferencePaths(
+                cohort=notes,
+                discharge=tables / "discharge.parquet",
+                diagnoses=tables / "diagnoses_icd.parquet",
+                procedures=tables / "procedures_icd.parquet",
+                prescriptions=tables / "prescriptions.parquet",
+                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+                terms=REPOSITORY_EXTRACTION_TERMS,
+                icd=REPOSITORY / "resources/icd",
+                reference=root / "extraction-reference.parquet",
+                manifest=root / "extraction_reference/manifest.json",
             ),
             revision=fixed_revision,
             environ=environ,
@@ -249,6 +268,9 @@ class _GuardCase:
 GUARD_CASES: Final = {
     "mimic_parquet": _GuardCase(("table",), prepare=_prepare_inventory),
     "cohort": _GuardCase(("discharge", "diagnoses"), prepare=_prepare_sources),
+    "extraction_reference": _GuardCase(
+        ("cohort", "discharge", "diagnoses", "procedures", "prescriptions"), native=True
+    ),
     "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),
     "lemmatize_shard": _GuardCase(("cohort",)),

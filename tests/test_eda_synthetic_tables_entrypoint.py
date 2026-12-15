@@ -51,6 +51,8 @@ def _arguments(out: Path, **overrides: Path) -> list[str]:
                 manifest=REPOSITORY_MIMIC_MANIFEST,
                 discharge=source / "discharge.parquet",
                 diagnoses=source / "diagnoses_icd.parquet",
+                procedures=source / "procedures_icd.parquet",
+                prescriptions=source / "prescriptions.parquet",
                 artifacts=root / SYNTHETIC_MIMIC_TABLES.parent,
             )
         )

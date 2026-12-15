@@ -8,8 +8,9 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
     from contextlib import AbstractContextManager
 
-    from mediparse.domain.cohort import CohortCounts, RawCode
+    from mediparse.domain.cohort import CohortCounts
     from mediparse.domain.diagnosis import Diagnosis
+    from mediparse.domain.icd import RawCode
     from mediparse.domain.input_note import InputNote
 
 

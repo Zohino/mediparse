@@ -41,11 +41,13 @@ modelu a na konci vypíše tabulku metrik a ukázku predikce.
 ### Výstupy
 
 - `build/smoketest/`: syntetické tabulky v `parquet/`, kohorta, split, model,
-  predikce a predikce uloženého modelu (`inference.parquet`);
+  predikce a predikce uloženého modelu (`inference.parquet`), referenční tabulka
+  extrakce (`extraction-reference.parquet`) a její manifest
+  (`extraction_reference/manifest.json`);
   `cohort/` obsahuje manifest kohorty a `experiment/` metriky, run manifest,
   manifest evaluace, náklady a benchmarky
-- `logs/smoketest/`: log generování syntetiky a logy kroků v `cohort/`
-  a `experiment/`
+- `logs/smoketest/`: log generování syntetiky a logy kroků v `cohort/`,
+  `extraction_reference/` a `experiment/`
 
 ### Testy
 

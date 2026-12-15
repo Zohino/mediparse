@@ -43,6 +43,12 @@ def test_writes_tables_in_manifest_columns_then_marks(
         call.write(
             "diagnoses_icd", shapes["diagnoses_icd"].columns, rows["diagnoses_icd"]
         ),
+        call.write(
+            "procedures_icd", shapes["procedures_icd"].columns, rows["procedures_icd"]
+        ),
+        call.write(
+            "prescriptions", shapes["prescriptions"].columns, rows["prescriptions"]
+        ),
         call.mark(SyntheticMarker(prefix=None, rows=1)),
     ]
     assert "Syntetické tabulky MIMIC: 1 zpráv v out." in caplog.messages

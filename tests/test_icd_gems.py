@@ -8,8 +8,9 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.icd import DiagnosisCodes, IcdCode, IcdVersion
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
-from tests.gems_support import GemRow, read_gem_rows
+from mediparse.infrastructure.icd_gems import GemRow, read_gem_rows
 from tests.support import REPOSITORY, REPOSITORY_DIAGNOSIS_CANDIDATES
 
 if TYPE_CHECKING:
@@ -167,3 +168,28 @@ def test_every_exception_occurs(rows: list[GemRow], codes: DiagnosisCodes) -> No
 
     assert sources >= MANIFESTATION_SOURCES
     assert pairs >= EXCEPTION_PAIRS
+
+
+def test_invalid_gem_fields_are_refused(tmp_path: Path) -> None:
+    """Poškozený řádek GEMs má doménovou chybu bez obsahu řádku."""
+    path = tmp_path / "gems.txt"
+    path.write_text("secret invalid", encoding="utf-8")
+    with pytest.raises(InvalidInputError, match="nemá 3 pole") as caught:
+        read_gem_rows(path, IcdVersion.NINE, IcdVersion.TEN)
+    assert "secret" not in str(caught.value)
+
+
+def test_truncated_gem_flags_are_refused(tmp_path: Path) -> None:
+    """Useknuté příznaky GEMs se odmítnou jako neplatný vstup."""
+    path = tmp_path / "gems.txt"
+    path.write_text("25000 E119 0", encoding="utf-8")
+    with pytest.raises(InvalidInputError, match="neplatné příznaky"):
+        read_gem_rows(path, IcdVersion.NINE, IcdVersion.TEN)
+
+
+def test_empty_gems_are_refused(tmp_path: Path) -> None:
+    """Prázdný GEMs není platná převodní mapa."""
+    path = tmp_path / "gems.txt"
+    path.write_text("", encoding="utf-8")
+    with pytest.raises(InvalidInputError, match="prázdný"):
+        read_gem_rows(path, IcdVersion.NINE, IcdVersion.TEN)

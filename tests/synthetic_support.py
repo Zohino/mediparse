@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, cast
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.icd import IcdVersion
@@ -230,7 +230,14 @@ def mimic_rows_of(
     Returns:
         Řádky discharge a diagnoses_icd bez doplnění EDA.
     """
-    return synthetic_mimic_rows(notes, codes, read_manifest(REPOSITORY_MIMIC_MANIFEST))
+    tables = synthetic_mimic_rows(
+        notes, codes, read_manifest(REPOSITORY_MIMIC_MANIFEST)
+    )
+    # Tyto dvě tabulky generátor kontroluje bez doplňování prázdných buněk.
+    return cast(
+        "dict[str, list[dict[str, str]]]",
+        {name: tables[name] for name in ("discharge", "diagnoses_icd")},
+    )
 
 
 def half_era_notes() -> tuple[list[dict[str, str]], dict[int, IcdVersion]]:

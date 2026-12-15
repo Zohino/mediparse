@@ -9,6 +9,8 @@ from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note import order_of
+from mediparse.synthetic.domain.synthetic_drugs import drug_tables
+from mediparse.synthetic.domain.synthetic_procedures import procedure_tables
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -87,11 +89,11 @@ def synthetic_mimic_rows(
     notes: Sequence[InputNote],
     codes: DiagnosisCodes,
     shapes: Mapping[str, TableShape],
-) -> dict[str, list[dict[str, str]]]:
+) -> Mapping[str, Sequence[Mapping[str, str | None]]]:
     """Převede labely zpráv na kódy ICD a ověří sloupce požadované manifestem.
 
     Returns:
-        Tabulky discharge a diagnoses_icd se samými řetězci.
+        Čtyři tabulky pro kohortu a referenci smoketestu.
 
     Raises:
         InvalidInputError: Chybí tvar tabulky, sloupec není známý, výplň patří
@@ -109,7 +111,29 @@ def synthetic_mimic_rows(
         tables["discharge"].append(_discharge(note, hadm))
         tables["diagnoses_icd"].extend(_diagnoses(note, hadm, version, codes))
     _validate_shapes(shapes, tables)
-    return tables
+    return {
+        **tables,
+        "procedures_icd": _complete_rows(
+            "procedures_icd",
+            procedure_tables(tables["discharge"], versions)["procedures_icd"],
+            shapes,
+        ),
+        "prescriptions": _complete_rows(
+            "prescriptions",
+            drug_tables(tables["discharge"], versions)["prescriptions"],
+            shapes,
+        ),
+    }
+
+
+def _complete_rows(
+    name: str, rows: Sequence[Mapping[str, str]], shapes: Mapping[str, TableShape]
+) -> list[dict[str, str | None]]:
+    columns = shapes[name].columns
+    if any(row.keys() - set(columns) for row in rows):
+        msg = f"Generátor tabulky {name} má sloupec mimo manifest."
+        raise InvalidInputError(msg)
+    return [dict.fromkeys(columns) | dict(row) for row in rows]
 
 
 def _patient_versions(notes: Sequence[InputNote]) -> dict[int, IcdVersion]:
@@ -123,10 +147,13 @@ def _patient_versions(notes: Sequence[InputNote]) -> dict[int, IcdVersion]:
 def _validate_shapes(
     shapes: Mapping[str, TableShape], tables: Mapping[str, list[dict[str, str]]]
 ) -> None:
+    if (
+        missing := {"discharge", "diagnoses_icd", "procedures_icd", "prescriptions"}
+        - shapes.keys()
+    ):
+        msg = f"V manifestu chybí tabulky {', '.join(sorted(missing))}."
+        raise InvalidInputError(msg)
     for table, rows in tables.items():
-        if table not in shapes:
-            msg = f"V manifestu chybí tabulka {table}."
-            raise InvalidInputError(msg)
         columns = set(shapes[table].columns)
         for row in rows:
             if unknown := columns - row.keys():

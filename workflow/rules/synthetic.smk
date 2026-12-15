@@ -8,6 +8,10 @@ rule synthetic_mimic:
         artifacts_marker=SMOKETEST / "synthetic.json",
         discharge=SMOKETEST / "parquet/discharge.parquet",
         diagnoses=SMOKETEST / "parquet/diagnoses_icd.parquet",
+        procedures=SMOKETEST / "parquet/procedures_icd.parquet",
+        prescriptions=SMOKETEST / "parquet/prescriptions.parquet",
+        procedures_source=SMOKETEST / "parquet/procedures_icd.source.json",
+        prescriptions_source=SMOKETEST / "parquet/prescriptions.source.json",
         discharge_source=SMOKETEST / "parquet/discharge.source.json",
         diagnoses_source=SMOKETEST / "parquet/diagnoses_icd.source.json",
     log:

@@ -22,7 +22,8 @@ from tests.cohort_support import (
 if TYPE_CHECKING:
     from collections.abc import Generator, Iterable, Mapping
 
-    from mediparse.domain.cohort import CohortCounts, RawCode
+    from mediparse.domain.cohort import CohortCounts
+    from mediparse.domain.icd import RawCode
 
 
 @dataclass

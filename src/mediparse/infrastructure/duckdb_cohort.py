@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contextlib import closing, contextmanager, suppress
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from importlib.resources import files
 from typing import TYPE_CHECKING, Final
@@ -17,9 +17,12 @@ from mediparse.domain.cohort import (
     FunnelStepName,
 )
 from mediparse.domain.diagnosis import Diagnosis
-from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.infrastructure.duckdb_parquet import SPILL_DIRECTORY, create_parquet_view
+from mediparse.infrastructure.duckdb_parquet import (
+    SPILL_DIRECTORY,
+    connect_views,
+    duckdb_errors,
+)
 from mediparse.infrastructure.note_table import SCHEMA
 from mediparse.infrastructure.parquet_file import write_batches
 
@@ -27,7 +30,7 @@ if TYPE_CHECKING:
     from collections.abc import Generator, Mapping
     from pathlib import Path
 
-    from mediparse.domain.cohort import RawCode
+    from mediparse.domain.icd import RawCode
 
 BATCH_ROWS: Final = 4096
 LANGUAGE: Final = Language.EN
@@ -104,18 +107,9 @@ class DuckDbCohort:
         Raises:
             InvalidInputError: Vstupní tabulka chybí nebo se nedá číst.
         """
-        self.spill.mkdir(parents=True, exist_ok=True)
-        con = duckdb.connect(config={"temp_directory": str(self.spill)})
-        try:
-            for name, path in (
-                ("discharge", self.discharge),
-                ("diagnoses_icd", self.diagnoses),
-            ):
-                create_parquet_view(con, name, path)
-        except InvalidInputError:
-            con.close()
-            raise
-        return con
+        return connect_views(
+            self.spill, {"discharge": self.discharge, "diagnoses_icd": self.diagnoses}
+        )
 
     def codes(self) -> list[RawCode]:
         """Odlišné dvojice verze a kódu z ``diagnoses_icd``.
@@ -126,17 +120,13 @@ class DuckDbCohort:
         Raises:
             InvalidInputError: Tabulka chybí nebo nemá očekávané sloupce.
         """
-        with closing(self.connect()) as con:
-            try:
-                rows = con.execute(
-                    "SELECT DISTINCT icd_version, icd_code FROM diagnoses_icd"
-                ).fetchall()
-            except duckdb.Error as error:
-                msg = f"Tabulka {self.diagnoses} nejde číst: {type(error).__name__}."
-                # Text výjimky nese hodnoty buněk z MIMIC; nesmí do hlášky ani do logu, a proto
-                # jen její typ a ``from None``.
-                raise InvalidInputError(msg) from None
-        return rows
+        with (
+            closing(self.connect()) as con,
+            duckdb_errors(f"Tabulka {self.diagnoses} nejde číst"),
+        ):
+            return con.execute(
+                "SELECT DISTINCT icd_version, icd_code FROM diagnoses_icd"
+            ).fetchall()
 
     @contextmanager
     def select(self, labels: Mapping[RawCode, Diagnosis]) -> Generator[DuckDbSelection]:
@@ -149,17 +139,11 @@ class DuckDbCohort:
             InvalidInputError: Vstup nejde číst nebo ho DuckDB nezpracuje.
         """
         with closing(self.connect()) as con:
-            try:
+            with duckdb_errors(
+                f"Kohortu nelze sestavit z {self.discharge} a {self.diagnoses}",
+            ):
                 _select(con, labels, self.min_chars)
                 counts = _counts(con)
-            except duckdb.Error as error:
-                msg = (
-                    f"Kohortu nelze sestavit z {self.discharge} a {self.diagnoses}: "
-                    f"{type(error).__name__}."
-                )
-                # Text výjimky nese hodnoty buněk z MIMIC; nesmí do hlášky ani do logu, a proto
-                # jen její typ a ``from None``.
-                raise InvalidInputError(msg) from None
             yield DuckDbSelection(con, self.out, counts)
 
 
@@ -177,17 +161,8 @@ class DuckDbSelection:
         Raises:
             InvalidInputError: Zápis proudu selhal v DuckDB nebo na disku.
         """
-        try:
+        with duckdb_errors(f"Kohortu nelze zapsat do {self.out}", output=self.out):
             _stream(self.connection, self.out)
-        # pyarrow při přetypování na SCHEMA (NULL, jiná jména či pořadí sloupců) hází holý ValueError, ArrowInvalid ho nechytí.
-        except (duckdb.Error, OSError, ValueError) as error:
-            # Rodič výstupu může být soubor; úklid nesmí zakrýt původní chybu.
-            with suppress(OSError):
-                self.out.unlink(missing_ok=True)
-            msg = f"Kohortu nelze zapsat do {self.out}: {type(error).__name__}."
-            # Text výjimky nese hodnoty buněk z MIMIC; nesmí do hlášky ani do logu, a proto
-            # jen její typ a ``from None``.
-            raise InvalidInputError(msg) from None
 
 
 def _select(
