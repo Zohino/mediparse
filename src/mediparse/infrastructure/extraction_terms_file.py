@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict
 
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.icd import EntityPrefixes
@@ -12,6 +13,7 @@ from mediparse.infrastructure.diagnosis_candidates_file import Prefixes
 from mediparse.infrastructure.input_file import parse_config_file
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
 
@@ -20,9 +22,7 @@ class _Drug(BaseModel):
     names: tuple[str, ...]
 
 
-class ReferenceTerms(BaseModel):
-    """Klíče kandidátů, předpony faktorů a názvy léků bez textových výrazů."""
-
+class _Terms(BaseModel):
     model_config = ConfigDict(frozen=True, strict=True, extra="ignore")
 
     diagnoses: dict[str, dict]
@@ -31,32 +31,14 @@ class ReferenceTerms(BaseModel):
     health_factors: dict[str, Prefixes]
     drugs: dict[str, _Drug]
 
-    @model_validator(mode="after")
-    def _valid_factors(self) -> ReferenceTerms:
-        _ = self.factors
-        return self
 
-    @property
-    def keys(self) -> dict[EntityClass, frozenset[str]]:
-        """Vrátí kandidáty všech tříd.
+@dataclass(frozen=True)
+class ReferenceTerms:
+    """Klíče kandidátů, validované předpony faktorů a názvy léků."""
 
-        Returns:
-            Klíče členěné třídou.
-        """
-        return {cls: frozenset(getattr(self, cls.value)) for cls in EntityClass}
-
-    @property
-    def factors(self) -> EntityPrefixes:
-        """Vrátí validované předpony faktorů.
-
-        Returns:
-            Předpony faktorů podle verze.
-        """
-        return EntityPrefixes(
-            prefixes={
-                key: value.by_version for key, value in self.health_factors.items()
-            }
-        )
+    keys: Mapping[EntityClass, frozenset[str]]
+    factors: EntityPrefixes
+    drugs: Mapping[str, _Drug]
 
 
 def load_reference_terms(path: Path) -> ReferenceTerms:
@@ -65,4 +47,18 @@ def load_reference_terms(path: Path) -> ReferenceTerms:
     Returns:
         Kandidáti a pravidla strukturovaných zdrojů.
     """
-    return parse_config_file(path, ReferenceTerms.model_validate_json)
+    return parse_config_file(path, _parse)
+
+
+def _parse(text: str) -> ReferenceTerms:
+    terms = _Terms.model_validate_json(text)
+    return ReferenceTerms(
+        keys={cls: frozenset(getattr(terms, cls.value)) for cls in EntityClass},
+        factors=EntityPrefixes(
+            prefixes={
+                key: prefixes.by_version
+                for key, prefixes in terms.health_factors.items()
+            }
+        ),
+        drugs=terms.drugs,
+    )
