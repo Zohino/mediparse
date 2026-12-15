@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.icd import DiagnosisCodes, IcdCode, IcdVersion
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
 from mediparse.infrastructure.icd_gems import GemRow, read_gem_rows
 from tests.support import REPOSITORY, REPOSITORY_DIAGNOSIS_CANDIDATES
@@ -167,3 +168,12 @@ def test_every_exception_occurs(rows: list[GemRow], codes: DiagnosisCodes) -> No
 
     assert sources >= MANIFESTATION_SOURCES
     assert pairs >= EXCEPTION_PAIRS
+
+
+def test_invalid_gem_fields_are_refused(tmp_path: Path) -> None:
+    """Poškozený řádek GEMs má doménovou chybu bez obsahu řádku."""
+    path = tmp_path / "gems.txt"
+    path.write_text("secret invalid")
+    with pytest.raises(InvalidInputError, match="nemá 3 pole") as caught:
+        read_gem_rows(path, IcdVersion.NINE, IcdVersion.TEN)
+    assert "secret" not in str(caught.value)

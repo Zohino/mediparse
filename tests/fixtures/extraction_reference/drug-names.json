@@ -1,0 +1,8 @@
+[
+  ["ACETAMINOPHEN ", "acetaminophen"],
+  ["Potassium\t Chloride", "potassium chloride"],
+  ["\u00a0Heparin", "heparin"],
+  ["Potassium\u00a0Chloride", null],
+  ["Unknownium", null],
+  ["", null]
+]

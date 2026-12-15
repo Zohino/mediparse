@@ -1,0 +1,150 @@
+"""Přiřazení kandidátů extrakce ke strukturovaným kódům a názvům léků."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from functools import cached_property
+from typing import TYPE_CHECKING, NamedTuple
+
+from pydantic import BaseModel, ConfigDict
+
+from mediparse.domain.digest import Sha256
+from mediparse.domain.environment import Environment
+from mediparse.domain.extraction_scope import EntityClass
+from mediparse.domain.icd import EntityPrefixes, IcdCode, IcdVersion
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.mimic_table import TableProvenance
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+
+class Entity(NamedTuple):
+    """Klíč entity v její třídě."""
+
+    entity_class: EntityClass
+    key: str
+
+
+def normalized_drug_name(name: str) -> str:
+    """Normalizuje název stejně jako slučování předpisů v R.
+
+    Returns:
+        Název s malými písmeny a sjednocenými mezerami.
+    """
+    # RE2 slučuje uvnitř jen tyto znaky; split by sloučil i nedělitelné mezery.
+    return re.sub(r"[\t\n\f\r ]+", " ", name).strip().lower()
+
+
+@dataclass(frozen=True)
+class ReferenceRules:
+    """Veřejné mapy a kandidáti určující reference bez závislosti na tabulkách."""
+
+    keys: Mapping[EntityClass, frozenset[str]]
+    pool: EntityPrefixes
+    factors: EntityPrefixes
+    diagnoses: Mapping[IcdCode, str]
+    procedures: Mapping[IcdCode, str]
+    symptoms: Mapping[IcdCode, frozenset[str]]
+    drugs: Mapping[str, str]
+
+    def __post_init__(self) -> None:
+        """Odmítne kandidáty bez dosažitelné reference a vadné názvy.
+
+        Raises:
+            InvalidInputError: Kandidát nemá kód nebo normalizovaný název.
+        """
+        covered = set()
+        for code in self.diagnoses.keys() | self.symptoms.keys():
+            covered.update(self.diagnosis_entities(code))
+        for code in self.procedures:
+            covered.update(self.procedure_entities(code))
+        covered.update(Entity(EntityClass.DRUGS, key) for key in self.drugs.values())
+        if self.candidates - covered:
+            msg = "Kandidát reference nemá žádný kód nebo název léku."
+            raise InvalidInputError(msg)
+        if any(not name or normalized_drug_name(name) != name for name in self.drugs):
+            msg = "Název léku není neprázdný normalizovaný název."
+            raise InvalidInputError(msg)
+
+    @cached_property
+    def candidates(self) -> frozenset[Entity]:
+        """Vrátí všechny kandidáty včetně poolu.
+
+        Returns:
+            Klíče všech kandidátů.
+        """
+        return frozenset(
+            Entity(cls, key) for cls, keys in self.keys.items() for key in keys
+        ) | frozenset(Entity(EntityClass.DIAGNOSES, key) for key in self.pool.prefixes)
+
+    def diagnosis_entities(self, code: IcdCode) -> frozenset[Entity]:
+        """Přiřadí předpony a symptomy, jinak kategorii CCS.
+
+        Returns:
+            Kandidáti přítomní podle diagnostického kódu.
+        """
+        entities = set()
+        for cls, prefixes in (
+            (EntityClass.DIAGNOSES, self.pool),
+            (EntityClass.HEALTH_FACTORS, self.factors),
+        ):
+            if (key := prefixes.key_of(code)) is not None:
+                entities.add(Entity(cls, key))
+        symptoms = (
+            frozenset({code.code[:3]})
+            if code.version is IcdVersion.TEN and code.code.startswith("R")
+            else self.symptoms.get(code, frozenset())
+        )
+        if (
+            not entities
+            and not symptoms
+            and (key := self.diagnoses.get(code)) is not None
+        ):
+            entities.add(Entity(EntityClass.DIAGNOSES, key))
+        entities.update(Entity(EntityClass.SYMPTOMS, key) for key in symptoms)
+        return frozenset(entities) & self.candidates
+
+    def procedure_entities(self, code: IcdCode) -> frozenset[Entity]:
+        """Přiřadí kategorii CCS výkonu.
+
+        Returns:
+            Kandidát výkonu nebo prázdná množina.
+        """
+        key = self.procedures.get(code)
+        return (
+            frozenset({Entity(EntityClass.PROCEDURES, key)}) & self.candidates
+            if key is not None
+            else frozenset()
+        )
+
+    def drug_entities(self, name: str | None) -> frozenset[Entity]:
+        """Přiřadí lék podle normalizovaného názvu.
+
+        Returns:
+            Kandidát léku nebo prázdná množina.
+        """
+        key = self.drugs.get(normalized_drug_name(name)) if name is not None else None
+        return (
+            frozenset({Entity(EntityClass.DRUGS, key)})
+            if key is not None
+            else frozenset()
+        )
+
+
+class ReferenceManifest(BaseModel):
+    """Otisky vstupů a reference, prostředí a zveřejnitelné agregáty."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    reference_sha256: Sha256
+    cohort_sha256: Sha256
+    candidates_sha256: Sha256
+    terms_sha256: Sha256
+    icd_sha256: dict[str, Sha256]
+    sources: dict[str, TableProvenance]
+    environment: Environment
+    notes: int
+    counts: dict[EntityClass, dict[str, int]]
+    invalid_codes: dict[str, int]

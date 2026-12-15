@@ -1,10 +1,19 @@
 """Otisky původních archivů HCUP CCS pro výkony a diagnózy."""
 
+from __future__ import annotations
+
 import hashlib
+from typing import TYPE_CHECKING
+from zipfile import ZipFile
 
 import pytest
 
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.infrastructure.icd_ccs import load_ccs
 from tests.support import REPOSITORY
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 @pytest.mark.parametrize(
@@ -30,3 +39,16 @@ def test_ccs_files_are_unchanged(name: str, sha256: str) -> None:
         hashlib.sha256((REPOSITORY / "resources/icd" / name).read_bytes()).hexdigest()
         == sha256
     )
+
+
+@pytest.mark.parametrize("kind", ["missing", "corrupt", "member"])
+def test_invalid_ccs_is_refused(tmp_path: Path, kind: str) -> None:
+    """Chyba veřejného archivu se přeloží na doménovou výjimku."""
+    path = tmp_path / "ccs.zip"
+    if kind == "corrupt":
+        path.write_text("broken")
+    if kind == "member":
+        with ZipFile(path, "w"):
+            pass
+    with pytest.raises(InvalidInputError):
+        load_ccs(path, "missing.csv", path)
