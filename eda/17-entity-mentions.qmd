@@ -1,7 +1,7 @@
 ---
 title: "Explorační analýza datové sady: shoda kódu a zmínky entit"
 abstract: |
-  Dokument měří shodu strukturovaného kódu a textové zmínky pro diagnózy, symptomy, výkony, faktory zdravotního stavu a léky. Používá slovník zapsaný před měřením a stejnou definici zmínky a negace jako sešit 8. Zveřejňuje počty a podmíněné podíly v obou směrech, souhrn kategorií a strojově čitelný vstup pro výběr entit v S68b.
+  Dokument měří shodu strukturovaného kódu a textové zmínky pro diagnózy, symptomy, výkony, faktory zdravotního stavu a léky. Používá slovník zapsaný před měřením a stejnou definici zmínky a negace jako sešit 8. Zveřejňuje počty a podmíněné podíly v obou směrech, souhrn kategorií a strojově čitelný vstup pro výběr entit v S68b a S68g.
 ---
 
 ```{r}
@@ -45,7 +45,7 @@ notes_text <- count_phrase(era_summary(con)$notes, c("zpráva", "zprávy", "zpr�
 
 # Úvod
 
-Tento sešit je sedmnáctým z řady sešitů explorační analýzy. Pro extrakci z textu potřebujeme entity, které zpráva zmiňuje a mají nezávislý strukturovaný protějšek. Kandidáty určily předchozí sešity a slovník vznikl v S67b před měřením. Sešit zjišťuje shodu kódu a zmínky pro pět ověřovaných kategorií a připravuje podklad pro výběr entit v S68b. Práh ani výběr zde nestanovuje. Shodu poolu diagnóz a srovnání s předchozím projektem pokrývá [sešit 8](8-mentions.qmd).
+Tento sešit je sedmnáctým z řady sešitů explorační analýzy. Pro extrakci z textu potřebujeme entity, které zpráva zmiňuje a mají nezávislý strukturovaný protějšek. Kandidáty určily předchozí sešity, u faktorů zdravotního stavu klinický význam; slovník vznikl v S67b a byl doplněn v S68g, vždy před měřením. Sešit zjišťuje shodu kódu a zmínky pro pět ověřovaných kategorií a připravuje podklad pro výběr entit v S68b a S68g. Práh ani výběr zde nestanovuje. Shodu poolu diagnóz a srovnání s předchozím projektem pokrývá [sešit 8](8-mentions.qmd).
 
 Data pocházejí z MIMIC-IV [@mimiciv; @johnson2023] a MIMIC-IV-Note [@mimicivnote] pod smlouvou DUA. Dokument zveřejňuje jen agregáty.
 
@@ -82,7 +82,7 @@ export_table(data.frame(
 
 Strukturované protějšky jsou tyto:
 
-- **Diagnóza:** nesymptomový kód mapovaný do CCS, po odečtení všech kódů pod předponami poolu z `config/diagnosis_candidates.json` i předpon faktorů zdravotního stavu ze slovníku v příslušné verzi ICD. Například I48 patří poolu fibrilace síní a nezvedá zde kód arytmie 106. Například F17.2 patří kouření a nezvedá diagnózu 661.
+- **Diagnóza:** nesymptomový kód mapovaný do CCS, po odečtení všech kódů pod předponami poolu z `config/diagnosis_candidates.json` i předpon faktorů zdravotního stavu ze slovníku v příslušné verzi ICD. Například I48 patří poolu fibrilace síní a nezvedá zde kód arytmie 106, zatímco F17.2 patří kouření a nezvedá diagnózu 661.
 - **Symptom:** skupina R podle `symptom_pairs`, u ICD-9 přes GEMs, stejně jako v sešitu diagnóz.
 - **Výkon:** kategorie CCS z `procedures_icd`, stejně jako v sešitu 14.
 - **Faktor zdravotního stavu:** kód pod předponami faktoru ve slovníku v příslušné verzi ICD. Jde o klinicky významné pojmy (kouření, paliativní péče, zákaz resuscitace, chemoterapie, radioterapie, bezdomovectví, nespolupráce při léčbě, nosičství MRSA a dlouhodobé užívání osmi skupin léků), jejichž kódy leží většinou v kategoriích CCS, které slovník vyřadil: v kategoriích s převahou kódů V a Z a ve sběrné kategorii 259. Závislost na nikotinu (F17.2) přešla z diagnózy 661. Vybral je klinický význam, hranice 1 % zpráv pro ně neplatí. U kouření, chemoterapie, radioterapie a nespolupráce zahrnují kódy i minulý stav, protože hledání výrazů čas nerozliší; dlouhodobé užívání znamená současný stav.
