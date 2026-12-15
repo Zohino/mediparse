@@ -89,7 +89,7 @@ def synthetic_mimic_rows(
     notes: Sequence[InputNote],
     codes: DiagnosisCodes,
     shapes: Mapping[str, TableShape],
-) -> dict[str, list[dict[str, str | None]]]:
+) -> Mapping[str, Sequence[Mapping[str, str | None]]]:
     """Převede labely zpráv na kódy ICD a ověří sloupce požadované manifestem.
 
     Returns:
@@ -111,26 +111,24 @@ def synthetic_mimic_rows(
         tables["discharge"].append(_discharge(note, hadm))
         tables["diagnoses_icd"].extend(_diagnoses(note, hadm, version, codes))
     _validate_shapes(shapes, tables)
-    completed: dict[str, list[dict[str, str | None]]] = {}
-    for name, rows in tables.items():
-        completed[name] = [dict(row) for row in rows]
-    for name, rows in (
-        (
+    return {
+        **tables,
+        "procedures_icd": _complete_rows(
             "procedures_icd",
             procedure_tables(tables["discharge"], versions)["procedures_icd"],
+            shapes,
         ),
-        ("prescriptions", drug_tables(tables["discharge"], versions)["prescriptions"]),
-    ):
-        completed[name] = _complete_rows(name, rows, shapes)
-    return completed
+        "prescriptions": _complete_rows(
+            "prescriptions",
+            drug_tables(tables["discharge"], versions)["prescriptions"],
+            shapes,
+        ),
+    }
 
 
 def _complete_rows(
     name: str, rows: Sequence[Mapping[str, str]], shapes: Mapping[str, TableShape]
 ) -> list[dict[str, str | None]]:
-    if name not in shapes:
-        msg = f"V manifestu chybí tabulka {name}."
-        raise InvalidInputError(msg)
     columns = shapes[name].columns
     if any(row.keys() - set(columns) for row in rows):
         msg = f"Generátor tabulky {name} má sloupec mimo manifest."
@@ -149,10 +147,13 @@ def _patient_versions(notes: Sequence[InputNote]) -> dict[int, IcdVersion]:
 def _validate_shapes(
     shapes: Mapping[str, TableShape], tables: Mapping[str, list[dict[str, str]]]
 ) -> None:
+    if (
+        missing := {"discharge", "diagnoses_icd", "procedures_icd", "prescriptions"}
+        - shapes.keys()
+    ):
+        msg = f"V manifestu chybí tabulky {', '.join(sorted(missing))}."
+        raise InvalidInputError(msg)
     for table, rows in tables.items():
-        if table not in shapes:
-            msg = f"V manifestu chybí tabulka {table}."
-            raise InvalidInputError(msg)
         columns = set(shapes[table].columns)
         for row in rows:
             if unknown := columns - row.keys():

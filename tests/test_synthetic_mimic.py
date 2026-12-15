@@ -153,7 +153,9 @@ def test_rows_have_fixed_identity_values_and_diagnosis_order() -> None:
     assert synthetic_mimic_rows(tuple(reversed(notes)), CODES, SHAPES) == tables
 
 
-@pytest.mark.parametrize("table", ["discharge", "diagnoses_icd"])
+@pytest.mark.parametrize(
+    "table", ["discharge", "diagnoses_icd", "procedures_icd", "prescriptions"]
+)
 def test_missing_table_is_refused(table: str) -> None:
     """Chybějící tabulka manifestu se nesmí nahradit vlastním schématem."""
     shapes = {name: shape for name, shape in SHAPES.items() if name != table}
