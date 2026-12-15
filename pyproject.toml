@@ -112,6 +112,7 @@ also_copy = [
     "resources/synthetic", "resources/icd", "results/mimic", "results/refinement",
     "results/eda/17-entity-mentions",
     "results/eda/8-mentions",
+    "results/extraction_reference",
     "pixi.lock", "README.md", "LICENSE",
 ]
 
