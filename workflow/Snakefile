@@ -103,6 +103,7 @@ else:
                 rules.infer_model.output.inference, row=MAIN_ROW, fold=FOLDS[0]
             )[0],
             cohort=rules.build_cohort.output.cohort,
+            reference=rules.build_extraction_reference.output,
             lemmas_cs=SMOKETEST / "lemmas-cs.parquet",
         params:
             code=code_fingerprint("workflow/scripts/smoketest_summary.py"),

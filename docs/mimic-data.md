@@ -42,6 +42,23 @@ Výchozí režim pipeline je `synthetic`; MIMIC se spouští výslovně přes `-
    Provenance EDA ověří všechny `*.parquet` v adresáři a uvede pro každou
    tabulku `csv_sha256 <tabulka>` a `parquet_sha256 <tabulka>`.
 
+6. **Reference extrakce.** `pixi run --frozen snakemake --cores 4 build_extraction_reference --config mode=mimic`
+   přiřadí všem zprávám kohorty entity z `diagnoses_icd`, `procedures_icd`
+   a `prescriptions`; hospitalizaci dohledá v `discharge`. Chybějící zprávu
+   nebo NULL `hadm_id` odmítne před zápisem. Zahrnuje všech 436 kandidátů
+   z `config/extraction_terms.json` a poolu `config/diagnosis_candidates.json`;
+   výběr entit se uplatní až při hodnocení. Výstup
+   `resources/mimic/extraction-reference.parquet` obsahuje jedinečné, seřazené
+   trojice `note_id`, `entity_class`, `entity`. Chybějící trojice znamená,
+   že zpráva entitu podle strukturovaných tabulek nemá. Manifest
+   `results/extraction_reference/manifest.json` nese přesné počty včetně nul,
+   otisky kohorty, configů, veřejných map ICD, výstupu a vazby čtyř tabulek.
+   Definici entit ověřují Python a R společnou fixture všech kódů.
+   Uživatel spustí krok nad MIMIC a commitne veřejný manifest; test jej
+   porovná s agregáty sešitů 8 a 17. Při prvním přidání manifestu je třeba
+   doplnit jeho cestu do `.dockerignore`, `COPY` v `Containerfile` a `also_copy`
+   v `pyproject.toml`, aby toto srovnání běželo i v kontejneru.
+
 Validace selže, pokud otisk CSV nesouhlasí s configem, tabulka nejde rozbalit, nemá hlavičku ani záznam nebo
 končí neuzavřeným polem v uvozovkách. Takhle vypadá useknutý gzip nebo rozbitý
 CSV. Počet záznamů se nepočítá z fyzických řádků, protože text zpráv má
@@ -68,7 +85,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, splitu, tréninku, evaluace a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, splitu, tréninku, evaluace a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných
