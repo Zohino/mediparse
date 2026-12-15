@@ -4,6 +4,7 @@
     "diagnoses": "code_given_assertion",
     "symptoms": "assertion_given_code",
     "procedures": "code_given_assertion",
+    "health_factors": "code_given_assertion",
     "drugs": "code_given_assertion"
   },
   "pool": {
@@ -110,6 +111,12 @@
       "37",
       "88",
       "4"
+    ],
+    "health_factors": [
+      "smoking",
+      "dnr",
+      "homelessness",
+      "long_term_insulin"
     ],
     "drugs": [
       "acetaminophen",

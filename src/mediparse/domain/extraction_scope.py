@@ -25,6 +25,7 @@ class EntityClass(StrEnum):
     DIAGNOSES = "diagnoses"
     SYMPTOMS = "symptoms"
     PROCEDURES = "procedures"
+    HEALTH_FACTORS = "health_factors"
     DRUGS = "drugs"
 
     @property
@@ -38,6 +39,7 @@ class EntityClass(StrEnum):
             EntityClass.DIAGNOSES: ReferenceTable.DIAGNOSES_ICD,
             EntityClass.SYMPTOMS: ReferenceTable.DIAGNOSES_ICD,
             EntityClass.PROCEDURES: ReferenceTable.PROCEDURES_ICD,
+            EntityClass.HEALTH_FACTORS: ReferenceTable.DIAGNOSES_ICD,
             EntityClass.DRUGS: ReferenceTable.PRESCRIPTIONS,
         }[self]
 

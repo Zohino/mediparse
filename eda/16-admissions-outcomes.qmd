@@ -34,7 +34,7 @@ filled <- sum(categories$n[categories$atribut == "Kam" & categories$kategorie !=
 
 # Úvod {#sec-uvod}
 
-Sešit popisuje charakteristiky přijetí a výsledky hospitalizací vstupního korpusu. Měří, zda má hodnota vitální funkce nebo antropometrického údaje ve zprávě nezávislý strukturovaný protějšek v téže epizodě, a vyplněnost místa propuštění. Podle ADR D30 zůstávají měření `omr` i místo propuštění mimo rozsah extrakce, která zahrnuje diagnózy, symptomy, výkony a léky.
+Sešit popisuje charakteristiky přijetí a výsledky hospitalizací vstupního korpusu. Měří, zda má hodnota vitální funkce nebo antropometrického údaje ve zprávě nezávislý strukturovaný protějšek v téže epizodě, a vyplněnost místa propuštění. Podle ADR D30 zůstávají měření `omr` i místo propuštění mimo rozsah extrakce, která zahrnuje diagnózy, symptomy, výkony, faktory zdravotního stavu a léky.
 
 # Data a metody {#sec-metody}
 

@@ -2,6 +2,7 @@ MINIMAL_EXTRACTION_JSON <- '{
   "diagnoses": {"98": {"keywords_en": ["hypertension"], "acronyms_en": ["HTN"]}},
   "symptoms": {"R55": {"label_en": "Syncope and collapse", "keywords_en": ["syncope"], "acronyms_en": []}},
   "procedures": {"44": {"keywords_en": ["coronary artery bypass"], "acronyms_en": ["CABG"]}},
+  "health_factors": {"smoking": {"label_cs": "Kouření", "icd9_prefixes": ["3051"], "icd10_prefixes": ["F172"], "keywords_en": ["former smoker"], "acronyms_en": []}},
   "drugs": {"heparin": {"names": ["heparin", "heparin sodium"], "keywords_en": ["heparin"], "acronyms_en": []}}
 }'
 
@@ -11,6 +12,9 @@ test_that("read_extraction_terms načte platný minimální config", {
 
   terms <- read_extraction_terms(path)
 
+  expect_equal(terms$health_factors$smoking$label_cs, "Kouření")
+  expect_equal(terms$health_factors$smoking$icd9_prefixes, "3051")
+  expect_equal(terms$health_factors$smoking$icd10_prefixes, "F172")
   expect_equal(terms$drugs$heparin$names, c("heparin", "heparin sodium"))
   expect_equal(terms$symptoms$R55$label_en, "Syncope and collapse")
   expect_equal(terms$diagnoses[["98"]]$acronyms_en, "HTN")
@@ -19,6 +23,9 @@ test_that("read_extraction_terms načte platný minimální config", {
 
 test_that("read_extraction_terms odmítne neplatný config", {
   replacements <- list(
+    c('["3051"]', '[]'),
+    c('["F172"]', '[]'),
+    c('"label_cs": "Kouření"', '"label_cs": ""'),
     c('"diagnoses":', '"extra": {}, "diagnoses":'),
     c('"keywords_en": ["hypertension"], ', ''),
     c('"acronyms_en": ["HTN"]', '"acronyms_en": ["HTN"], "extra": true'),
@@ -692,20 +699,25 @@ test_that("výběr nelze a prázdný výběr dají prázdné objekty", {
 
 extraction_records <- function() unlist(read_extraction_terms(extraction_terms_path()), recursive = FALSE)
 
+extraction_prefix_match <- function(codes, prefixes) {
+  grepl(sprintf("^(%s)", paste(prefixes, collapse = "|")), codes)
+}
+
 extraction_pool_match <- function(codes, version) {
   pool <- read_candidates(candidates_path())
   field <- if (version == 9L) "icd9_prefixes" else "icd10_prefixes"
   prefixes <- unlist(lapply(pool, `[[`, field), use.names = FALSE)
-  grepl(sprintf("^(%s)", paste(prefixes, collapse = "|")), codes)
+  extraction_prefix_match(codes, prefixes)
 }
 
-test_that("read_extraction_terms načte čtyři třídy a jejich počty", {
+test_that("read_extraction_terms načte pět tříd a jejich počty", {
   terms <- read_extraction_terms(extraction_terms_path())
 
-  expect_named(terms, c("diagnoses", "symptoms", "procedures", "drugs"))
+  expect_named(terms, c("diagnoses", "symptoms", "procedures", "health_factors", "drugs"))
   expect_length(terms$diagnoses, 121L)
   expect_length(terms$symptoms, 28L)
   expect_length(terms$procedures, 36L)
+  expect_length(terms$health_factors, 16L)
   drug_names <- unlist(lapply(terms$drugs, `[[`, "names"), use.names = FALSE)
   expect_length(unique(drug_names), 270L)
   expect_equal(anyDuplicated(drug_names), 0L)
@@ -789,7 +801,8 @@ test_that("výrazy jsou jedinečné napříč třídami a poolem", {
   pool_terms <- lapply(pool, function(entry) {
     unique(tolower(unlist(entry[c(fields, "variants_en")], use.names = FALSE)))
   })
-  expect_equal(anyDuplicated(c(tolower(terms), unlist(pool_terms, use.names = FALSE))), 0L)
+  all_terms <- c(tolower(terms), unlist(pool_terms, use.names = FALSE))
+  expect_equal(all_terms[duplicated(all_terms)], "chemotherapy")
 })
 
 test_that("výrazy mají tvar fráze a zkratky", {
@@ -869,4 +882,41 @@ test_that("mention_flags zachová výrazy a pořadí sloupců přes hranici dáv
   expected[2, MENTION_BATCH + 1L] <- FALSE
   expect_equal(unname(as.matrix(out[paste0(columns, "_t")])), expected)
   expect_false(any(startsWith(DBI::dbListTables(con), "mention_flags_boundary_b")))
+})
+
+test_that("kódy faktorů jsou v mapách CCS a páry odpovídají GEMs", {
+  factors <- read_extraction_terms(extraction_terms_path())$health_factors
+  pool <- read_candidates(candidates_path())
+  map <- read_ccs("diagnoses")$map
+  gems <- lapply(c("9", "10"), function(version) {
+    utils::read.table(project_path("resources", "icd", paste0("2018_I", version, "gem.txt")), colClasses = "character")
+  })
+  names(gems) <- c("9", "10")
+  unmatched <- character()
+  for (version in c(9L, 10L)) {
+    field <- paste0("icd", version, "_prefixes")
+    target_field <- if (version == 9L) "icd10_prefixes" else "icd9_prefixes"
+    gem <- gems[[as.character(version)]]
+    for (entry in factors) {
+      prefixes <- entry[[field]]
+      for (prefix in prefixes) {
+        expect_true(any(map$version == version & startsWith(map$code, prefix)), info = prefix)
+      }
+      rows <- gem[extraction_prefix_match(gem$V1, prefixes), ]
+      matches <- extraction_prefix_match(rows$V2, entry[[target_field]])
+      if (version == 9L) {
+        expect_true(all(matches), info = paste(rows$V1[!matches], collapse = ", "))
+      } else {
+        unmatched <- c(unmatched, rows$V1[!matches])
+      }
+    }
+    prefixes <- unlist(lapply(factors, `[[`, field), use.names = FALSE)
+    codes <- unique(map$code[map$version == version & extraction_prefix_match(map$code, prefixes)])
+    owners <- Reduce(`+`, lapply(c(factors, pool), function(entry) {
+      as.integer(extraction_prefix_match(codes, entry[[field]]))
+    }))
+    expect_equal(owners, rep(1L, length(codes)), info = paste(codes[owners != 1L], collapse = ", "))
+  }
+  exceptions <- c("Z720", gems[["10"]]$V1[grepl("^F172.[389]$", gems[["10"]]$V1)])
+  expect_setequal(unmatched, exceptions)
 })

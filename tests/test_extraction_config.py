@@ -43,6 +43,7 @@ def test_repository_categories_load() -> None:
         "diagnoses",
         "symptoms",
         "procedures",
+        "health_factors",
         "hospital_medications",
         "home_medications",
         "allergies",
@@ -51,6 +52,7 @@ def test_repository_categories_load() -> None:
         EntityClass.DIAGNOSES: "diagnoses",
         EntityClass.SYMPTOMS: "symptoms",
         EntityClass.PROCEDURES: "procedures",
+        EntityClass.HEALTH_FACTORS: "health_factors",
         EntityClass.DRUGS: "hospital_medications",
     }
     assert (
@@ -319,8 +321,16 @@ def test_selection_oracle() -> None:
         "diagnoses": 52,
         "symptoms": 24,
         "procedures": 9,
+        "health_factors": 4,
         "drugs": 188,
     }
+    assert set(entities[EntityClass.HEALTH_FACTORS]) == {
+        "smoking",
+        "dnr",
+        "homelessness",
+        "long_term_insulin",
+    }
+    assert "661" in entities[EntityClass.DIAGNOSES]
     assert "105" in entities[EntityClass.DIAGNOSES]
     assert "141" not in entities[EntityClass.DIAGNOSES]
     assert "37" in entities[EntityClass.PROCEDURES]

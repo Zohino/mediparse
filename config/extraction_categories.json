@@ -18,6 +18,12 @@
       "reference": "procedures_icd",
       "sections": "remainder"
     },
+    "health_factors": {
+      "label_cs": "Faktory zdravotního stavu",
+      "entity_class": "health_factors",
+      "reference": "diagnoses_icd",
+      "sections": "remainder"
+    },
     "hospital_medications": {
       "label_cs": "Léky v nemocnici",
       "entity_class": "drugs",
