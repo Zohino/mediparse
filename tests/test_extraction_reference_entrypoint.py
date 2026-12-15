@@ -14,9 +14,12 @@ import pytest
 
 from mediparse.application.extraction_reference import ExtractionReferenceRun
 from mediparse.domain.digest import Loaded
+from mediparse.domain.extraction_reference import ReferenceLabels
+from mediparse.domain.extraction_scope import ReferenceTable
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints import cohort, extraction_reference
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure.duckdb_reference import DuckDbReference
 from mediparse.infrastructure.extraction_config import load_extraction_categories
 from mediparse.infrastructure.parquet_file import write_string_table
 from mediparse.infrastructure.reference_rules_file import ICD_FILES
@@ -72,13 +75,20 @@ def constructed(tmp_path: Path) -> extraction_reference.ExtractionReferencePaths
         Cesty ke konstruovaným tabulkám.
     """
     paths = _paths(tmp_path)
-    _table(paths.cohort, ("note_id",), [{"note_id": key} for key in ("a", "b", "c")])
+    _table(
+        paths.cohort,
+        ("note_id",),
+        [
+            {"note_id": key}
+            for key in ("synthetic-note-a", "synthetic-note-b", "synthetic-note-c")
+        ],
+    )
     _table(
         paths.discharge,
         ("note_id", "hadm_id"),
         [
-            {"note_id": key, "hadm_id": "h" if key != "c" else "empty"}
-            for key in ("a", "b", "c")
+            {"note_id": key, "hadm_id": "h" if key != "synthetic-note-c" else "empty"}
+            for key in ("synthetic-note-a", "synthetic-note-b", "synthetic-note-c")
         ],
     )
     diagnoses: list[dict[str, str | None]] = [
@@ -139,7 +149,11 @@ def test_constructed_reference(
         ("procedures", "216"),
         ("drugs", "acetaminophen"),
     ]
-    expected = sorted((note, cls, key) for note in ("a", "b") for cls, key in pairs)
+    expected = sorted(
+        (note, cls, key)
+        for note in ("synthetic-note-a", "synthetic-note-b")
+        for cls, key in pairs
+    )
     table = pq.read_table(constructed.reference)
     assert [tuple(row.values()) for row in table.to_pylist()] == expected
     assert table.schema.names == ["note_id", "entity_class", "entity"]
@@ -184,15 +198,19 @@ def test_missing_admission_refused(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """Zpráva bez protějšku nebo sloupce se odmítne bez výstupu a bez hodnot v logu."""
-    rows = [{"note_id": "a", "hadm_id": "h"}, {"note_id": "b", "hadm_id": "h"}]
+    rows = [
+        {"note_id": "synthetic-note-a", "hadm_id": "h"},
+        {"note_id": "synthetic-note-b", "hadm_id": "h"},
+    ]
     if missing == "hadm_id":
-        rows.append({"note_id": "c", "hadm_id": None})
+        rows.append({"note_id": "synthetic-note-c", "hadm_id": None})
     columns = ("note_id",) if missing == "column" else ("note_id", "hadm_id")
     _table(constructed.discharge, columns, rows)
     assert _run(constructed) is ExitCode.REFUSED
     assert not constructed.reference.exists()
     assert not constructed.manifest.exists()
     assert "private-cell" not in caplog.text
+    assert "synthetic-note-" not in caplog.text
     if missing != "column":
         assert "hospitalizaci" in caplog.text
 
@@ -350,3 +368,86 @@ def test_real_manifest_matches_eda() -> None:
         manifest["notes"]
     }
     assert {row["celkem"] for row in pool} == {manifest["notes"]}
+
+
+def _reference_source(
+    paths: extraction_reference.ExtractionReferencePaths,
+) -> DuckDbReference:
+    return DuckDbReference(
+        cohort=paths.cohort,
+        discharge=paths.discharge,
+        diagnoses=paths.diagnoses,
+        procedures=paths.procedures,
+        prescriptions=paths.prescriptions,
+        out=paths.reference,
+    )
+
+
+def test_reference_spill_follows_output(
+    constructed: extraction_reference.ExtractionReferencePaths,
+) -> None:
+    """Spill vzniká pod rodičem výstupu i tehdy, když rodič ještě neexistuje."""
+    source = _reference_source(
+        replace(
+            constructed,
+            reference=constructed.reference.parent / "new/nested/reference.parquet",
+        )
+    )
+    with source.connect() as con:
+        assert con.execute("SELECT current_setting('temp_directory')").fetchall() == [
+            (str(source.out.parent / "duckdb-tmp"),)
+        ]
+    assert (source.out.parent / "duckdb-tmp").is_dir()
+
+
+def test_reference_missing_column_masks_cells(
+    constructed: extraction_reference.ExtractionReferencePaths,
+) -> None:
+    """Chyba sloupce nese jen typ chyby a nemá řetězenou příčinu."""
+    write_string_table(
+        constructed.diagnoses,
+        ("hadm_id", "icd_version"),
+        [{"hadm_id": "SYNTHETIC_CELL_CANARY", "icd_version": "10"}],
+    )
+    with pytest.raises(InvalidInputError) as caught:
+        _reference_source(constructed).codes(ReferenceTable.DIAGNOSES_ICD)
+    assert str(caught.value) == "Referenci extrakce nelze zpracovat: BinderException."
+    assert "SYNTHETIC_CELL_CANARY" not in str(caught.value)
+    assert caught.value.__cause__ is None
+
+
+@pytest.mark.parametrize("failure", ["conversion", "parent-file"])
+def test_reference_failed_write_masks_cells_and_cleans_output(
+    constructed: extraction_reference.ExtractionReferencePaths, failure: str
+) -> None:
+    """Chyba zápisu s kanárkem uklidí soubor i s neplatným rodičem výstupu."""
+    source = _reference_source(constructed)
+    labels = ReferenceLabels(
+        codes={},
+        drugs={"Acetaminophen": reference_rules().drug_entities("Acetaminophen")},
+    )
+    with source.select(labels) as selected:
+        selected.connection.execute(
+            "UPDATE reference SET note_id = ?", ["SYNTHETIC_CELL_CANARY"]
+        )
+        output = selected
+        if failure == "conversion":
+            selected.connection.execute(
+                "ALTER TABLE reference RENAME TO invalid_reference"
+            )
+            selected.connection.execute(
+                "CREATE VIEW reference AS SELECT CAST(note_id AS BIGINT) AS note_id, entity_class, entity FROM invalid_reference"
+            )
+            selected.out.write_bytes(b"partial")
+            error_type = "ConversionException"
+        else:
+            blocker = selected.out.parent / "blocker"
+            blocker.write_text("blocker", encoding="utf-8")
+            output = replace(selected, out=blocker / "reference.parquet")
+            error_type = "FileExistsError"
+        with pytest.raises(InvalidInputError) as caught:
+            output.write()
+        assert str(caught.value) == f"Referenci extrakce nelze zapsat: {error_type}."
+        assert "SYNTHETIC_CELL_CANARY" not in str(caught.value)
+        assert caught.value.__cause__ is None
+        assert not output.out.exists()
