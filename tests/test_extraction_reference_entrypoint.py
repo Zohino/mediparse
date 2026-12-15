@@ -408,7 +408,7 @@ def test_reference_missing_column_masks_cells(
     )
     with pytest.raises(InvalidInputError) as caught:
         _reference_source(constructed).codes(ReferenceTable.DIAGNOSES_ICD)
-    assert str(caught.value) == "Referenci extrakce nelze zpracovat: BinderException."
+    assert str(caught.value) == "Tabulku diagnoses_icd nelze číst: BinderException."
     assert "SYNTHETIC_CELL_CANARY" not in str(caught.value)
     assert caught.value.__cause__ is None
 

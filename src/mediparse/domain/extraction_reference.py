@@ -76,8 +76,11 @@ class ReferenceRules:
         covered.update(
             Entity(EntityClass.DRUGS, key) for key in self.drug_names.values()
         )
-        if self.candidates - covered:
-            msg = "Kandidát reference nemá žádný kód nebo název léku."
+        if missing := sorted(self.candidates - covered):
+            names = ", ".join(
+                f"{entity.entity_class.value}/{entity.key}" for entity in missing
+            )
+            msg = f"Kandidáti reference nemají kód nebo název léku: {names}."
             raise InvalidInputError(msg)
 
     @cached_property
@@ -94,7 +97,7 @@ class ReferenceRules:
         for key, variants in self.drugs.items():
             for name in variants:
                 if not name or normalized_drug_name(name) != name:
-                    msg = "Název léku není neprázdný normalizovaný název."
+                    msg = f"Název léku {name!r} entity {key} není neprázdný normalizovaný název."
                     raise InvalidInputError(msg)
                 if name in names and names[name] != key:
                     msg = f"Název léku {name!r} patří více entitám."

@@ -36,14 +36,14 @@ _DRUG_SCHEMA = pa.schema([
 
 
 @contextmanager
-def _reference_errors() -> Generator[None]:
+def _reference_errors(message: str) -> Generator[None]:
     try:
         yield
     except InvalidInputError:
         raise
     except (duckdb.Error, OSError, ValueError) as error:
         # DuckDB může v textu chyby uvést hodnoty buněk; ven smí jen typ chyby.
-        msg = f"Referenci extrakce nelze zpracovat: {type(error).__name__}."
+        msg = f"{message}: {type(error).__name__}."
         raise InvalidInputError(msg) from None
 
 
@@ -90,7 +90,10 @@ class DuckDbReference:
         Returns:
             Surové hodnoty bez obsahu zpráv.
         """
-        with _reference_errors(), closing(self.connect()) as con:
+        with (
+            _reference_errors(f"Tabulku {table.value} nelze číst"),
+            closing(self.connect()) as con,
+        ):
             return (
                 con
                 .table(table.value)
@@ -105,7 +108,10 @@ class DuckDbReference:
         Returns:
             Surové názvy včetně NULL.
         """
-        with _reference_errors(), closing(self.connect()) as con:
+        with (
+            _reference_errors("Tabulku prescriptions nelze číst"),
+            closing(self.connect()) as con,
+        ):
             return [
                 row[0]
                 for row in con.execute(
@@ -120,7 +126,10 @@ class DuckDbReference:
         Yields:
             Reference s agregáty před zápisem.
         """
-        with _reference_errors(), closing(self.connect()) as con:
+        with (
+            _reference_errors(f"Referenci extrakce nelze sestavit z {self.cohort}"),
+            closing(self.connect()) as con,
+        ):
             con.execute(
                 "CREATE TEMP TABLE population AS SELECT c.note_id, d.hadm_id FROM cohort c LEFT JOIN discharge d USING (note_id)"
             )

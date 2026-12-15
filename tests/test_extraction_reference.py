@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import defaultdict
 from dataclasses import replace
 from typing import TYPE_CHECKING
@@ -113,7 +114,7 @@ def test_drug_oracle(rules: ReferenceRules) -> None:
 
 def test_candidate_without_code_is_rejected(rules: ReferenceRules) -> None:
     """Překlep kandidáta nesmí tiše vytvořit nulovou referenci."""
-    with pytest.raises(InvalidInputError, match="nemá"):
+    with pytest.raises(InvalidInputError, match="procedures/unknown"):
         replace(
             rules, keys={**rules.keys, EntityClass.PROCEDURES: frozenset({"unknown"})}
         )
@@ -122,13 +123,13 @@ def test_candidate_without_code_is_rejected(rules: ReferenceRules) -> None:
 @pytest.mark.parametrize("name", ["", "Heparin", " heparin"])
 def test_invalid_drug_name(rules: ReferenceRules, name: str) -> None:
     """Prázdný nebo nenormalizovaný název se odmítne."""
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match=re.escape(repr(name))):
         replace(rules, drugs={**rules.drugs, "heparin": (name,)})
 
 
 def test_drug_without_name(rules: ReferenceRules) -> None:
     """Lék bez názvu nemůže mít referenci."""
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match="drugs/heparin"):
         replace(
             rules,
             drugs={**rules.drugs, "heparin": ()},

@@ -91,8 +91,8 @@ def validate_prefixes[K](prefixes: Mapping[K, IcdPrefixes]) -> None:
             msg = f"Entita {key} nemá žádnou předponu."
             raise ValueError(msg)
         for prefix in (p for ps in by_version.values() for p in ps):
-            if _normalized(prefix) != prefix:
-                msg = "Předpona není normalizovaná (velká písmena, bez mezer)."
+            if not _CODE.fullmatch(prefix):
+                msg = f"Předpona {prefix!r} entity {key} není normalizovaná (velká písmena, bez mezer a teček)."
                 raise ValueError(msg)
     for version in IcdVersion:
         owned = [
@@ -102,7 +102,7 @@ def validate_prefixes[K](prefixes: Mapping[K, IcdPrefixes]) -> None:
         ]
         for (first, a), (second, b) in combinations(owned, 2):
             if first != second and (a.startswith(b) or b.startswith(a)):
-                msg = f"Předpony {a} ({first}) a {b} ({second}) se překrývají."
+                msg = f"Předpony {a} ({first}) a {b} ({second}) se v ICD-{version.value} překrývají."
                 raise ValueError(msg)
 
 

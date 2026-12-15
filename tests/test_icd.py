@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from pydantic import ValidationError
 
@@ -65,7 +67,9 @@ def test_four_character_prefix_is_exact() -> None:
 
 def test_nested_prefixes_of_two_diagnoses_are_rejected() -> None:
     """Dvě diagnózy s předponami E11 a E1 v téže verzi: kód by padl do obou skupin."""
-    with pytest.raises(ValidationError, match=r"diabetes.*copd|copd.*diabetes"):
+    with pytest.raises(
+        ValidationError, match=r"(diabetes.*copd|copd.*diabetes).*ICD-10"
+    ):
         DiagnosisCodes(prefixes=_prefixes(copd={NINE: ("496",), TEN: ("E1",)}))
 
 
@@ -111,7 +115,7 @@ def test_invalid_prefix_is_rejected() -> None:
 @pytest.mark.parametrize("prefix", ["e11", " E11", "E11 "])
 def test_unnormalized_prefix_is_rejected(prefix: str) -> None:
     """Předpona s malými písmeny nebo mezerou by v EDA neodpovídala kódům, proto je chyba."""
-    with pytest.raises(ValidationError, match="normaliz"):
+    with pytest.raises(ValidationError, match=rf"{re.escape(prefix)}.*ckd.*normaliz"):
         DiagnosisCodes(prefixes=_prefixes(ckd={NINE: ("585",), TEN: (prefix,)}))
 
 
