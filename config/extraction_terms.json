@@ -2385,12 +2385,14 @@
       "keywords_en": [
         "noncompliance",
         "non-compliance",
-        "noncompliant",
-        "non-compliant",
+        "noncompliant with",
+        "non-compliant with",
         "nonadherence",
         "non-adherence",
-        "nonadherent",
-        "non-adherent"
+        "nonadherent with",
+        "non-adherent with",
+        "nonadherent to",
+        "non-adherent to"
       ],
       "acronyms_en": []
     },
@@ -2422,7 +2424,6 @@
       "keywords_en": [
         "anticoagulation",
         "anticoagulated",
-        "anticoagulant",
         "anticoagulants"
       ],
       "acronyms_en": []
@@ -2436,7 +2437,9 @@
         "Z7902"
       ],
       "keywords_en": [
-        "antiplatelet",
+        "antiplatelet therapy",
+        "antiplatelet agent",
+        "antiplatelet agents",
         "antiplatelets"
       ],
       "acronyms_en": [
