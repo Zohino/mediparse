@@ -26,6 +26,7 @@ from tests.support import (
     REPOSITORY_ENTITY_SELECTION,
     REPOSITORY_EXTRACTION_CATEGORIES,
     REPOSITORY_EXTRACTION_TERMS,
+    REPOSITORY_POOL_AGREEMENT,
 )
 
 if TYPE_CHECKING:
@@ -272,18 +273,33 @@ def test_selection_matches_agreement_threshold() -> None:
     )
     agreement = json.loads(REPOSITORY_ENTITY_AGREEMENT.read_text(encoding="utf-8"))
     for entity_class, category in categories.verified.items():
-        denominator = (
-            "tvrzeni"
-            if selection.measures[entity_class] is SelectionMeasure.CODE_GIVEN_ASSERTION
-            else "icd"
+        assert set(selection.entities[entity_class]) == _reaching_threshold(
+            agreement[category], selection.measures[entity_class], selection.threshold
         )
-        expected = {
-            row["klic"]
-            for row in agreement[category]
-            if row[denominator]
-            and row["icd_tvrzeni"] / row[denominator] >= selection.threshold
-        }
-        assert set(selection.entities[entity_class]) == expected
+
+
+def _reaching_threshold(
+    rows: list[dict[str, Any]], measure: SelectionMeasure, threshold: float
+) -> set[str]:
+    denominator = (
+        "tvrzeni" if measure is SelectionMeasure.CODE_GIVEN_ASSERTION else "icd"
+    )
+    return {
+        row["klic"]
+        for row in rows
+        if row[denominator] and row["icd_tvrzeni"] / row[denominator] >= threshold
+    }
+
+
+def test_pool_matches_agreement_threshold() -> None:
+    """Pool odpovídá měřené shodě a výjimky doplňují klasifikační pětici."""
+    selection = load_entity_selection(REPOSITORY_ENTITY_SELECTION)
+    agreement = json.loads(REPOSITORY_POOL_AGREEMENT.read_text(encoding="utf-8"))
+    expected = _reaching_threshold(
+        agreement, selection.measures[EntityClass.DIAGNOSES], selection.threshold
+    )
+    assert set(selection.pool.by_threshold) == expected
+    assert set(selection.pool.exceptions) == set(Diagnosis) - expected
 
 
 def test_selection_oracle() -> None:
