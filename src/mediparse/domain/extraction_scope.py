@@ -6,7 +6,7 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
-from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.diagnosis import Diagnosis, missing_diagnoses
 
 REMAINDER: Final = "remainder"
 
@@ -157,7 +157,7 @@ class PoolSelection(BaseModel):
         if len(keys) != len(set(keys)):
             msg = "Výběr poolu obsahuje duplicitní diagnózy."
             raise ValueError(msg)
-        missing = sorted(set(Diagnosis) - set(keys))
+        missing = missing_diagnoses(keys)
         if missing:
             msg = f"Ve výběru poolu chybí diagnózy klasifikace: {', '.join(missing)}."
             raise ValueError(msg)

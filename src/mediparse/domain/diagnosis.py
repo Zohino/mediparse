@@ -3,7 +3,7 @@
 ``PerDiagnosis`` je typ pro hodnotu každé diagnózy pětice; pydantic ho načte jako ``dict``.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
 from typing import Annotated
 
@@ -20,8 +20,20 @@ class Diagnosis(StrEnum):
     ATRIAL_FIBRILLATION = "atrial_fibrillation"
 
 
+def missing_diagnoses(keys: Iterable[str]) -> list[Diagnosis]:
+    """Vrátí chybějící diagnózy klasifikační pětice v abecedním pořadí.
+
+    Args:
+        keys: Klíče přítomných diagnóz.
+
+    Returns:
+        Seřazené diagnózy pětice, které mezi klíči chybí.
+    """
+    return sorted(set(Diagnosis) - set(keys))
+
+
 def _covers_all_diagnoses[T](value: Mapping[Diagnosis, T]) -> Mapping[Diagnosis, T]:
-    missing = sorted(diagnosis.value for diagnosis in set(Diagnosis) - set(value))
+    missing = missing_diagnoses(value)
     if missing:
         msg = f"Chybí diagnózy: {', '.join(missing)}."
         raise ValueError(msg)
