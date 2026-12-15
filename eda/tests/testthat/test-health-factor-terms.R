@@ -23,3 +23,12 @@ test_that("faktory nezaměňují pomůcky a laboratorní vyšetření za stav pa
     "Antiplatelet agents.", "Antiplatelets continued."
   )), c(FALSE, TRUE, TRUE, TRUE, TRUE))
 })
+
+test_that("profylaxe a léčba bez údaje o trvání nejsou dlouhodobým užíváním", {
+  expect_equal(factor_matches("long_term_antibiotics", c(
+    "Prophylactic antibiotics.", "Antibiotic prophylaxis.", "Chronic antibiotics."
+  )), c(FALSE, FALSE, TRUE))
+  expect_equal(factor_matches("long_term_aspirin", c(
+    "Aspirin therapy.", "Daily aspirin."
+  )), c(FALSE, TRUE))
+})
