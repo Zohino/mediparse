@@ -6,6 +6,8 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
+from mediparse.domain.diagnosis import Diagnosis
+
 REMAINDER: Final = "remainder"
 
 
@@ -137,14 +139,41 @@ class SelectionMeasure(StrEnum):
     ASSERTION_GIVEN_CODE = "assertion_given_code"
 
 
+class PoolSelection(BaseModel):
+    """Výběr diagnóz poolu; kódy a výrazy klíčů nese config/diagnosis_candidates.json.
+
+    Práh a podíl jsou společné s třídou diagnóz. Výjimkou smí být jen diagnóza
+    klasifikace, aby se klasifikace a extrakce daly srovnat na stejných diagnózách.
+    """
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    by_threshold: tuple[Annotated[str, Field(min_length=1)], ...]
+    exceptions: tuple[Diagnosis, ...]
+
+    @model_validator(mode="after")
+    def _unique_and_covers_classification(self) -> Self:
+        keys = (*self.by_threshold, *self.exceptions)
+        if len(keys) != len(set(keys)):
+            msg = "Výběr poolu obsahuje duplicitní diagnózy."
+            raise ValueError(msg)
+        missing = sorted(set(Diagnosis) - set(keys))
+        if missing:
+            msg = f"Ve výběru poolu chybí diagnózy klasifikace: {', '.join(missing)}."
+            raise ValueError(msg)
+        return self
+
+
 class EntitySelection(BaseModel):
     """Výběr pro ověřovanou kategorii třídy (ExtractionCategories.verified).
 
+    Diagnózy tvoří entities (kategorie CCS) a pool dohromady.
     Kategorie bez reference berou celý slovník třídy.
     """
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
+    pool: PoolSelection
     threshold: Annotated[float, Field(gt=0, le=1)]
     measures: dict[EntityClass, SelectionMeasure]
     entities: dict[
