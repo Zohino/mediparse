@@ -54,15 +54,17 @@ entity_agreement <- function(con, terms, candidates, negation, categories) {
   diagnoses <- read_ccs("diagnoses")
   procedures <- read_ccs("procedures")
   coded <- list(
-    diagnoses = ccs_pairs(con, diagnoses, pool_free_codes(con, candidates)),
+    diagnoses = ccs_pairs(con, diagnoses, codes_without_prefixes(con, c(candidates, terms$health_factors))),
     symptoms = symptom_pairs(con),
     procedures = ccs_pairs(con, procedures, procedure_codes(con)),
+    health_factors = candidate_notes(con, terms$health_factors),
     drugs = drug_entity_pairs(con, terms$drugs)
   )
   labels <- list(
     diagnoses = ccs_labels(names(terms$diagnoses), diagnoses),
     symptoms = paste(names(terms$symptoms), vapply(terms$symptoms, `[[`, character(1), "label_en")),
     procedures = ccs_labels(names(terms$procedures), procedures),
+    health_factors = vapply(terms$health_factors, `[[`, character(1), "label_cs"),
     drugs = names(terms$drugs)
   )
   keys <- names(Filter(function(entry) !is.na(entry$reference), categories))
