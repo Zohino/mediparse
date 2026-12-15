@@ -448,3 +448,15 @@ def test_reference_failed_write_masks_cells_and_cleans_output(
         assert "SYNTHETIC_CELL_CANARY" not in str(caught.value)
         assert caught.value.__cause__ is None
         assert not output.out.exists()
+
+
+def test_reference_does_not_translate_use_case_errors(
+    constructed: extraction_reference.ExtractionReferencePaths,
+) -> None:
+    """Chyba uvnitř těla use casu není chybou čtení tabulek."""
+    with (
+        pytest.raises(ValueError, match="use-case-canary") as caught,
+        _reference_source(constructed).select(ReferenceLabels(codes={}, drugs={})),
+    ):
+        int("use-case-canary")
+    assert type(caught.value) is ValueError
