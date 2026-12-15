@@ -39,7 +39,7 @@ _DRUG_SCHEMA = pa.schema([
 ])
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class DuckDbReference:
     """Zdroj reference nad kohortou a čtyřmi strukturovanými tabulkami."""
 

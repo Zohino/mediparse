@@ -91,12 +91,12 @@ def run(
             ("python", "duckdb", "pyarrow", "pydantic"), revision
         ),
         source=DuckDbReference(
-            paths.cohort,
-            paths.discharge,
-            paths.diagnoses,
-            paths.procedures,
-            paths.prescriptions,
-            paths.reference,
+            cohort=paths.cohort,
+            discharge=paths.discharge,
+            diagnoses=paths.diagnoses,
+            procedures=paths.procedures,
+            prescriptions=paths.prescriptions,
+            out=paths.reference,
         ),
         reference=FileArtifact(paths.reference),
         manifest=JsonModelFile(paths.manifest),

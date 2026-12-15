@@ -50,7 +50,7 @@ def symptom_group(code: IcdCode) -> str | None:
     )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class ReferenceRules:
     """Veřejné mapy a kandidáti určující reference bez závislosti na tabulkách."""
 

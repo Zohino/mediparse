@@ -16,12 +16,11 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-ICD_FILES = (
-    "2018_I9gem.txt",
-    "Single_Level_CCS_2015.zip",
-    "ccs_dx_icd10cm_2019_1.zip",
-    "ccs_pr_icd10pcs_2020_1.zip",
-)
+ICD_GEMS = "2018_I9gem.txt"
+CCS_ICD9 = "Single_Level_CCS_2015.zip"
+CCS_DIAGNOSES = "ccs_dx_icd10cm_2019_1.zip"
+CCS_PROCEDURES = "ccs_pr_icd10pcs_2020_1.zip"
+ICD_FILES = (ICD_GEMS, CCS_ICD9, CCS_DIAGNOSES, CCS_PROCEDURES)
 
 
 def load_reference_rules(terms: Path, *, candidates: Path, icd: Path) -> ReferenceRules:
@@ -32,23 +31,23 @@ def load_reference_rules(terms: Path, *, candidates: Path, icd: Path) -> Referen
     """
     vocabulary = load_reference_terms(terms)
     symptoms = defaultdict(set)
-    for row in read_gem_rows(icd / "2018_I9gem.txt", IcdVersion.NINE, IcdVersion.TEN):
+    for row in read_gem_rows(icd / ICD_GEMS, IcdVersion.NINE, IcdVersion.TEN):
         if row.target is not None and (group := symptom_group(row.target)) is not None:
             symptoms[row.source].add(group)
     return ReferenceRules(
-        vocabulary.keys,
-        load_candidate_prefixes(candidates),
-        vocabulary.factors,
-        load_ccs(
-            icd / "Single_Level_CCS_2015.zip",
+        keys=vocabulary.keys,
+        pool=load_candidate_prefixes(candidates),
+        factors=vocabulary.factors,
+        diagnoses=load_ccs(
+            icd / CCS_ICD9,
             "$dxref 2015.csv",
-            icd / "ccs_dx_icd10cm_2019_1.zip",
+            icd / CCS_DIAGNOSES,
         ),
-        load_ccs(
-            icd / "Single_Level_CCS_2015.zip",
+        procedures=load_ccs(
+            icd / CCS_ICD9,
             "$prref 2015.csv",
-            icd / "ccs_pr_icd10pcs_2020_1.zip",
+            icd / CCS_PROCEDURES,
         ),
-        {code: frozenset(keys) for code, keys in symptoms.items()},
-        {key: drug.names for key, drug in vocabulary.drugs.items()},
+        symptoms={code: frozenset(keys) for code, keys in symptoms.items()},
+        drugs={key: drug.names for key, drug in vocabulary.drugs.items()},
     )
