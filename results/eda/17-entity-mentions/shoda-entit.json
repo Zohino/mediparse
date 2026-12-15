@@ -451,16 +451,6 @@
       "celkem": 331604
     },
     {
-      "klic": "661",
-      "stitek": "661 Substance-related disorders",
-      "icd": 27659,
-      "zminka": 11895,
-      "tvrzeni": 11421,
-      "icd_zminka": 6532,
-      "icd_tvrzeni": 6433,
-      "celkem": 331604
-    },
-    {
       "klic": "29",
       "stitek": "29 Cancer of prostate",
       "icd": 10948,
@@ -508,6 +498,16 @@
       "tvrzeni": 2030,
       "icd_zminka": 1072,
       "icd_tvrzeni": 1066,
+      "celkem": 331604
+    },
+    {
+      "klic": "661",
+      "stitek": "661 Substance-related disorders",
+      "icd": 16622,
+      "zminka": 11615,
+      "tvrzeni": 11140,
+      "icd_zminka": 5867,
+      "icd_tvrzeni": 5793,
       "celkem": 331604
     },
     {
@@ -1852,6 +1852,168 @@
       "tvrzeni": 64792,
       "icd_zminka": 3195,
       "icd_tvrzeni": 3187,
+      "celkem": 331604
+    }
+  ],
+  "health_factors": [
+    {
+      "klic": "smoking",
+      "stitek": "Kouření a užívání tabáku",
+      "icd": 102345,
+      "zminka": 22060,
+      "tvrzeni": 21308,
+      "icd_zminka": 16547,
+      "icd_tvrzeni": 16409,
+      "celkem": 331604
+    },
+    {
+      "klic": "long_term_insulin",
+      "stitek": "Dlouhodobé užívání inzulinu",
+      "icd": 32127,
+      "zminka": 4700,
+      "tvrzeni": 4586,
+      "icd_zminka": 3238,
+      "icd_tvrzeni": 3190,
+      "celkem": 331604
+    },
+    {
+      "klic": "dnr",
+      "stitek": "Zákaz resuscitace (DNR)",
+      "icd": 20647,
+      "zminka": 19420,
+      "tvrzeni": 19303,
+      "icd_zminka": 12028,
+      "icd_tvrzeni": 11962,
+      "celkem": 331604
+    },
+    {
+      "klic": "homelessness",
+      "stitek": "Bezdomovectví",
+      "icd": 3535,
+      "zminka": 3456,
+      "tvrzeni": 3411,
+      "icd_zminka": 2080,
+      "icd_tvrzeni": 2076,
+      "celkem": 331604
+    },
+    {
+      "klic": "nonadherence",
+      "stitek": "Nespolupráce při léčbě",
+      "icd": 9221,
+      "zminka": 10178,
+      "tvrzeni": 9951,
+      "icd_zminka": 4337,
+      "icd_tvrzeni": 4320,
+      "celkem": 331604
+    },
+    {
+      "klic": "palliative_care",
+      "stitek": "Paliativní péče",
+      "icd": 7347,
+      "zminka": 16432,
+      "tvrzeni": 16344,
+      "icd_zminka": 6313,
+      "icd_tvrzeni": 6305,
+      "celkem": 331604
+    },
+    {
+      "klic": "long_term_steroids",
+      "stitek": "Dlouhodobé užívání steroidů",
+      "icd": 6030,
+      "zminka": 4015,
+      "tvrzeni": 3943,
+      "icd_zminka": 1354,
+      "icd_tvrzeni": 1349,
+      "celkem": 331604
+    },
+    {
+      "klic": "chemotherapy",
+      "stitek": "Chemoterapie",
+      "icd": 12116,
+      "zminka": 33663,
+      "tvrzeni": 32476,
+      "icd_zminka": 9522,
+      "icd_tvrzeni": 9459,
+      "celkem": 331604
+    },
+    {
+      "klic": "long_term_antiplatelets",
+      "stitek": "Dlouhodobé užívání protidestičkových léků",
+      "icd": 12209,
+      "zminka": 2790,
+      "tvrzeni": 2633,
+      "icd_zminka": 761,
+      "icd_tvrzeni": 747,
+      "celkem": 331604
+    },
+    {
+      "klic": "long_term_anticoagulants",
+      "stitek": "Dlouhodobé užívání antikoagulancií",
+      "icd": 35005,
+      "zminka": 51645,
+      "tvrzeni": 47226,
+      "icd_zminka": 13800,
+      "icd_tvrzeni": 13525,
+      "celkem": 331604
+    },
+    {
+      "klic": "mrsa_carrier",
+      "stitek": "Nosičství MRSA",
+      "icd": 581,
+      "zminka": 312,
+      "tvrzeni": 300,
+      "icd_zminka": 78,
+      "icd_tvrzeni": 78,
+      "celkem": 331604
+    },
+    {
+      "klic": "radiotherapy",
+      "stitek": "Radioterapie",
+      "icd": 7892,
+      "zminka": 18628,
+      "tvrzeni": 18283,
+      "icd_zminka": 4579,
+      "icd_tvrzeni": 4569,
+      "celkem": 331604
+    },
+    {
+      "klic": "long_term_nsaids",
+      "stitek": "Dlouhodobé užívání NSAID",
+      "icd": 801,
+      "zminka": 172,
+      "tvrzeni": 151,
+      "icd_zminka": 14,
+      "icd_tvrzeni": 14,
+      "celkem": 331604
+    },
+    {
+      "klic": "long_term_aspirin",
+      "stitek": "Dlouhodobé užívání aspirinu",
+      "icd": 15203,
+      "zminka": 5801,
+      "tvrzeni": 5753,
+      "icd_zminka": 404,
+      "icd_tvrzeni": 402,
+      "celkem": 331604
+    },
+    {
+      "klic": "long_term_antibiotics",
+      "stitek": "Dlouhodobé užívání antibiotik",
+      "icd": 501,
+      "zminka": 887,
+      "tvrzeni": 853,
+      "icd_zminka": 16,
+      "icd_tvrzeni": 16,
+      "celkem": 331604
+    },
+    {
+      "klic": "long_term_bisphosphonates",
+      "stitek": "Dlouhodobé užívání bisfosfonátů",
+      "icd": 15,
+      "zminka": 1267,
+      "tvrzeni": 1211,
+      "icd_zminka": 7,
+      "icd_tvrzeni": 7,
       "celkem": 331604
     }
   ],
