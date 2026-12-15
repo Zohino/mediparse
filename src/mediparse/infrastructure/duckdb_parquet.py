@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 
 # Spill leží vedle dat pod resources/mimic, kam míří deny pravidla pro dočasná data.
 SPILL_DIRECTORY: Final = "duckdb-tmp"
+# PyArrow při přetypování na schéma (NULL, jiná jména či pořadí sloupců)
+# hází holý ValueError, který ArrowInvalid nezachytí.
 _TABLE_ERRORS: Final = (duckdb.Error, OSError, ValueError)
 
 
