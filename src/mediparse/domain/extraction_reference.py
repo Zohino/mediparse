@@ -47,7 +47,7 @@ class ReferenceRules:
     diagnoses: Mapping[IcdCode, str]
     procedures: Mapping[IcdCode, str]
     symptoms: Mapping[IcdCode, frozenset[str]]
-    drugs: Mapping[str, str]
+    drugs: Mapping[str, tuple[str, ...]]
 
     def __post_init__(self) -> None:
         """Odmítne kandidáty bez dosažitelné reference a vadné názvy.
@@ -60,13 +60,34 @@ class ReferenceRules:
             covered.update(self.diagnosis_entities(code))
         for code in self.procedures:
             covered.update(self.procedure_entities(code))
-        covered.update(Entity(EntityClass.DRUGS, key) for key in self.drugs.values())
+        covered.update(
+            Entity(EntityClass.DRUGS, key) for key in self.drug_names.values()
+        )
         if self.candidates - covered:
             msg = "Kandidát reference nemá žádný kód nebo název léku."
             raise InvalidInputError(msg)
-        if any(not name or normalized_drug_name(name) != name for name in self.drugs):
-            msg = "Název léku není neprázdný normalizovaný název."
-            raise InvalidInputError(msg)
+
+    @cached_property
+    def drug_names(self) -> Mapping[str, str]:
+        """Složí jednoznačné přiřazení normalizovaných názvů k lékům.
+
+        Returns:
+            Název léku a klíč jeho entity.
+
+        Raises:
+            InvalidInputError: Název není normalizovaný nebo patří dvěma entitám.
+        """
+        names = {}
+        for key, variants in self.drugs.items():
+            for name in variants:
+                if not name or normalized_drug_name(name) != name:
+                    msg = "Název léku není neprázdný normalizovaný název."
+                    raise InvalidInputError(msg)
+                if name in names and names[name] != key:
+                    msg = f"Název léku {name!r} patří více entitám."
+                    raise InvalidInputError(msg)
+                names[name] = key
+        return names
 
     @cached_property
     def candidates(self) -> frozenset[Entity]:
@@ -125,7 +146,11 @@ class ReferenceRules:
         Returns:
             Kandidát léku nebo prázdná množina.
         """
-        key = self.drugs.get(normalized_drug_name(name)) if name is not None else None
+        key = (
+            self.drug_names.get(normalized_drug_name(name))
+            if name is not None
+            else None
+        )
         return (
             frozenset({Entity(EntityClass.DRUGS, key)})
             if key is not None

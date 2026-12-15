@@ -50,5 +50,5 @@ def load_reference_rules(terms: Path, *, candidates: Path, icd: Path) -> Referen
             icd / "ccs_pr_icd10pcs_2020_1.zip",
         ),
         {code: frozenset(keys) for code, keys in symptoms.items()},
-        {name: key for key, drug in vocabulary.drugs.items() for name in drug.names},
+        {key: drug.names for key, drug in vocabulary.drugs.items()},
     )
