@@ -193,6 +193,8 @@ def test_missing_admission_refused(
     assert not constructed.reference.exists()
     assert not constructed.manifest.exists()
     assert "private-cell" not in caplog.text
+    if missing != "column":
+        assert "hospitalizaci" in caplog.text
 
 
 @pytest.mark.parametrize("name", ICD_FILES)
@@ -244,10 +246,9 @@ def test_smoketest_counts(tmp_path: Path, synthetic_tables: tuple[Path, Path]) -
     assert _run(paths) is ExitCode.OK
     manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
     assert manifest["notes"] == 400
-    nonzero = {
-        cls: {key: count for key, count in values.items() if count}
-        for cls, values in manifest["counts"].items()
-    }
+    nonzero = {}
+    for cls, values in manifest["counts"].items():
+        nonzero[cls] = {key: count for key, count in values.items() if count}
     assert nonzero == {
         "diagnoses": {
             "diabetes": 94,
@@ -339,10 +340,9 @@ def test_real_manifest_matches_eda() -> None:
         REPOSITORY_EXTRACTION_CATEGORIES, REPOSITORY_LEXICON
     )
     agreement = json.loads(REPOSITORY_ENTITY_AGREEMENT.read_text(encoding="utf-8"))
-    expected = {
-        cls.value: {row["klic"]: row["icd"] for row in agreement[category]}
-        for cls, category in categories.verified.items()
-    }
+    expected = {}
+    for cls, category in categories.verified.items():
+        expected[cls.value] = {row["klic"]: row["icd"] for row in agreement[category]}
     pool = json.loads(REPOSITORY_POOL_AGREEMENT.read_text(encoding="utf-8"))
     expected["diagnoses"].update({row["klic"]: row["icd"] for row in pool})
     assert manifest["counts"] == expected

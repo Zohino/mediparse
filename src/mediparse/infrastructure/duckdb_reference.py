@@ -39,6 +39,8 @@ _DRUG_SCHEMA = pa.schema([
 def _reference_errors() -> Generator[None]:
     try:
         yield
+    except InvalidInputError:
+        raise
     except (duckdb.Error, OSError, ValueError) as error:
         # DuckDB může v textu chyby uvést hodnoty buněk; ven smí jen typ chyby.
         msg = f"Referenci extrakce nelze zpracovat: {type(error).__name__}."

@@ -93,14 +93,9 @@ class ExtractionReferenceRun:
             if selected.unmatched_notes:
                 msg = "Zprávy kohorty nemají odpovídající hospitalizaci v discharge."
                 raise InvalidInputError(msg)
-            counts = {
-                cls: {
-                    entity.key: selected.counts.get(entity, 0)
-                    for entity in sorted(rules.value.candidates)
-                    if entity.entity_class is cls
-                }
-                for cls in EntityClass
-            }
+            counts: dict[EntityClass, dict[str, int]] = {cls: {} for cls in EntityClass}
+            for entity in sorted(rules.value.candidates):
+                counts[entity.entity_class][entity.key] = selected.counts.get(entity, 0)
             notes = selected.notes
             selected.write()
         self.manifest.write(

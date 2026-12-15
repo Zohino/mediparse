@@ -65,4 +65,7 @@ def _parse(
                 combination=flags[_COMBINATION_FLAG] != "0",
             )
         )
+    if not rows:
+        msg = "Soubor GEMs je prázdný."
+        raise InvalidInputError(msg)
     return rows

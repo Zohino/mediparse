@@ -111,9 +111,9 @@ def synthetic_mimic_rows(
         tables["discharge"].append(_discharge(note, hadm))
         tables["diagnoses_icd"].extend(_diagnoses(note, hadm, version, codes))
     _validate_shapes(shapes, tables)
-    completed: dict[str, list[dict[str, str | None]]] = {
-        name: [dict(row) for row in rows] for name, rows in tables.items()
-    }
+    completed: dict[str, list[dict[str, str | None]]] = {}
+    for name, rows in tables.items():
+        completed[name] = [dict(row) for row in rows]
     for name, rows in (
         (
             "procedures_icd",
@@ -135,7 +135,7 @@ def _complete_rows(
     if any(row.keys() - set(columns) for row in rows):
         msg = f"Generátor tabulky {name} má sloupec mimo manifest."
         raise InvalidInputError(msg)
-    return [{column: row.get(column) for column in columns} for row in rows]
+    return [dict.fromkeys(columns) | dict(row) for row in rows]
 
 
 def _patient_versions(notes: Sequence[InputNote]) -> dict[int, IcdVersion]:
