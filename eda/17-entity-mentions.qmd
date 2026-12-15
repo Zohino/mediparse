@@ -1,7 +1,7 @@
 ---
 title: "Explorační analýza datové sady: shoda kódu a zmínky entit"
 abstract: |
-  Dokument měří shodu strukturovaného kódu a textové zmínky pro diagnózy, symptomy, výkony a léky. Používá slovník zapsaný před měřením a stejnou definici zmínky a negace jako sešit 8. Zveřejňuje počty a podmíněné podíly v obou směrech, souhrn kategorií a strojově čitelný vstup pro výběr entit v S68b.
+  Dokument měří shodu strukturovaného kódu a textové zmínky pro diagnózy, symptomy, výkony, faktory zdravotního stavu a léky. Používá slovník zapsaný před měřením a stejnou definici zmínky a negace jako sešit 8. Zveřejňuje počty a podmíněné podíly v obou směrech, souhrn kategorií a strojově čitelný vstup pro výběr entit v S68b.
 ---
 
 ```{r}
@@ -45,7 +45,7 @@ notes_text <- count_phrase(era_summary(con)$notes, c("zpráva", "zprávy", "zpr�
 
 # Úvod
 
-Tento sešit je sedmnáctým z řady sešitů explorační analýzy. Pro extrakci z textu potřebujeme entity, které zpráva zmiňuje a mají nezávislý strukturovaný protějšek. Kandidáty určily předchozí sešity a slovník vznikl v S67b před měřením. Sešit zjišťuje shodu kódu a zmínky pro čtyři ověřované kategorie a připravuje podklad pro výběr entit v S68b. Práh ani výběr zde nestanovuje. Shodu poolu diagnóz a srovnání s předchozím projektem pokrývá [sešit 8](8-mentions.qmd).
+Tento sešit je sedmnáctým z řady sešitů explorační analýzy. Pro extrakci z textu potřebujeme entity, které zpráva zmiňuje a mají nezávislý strukturovaný protějšek. Kandidáty určily předchozí sešity a slovník vznikl v S67b před měřením. Sešit zjišťuje shodu kódu a zmínky pro pět ověřovaných kategorií a připravuje podklad pro výběr entit v S68b. Práh ani výběr zde nestanovuje. Shodu poolu diagnóz a srovnání s předchozím projektem pokrývá [sešit 8](8-mentions.qmd).
 
 Data pocházejí z MIMIC-IV [@mimiciv; @johnson2023] a MIMIC-IV-Note [@mimicivnote] pod smlouvou DUA. Dokument zveřejňuje jen agregáty.
 
@@ -53,11 +53,11 @@ Data pocházejí z MIMIC-IV [@mimiciv; @johnson2023] a MIMIC-IV-Note [@mimicivno
 
 Populací je vstupní korpus jako v sešitu 8: propouštěcí zprávy s kódem ICD, splňující minimální délku z `config/input_corpus.json`, bez přesných duplicit. Tvoří jej `r notes_text`. Jednotkou je zpráva. Jmenovatelem zůstává celý korpus i u léků a výkonů; zpráva bez předpisu nebo kódu výkonu je platný kód−.
 
-Slovník `config/extraction_terms.json` obsahuje `r length(terms$diagnoses)` diagnóz, `r length(terms$symptoms)` symptomů, `r length(terms$procedures)` výkonů a `r length(terms$drugs)` lékových entit. Výrazy byly zapsány před měřením v S67b a podle výsledků se nemění.
+Slovník `config/extraction_terms.json` obsahuje `r length(terms$diagnoses)` diagnóz, `r length(terms$symptoms)` symptomů, `r length(terms$procedures)` výkonů, `r length(terms$health_factors)` faktorů zdravotního stavu a `r length(terms$drugs)` lékových entit. Výrazy byly zapsány před měřením v S67b a podle výsledků se nemění. Faktory zdravotního stavu doplnil S68g, také před měřením. Výraz „nicotine dependence“ přitom přešel od diagnózy 661 ke kouření spolu s kódy F17.2; důvodem je příslušnost kódu, ne výsledek měření.
 
 *Zmínka* a *tvrzení* mají stejnou definici jako v sešitu 8. Fráze se hledají bez ohledu na velikost písmen, mezera odpovídá libovolnému bílému znaku včetně zalomení řádku; zkratky rozlišují velikost. Hledá se na hranicích slov. Tvrzení je zmínka nalezená po vyříznutí negovaných úseků podle `config/text_mentions.json`: negační výraz a nejvýš `r negation$window_chars` znaků ke zmínce, bez překročení tečky, středníku nebo konce řádku. Entity se hledají nezávisle: fráze obsažená v delší frázi jiné entity se započte oběma. DuckDB počítá příznaky po dávkách nejvýš `r MENTION_BATCH` entit a pro každou ověřovanou kategorii je spojí do jedné dočasné tabulky.
 
-Kategorie výstupu určuje oddíl zprávy podle `config/extraction_categories.json`. Každá ověřovaná kategorie se měří nad textem bez oddílů ostatních kategorií své třídy entit. Diagnózy, symptomy a výkony pokrývají celou zprávu; léky v nemocnici nezahrnují Allergies a Medications on Admission, ale zahrnují Discharge Medications. Jmenovatelem zůstává celý korpus: zpráva bez textu kategorie je platná zmínka−. Kategorie bez ověřovacího zdroje (v tabulce –) se neměří. @tbl-kategorie popisuje přiřazení oddílů a zdrojů.
+Kategorie výstupu určuje oddíl zprávy podle `config/extraction_categories.json`. Každá ověřovaná kategorie se měří nad textem bez oddílů ostatních kategorií své třídy entit. Diagnózy, symptomy, výkony a faktory zdravotního stavu pokrývají celou zprávu; léky v nemocnici nezahrnují Allergies a Medications on Admission, ale zahrnují Discharge Medications. Jmenovatelem zůstává celý korpus: zpráva bez textu kategorie je platná zmínka−. Kategorie bez ověřovacího zdroje (v tabulce –) se neměří. @tbl-kategorie popisuje přiřazení oddílů a zdrojů.
 
 ```{r}
 #| label: tbl-kategorie
@@ -82,9 +82,10 @@ export_table(data.frame(
 
 Strukturované protějšky jsou tyto:
 
-- **Diagnóza:** nesymptomový kód mapovaný do CCS, po odečtení všech kódů pod předponami poolu z `config/diagnosis_candidates.json` v příslušné verzi ICD. Například I48 patří poolu fibrilace síní a nezvedá zde kód arytmie 106.
+- **Diagnóza:** nesymptomový kód mapovaný do CCS, po odečtení všech kódů pod předponami poolu z `config/diagnosis_candidates.json` i předpon faktorů zdravotního stavu ze slovníku v příslušné verzi ICD. Například I48 patří poolu fibrilace síní a nezvedá zde kód arytmie 106. Například F17.2 patří kouření a nezvedá diagnózu 661.
 - **Symptom:** skupina R podle `symptom_pairs`, u ICD-9 přes GEMs, stejně jako v sešitu diagnóz.
 - **Výkon:** kategorie CCS z `procedures_icd`, stejně jako v sešitu 14.
+- **Faktor zdravotního stavu:** kód pod předponami faktoru ve slovníku v příslušné verzi ICD. Jde o klinicky významné pojmy (kouření, paliativní péče, zákaz resuscitace, chemoterapie, radioterapie, bezdomovectví, nespolupráce při léčbě, nosičství MRSA a dlouhodobé užívání osmi skupin léků), jejichž kódy leží většinou v kategoriích CCS, které slovník vyřadil: v kategoriích s převahou kódů V a Z a ve sběrné kategorii 259. Závislost na nikotinu (F17.2) přešla z diagnózy 661. Vybral je klinický význam, hranice 1 % zpráv pro ně neplatí. Kódy zahrnují současný i minulý stav, protože hledání výrazů čas nerozliší.
 - **Lék:** předpis kteréhokoli názvu entity z pole `names` v `prescriptions`, bez omezení `drug_type`, stejně jako prevalence v sešitu 15. Názvy se převádějí na malá písmena, mezery se slučují a okraje ořezávají. Více názvů téže entity v jedné zprávě se počítá jednou.
 
 Počítají se zprávy s kódem, se zmínkou, s tvrzením, s kódem a zmínkou a s kódem a tvrzením. Z nich vznikají P(kód+ | zmínka), P(zmínka | kód+), P(tvrzení | kód+) a P(kód+ | tvrzení). Nulový jmenovatel znamená nedefinovaný podíl, v tabulce „–“. Všechny počty se omezují na vstupní korpus. Entity se řadí sestupně podle P(kód+ | zmínka), nedefinované na konec a při shodě podle pořadí v configu.
@@ -115,7 +116,7 @@ export_table(data.frame(
 #| label: fig-shoda
 #| fig-cap: "Shoda kódu a zmínky entit v obou směrech podle ověřovaných kategorií."
 #| fig-width: 6.5
-#| fig-height: 5.5
+#| fig-height: 7
 plot <- ggplot2::ggplot(entity_points(agreement, categories), ggplot2::aes(p_zminka_icd, p_icd_zminka)) +
   ggplot2::geom_point(alpha = 0.6) +
   ggplot2::facet_wrap(~kategorie, ncol = 2, drop = FALSE) +
@@ -123,7 +124,7 @@ plot <- ggplot2::ggplot(entity_points(agreement, categories), ggplot2::aes(p_zmi
   ggplot2::scale_y_continuous(limits = c(0, 1), labels = percent_axis) +
   ggplot2::labs(x = "P(zmínka | kód+)", y = "P(kód+ | zmínka)") +
   theme_thesis()
-export_figure(plot, height_cm = 14)
+export_figure(plot, height_cm = 18)
 ```
 
 ## Diagnózy
@@ -135,7 +136,7 @@ export_figure(plot, height_cm = 14)
 class_table("diagnoses")
 ```
 
-*Zdroj:* nesymptomové diagnózy CCS mimo předpony poolu a text `discharge`; štítky z configu a veřejných map.
+*Zdroj:* nesymptomové diagnózy CCS mimo předpony poolu a faktorů zdravotního stavu a text `discharge`; štítky z configu a veřejných map.
 
 ## Symptomy
 
@@ -159,6 +160,17 @@ class_table("procedures")
 
 *Zdroj:* kategorie CCS výkonů z `procedures_icd` a text `discharge`; štítky z configu a veřejných map.
 
+## Faktory zdravotního stavu
+
+```{r}
+#| label: tbl-faktory
+#| tbl-cap: "Faktory zdravotního stavu: shoda kódu a zmínky."
+#| tbl-colwidths: [30, 10, 10, 10, 10, 10, 10, 10]
+class_table("health_factors")
+```
+
+*Zdroj:* kódy z `diagnoses_icd` podle předpon slovníku a text `discharge`; štítky z configu.
+
 ## Léky v nemocnici
 
 ```{r}
@@ -174,9 +186,9 @@ class_table("hospital_medications")
 
 Mediány P(kód+ | zmínka) jsou: `r join_labels(sprintf("%s %s", tolower(summary$kategorie), percent_label(summary$median_p_icd_zminka, 1)))`. Mediány P(zmínka | kód+) jsou: `r join_labels(sprintf("%s %s", tolower(summary$kategorie), percent_label(summary$median_p_zminka_icd, 1)))`.
 
-Počty všech entit se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. Tento sešit práh nestanovuje. Výběr entit extrakce nad těmito počty zapisuje `config/extraction_entities.json`: diagnózy, výkony a léky v nemocnici vybírá práh na P(kód+ | tvrzení), protože extrakce hlásí až tvrzenou entitu, a symptomy práh na P(tvrzení | kód+), protože se kódují neúplně. Práh je v obou případech `r number_phrase(selection$threshold)`. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
+Počty všech entit se zapisují do `results/eda/17-entity-mentions/shoda-entit.json`. Tento sešit práh nestanovuje. Výběr entit extrakce nad těmito počty zapisuje `config/extraction_entities.json`: diagnózy, výkony, faktory zdravotního stavu a léky v nemocnici vybírá práh na P(kód+ | tvrzení), protože extrakce hlásí až tvrzenou entitu, a symptomy práh na P(tvrzení | kód+), protože se kódují neúplně. Práh je v obou případech `r number_phrase(selection$threshold)`. Třída symptomů nahrazuje seed lexikon sešitu 8 a přidává shodu se strukturovaným kódem.
 
-Diagnózy poolu měří [sešit 8](8-mentions.qmd) a výběr je doplňuje vedle kategorií CCS. Stejným prahem jako ostatní diagnózy prošly: `r labelled_keys(pool$by_threshold, candidates)`. Výjimkou bez ohledu na práh je diagnóza `r labelled_keys(pool$exceptions, candidates)`: patří do pětice klasifikace, která byla vybrána dřív než práh, a klasifikace s extrakcí se mají srovnat na stejných diagnózách. Ostatní kandidáti poolu prahem neprošli a ve výběru nejsou. Výběr má celkem `r count_phrase(selected[["diagnoses"]] + length(unlist(pool)), c("diagnózu", "diagnózy", "diagnóz"))` (z toho `r number_text(length(unlist(pool)))` z poolu), `r count_phrase(selected[["symptoms"]], c("symptom", "symptomy", "symptomů"))`, `r count_phrase(selected[["procedures"]], c("výkon", "výkony", "výkonů"))` a `r count_phrase(selected[["drugs"]], c("lék", "léky", "léků"))`.
+Diagnózy poolu měří [sešit 8](8-mentions.qmd) a výběr je doplňuje vedle kategorií CCS. Stejným prahem jako ostatní diagnózy prošly: `r labelled_keys(pool$by_threshold, candidates)`. Výjimkou bez ohledu na práh je diagnóza `r labelled_keys(pool$exceptions, candidates)`: patří do pětice klasifikace, která byla vybrána dřív než práh, a klasifikace s extrakcí se mají srovnat na stejných diagnózách. Ostatní kandidáti poolu prahem neprošli a ve výběru nejsou. Výběr má celkem `r count_phrase(selected[["diagnoses"]] + length(unlist(pool)), c("diagnózu", "diagnózy", "diagnóz"))` (z toho `r number_text(length(unlist(pool)))` z poolu), `r count_phrase(selected[["symptoms"]], c("symptom", "symptomy", "symptomů"))`, `r count_phrase(selected[["procedures"]], c("výkon", "výkony", "výkonů"))`, `r count_phrase(selected[["health_factors"]], c("faktor zdravotního stavu", "faktory zdravotního stavu", "faktorů zdravotního stavu"))` a `r count_phrase(selected[["drugs"]], c("lék", "léky", "léků"))`. Z faktorů zdravotního stavu jsou ve výběru: `r join_labels(candidate_labels(unlist(selection$entities$health_factors), terms$health_factors))`.
 
 # Omezení {#sec-omezeni}
 
@@ -184,7 +196,9 @@ Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | kód+). Discharg
 
 Výrazy napsal jazykový model z definic, nejsou z validovaného lexikonu. Zkratky jsou víceznačné. Domácí medikace a alergie se neověřují, protože pro ně MIMIC-IV nemá referenční tabulku. Oddíl pod hlavičkou mimo lexikon (například Home Medications) patří předchozí rozpoznané části. Hranicí oddílu je první výskyt hlavičky: opakovaný oddíl Allergies nebo Medications on Admission zůstane v textu předchozí části, stejně jako zbytek stripu v sešitu 9. U kategorií s kódy pod předponami poolu snižuje odečet poolu i P(kód+ | zmínka) obecných výrazů: „arrhythmia“ u zprávy jen s fibrilací síní zůstává zmínkou bez kódu této entity, protože entita je pojmově užší než slovo. Výjimka z prahu má nízké P(kód+ | tvrzení), které uvádí sešit 8: zpráva ji často tvrdí bez odpovídajícího kódu. Může jít o chybějící kód, ale i o podezření nebo prodělanou nemoc, které heuristika nerozliší. Nízká přesnost extrakce proti ICD u ní proto nemusí znamenat chybu extrakce.
 
-Negace je dolní odhad jako v sešitu 8: nepozná negaci za termínem, hypotézy ani časovost; hladové okno může naopak vyříznout i kladnou zmínku. Měří se celý vstupní korpus včetně evaluačních pacientů, takže výběr entit je vidí (riziko D41). Výrazy se po měření nemění.
+Negace je dolní odhad jako v sešitu 8: nepozná negaci za termínem, hypotézy ani časovost; hladové okno může naopak vyříznout i kladnou zmínku. Měří se celý vstupní korpus včetně evaluačních pacientů, takže výběr entit je vidí (riziko D41). Výrazy se podle výsledků měření nemění.
+
+Oddíl Social History je v MIMIC-IV-Note nahrazený značkou `___`, takže kouření a bezdomovectví se najdou jen v jiných oddílech. Kód zákazu resuscitace vznikl v ICD-9 až v roce 2010, dřívější zprávy ho mít nemohou; kód dlouhodobého užívání bisfosfonátů vznikl v roce 2011 a kódy chemoterapie v anamnéze, nosičství MRSA a nespolupráce při dialýze v roce 2008. Dlouhodobé užívání léků text většinou vyjadřuje jen názvem léku, který měří třída léků, takže P(zmínka | kód+) u něj bude nízké. Zákaz resuscitace se často zapisuje vedle negačních slov („do not intubate, do not resuscitate“), heuristika pak tvrzení vyřadí a P(tvrzení | kód+) podhodnotí. Negaci za výrazem („tobacco use: none“, „smoking history: never“) nepozná. Kouření v těhotenství má vlastní kódy, které ke kouření nepočítáme. Slovo „chemotherapy“ měří i výkon 224 proti kódům výkonů; faktor ho měří proti kódům pobytu kvůli léčbě a léčby v anamnéze.
 
 ```{r}
 #| label: shoda-entit
