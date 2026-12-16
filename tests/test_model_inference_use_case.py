@@ -417,22 +417,27 @@ def test_batch_cpu_seconds_from_cpu_clock() -> None:
     assert result.batch.cpu_seconds == pytest.approx(2.5)
 
 
-@pytest.mark.parametrize("precision", [ScorePrecision.SINGLE, ScorePrecision.DOUBLE])
-def test_borderline_label_is_written_only_with_sufficient_precision_tolerance(
-    precision: ScorePrecision,
-) -> None:
-    """Odchylka 6e-5 přes práh projde jen pro float32 a zapíše nový label."""
+def test_borderline_label_is_written_for_single_precision() -> None:
+    """Odchylka 6e-5 přes práh projde pro float32 a zapíše nový label."""
     item = replace(HELD_OUT[0], score=0.29995, predicted=False)
     use_case, _, sink = _use_case(
         items=(item,),
         answer=(Classification(predicted=True, score=0.30001),),
-        precision=precision,
+        precision=ScorePrecision.SINGLE,
     )
-    if precision is ScorePrecision.DOUBLE:
-        with pytest.raises(ModelMismatchError):
-            use_case.run()
-        assert sink.written == []
-    else:
-        result = use_case.run()
-        assert result.agreement.borderline_labels == 1
-        assert sink.written == [(replace(item, predicted=True, score=0.30001),)]
+    result = use_case.run()
+    assert result.agreement.borderline_labels == 1
+    assert sink.written == [(replace(item, predicted=True, score=0.30001),)]
+
+
+def test_borderline_label_is_refused_for_double_precision() -> None:
+    """Odchylka 6e-5 přes práh neprojde pro float64 a nic nezapíše."""
+    item = replace(HELD_OUT[0], score=0.29995, predicted=False)
+    use_case, _, sink = _use_case(
+        items=(item,),
+        answer=(Classification(predicted=True, score=0.30001),),
+        precision=ScorePrecision.DOUBLE,
+    )
+    with pytest.raises(ModelMismatchError):
+        use_case.run()
+    assert sink.written == []

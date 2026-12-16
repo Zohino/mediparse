@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -17,6 +19,30 @@ from mediparse.domain.model_inference import (
 from mediparse.domain.scoring_model import ScorePrecision
 from tests.model_support import prediction
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from mediparse.domain.evaluation import Prediction
+    from mediparse.domain.model_inference import PredictionAgreement
+
+
+def _agreement(
+    expected: Sequence[Prediction],
+    actual: Sequence[Classification],
+    *,
+    precision: ScorePrecision = ScorePrecision.DOUBLE,
+    thresholds: Mapping[Diagnosis, float] | None = None,
+) -> PredictionAgreement:
+    return ensure_same_predictions(
+        expected,
+        {
+            (item.note_id, item.diagnosis): result
+            for item, result in zip(expected, actual, strict=True)
+        },
+        thresholds=dict.fromkeys(Diagnosis, 0.3) if thresholds is None else thresholds,
+        precision=precision,
+    )
+
 
 @pytest.mark.parametrize(
     ("expected_score", "actual_score"),
@@ -28,15 +54,9 @@ def test_same_predictions_within_tolerance_pass(
     """Skóre odlišné o zlomek tolerance a stejný label projdou."""
     expected = [prediction("1-DS-1", score=expected_score)]
 
-    ensure_same_predictions(
+    _agreement(
         expected,
-        {
-            (expected[0].note_id, expected[0].diagnosis): Classification(
-                predicted=expected[0].predicted, score=actual_score
-            )
-        },
-        thresholds=dict.fromkeys(Diagnosis, 0.3),
-        precision=ScorePrecision.DOUBLE,
+        [Classification(predicted=expected[0].predicted, score=actual_score)],
     )
 
 
@@ -54,15 +74,7 @@ def test_different_label_reports_position_without_identifiers() -> None:
     ]
 
     with pytest.raises(ModelMismatchError) as raised:
-        ensure_same_predictions(
-            expected,
-            {
-                (p.note_id, p.diagnosis): c
-                for p, c in zip(expected, actual, strict=True)
-            },
-            thresholds=dict.fromkeys(Diagnosis, 0.3),
-            precision=ScorePrecision.DOUBLE,
-        )
+        _agreement(expected, actual)
 
     message = str(raised.value)
     assert "2." in message
@@ -87,15 +99,7 @@ def test_score_outside_tolerance_reports_position() -> None:
     ]
 
     with pytest.raises(ModelMismatchError, match=r"2\. predikce z 2.*0\.5.*0\.6"):
-        ensure_same_predictions(
-            expected,
-            {
-                (p.note_id, p.diagnosis): c
-                for p, c in zip(expected, actual, strict=True)
-            },
-            thresholds=dict.fromkeys(Diagnosis, 0.3),
-            precision=ScorePrecision.DOUBLE,
-        )
+        _agreement(expected, actual)
 
 
 def test_missing_classification_raises() -> None:
@@ -135,24 +139,10 @@ def test_score_tolerance_depends_on_precision(
 ) -> None:
     """Ruční rozdíly skóre rozliší absolutní i relativní toleranci a přesnost modelu."""
     item = prediction("1-DS-1", score=expected_score)
-    actual = {
-        (item.note_id, item.diagnosis): Classification(item.predicted, actual_score)
-    }
-    if passes:
-        ensure_same_predictions(
-            [item],
-            actual,
-            thresholds=dict.fromkeys(Diagnosis, 0.3),
-            precision=precision,
+    with nullcontext() if passes else pytest.raises(ModelMismatchError):
+        _agreement(
+            [item], [Classification(item.predicted, actual_score)], precision=precision
         )
-    else:
-        with pytest.raises(ModelMismatchError):
-            ensure_same_predictions(
-                [item],
-                actual,
-                thresholds=dict.fromkeys(Diagnosis, 0.3),
-                precision=precision,
-            )
 
 
 @pytest.mark.parametrize(
@@ -188,33 +178,22 @@ def test_different_labels_require_own_scores_and_diagnosis_threshold(  # ruff: i
         prediction("1-DS-1", score=expected_score, diagnosis=Diagnosis.CKD),
         predicted=expected_label,
     )
-    actual = {
-        (item.note_id, item.diagnosis): Classification(actual_label, actual_score)
-    }
-    thresholds = dict.fromkeys(Diagnosis, 0.3) | {Diagnosis.CKD: ckd_threshold}
-    if passes:
-        agreement = ensure_same_predictions(
-            [item], actual, thresholds=thresholds, precision=precision
+    with nullcontext() if passes else pytest.raises(ModelMismatchError):
+        agreement = _agreement(
+            [item],
+            [Classification(actual_label, actual_score)],
+            thresholds=dict.fromkeys(Diagnosis, 0.3) | {Diagnosis.CKD: ckd_threshold},
+            precision=precision,
         )
         assert agreement.borderline_labels == 1
-    else:
-        with pytest.raises(ModelMismatchError):
-            ensure_same_predictions(
-                [item], actual, thresholds=thresholds, precision=precision
-            )
 
 
 def test_agreement_reports_maximum_over_all_predictions() -> None:
     """Rozdíly 6e-5 a 2e-5 dávají maximum 6e-5 bez přehozených labelů."""
     expected = [prediction("1-DS-1", score=0.5), prediction("2-DS-1", score=0.5)]
-    actual = {
-        (item.note_id, item.diagnosis): Classification(predicted=True, score=score)
-        for item, score in zip(expected, (0.50006, 0.50002), strict=True)
-    }
-    agreement = ensure_same_predictions(
+    agreement = _agreement(
         expected,
-        actual,
-        thresholds=dict.fromkeys(Diagnosis, 0.3),
+        [Classification(predicted=True, score=score) for score in (0.50006, 0.50002)],
         precision=ScorePrecision.SINGLE,
     )
     assert agreement.borderline_labels == 0
@@ -224,15 +203,10 @@ def test_agreement_reports_maximum_over_all_predictions() -> None:
 def test_mismatch_reports_global_maximum_without_identifiers() -> None:
     """První nesoulad vypíše maximum i z následujících predikcí."""
     expected = [prediction(f"9000000{i}-DS-1", score=0.5) for i in (1, 2, 3)]
-    actual = {
-        (item.note_id, item.diagnosis): Classification(predicted=True, score=score)
-        for item, score in zip(expected, (0.6, 0.9, 0.5), strict=True)
-    }
     with pytest.raises(ModelMismatchError) as raised:
-        ensure_same_predictions(
+        _agreement(
             expected,
-            actual,
-            thresholds=dict.fromkeys(Diagnosis, 0.3),
+            [Classification(predicted=True, score=score) for score in (0.6, 0.9, 0.5)],
             precision=ScorePrecision.SINGLE,
         )
     message = str(raised.value)
