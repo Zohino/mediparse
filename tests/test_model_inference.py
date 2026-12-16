@@ -213,3 +213,23 @@ def test_mismatch_reports_global_maximum_without_identifiers() -> None:
     assert "1. predikce z 3" in message
     assert message.endswith("Největší rozdíl skóre: 4.0e-01, tolerance: 1.0e-04.")
     assert all(item.note_id not in message for item in expected)
+
+
+def test_agreement_counts_both_borderline_labels_before_unchanged_prediction() -> None:
+    """Dvě překročení prahu v opačných směrech se sečtou i před stejnou predikcí."""
+    expected = [
+        replace(prediction("1-DS-1", score=0.29995), predicted=False),
+        prediction("2-DS-1", score=0.30001),
+        prediction("3-DS-1", score=0.5),
+    ]
+    agreement = _agreement(
+        expected,
+        [
+            Classification(predicted=True, score=0.30001),
+            Classification(predicted=False, score=0.29995),
+            Classification(predicted=True, score=0.5),
+        ],
+        precision=ScorePrecision.SINGLE,
+    )
+    assert agreement.borderline_labels == 2
+    assert agreement.max_score_difference == pytest.approx(6e-5)
