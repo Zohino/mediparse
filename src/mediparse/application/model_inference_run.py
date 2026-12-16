@@ -123,6 +123,8 @@ class ModelInferenceRun:
                 model_files_sha256=self.model_file.sha256(),
                 predictions_sha256=predictions_digest,
                 inference_sha256=self.inference_file.sha256(),
+                borderline_labels=inferred.agreement.borderline_labels,
+                max_score_difference=inferred.agreement.max_score_difference,
                 dataset_sha256=corpus.dataset_sha256,
                 lemmas_sha256=corpus.lemmas_sha256,
                 diagnostic_strip=corpus.strip,
@@ -135,7 +137,9 @@ class ModelInferenceRun:
                 "Inference neběží na referenčním stroji pravidla; latence a energie nejsou srovnatelné s rozhodovacím pravidlem."
             )
         logger.info(
-            "Uložený model %s dává stejné predikce jako trénink, predikcí: %d.",
+            "Uložený model %s odpovídá tréninku, predikcí: %d, přehozených labelů u prahu: %d, největší rozdíl skóre: %.1e.",
             self.model_file.source,
             len(inferred.predictions),
+            inferred.agreement.borderline_labels,
+            inferred.agreement.max_score_difference,
         )

@@ -175,7 +175,7 @@ def test_writes_all_held_out_predictions(
     assert logged(
         caplog, "mediparse.application.model_inference_run", level=logging.INFO
     ) == [
-        f"Uložený model {trained.model} dává stejné predikce jako trénink, predikcí: {len(expected)}."
+        f"Uložený model {trained.model} odpovídá tréninku, predikcí: {len(expected)}, přehozených labelů u prahu: 0, největší rozdíl skóre: 0.0e+00."
     ]
     assert [
         (row.row_id, row.fold, row.note_id, row.subject_id, row.diagnosis)
@@ -535,6 +535,8 @@ def test_inference_writes_manifest_bound_to_training(
     path = tmp_path / "inference.manifest.json"
     before = path.read_bytes()
     manifest = InferenceManifest.model_validate_json(before)
+    assert manifest.borderline_labels == 0
+    assert manifest.max_score_difference <= 1e-9
     assert (
         manifest.training_manifest_sha256
         == hashlib.sha256(trained.manifest.read_bytes()).hexdigest()
@@ -606,3 +608,32 @@ def test_non_reference_machine_logs_warning(
     )
     assert len(warnings) == 1
     assert "referenčním stroji" in warnings[0]
+
+
+def test_manifest_records_nonzero_prediction_agreement(tmp_path: Path) -> None:
+    """Posun očekávaného skóre o 5e-10 přes práh se přenese do manifestu."""
+    trained = _train(tmp_path)
+    training = RunManifest.model_validate_json(trained.manifest.read_bytes())
+    table = ParquetPredictionTable(trained.predictions)
+    predictions = list(table.read())
+    position, item = next(
+        (position, item)
+        for position, item in enumerate(predictions)
+        if item.diagnosis is Diagnosis.DIABETES
+        and item.predicted
+        and item.score == training.thresholds[Diagnosis.DIABETES]
+    )
+    assert item.score == training.thresholds[Diagnosis.DIABETES]
+    predictions[position] = replace(item, score=item.score - 5e-10, predicted=False)
+    table.write(predictions)
+    manifest = json.loads(trained.manifest.read_bytes())
+    manifest["predictions_sha256"] = file_sha256(trained.predictions)
+    trained.manifest.write_text(json.dumps(manifest), encoding="utf-8")
+
+    assert _infer(trained, tmp_path) is ExitCode.OK
+
+    agreement = InferenceManifest.model_validate_json(
+        (tmp_path / "inference.manifest.json").read_bytes()
+    )
+    assert agreement.borderline_labels == 1
+    assert agreement.max_score_difference == pytest.approx(5e-10, rel=1e-3, abs=0)

@@ -715,18 +715,26 @@ def test_lineage_unknown_field_is_programming_error() -> None:
         )
 
 
-def test_inference_manifest_refuses_unknown_field() -> None:
-    """Neznámé pole nesmí tiše zmizet z provenience inference."""
+@pytest.mark.parametrize(
+    "invalid",
+    [{"x": 1}, {"borderline_labels": -1}, {"max_score_difference": float("inf")}],
+)
+def test_inference_manifest_refuses_unknown_field(
+    invalid: dict[str, int | float],
+) -> None:
+    """Manifest odmítne neznámé pole, záporný počet i nekonečný rozdíl."""
     valid = InferenceManifest(
         training_manifest_sha256=DIGEST,
         model_files_sha256=DIGEST,
         predictions_sha256=DIGEST,
         inference_sha256=DIGEST,
+        borderline_labels=0,
+        max_score_difference=0.0,
         dataset_sha256=DIGEST,
         lemmas_sha256=None,
         diagnostic_strip=None,
         decision_rule_sha256=DIGEST,
         environment=RunManifest.model_validate(_fields()).environment,
     )
-    with pytest.raises(ValidationError, match="x"):
-        InferenceManifest.model_validate(valid.model_dump() | {"x": 1})
+    with pytest.raises(ValidationError):
+        InferenceManifest.model_validate(valid.model_dump() | invalid)
