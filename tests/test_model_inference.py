@@ -100,7 +100,7 @@ def test_score_outside_tolerance_reports_position() -> None:
 
 def test_missing_classification_raises() -> None:
     """Chybějící klasifikace očekávaného klíče je nesoulad."""
-    with pytest.raises(ModelMismatchError, match="chybí"):
+    with pytest.raises(ModelMismatchError, match=r"chybí klasifikace 1\. predikce z 1"):
         ensure_same_predictions(
             [prediction("1-DS-1", score=0.5)],
             {},
