@@ -623,7 +623,6 @@ def test_manifest_records_nonzero_prediction_agreement(tmp_path: Path) -> None:
         and item.predicted
         and item.score == training.thresholds[Diagnosis.DIABETES]
     )
-    assert item.score == training.thresholds[Diagnosis.DIABETES]
     predictions[position] = replace(item, score=item.score - 5e-10, predicted=False)
     table.write(predictions)
     manifest = json.loads(trained.manifest.read_bytes())
