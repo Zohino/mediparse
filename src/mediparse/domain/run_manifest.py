@@ -141,7 +141,7 @@ class RunManifest(BaseModel):
 class InferenceManifest(BaseModel):
     """Původ inference včetně identity souborů modelu a zapsaných predikcí.
 
-    Počet přehozených labelů a největší rozdíl skóre popisují shodu na stroji
+    Počet přehozených labelů a největší rozdíl skóre popisují soulad na stroji
     měření, jehož HW nese inference_costs.json.
     """
 

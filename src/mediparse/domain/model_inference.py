@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class PredictionAgreement:
-    """Souhrn numerické shody a přehozených labelů u prahu."""
+    """Souhrn numerického souladu a přehozených labelů u prahu."""
 
     borderline_labels: int
     max_score_difference: float

@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
 
 class ScorePrecision(Enum):
-    """Přesnost skóre modelu s tolerancí numerické shody."""
+    """Přesnost skóre modelu s tolerancí numerického souladu."""
 
     SINGLE = 1e-4
     DOUBLE = 1e-9

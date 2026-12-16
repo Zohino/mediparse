@@ -93,7 +93,7 @@ class ThresholdedClassifier:
         """Vrátí přesnost skóre načteného modelu.
 
         Returns:
-            Přesnost modelu s tolerancí numerické shody.
+            Přesnost modelu s tolerancí numerického souladu.
         """
         return self.model.precision
 
