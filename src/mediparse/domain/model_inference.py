@@ -88,11 +88,10 @@ def ensure_same_predictions(
             item.score, result.score, rel_tol=tolerance, abs_tol=tolerance
         )
         same_label = item.predicted == result.predicted
-        consistent_labels = same_label or (
-            item.predicted
-            == predicts_at_threshold(item.score, thresholds[item.diagnosis])
-            and result.predicted
-            == predicts_at_threshold(result.score, thresholds[item.diagnosis])
+        consistent_labels = same_label or all(
+            side.predicted
+            == predicts_at_threshold(side.score, thresholds[item.diagnosis])
+            for side in (item, result)
         )
         if same_score and consistent_labels:
             borderline_labels += not same_label
