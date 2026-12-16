@@ -37,6 +37,8 @@ if TYPE_CHECKING:
 
     from sklearn.base import BaseEstimator
 
+    from mediparse.domain.scoring_model import ScorePrecision
+
 
 TRUSTED_TYPES = (
     *TRUSTED_FUNCTIONS,
@@ -85,6 +87,15 @@ class ThresholdedClassifier:
 
     model: BranchModel
     thresholds: Mapping[Diagnosis, float]
+
+    @property
+    def precision(self) -> ScorePrecision:
+        """Vrátí přesnost skóre načteného modelu.
+
+        Returns:
+            Přesnost modelu s tolerancí numerické shody.
+        """
+        return self.model.precision
 
     def classify(
         self, texts: Sequence[str]

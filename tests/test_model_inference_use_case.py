@@ -20,6 +20,7 @@ from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.model_inference import ModelMismatchError
+from mediparse.domain.scoring_model import ScorePrecision
 from tests.manifest_support import training_manifest
 from tests.model_support import prediction
 
@@ -64,6 +65,7 @@ class _FakePredictions:
 @dataclass
 class _FakeClassifier:
     answer: tuple[Classification, ...]
+    precision: ScorePrecision = ScorePrecision.DOUBLE
     calls: list[tuple[str, ...]] = field(default_factory=list)
 
     def classify(
@@ -102,15 +104,16 @@ class _FakeClock:
         return next(self.times)
 
 
-def _use_case(
+def _use_case(  # ruff: ignore[too-many-arguments]
     *,
     notes: Sequence[InputNote] = NOTES,
     items: Sequence[Prediction] = HELD_OUT,
     answer: tuple[Classification, ...] = ANSWER,
     clock: _FakeClock | None = None,
     plan: LatencyPlan = PLAN,
+    precision: ScorePrecision = ScorePrecision.DOUBLE,
 ) -> tuple[ModelInference, _FakeClassifier, _FakeSink]:
-    classifier, sink = _FakeClassifier(answer), _FakeSink()
+    classifier, sink = _FakeClassifier(answer, precision), _FakeSink()
     use_case = ModelInference(
         _FakeTable(notes),
         _FakePredictions(items),
@@ -132,6 +135,7 @@ def _use_case(
         threads=Mock(limit=Mock(return_value=nullcontext())),
         thread_count=2,
         random_source=Random,
+        thresholds=dict.fromkeys(Diagnosis, 0.3),
     )
     return use_case, classifier, sink
 
@@ -411,3 +415,24 @@ def test_batch_cpu_seconds_from_cpu_clock() -> None:
     """CPU hodiny 10,0 a 12,5 dávají 2,5 CPU-sekundy."""
     _, result = _recorded_run()
     assert result.batch.cpu_seconds == pytest.approx(2.5)
+
+
+@pytest.mark.parametrize("precision", [ScorePrecision.SINGLE, ScorePrecision.DOUBLE])
+def test_borderline_label_is_written_only_with_sufficient_precision_tolerance(
+    precision: ScorePrecision,
+) -> None:
+    """Odchylka 6e-5 přes práh projde jen pro float32 a zapíše nový label."""
+    item = replace(HELD_OUT[0], score=0.29995, predicted=False)
+    use_case, _, sink = _use_case(
+        items=(item,),
+        answer=(Classification(predicted=True, score=0.30001),),
+        precision=precision,
+    )
+    if precision is ScorePrecision.DOUBLE:
+        with pytest.raises(ModelMismatchError):
+            use_case.run()
+        assert sink.written == []
+    else:
+        result = use_case.run()
+        assert result.agreement.borderline_labels == 1
+        assert sink.written == [(replace(item, predicted=True, score=0.30001),)]

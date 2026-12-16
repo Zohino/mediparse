@@ -103,6 +103,7 @@ class ModelInferenceRun:
             threads=self.threads,
             thread_count=self.thread_count,
             random_source=self.random_source,
+            thresholds=training.value.thresholds,
         )
         inferred = step.run()
         self.costs.write(

@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.domain.diagnosis import Diagnosis
+
+
+class ScorePrecision(Enum):
+    """Přesnost skóre modelu s tolerancí numerické shody."""
+
+    SINGLE = 1e-4
+    DOUBLE = 1e-9
 
 
 class ScoringModel(Protocol):
