@@ -715,15 +715,8 @@ def test_lineage_unknown_field_is_programming_error() -> None:
         )
 
 
-@pytest.mark.parametrize(
-    "invalid",
-    [{"x": 1}, {"borderline_labels": -1}, {"max_score_difference": float("inf")}],
-)
-def test_inference_manifest_refuses_unknown_field(
-    invalid: dict[str, int | float],
-) -> None:
-    """Manifest odmítne neznámé pole, záporný počet i nekonečný rozdíl."""
-    valid = InferenceManifest(
+def _inference_manifest() -> InferenceManifest:
+    return InferenceManifest(
         training_manifest_sha256=DIGEST,
         model_files_sha256=DIGEST,
         predictions_sha256=DIGEST,
@@ -736,5 +729,29 @@ def test_inference_manifest_refuses_unknown_field(
         decision_rule_sha256=DIGEST,
         environment=RunManifest.model_validate(_fields()).environment,
     )
-    with pytest.raises(ValidationError):
-        InferenceManifest.model_validate(valid.model_dump() | invalid)
+
+
+@pytest.mark.parametrize(
+    ("field", "invalid"),
+    [
+        ("x", 1),
+        ("borderline_labels", -1),
+        ("max_score_difference", float("inf")),
+        ("max_score_difference", -1e-9),
+    ],
+)
+def test_inference_manifest_refuses_invalid_field(field: str, invalid: float) -> None:
+    """Manifest odmítne neznámé pole, záporné hodnoty i nekonečný rozdíl."""
+    with pytest.raises(ValidationError, match=rf"\n{field}\n"):
+        InferenceManifest.model_validate(
+            _inference_manifest().model_dump() | {field: invalid}
+        )
+
+
+@pytest.mark.parametrize("field", ["borderline_labels", "max_score_difference"])
+def test_inference_manifest_requires_agreement_field(field: str) -> None:
+    """Souhrn kontroly musí být změřený, výchozí nula chybějící pole nenahradí."""
+    fields = _inference_manifest().model_dump()
+    del fields[field]
+    with pytest.raises(ValidationError, match=rf"\n{field}\n\s+Field required"):
+        InferenceManifest.model_validate(fields)
