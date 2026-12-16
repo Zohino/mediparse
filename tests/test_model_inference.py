@@ -122,6 +122,8 @@ def test_empty_predictions_raise() -> None:
         (ScorePrecision.SINGLE, 0.02, 0.02 + 9e-5, True),
         (ScorePrecision.SINGLE, 0.02, 0.02 + 1.2e-4, False),
         (ScorePrecision.DOUBLE, 0.02, 0.02 + 2e-6, False),
+        (ScorePrecision.DOUBLE, 0.02, 0.02 + 2e-9, False),
+        (ScorePrecision.SINGLE, -6.0, -6.0 + 5e-4, True),
     ],
 )
 def test_score_tolerance_depends_on_precision(
@@ -131,7 +133,7 @@ def test_score_tolerance_depends_on_precision(
     *,
     passes: bool,
 ) -> None:
-    """Ruční rozdíly skóre rozliší absolutní toleranci a přesnost modelu."""
+    """Ruční rozdíly skóre rozliší absolutní i relativní toleranci a přesnost modelu."""
     item = prediction("1-DS-1", score=expected_score)
     actual = {
         (item.note_id, item.diagnosis): Classification(item.predicted, actual_score)
