@@ -51,10 +51,11 @@ def ensure_same_predictions(
     thresholds: Mapping[Diagnosis, float],
     precision: ScorePrecision,
 ) -> PredictionAgreement:
-    """Ověří, že znovu načtený model dává stejné predikce jako při tréninku.
+    """Ověří soulad predikcí znovu načteného modelu s tréninkem.
 
-    Skóre se porovnává s tolerancí, protože determinismus platí v mezích, ne bit
-    po bitu.
+    Rozdílný label projde, jen když jsou skóre v toleranci a oba labely
+    odpovídají vlastnímu skóre a prahu diagnózy. Skóre se porovnává s tolerancí,
+    protože determinismus platí v mezích, ne bit po bitu.
 
     Args:
         expected: Predikce zapsané při tréninku.
@@ -66,7 +67,8 @@ def ensure_same_predictions(
         Počet přehozených labelů a největší absolutní rozdíl skóre.
 
     Raises:
-        ModelMismatchError: Chybí klasifikace očekávaného klíče, nebo se liší label či skóre.
+        ModelMismatchError: Chybí klasifikace očekávaného klíče, skóre je mimo
+            toleranci, nebo rozdílný label neodpovídá skóre a prahu.
     """
     for position, item in enumerate(expected, 1):
         result = actual.get((item.note_id, item.diagnosis))
