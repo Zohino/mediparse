@@ -14,7 +14,7 @@ from mediparse.domain.model_inference import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Mapping, Sequence
     from random import Random
 
     from mediparse.application.ports.experiment import (
@@ -28,14 +28,17 @@ if TYPE_CHECKING:
         TextClassifier,
     )
     from mediparse.domain.costs import GpuMeasurement, Latency, LatencyPlan
+    from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.environment import Hardware
     from mediparse.domain.evaluation import Prediction
+    from mediparse.domain.model_inference import PredictionAgreement
 
 
 @dataclass(frozen=True)
 class InferenceResult:
     """Predikce uloženého modelu s latencí zpráv a měřením celé dávky."""
 
+    agreement: PredictionAgreement
     predictions: tuple[Prediction, ...]
     latency: Latency
     batch: BatchThroughput
@@ -58,6 +61,7 @@ class ModelInference:
     threads: MeasurementThreads
     thread_count: int
     random_source: Callable[[int], Random]
+    thresholds: Mapping[Diagnosis, float]
 
     def run(self) -> InferenceResult:
         """Ověří a zapíše predikce načteného modelu a změří dávku i zahřátou inferenci.
@@ -89,7 +93,9 @@ class ModelInference:
             for note_id, row in zip(note_ids, actual, strict=True)
             for d, value in row.items()
         }
-        ensure_same_predictions(expected, keyed)
+        agreement = ensure_same_predictions(
+            expected, keyed, thresholds=self.thresholds, precision=classifier.precision
+        )
         predictions = tuple(
             replace(
                 item,
@@ -99,13 +105,14 @@ class ModelInference:
             for item in expected
         )
         self.inference.write(predictions)
-        return self._measure(classifier, ordered_texts, predictions)
+        return self._measure(classifier, ordered_texts, predictions, agreement)
 
     def _measure(
         self,
         classifier: TextClassifier,
         texts: Sequence[str],
         predictions: tuple[Prediction, ...],
+        agreement: PredictionAgreement,
     ) -> InferenceResult:
         with self.threads.limit(self.thread_count):
             # Dávka i jednotlivé zprávy měří ustálený provoz bez prvních alokací a cache.
@@ -125,6 +132,7 @@ class ModelInference:
             )
             measured_latency = self._measure_latency(classifier, texts)
         return InferenceResult(
+            agreement,
             predictions,
             measured_latency,
             batch,

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Final, cast
+from typing import TYPE_CHECKING, ClassVar, Final, cast
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
@@ -17,7 +17,7 @@ from mediparse.domain.representation import (
     TokensSpec,
     Word2VecRepresentation,
 )
-from mediparse.domain.scoring_model import FittedBranch
+from mediparse.domain.scoring_model import FittedBranch, ScorePrecision
 from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
 from mediparse.infrastructure.nb_svm import NbSvmClassifier
 from mediparse.infrastructure.sklearn_families import (
@@ -73,6 +73,8 @@ def _family_scores(
 class TfidfModel:
     """Společné TF-IDF a pět binárních estimátorů."""
 
+    precision: ClassVar[ScorePrecision] = ScorePrecision.DOUBLE
+
     branch: str
     vectorizer: TfidfVectorizer
     classifiers: Mapping[Diagnosis, BaseEstimator]
@@ -89,6 +91,9 @@ class TfidfModel:
 @dataclass(frozen=True)
 class Word2VecModel:
     """Průměry naučených slovních vektorů a pět estimátorů."""
+
+    # LinearSVC počítá skalární součin ve float64; logistická regrese by float32 zachovala.
+    precision: ClassVar[ScorePrecision] = ScorePrecision.DOUBLE
 
     branch: str
     features: Word2VecFeatures
@@ -109,6 +114,8 @@ class Word2VecModel:
 @dataclass(frozen=True)
 class MultiResCnnModel:
     """Síť učící pět diagnóz společně, pro inferenci na CPU."""
+
+    precision: ClassVar[ScorePrecision] = ScorePrecision.SINGLE
 
     branch: str
     model: MultiResCnnClassifier

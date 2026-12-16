@@ -8,6 +8,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    NonNegativeInt,
     PositiveInt,
     field_validator,
     model_validator,
@@ -138,7 +139,11 @@ class RunManifest(BaseModel):
 
 
 class InferenceManifest(BaseModel):
-    """Původ inference včetně identity souborů modelu a zapsaných predikcí."""
+    """Původ inference včetně identity souborů modelu a zapsaných predikcí.
+
+    Počet přehozených labelů a největší rozdíl skóre popisují soulad na stroji
+    měření, jehož HW nese inference_costs.json.
+    """
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
@@ -151,6 +156,8 @@ class InferenceManifest(BaseModel):
     ]
     predictions_sha256: Sha256
     inference_sha256: Sha256
+    borderline_labels: NonNegativeInt
+    max_score_difference: Annotated[float, Field(ge=0, allow_inf_nan=False)]
     dataset_sha256: Sha256
     lemmas_sha256: Sha256 | None
     diagnostic_strip: DiagnosticStrip | None

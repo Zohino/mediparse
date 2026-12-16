@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import json
 from typing import TYPE_CHECKING
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
@@ -15,12 +16,16 @@ from sklearn.dummy import DummyClassifier
 from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.scoring_model import ScorePrecision
 from mediparse.infrastructure.branch_model import (
     MultiResCnnModel,
     TfidfModel,
     Word2VecModel,
 )
-from mediparse.infrastructure.branch_model_file import BranchModelDirectory
+from mediparse.infrastructure.branch_model_file import (
+    BranchModelDirectory,
+    ThresholdedClassifier,
+)
 from tests.branch_support import branch_training
 from tests.model_support import SEPARABLE_VOCABULARY
 
@@ -56,6 +61,11 @@ def test_saved_branch_classifies_like_trained(saved_branch: SavedBranch) -> None
     """Uložení včetně normalizace zachovává skóre bitově a prahy včetně rovnosti."""
     store, model, texts = saved_branch
     loaded = store.load()
+    assert loaded.precision is (
+        ScorePrecision.SINGLE
+        if model.branch == "tok/multirescnn"
+        else ScorePrecision.DOUBLE
+    )
     expected = model.scores(texts)
     actual = loaded.classify(texts)
     for d in Diagnosis:
@@ -296,3 +306,11 @@ def test_tfidf_keeps_normalization_only_in_vectorizer(tmp_path: Path) -> None:
     path.write_text(json.dumps(metadata), encoding="utf-8")
     with pytest.raises(InvalidInputError, match="TF-IDF"):
         store.load()
+
+
+def test_network_precision_is_available_without_torch() -> None:
+    """Přesnost načteného obalu sítě nevyžaduje import torch."""
+    assert (
+        ThresholdedClassifier(MultiResCnnModel("b", Mock(), None), {}).precision
+        is ScorePrecision.SINGLE
+    )

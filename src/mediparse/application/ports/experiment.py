@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.model_input import TextPreprocessing
     from mediparse.domain.run_manifest import DiagnosticStrip
+    from mediparse.domain.scoring_model import ScorePrecision
     from mediparse.domain.seed import Seed
     from mediparse.domain.split import SharedSplit
     from mediparse.domain.transformer_pilot import (
@@ -62,6 +63,10 @@ class SplitSource(Protocol):
 
 class TextClassifier(Protocol):
     """Natrénovaný klasifikátor pětice diagnóz."""
+
+    @property
+    def precision(self) -> ScorePrecision:
+        """Vrátí přesnost rozhodovacího skóre modelu."""
 
     def classify(
         self, texts: Sequence[str]
