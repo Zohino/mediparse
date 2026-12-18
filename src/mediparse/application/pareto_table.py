@@ -9,11 +9,13 @@ from typing import TYPE_CHECKING, Protocol
 from mediparse.application.run_table import EvaluatedRow, VerifiedRow, verified_rows
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import (
+    cold_start_seconds,
     describe_machines,
     gpu_energy_joules,
     gpu_energy_kwh,
     gpu_hours,
     gpu_memory_added_bytes,
+    gpu_memory_with_model_bytes,
     throughput,
 )
 from mediparse.domain.pareto import (
@@ -212,8 +214,17 @@ def _record(
         inference_max_rss_mb=fold_median([
             benchmark.max_rss_mb for benchmark in row.inference_benchmarks
         ]),
-        inference_gpu_memory_added_bytes=fold_median([
-            gpu_memory_added_bytes(costs.gpu) for costs in row.inference_costs
+        inference_gpu_memory_with_model_bytes=fold_median([
+            gpu_memory_with_model_bytes(costs) for costs in row.inference_costs
+        ]),
+        inference_model_bytes=fold_median([
+            costs.size.file_bytes for costs in row.inference_costs
+        ]),
+        inference_parameters=fold_median([
+            costs.size.parameters for costs in row.inference_costs
+        ]),
+        inference_cold_start_seconds=fold_median([
+            cold_start_seconds(costs.cold_start) for costs in row.inference_costs
         ]),
         inference_machines=describe_machines([
             costs.hardware for costs in row.inference_costs

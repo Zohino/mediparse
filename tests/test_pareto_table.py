@@ -13,8 +13,10 @@ from mediparse.application.pareto_table import FoldMeasurements, ParetoRow, Pare
 from mediparse.application.run_table import EvaluatedRow
 from mediparse.domain.costs import (
     BatchThroughput,
+    ColdStart,
     GpuMeasurement,
     Latency,
+    ModelSize,
     TrainingCosts,
 )
 from mediparse.domain.diagnosis import Diagnosis
@@ -70,6 +72,22 @@ def pareto_row() -> ParetoRow:
             update={
                 "training_manifest_sha256": str(k + 1) * 64,
                 "hardware": hardware,
+                "size": ModelSize(file_bytes=(1000, 3000)[k], parameters=(10, 30)[k]),
+                "cold_start": ColdStart(
+                    load_seconds=(1.0, 3.0)[k],
+                    first_call_seconds=(0.5, 0.7)[k],
+                    gpu=GpuMeasurement(
+                        seconds=1.0,
+                        devices=(
+                            usage.model_copy(
+                                update={
+                                    "memory_used_start_bytes": (50, 100)[k],
+                                    "memory_used_peak_bytes": (450, 1200)[k],
+                                }
+                            ),
+                        ),
+                    ),
+                ),
                 "latency": Latency(
                     samples=1000, p50_seconds=0.01, p95_seconds=(0.02, 0.04)[k]
                 ),
@@ -195,7 +213,10 @@ def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> Non
     assert result.training_gpu_energy_kwh == pytest.approx(1.5)
     assert result.training_seconds == 200
     assert result.inference_max_rss_mb == pytest.approx(300.0)
-    assert result.inference_gpu_memory_added_bytes == pytest.approx(600.0)
+    assert result.inference_gpu_memory_with_model_bytes == pytest.approx(775.0)
+    assert result.inference_model_bytes == pytest.approx(2000.0)
+    assert result.inference_parameters == pytest.approx(20.0)
+    assert result.inference_cold_start_seconds == pytest.approx(2.6)
     assert result.training_cpu_seconds == pytest.approx(20.0)
     assert result.training_max_rss_mb == pytest.approx(2000.0)
     assert result.training_gpu_memory_added_bytes == pytest.approx(3000.0)
@@ -395,7 +416,10 @@ PARETO_FIXTURE_ROWS = (
         inference_notes_per_second=250.0,
         inference_joules_per_note=0.265,
         inference_max_rss_mb=1024.0,
-        inference_gpu_memory_added_bytes=4500.0,
+        inference_gpu_memory_with_model_bytes=4500.0,
+        inference_model_bytes=2097152.0,
+        inference_parameters=1_500_000.0,
+        inference_cold_start_seconds=1.25,
         inference_machines="CPU, 1\u00d7 GPU",
         inference_reference_machine=True,
         training_seconds=200.0,
@@ -423,7 +447,10 @@ PARETO_FIXTURE_ROWS = (
         inference_notes_per_second=None,
         inference_joules_per_note=None,
         inference_max_rss_mb=None,
-        inference_gpu_memory_added_bytes=None,
+        inference_gpu_memory_with_model_bytes=None,
+        inference_model_bytes=536870912.0,
+        inference_parameters=2_000_000.0,
+        inference_cold_start_seconds=3.5,
         inference_machines="CPU",
         inference_reference_machine=False,
         training_seconds=300.0,

@@ -5,7 +5,9 @@ PARETO_COLUMNS <- c(
   dataset_sha256 = "VARCHAR", split_sha256 = "VARCHAR",
   inference_latency_p50_seconds = "DOUBLE", inference_latency_p95_seconds = "DOUBLE",
   inference_notes_per_second = "DOUBLE", inference_joules_per_note = "DOUBLE",
-  inference_max_rss_mb = "DOUBLE", inference_gpu_memory_added_bytes = "DOUBLE",
+  inference_max_rss_mb = "DOUBLE", inference_gpu_memory_with_model_bytes = "DOUBLE",
+  inference_model_bytes = "DOUBLE", inference_parameters = "DOUBLE",
+  inference_cold_start_seconds = "DOUBLE",
   inference_machines = "VARCHAR", inference_reference_machine = "BOOLEAN",
   training_seconds = "DOUBLE", training_max_rss_mb = "DOUBLE",
   training_gpu_hours = "DOUBLE", training_gpu_energy_kwh = "DOUBLE",
@@ -15,7 +17,7 @@ PARETO_COLUMNS <- c(
 
 PARETO_NULLABLE <- c(
   "inference_notes_per_second", "inference_joules_per_note", "inference_max_rss_mb",
-  "inference_gpu_memory_added_bytes", "training_max_rss_mb", "training_gpu_energy_kwh",
+  "inference_gpu_memory_with_model_bytes", "training_max_rss_mb", "training_gpu_energy_kwh",
   "training_gpu_memory_added_bytes"
 )
 
@@ -31,7 +33,17 @@ pareto_table <- function(pareto) {
     `Zpráv/s` = significant_text(pareto$inference_notes_per_second),
     `J/zprávu` = significant_text(pareto$inference_joules_per_note),
     `RAM (GiB)` = significant_text(pareto$inference_max_rss_mb / 1024),
-    `VRAM (GiB)` = significant_text(pareto$inference_gpu_memory_added_bytes / 1024^3),
+    `VRAM (GiB)` = significant_text(pareto$inference_gpu_memory_with_model_bytes / 1024^3),
+    check.names = FALSE
+  )
+}
+
+pareto_model_table <- function(pareto) {
+  data.frame(
+    Řádek = pareto$row_id,
+    `Parametry (mil.)` = significant_text(pareto$inference_parameters / 1e6),
+    `Model (MiB)` = significant_text(pareto$inference_model_bytes / 1024^2),
+    `Studený start (s)` = significant_text(pareto$inference_cold_start_seconds),
     check.names = FALSE
   )
 }
@@ -84,13 +96,16 @@ write_pareto_report <- function(experiment_dir, out_dir) {
   pareto_path <- file.path(experiment_dir, "pareto.parquet")
   pareto <- read_pareto(pareto_path)
   evaluations <- ensure_runs_lineage(pareto, experiment_dir)
-  outputs <- file.path(out_dir, c("pareto.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf"))
+  outputs <- file.path(out_dir, c("pareto.tex", "pareto-model.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf"))
   table <- pareto_table(pareto)
+  model <- pareto_model_table(pareto)
   training <- pareto_training_table(pareto)
   hardware <- pareto_hardware_table(pareto)
   export_with_sidecars(outputs, pareto_path, evaluations, function() {
     export_table(table, col.names = names(table), align = paste0("l", strrep("r", ncol(table) - 1)),
                  label = "pareto", widths = c(20, 11, 10, 10, 11, 11, 11, 16), dir = out_dir, indent = FALSE)
+    export_table(model, col.names = names(model), align = "lrrr",
+                 label = "pareto-model", widths = c(28, 24, 24, 24), dir = out_dir, indent = FALSE)
     export_table(training, col.names = names(training), align = paste0("l", strrep("r", ncol(training) - 1)),
                  label = "pareto-training", widths = c(20, 11, 10, 9, 11, 16, 12, 11), dir = out_dir, indent = FALSE)
     export_table(hardware, col.names = names(hardware), align = strrep("l", ncol(hardware)),

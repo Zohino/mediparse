@@ -33,7 +33,10 @@ class ParetoRecord:
     inference_notes_per_second: float | None
     inference_joules_per_note: float | None
     inference_max_rss_mb: float | None
-    inference_gpu_memory_added_bytes: float | None
+    inference_gpu_memory_with_model_bytes: float | None
+    inference_model_bytes: float
+    inference_parameters: float
+    inference_cold_start_seconds: float
     inference_machines: str
     inference_reference_machine: bool
     training_seconds: float
