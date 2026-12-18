@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Final
 
 import pyarrow as pa
 
-from mediparse.infrastructure.parquet_file import write_table
+from mediparse.infrastructure.parquet_file import write_rows
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -53,7 +53,4 @@ class ParquetParetoTable:
 
     def write(self, records: Sequence[ParetoRecord]) -> None:
         """Zapíše záznamy v pořadí vstupů."""
-        columns = {}
-        for name in PARETO_SCHEMA.names:
-            columns[name] = [getattr(record, name) for record in records]
-        write_table(self.path, columns, PARETO_SCHEMA)
+        write_rows(self.path, map(asdict, records), PARETO_SCHEMA)
