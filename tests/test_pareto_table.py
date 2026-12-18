@@ -214,13 +214,20 @@ def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> Non
     ]
 
 
-def test_missing_inference_energy_propagates() -> None:
+@pytest.mark.parametrize(
+    ("costs_field", "energy_field"),
+    [
+        ("inference_costs", "inference_joules_per_note"),
+        ("training_costs", "training_gpu_energy_kwh"),
+    ],
+)
+def test_missing_energy_propagates(costs_field: str, energy_field: str) -> None:
     """Chybějící čítač jediného foldu znamená nezměřenou energii řádku."""
     row = pareto_row()
-    gpu = row.folds[1].inference_costs.read().value.gpu
+    gpu = getattr(row.folds[1], costs_field).read().value.gpu
     row = _changed_fold_input(
         row,
-        "inference_costs",
+        costs_field,
         index=1,
         gpu=gpu.model_copy(
             update={
@@ -230,7 +237,7 @@ def test_missing_inference_energy_propagates() -> None:
     )
     step, _ = pareto_step(row)
     (result,) = step.run()
-    assert result.inference_joules_per_note is None
+    assert getattr(result, energy_field) is None
 
 
 def test_foreign_cpu_is_not_reference_machine() -> None:
@@ -246,25 +253,6 @@ def test_foreign_cpu_is_not_reference_machine() -> None:
     step, _ = pareto_step(row)
     (result,) = step.run()
     assert result.inference_reference_machine is False
-
-
-def test_missing_training_energy_propagates() -> None:
-    """Nezměřená energie tréninku jediného foldu zůstane nezměřená."""
-    row = pareto_row()
-    gpu = row.folds[1].training_costs.read().value.gpu
-    row = _changed_fold_input(
-        row,
-        "training_costs",
-        index=1,
-        gpu=gpu.model_copy(
-            update={
-                "devices": (gpu.devices[0].model_copy(update={"energy_joules": None}),)
-            }
-        ),
-    )
-    step, _ = pareto_step(row)
-    (result,) = step.run()
-    assert result.training_gpu_energy_kwh is None
 
 
 def _changed_fold_input(
