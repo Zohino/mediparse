@@ -31,6 +31,8 @@ class VerificationSample(BaseModel):
 
 # Jiný model se liší na každé zprávě; 1000 zpráv zachytí vadu aspoň 0,3 % zpráv
 # s pravděpodobností 95 % a u sítě stojí přibližně minutu místo hodiny celého foldu.
+# Latence je preregistrovaná část rozhodovacího pravidla, ověření technická kontrola;
+# oddělené plány drží, že změna měření nezmění ověření a naopak.
 VERIFICATION_SAMPLE: Final = VerificationSample(notes=1000, seed=0)
 
 
