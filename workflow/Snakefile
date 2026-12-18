@@ -3,8 +3,10 @@ from pathlib import Path
 from mediparse.entrypoints.workflow_code import (
     code_fingerprint,
     experiment_runs,
+    experiment_outputs,
     experiment_folds,
     row_stage_inputs,
+    stage_manifests,
     row_threads,
     row_gpus,
     row_declaration,
@@ -37,6 +39,7 @@ MATRIX = "config/matrix.json"
 SPLIT = "config/split.json"
 RUNS = experiment_runs(MATRIX)
 FOLDS = experiment_folds(SPLIT)
+EXPERIMENT_OUTPUTS = experiment_outputs()
 MAIN_ROW = next(iter(RUNS))
 
 if "pathvars" in config:
@@ -81,6 +84,7 @@ include: "rules/experiment.smk"
 rule experiment:
     input:
         runs=rules.run_table.output,
+        pareto=rules.pareto_table.output,
         inference=expand(rules.infer_model.output.inference, row=RUNS, fold=FOLDS),
 
 

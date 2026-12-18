@@ -1,0 +1,250 @@
+"""Složení kvality a měření řádků po ověření úplného řetězu původu."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol
+
+from mediparse.application.run_table import EvaluatedRow, VerifiedRow, verified_rows
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.measurement import (
+    describe_machines,
+    gpu_energy_joules,
+    gpu_energy_kwh,
+    gpu_hours,
+    gpu_memory_added_bytes,
+    throughput,
+)
+from mediparse.domain.pareto import (
+    ParetoRecord,
+    fold_median,
+    macro_f1,
+)
+from mediparse.domain.run_manifest import ensure_lineage, ensure_row_folds
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from mediparse.application.ports.provenance import LoadedInput
+    from mediparse.domain.costs import InferenceCosts, TrainingCosts
+    from mediparse.domain.decision_rule import DecisionRule
+    from mediparse.domain.digest import Loaded
+    from mediparse.domain.measurement import StepBenchmark
+    from mediparse.domain.run_manifest import (
+        InferenceManifest,
+        RunManifest,
+        StageRefinementManifest,
+        StageTuningManifest,
+    )
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class FoldMeasurements:
+    """Manifesty, náklady a benchmarky jednoho foldu."""
+
+    training_manifest: LoadedInput[RunManifest]
+    training_costs: LoadedInput[TrainingCosts]
+    training_benchmark: LoadedInput[StepBenchmark]
+    inference_costs: LoadedInput[InferenceCosts]
+    inference_manifest: LoadedInput[InferenceManifest]
+    inference_benchmark: LoadedInput[StepBenchmark]
+
+
+@dataclass(frozen=True)
+class ParetoRow:
+    """Evaluace řádku, měření jeho foldů a obě fáze ladění."""
+
+    evaluated: EvaluatedRow
+    folds: Sequence[FoldMeasurements]
+    refinement: LoadedInput[StageRefinementManifest]
+    screening: LoadedInput[StageTuningManifest]
+
+
+@dataclass(frozen=True)
+class _RowMeasurements:
+    """Ověřená měření a ladění řádku připravená k agregaci."""
+
+    trainings: tuple[RunManifest, ...]
+    training_costs: tuple[TrainingCosts, ...]
+    training_benchmarks: tuple[StepBenchmark, ...]
+    inference_costs: tuple[InferenceCosts, ...]
+    inference_benchmarks: tuple[StepBenchmark, ...]
+    refinement: StageRefinementManifest
+    screening: StageTuningManifest
+
+
+class ParetoSink(Protocol):
+    """Zapisovač veřejných záznamů kvality a nákladů."""
+
+    def write(self, records: Sequence[ParetoRecord]) -> None:
+        """Zapíše záznamy v pořadí vstupů."""
+
+
+@dataclass(frozen=True)
+class ParetoTable:
+    """Ověření původu a agregace měření všech foldů řádků."""
+
+    rows: Sequence[ParetoRow]
+    rule: LoadedInput[DecisionRule]
+    sink: ParetoSink
+
+    def run(self) -> tuple[ParetoRecord, ...]:
+        """Ověří vstupy a zapíše jeden záznam na řádek matice.
+
+        Returns:
+            Zapsané záznamy v pořadí matice.
+        """
+        evaluated = verified_rows(tuple(row.evaluated for row in self.rows))
+        rule = self.rule.read()
+        records = tuple(
+            _record(_verified_folds(row, verified, rule), verified, rule.value)
+            for row, verified in zip(self.rows, evaluated, strict=True)
+        )
+        self.sink.write(records)
+        logger.info("Zapsána tabulka kvality a nákladů: %d řádků.", len(records))
+        return records
+
+
+def _verified_folds(
+    row: ParetoRow, verified: VerifiedRow, rule: Loaded[DecisionRule]
+) -> _RowMeasurements:
+    evaluation = verified.manifest.value
+    trainings = tuple(fold.training_manifest.read() for fold in row.folds)
+    try:
+        ensure_row_folds(
+            tuple(training.value for training in trainings), len(evaluation.folds)
+        )
+    except InvalidInputError as error:
+        msg = f"{verified.manifest.source}: {error}"
+        raise InvalidInputError(msg) from error
+    refinement = row.refinement.read()
+    screening = row.screening.read()
+    ensure_lineage(
+        refinement.value,
+        {"stage_manifest_sha256": screening.sha256},
+        subject=refinement.source,
+    )
+    training_costs = []
+    inference_costs = []
+    for fold, training, evaluated in zip(
+        row.folds, trainings, evaluation.folds, strict=True
+    ):
+        ensure_lineage(
+            training.value,
+            {"row_id": evaluation.row_id, "refinement_sha256": refinement.sha256},
+            subject=training.source,
+        )
+        ensure_lineage(
+            evaluated,
+            {"training_manifest_sha256": training.sha256},
+            subject=verified.manifest.source,
+        )
+        training_cost = fold.training_costs.read()
+        inference = fold.inference_costs.read()
+        manifest = fold.inference_manifest.read()
+        for loaded in (training_cost, inference, manifest):
+            ensure_lineage(
+                loaded.value,
+                {"training_manifest_sha256": training.sha256},
+                subject=loaded.source,
+            )
+        ensure_lineage(
+            manifest.value,
+            {"decision_rule_sha256": rule.sha256},
+            subject=manifest.source,
+        )
+        training_costs.append(training_cost.value)
+        inference_costs.append(inference.value)
+    return _RowMeasurements(
+        tuple(training.value for training in trainings),
+        tuple(training_costs),
+        tuple(fold.training_benchmark.read().value for fold in row.folds),
+        tuple(inference_costs),
+        tuple(fold.inference_benchmark.read().value for fold in row.folds),
+        refinement.value,
+        screening.value,
+    )
+
+
+def _inference_joules_per_note(
+    costs: InferenceCosts, rule: DecisionRule
+) -> float | None:
+    joules = gpu_energy_joules(costs.gpu)
+    return (
+        None
+        if joules is None
+        else rule.inference_energy_joules(costs.batch.cpu_seconds, joules)
+        / costs.batch.notes
+    )
+
+
+def _record(
+    row: _RowMeasurements, verified: VerifiedRow, rule: DecisionRule
+) -> ParetoRecord:
+    evaluation = verified.manifest.value
+    energies = [
+        _inference_joules_per_note(costs, rule) for costs in row.inference_costs
+    ]
+    training_energies = [gpu_energy_kwh(costs.gpu) for costs in row.training_costs]
+    return ParetoRecord(
+        row_id=evaluation.row_id,
+        stage=row.trainings[0].stage,
+        folds=len(row.trainings),
+        macro_f1=macro_f1(tuple(record.metrics for record in verified.records)),
+        evaluation_manifest_sha256=verified.manifest.sha256,
+        metrics_sha256=evaluation.metrics_sha256,
+        dataset_sha256=evaluation.dataset_sha256,
+        split_sha256=evaluation.split_sha256,
+        inference_latency_p50_seconds=fold_median([
+            costs.latency.p50_seconds for costs in row.inference_costs
+        ]),
+        inference_latency_p95_seconds=fold_median([
+            costs.latency.p95_seconds for costs in row.inference_costs
+        ]),
+        inference_notes_per_second=fold_median([
+            throughput(costs.batch) for costs in row.inference_costs
+        ]),
+        inference_joules_per_note=fold_median(energies),
+        # Celý krok zahrnuje i ověření souladu; RAM inference je horní mez.
+        inference_max_rss_mb=fold_median([
+            benchmark.max_rss_mb for benchmark in row.inference_benchmarks
+        ]),
+        inference_gpu_memory_added_bytes=fold_median([
+            gpu_memory_added_bytes(costs.gpu) for costs in row.inference_costs
+        ]),
+        inference_machines=describe_machines([
+            costs.hardware for costs in row.inference_costs
+        ]),
+        inference_reference_machine=all(
+            rule.is_reference_machine(costs.hardware) for costs in row.inference_costs
+        ),
+        training_seconds=fold_median([
+            benchmark.seconds for benchmark in row.training_benchmarks
+        ]),
+        training_cpu_seconds=fold_median([
+            benchmark.cpu_seconds for benchmark in row.training_benchmarks
+        ]),
+        training_max_rss_mb=fold_median([
+            benchmark.max_rss_mb for benchmark in row.training_benchmarks
+        ]),
+        training_gpu_hours=fold_median([
+            gpu_hours(costs.gpu) for costs in row.training_costs
+        ]),
+        training_gpu_energy_kwh=fold_median(training_energies),
+        training_gpu_memory_added_bytes=fold_median([
+            gpu_memory_added_bytes(costs.gpu) for costs in row.training_costs
+        ]),
+        training_machines=describe_machines([
+            training.hardware for training in row.trainings
+        ]),
+        tuning_trials=row.screening.completed_trials + row.refinement.completed_trials,
+        # Součet časů pokusů, při souběhu nejde o čas na hodinách.
+        tuning_seconds=row.screening.seconds + row.refinement.seconds,
+        tuning_machines=describe_machines([
+            row.screening.hardware,
+            row.refinement.hardware,
+        ]),
+    )

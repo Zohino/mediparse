@@ -113,7 +113,7 @@ export_table <- function(
     df, col.names, align, code = character(),
     label = knitr::opts_current$get("label"),
     widths = knitr::opts_current$get("tbl-colwidths"),
-    dir = export_dir()) {
+    dir = export_dir(), indent = TRUE) {
   check_label(label)
   sides <- strsplit(align, "", fixed = TRUE)[[1]]
   check_layout(df, sides, widths)
@@ -129,7 +129,13 @@ export_table <- function(
     row.names = FALSE
   )
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  writeLines(trimws(as.character(tex)), file.path(dir, paste0(label, ".tex")), useBytes = TRUE)
+  # Tabulka přes celou sazbu by s odstavcovou zarážkou přesáhla její šířku.
+  tex <- trimws(as.character(tex))
+  if (!indent) {
+    # Bez okamžitého ukončení odstavce přidá konec souboru mezeru za tabulkou.
+    tex <- paste0("\\noindent\n", tex, "\\par")
+  }
+  writeLines(tex, file.path(dir, paste0(label, ".tex")), useBytes = TRUE)
   knitr::kable(markdown_cells(df, code), col.names = col.names, align = align, row.names = FALSE)
 }
 
@@ -181,6 +187,12 @@ export_figure <- function(
 
 metric_text <- function(x) {
   out <- formatC(x, format = "f", digits = 3, decimal.mark = ",")
+  out[is.na(x)] <- "–"
+  out
+}
+
+significant_text <- function(x, digits = 3) {
+  out <- formatC(x, digits = digits, format = "fg", flag = "#", decimal.mark = ",")
   out[is.na(x)] <- "–"
   out
 }

@@ -1,0 +1,567 @@
+"""Tabulka Pareto skládá ověřené náklady a zachovává nezměřené hodnoty."""
+
+from __future__ import annotations
+
+from dataclasses import fields, replace
+from typing import TYPE_CHECKING, get_args, get_type_hints
+from unittest.mock import Mock
+
+import pyarrow.parquet as pq
+import pytest
+
+from mediparse.application.pareto_table import FoldMeasurements, ParetoRow, ParetoTable
+from mediparse.application.run_table import EvaluatedRow
+from mediparse.domain.costs import (
+    BatchThroughput,
+    GpuMeasurement,
+    Latency,
+    TrainingCosts,
+)
+from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.identity import RowId, StageName
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.measurement import StepBenchmark
+from mediparse.domain.pareto import ParetoRecord
+from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.entrypoints.pareto_table import ParetoTablePaths, run
+from mediparse.infrastructure.decision_rule_file import load_decision_rule
+from mediparse.infrastructure.file_digest import file_sha256
+from mediparse.infrastructure.json_file import write_model
+from mediparse.infrastructure.measurement_files import load_inference_costs
+from mediparse.infrastructure.metrics_table import ParquetMetricsTable
+from mediparse.infrastructure.pareto_table import PARETO_SCHEMA, ParquetParetoTable
+from mediparse.infrastructure.run_manifest_file import load_stage_tuning_manifest
+from tests.manifest_support import (
+    CONTRACTS,
+    METRIC_ROWS,
+    evaluation_manifest,
+    gpu_usage,
+    inference_costs,
+    inference_manifest,
+    refinement_manifest,
+    training_manifest,
+)
+from tests.support import REPOSITORY, FixedArtifact, FixedInput
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from pathlib import Path
+
+
+def pareto_row() -> ParetoRow:
+    """Dva foldy s nezávisle spočítanými náklady z briefu.
+
+    Returns:
+        Řádek s úplným řetězem otisků a dvěma měřeními.
+    """
+    rule = load_decision_rule(REPOSITORY / "config/decision_rule.json")
+    usage = gpu_usage().model_copy(
+        update={
+            "device": gpu_usage().device.model_copy(update={"name": rule.reference_gpu})
+        }
+    )
+    hardware = inference_costs((usage.device,), (usage,)).hardware.model_copy(
+        update={"cpu_model": rule.reference_cpu}
+    )
+    folds = []
+    for k in range(2):
+        training = training_manifest(row_id="smoketest").model_copy(update={"fold": k})
+        costs = inference_costs((usage.device,), (usage,)).model_copy(
+            update={
+                "training_manifest_sha256": str(k + 1) * 64,
+                "hardware": hardware,
+                "latency": Latency(
+                    samples=1000, p50_seconds=0.01, p95_seconds=(0.02, 0.04)[k]
+                ),
+                "batch": BatchThroughput(
+                    notes=1000, seconds=(4.0, 6.0)[k], cpu_seconds=(100.0, 60.0)[k]
+                ),
+                "gpu": GpuMeasurement(
+                    seconds=1,
+                    devices=(
+                        usage.model_copy(
+                            update={
+                                "energy_joules": (50.0, 30.0)[k],
+                                "memory_used_start_bytes": (100, 300)[k],
+                                "memory_used_peak_bytes": (500, 1100)[k],
+                            }
+                        ),
+                    ),
+                ),
+            }
+        )
+        folds.append(
+            FoldMeasurements(
+                FixedInput(training, sha256=str(k + 1) * 64, source=f"training-{k}"),
+                FixedInput(
+                    TrainingCosts(
+                        training_manifest_sha256=str(k + 1) * 64,
+                        gpu=GpuMeasurement(
+                            seconds=(3600, 7200)[k],
+                            devices=(
+                                gpu_usage((3.6e6, 7.2e6)[k]).model_copy(
+                                    update={
+                                        "memory_used_start_bytes": (1000, 2000)[k],
+                                        "memory_used_peak_bytes": (3000, 6000)[k],
+                                    }
+                                ),
+                            ),
+                        ),
+                    ),
+                    source=f"training-costs-{k}",
+                ),
+                FixedInput(
+                    StepBenchmark(
+                        seconds=(100, 300)[k],
+                        cpu_seconds=(10, 30)[k],
+                        max_rss_mb=(1000, 3000)[k],
+                    )
+                ),
+                FixedInput(costs, source=f"inference-costs-{k}"),
+                FixedInput(
+                    inference_manifest().model_copy(
+                        update={
+                            "training_manifest_sha256": str(k + 1) * 64,
+                            "decision_rule_sha256": "d" * 64,
+                        }
+                    ),
+                    source=f"inference-manifest-{k}",
+                ),
+                FixedInput(
+                    StepBenchmark(seconds=10, cpu_seconds=5, max_rss_mb=(200, 400)[k])
+                ),
+            )
+        )
+    evaluation = evaluation_manifest()
+    evaluation = evaluation.model_copy(
+        update={
+            "folds": tuple(
+                f.model_copy(update={"training_manifest_sha256": str(k + 1) * 64})
+                for k, f in enumerate(evaluation.folds)
+            )
+        }
+    )
+    metrics = tuple(replace(METRIC_ROWS[0], diagnosis=d) for d in Diagnosis)
+    return ParetoRow(
+        EvaluatedRow(
+            FixedInput(evaluation, source="evaluation"),
+            Mock(read=Mock(return_value=metrics)),
+            FixedArtifact(digest=evaluation.metrics_sha256),
+        ),
+        tuple(folds),
+        FixedInput(
+            refinement_manifest(tuning_trials=20, completed_trials=21, seconds=50.0),
+            sha256="f" * 64,
+            source="refinement",
+        ),
+        FixedInput(
+            load_stage_tuning_manifest(
+                CONTRACTS / "stage_trials/classical_trials_manifest.json"
+            ).model_copy(
+                update={"trials": 60, "completed_trials": 60, "seconds": 100.0}
+            ),
+            sha256="e" * 64,
+            source="screening",
+        ),
+    )
+
+
+def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
+    """Složí use case s pravidlem referenčního stroje a dvojníkem zápisu.
+
+    Returns:
+        Use case s pevným otiskem pravidla a dvojníkem zapisovače.
+    """
+    sink = Mock()
+    return ParetoTable(
+        (row,),
+        FixedInput(
+            load_decision_rule(REPOSITORY / "config/decision_rule.json"),
+            sha256="d" * 64,
+        ),
+        sink,
+    ), sink
+
+
+def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> None:
+    """Mediány foldů a součet ladění odpovídají ručnímu výpočtu."""
+    caplog.set_level("INFO", logger="mediparse.application.pareto_table")
+    step, sink = pareto_step(pareto_row())
+    (result,) = step.run()
+    assert result.inference_latency_p95_seconds == pytest.approx(0.03)
+    assert result.inference_notes_per_second == pytest.approx(208.3333)
+    assert result.inference_joules_per_note == pytest.approx(0.265)
+    assert result.training_gpu_hours == pytest.approx(1.5)
+    assert result.training_gpu_energy_kwh == pytest.approx(1.5)
+    assert result.training_seconds == 200
+    assert result.inference_max_rss_mb == pytest.approx(300.0)
+    assert result.inference_gpu_memory_added_bytes == pytest.approx(600.0)
+    assert result.training_cpu_seconds == pytest.approx(20.0)
+    assert result.training_max_rss_mb == pytest.approx(2000.0)
+    assert result.training_gpu_memory_added_bytes == pytest.approx(3000.0)
+    assert result.tuning_trials == 81
+    assert result.tuning_seconds == pytest.approx(150.0)
+    assert result.inference_reference_machine is True
+    sink.write.assert_called_once_with((result,))
+    assert [
+        (record.name, record.levelname, record.message) for record in caplog.records
+    ] == [
+        (
+            "mediparse.application.pareto_table",
+            "INFO",
+            "Zapsána tabulka kvality a nákladů: 1 řádků.",
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("costs_field", "energy_field"),
+    [
+        ("inference_costs", "inference_joules_per_note"),
+        ("training_costs", "training_gpu_energy_kwh"),
+    ],
+)
+def test_missing_energy_propagates(costs_field: str, energy_field: str) -> None:
+    """Chybějící čítač jediného foldu znamená nezměřenou energii řádku."""
+    row = pareto_row()
+    gpu = getattr(row.folds[1], costs_field).read().value.gpu
+    row = _changed_fold_input(
+        row,
+        costs_field,
+        index=1,
+        gpu=gpu.model_copy(
+            update={
+                "devices": (gpu.devices[0].model_copy(update={"energy_joules": None}),)
+            }
+        ),
+    )
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert getattr(result, energy_field) is None
+
+
+def test_foreign_cpu_is_not_reference_machine() -> None:
+    """Odlišné CPU jediného foldu označí celý řádek jako nereferenční."""
+    row = pareto_row()
+    hardware = row.folds[1].inference_costs.read().value.hardware
+    row = _changed_fold_input(
+        row,
+        "inference_costs",
+        index=1,
+        hardware=hardware.model_copy(update={"cpu_model": "other"}),
+    )
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert result.inference_reference_machine is False
+
+
+def _changed_fold_input(
+    row: ParetoRow, name: str, *, index: int = 0, **changes: object
+) -> ParetoRow:
+    fold = row.folds[index]
+    loaded = getattr(fold, name).read()
+    changed = FixedInput(
+        loaded.value.model_copy(update=changes),
+        sha256=loaded.sha256,
+        source=loaded.source,
+    )
+    folds = list(row.folds)
+    folds[index] = replace(fold, **{name: changed})
+    return replace(row, folds=tuple(folds))
+
+
+def _foreign_evaluated_training(row: ParetoRow) -> ParetoRow:
+    loaded = row.evaluated.manifest.read()
+    first, *rest = loaded.value.folds
+    changed = loaded.value.model_copy(
+        update={
+            "folds": (
+                first.model_copy(update={"training_manifest_sha256": "0" * 64}),
+                *rest,
+            )
+        }
+    )
+    return replace(
+        row,
+        evaluated=replace(
+            row.evaluated,
+            manifest=FixedInput(changed, sha256=loaded.sha256, source=loaded.source),
+        ),
+    )
+
+
+def _foreign_training_row(row: ParetoRow) -> ParetoRow:
+    for index in range(len(row.folds)):
+        row = _changed_fold_input(
+            row, "training_manifest", index=index, row_id="foreign"
+        )
+    return row
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (
+            lambda row: _changed_fold_input(
+                row, "training_costs", training_manifest_sha256="0" * 64
+            ),
+            "training-costs-0: training_manifest_sha256",
+        ),
+        (
+            lambda row: _changed_fold_input(
+                row, "inference_costs", training_manifest_sha256="0" * 64
+            ),
+            "inference-costs-0: training_manifest_sha256",
+        ),
+        (
+            lambda row: _changed_fold_input(
+                row, "inference_manifest", training_manifest_sha256="0" * 64
+            ),
+            "inference-manifest-0: training_manifest_sha256",
+        ),
+        (_foreign_evaluated_training, "evaluation: training_manifest_sha256"),
+        (_foreign_training_row, "training-0: row_id"),
+        (
+            lambda row: _changed_fold_input(
+                row, "inference_manifest", decision_rule_sha256="0" * 64
+            ),
+            "inference-manifest-0: decision_rule_sha256",
+        ),
+        (
+            lambda row: replace(
+                row,
+                refinement=FixedInput(
+                    row.refinement.read().value, sha256="0" * 64, source="refinement"
+                ),
+            ),
+            "training-0: refinement_sha256",
+        ),
+        (
+            lambda row: replace(
+                row,
+                screening=FixedInput(
+                    row.screening.read().value, sha256="0" * 64, source="screening"
+                ),
+            ),
+            "refinement: stage_manifest_sha256",
+        ),
+        (
+            lambda row: replace(row, folds=row.folds[:1]),
+            "evaluation: Manifesty tréninku mají foldy",
+        ),
+        (
+            lambda row: _changed_fold_input(
+                row, "training_manifest", index=1, stage="networks"
+            ),
+            "evaluation: Fold 1.*stage",
+        ),
+    ],
+    ids=[
+        "training-costs",
+        "inference-costs",
+        "inference-manifest",
+        "evaluation",
+        "row-id",
+        "rule",
+        "refinement",
+        "screening",
+        "folds",
+        "stage",
+    ],
+)
+def test_pareto_refuses_foreign_lineage(
+    change: Callable[[ParetoRow], ParetoRow], message: str
+) -> None:
+    """Jediný nesoulad pojmenuje pole i zdroj a zabrání zápisu."""
+    step, sink = pareto_step(change(pareto_row()))
+    with pytest.raises(InvalidInputError, match=message):
+        step.run()
+    sink.write.assert_not_called()
+
+
+# Pevný kontrakt záměrně obsahuje nezměřené hodnoty v druhém řádku.
+PARETO_FIXTURE_ROWS = (
+    ParetoRecord(
+        row_id="smoketest",
+        stage="classical",
+        folds=2,
+        macro_f1=0.8,
+        evaluation_manifest_sha256="a" * 64,
+        metrics_sha256="c" * 64,
+        dataset_sha256="b" * 64,
+        split_sha256="c" * 64,
+        inference_latency_p50_seconds=0.0241,
+        inference_latency_p95_seconds=0.0294,
+        inference_notes_per_second=250.0,
+        inference_joules_per_note=0.265,
+        inference_max_rss_mb=1024.0,
+        inference_gpu_memory_added_bytes=4500.0,
+        inference_machines="CPU, 1\u00d7 GPU",
+        inference_reference_machine=True,
+        training_seconds=200.0,
+        training_cpu_seconds=10.0,
+        training_max_rss_mb=100.0,
+        training_gpu_hours=1.5,
+        training_gpu_energy_kwh=1.5,
+        training_gpu_memory_added_bytes=4500.0,
+        training_machines="CPU",
+        tuning_trials=81,
+        tuning_seconds=150.0,
+        tuning_machines="CPU",
+    ),
+    ParetoRecord(
+        row_id="other",
+        stage="networks",
+        folds=2,
+        macro_f1=0.9,
+        evaluation_manifest_sha256="a" * 64,
+        metrics_sha256="c" * 64,
+        dataset_sha256="b" * 64,
+        split_sha256="c" * 64,
+        inference_latency_p50_seconds=0.5,
+        inference_latency_p95_seconds=0.8,
+        inference_notes_per_second=None,
+        inference_joules_per_note=None,
+        inference_max_rss_mb=None,
+        inference_gpu_memory_added_bytes=None,
+        inference_machines="CPU",
+        inference_reference_machine=False,
+        training_seconds=300.0,
+        training_cpu_seconds=None,
+        training_max_rss_mb=None,
+        training_gpu_hours=0.0,
+        training_gpu_energy_kwh=None,
+        training_gpu_memory_added_bytes=None,
+        training_machines="CPU",
+        tuning_trials=81,
+        tuning_seconds=150.0,
+        tuning_machines="CPU",
+    ),
+)
+
+
+def test_pareto_fixture_matches_writer(tmp_path: Path) -> None:
+    """Fixture pro R přesně odpovídá bajtům zapisovače i jeho schématu."""
+    path = tmp_path / "pareto.parquet"
+    ParquetParetoTable(path).write(PARETO_FIXTURE_ROWS)
+    assert path.read_bytes() == (CONTRACTS / "pareto.parquet").read_bytes()
+    assert pq.read_schema(path).equals(PARETO_SCHEMA)
+
+
+def test_pareto_schema_nullability_matches_record() -> None:
+    """Jen volitelná pole záznamu smějí mít v kontraktu NULL."""
+    hints = get_type_hints(
+        ParetoRecord, localns={"RowId": RowId, "StageName": StageName}
+    )
+    assert {f.name for f in PARETO_SCHEMA if f.nullable} == {
+        f.name for f in fields(ParetoRecord) if type(None) in get_args(hints[f.name])
+    }
+
+
+def write_pareto_inputs(root: Path) -> ParetoTablePaths:
+    """Zapíše platný dvoufoldový experiment podle konvence cest.
+
+    Returns:
+        Cesty entrypointu k syntetickému experimentu.
+    """
+    row = pareto_row()
+    experiment = root / "experiment"
+    row_dir = experiment / "smoketest"
+    screening = root / "screening/classical_trials_manifest.json"
+    refinement = root / "refinement/classical_manifest.json"
+    rule = root / "rule.json"
+    write_model(rule, pareto_step(row)[0].rule.read().value)
+    write_model(screening, row.screening.read().value)
+    write_model(
+        refinement,
+        row.refinement.read().value.model_copy(
+            update={"stage_manifest_sha256": file_sha256(screening)}
+        ),
+    )
+    metrics = row_dir / "metrics.parquet"
+    ParquetMetricsTable(metrics).write(row.evaluated.metrics.read())
+    evaluated_folds = []
+    for k, fold in enumerate(row.folds):
+        fold_dir = row_dir / f"fold-{k}"
+        training = fold.training_manifest.read().value.model_copy(
+            update={"refinement_sha256": file_sha256(refinement)}
+        )
+        training_path = fold_dir / "run_manifest.json"
+        write_model(training_path, training)
+        digest = file_sha256(training_path)
+        for name, value in [
+            ("training_costs", fold.training_costs.read().value),
+            ("inference_costs", fold.inference_costs.read().value),
+            ("inference_manifest", fold.inference_manifest.read().value),
+        ]:
+            changes = {"training_manifest_sha256": digest}
+            if name == "inference_manifest":
+                changes["decision_rule_sha256"] = file_sha256(rule)
+            write_model(fold_dir / f"{name}.json", value.model_copy(update=changes))
+        benchmarks = fold_dir / "benchmarks"
+        benchmarks.mkdir()
+        for name in ("train", "infer"):
+            (benchmarks / f"{name}_model.tsv").write_text(
+                "s\tmax_rss\tcpu_time\n100\t200\t10\n", encoding="utf-8"
+            )
+        evaluated_folds.append(
+            row.evaluated.manifest
+            .read()
+            .value.folds[k]
+            .model_copy(update={"training_manifest_sha256": digest})
+        )
+    write_model(
+        row_dir / "evaluation_manifest.json",
+        row.evaluated.manifest.read().value.model_copy(
+            update={
+                "metrics_sha256": file_sha256(metrics),
+                "folds": tuple(evaluated_folds),
+            }
+        ),
+    )
+    return ParetoTablePaths(
+        experiment=experiment,
+        results=root,
+        rows={"smoketest": "classical"},
+        folds=(0, 1),
+        rule=rule,
+        output=experiment / "pareto.parquet",
+    )
+
+
+def test_entrypoint_writes_pareto_and_refuses_foreign_costs(tmp_path: Path) -> None:
+    """Platný experiment se zapíše, náklady z jiného běhu se odmítnou."""
+    paths = write_pareto_inputs(tmp_path)
+    assert run(paths=paths) is ExitCode.OK
+    assert pq.read_table(paths.output).num_rows == 1
+    costs_path = paths.experiment / "smoketest/fold-1/inference_costs.json"
+    write_model(
+        costs_path,
+        load_inference_costs(costs_path).model_copy(
+            update={"training_manifest_sha256": "0" * 64}
+        ),
+    )
+    refused = replace(paths, output=tmp_path / "refused.parquet")
+    assert run(paths=refused) is ExitCode.REFUSED
+    assert not refused.output.exists()
+
+
+def test_pareto_table_reads_public_results_in_guarded_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Veřejné agregáty se čtou i v prostředí s aktivní stráží dat."""
+    paths = write_pareto_inputs(tmp_path)
+    monkeypatch.setenv("CI", "true")
+    assert not list(tmp_path.rglob("synthetic.json"))
+    assert run(paths=paths) is ExitCode.OK
+    assert paths.output.is_file()
+
+
+def test_missing_training_rss_propagates() -> None:
+    """Chybějící benchmark paměti jediného foldu nezmizí z mediánu."""
+    row = _changed_fold_input(
+        pareto_row(), "training_benchmark", index=1, max_rss_mb=None
+    )
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert result.training_max_rss_mb is None

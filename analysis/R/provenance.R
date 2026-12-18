@@ -87,3 +87,15 @@ write_sidecar <- function(output, input, evaluations) {
   jsonlite::write_json(provenance, path, auto_unbox = TRUE, pretty = TRUE)
   invisible(path)
 }
+
+
+export_with_sidecars <- function(outputs, input_path, evaluations, export) {
+  sidecars <- paste0(outputs, ".meta.json")
+  # Starý sidecar by při selhání exportu nepravdivě popisoval nový soubor.
+  unlink(c(outputs, sidecars))
+  dir.create(dirname(outputs[[1]]), recursive = TRUE, showWarnings = FALSE)
+  export()
+  for (output in outputs) write_sidecar(output, input_path, evaluations)
+  # Rscript nesmí vypsáním ggplotu otevřít výchozí pdf() bez písma práce.
+  invisible(c(outputs, sidecars))
+}

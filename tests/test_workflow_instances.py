@@ -46,7 +46,12 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
             for row in MATRIX_ROWS
             for template in row_templates
         }
-        | {f"{results}/experiment/runs.parquet", f"{logs}/experiment/run_table.log"}
+        | {
+            f"{results}/experiment/runs.parquet",
+            f"{logs}/experiment/run_table.log",
+            f"{results}/experiment/pareto.parquet",
+            f"{logs}/experiment/pareto_table.log",
+        }
     )
 
 
@@ -106,6 +111,7 @@ def test_synthetic_mode_writes_only_its_paths(
         "train_model",
         "evaluate_model",
         "run_table",
+        "pareto_table",
         "infer_model",
         "smoketest",
     }
@@ -162,7 +168,13 @@ def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
     actual = set().union(
         *(
             jobs[name]
-            for name in ("train_model", "evaluate_model", "infer_model", "run_table")
+            for name in (
+                "train_model",
+                "evaluate_model",
+                "infer_model",
+                "run_table",
+                "pareto_table",
+            )
         )
     )
     assert actual == _experiment_paths("resources/mimic", "results", "logs")

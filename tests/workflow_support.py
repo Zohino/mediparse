@@ -28,6 +28,7 @@ def dry_run(
         "resources/morphodita",
         "results/mimic",
         "results/refinement",
+        "results/screening",
     ):
         link = tmp_path / relative
         link.parent.mkdir(parents=True, exist_ok=True)

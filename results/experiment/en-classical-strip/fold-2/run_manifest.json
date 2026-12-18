@@ -1,0 +1,132 @@
+{
+  "row_id": "en-classical-strip",
+  "fold": 2,
+  "stage": "classical",
+  "ablation": "strip",
+  "tuning_trials": 20,
+  "refinement_sha256": "ff23ee953b4f4497e18b3d9cb6be9cb0d0ebcd5f4b8bd86df97cc19df71d1bc6",
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "predictions_sha256": "8aac8ebdabf8cb083fd6e6273e7c5a8ea4198cd826e08514fb988944eb3f8c61",
+  "config_sha256": "f15545068dde5d167e89bbc4fd092743d3ac0089b203271c2a278d6d9014776b",
+  "parameters": {
+    "branch": "word/nb_svm",
+    "nb_svm.C": 0.0010449945400770916,
+    "nb_svm.alpha": 0.9068078228657931,
+    "nb_svm.beta": 0.946780035770038,
+    "word.max_df": 0.982561142806759,
+    "word.min_df": 9,
+    "word.ngram_max": 3,
+    "word.ngram_min": 1,
+    "word.sublinear_tf": true
+  },
+  "thresholds": {
+    "diabetes": -0.21038054866050324,
+    "copd": -0.0469525664774626,
+    "ckd": 0.01529991593842095,
+    "pneumonia": -0.3890851623664066,
+    "atrial_fibrillation": -0.122009451782925
+  },
+  "validation_parts": 10,
+  "stage_config_sha256": "f1a363b3f86c141e7a107f31228516df0ea7338e7e554bec51944456c1773db6",
+  "best_epoch": null,
+  "converged": true,
+  "seed": 0,
+  "split_seed": 0,
+  "split_folds": 5,
+  "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
+  "diagnostic_strip": {
+    "sections": [
+      "discharge_diagnosis"
+    ],
+    "lexicon_sha256": "f8ce7abcb4ee18a31069d713600ed247bbe00a14b148b267fc3a13bc8cae958c"
+  },
+  "input": {
+    "strip_diagnostic_sections": true,
+    "text_preprocessing": "dictionary",
+    "lemmatized": false
+  },
+  "lemmas_sha256": null,
+  "text_normalization": {
+    "acronyms": {
+      "AF": "atrial fibrillation",
+      "CKD": "chronic kidney disease",
+      "COPD": "chronic obstructive pulmonary disease",
+      "DM": "diabetes",
+      "DM2": "diabetes",
+      "ESRD": "chronic kidney disease"
+    },
+    "variants": {
+      "CRF": "chronic kidney disease",
+      "CRI": "chronic kidney disease",
+      "DM1": "diabetes",
+      "DMII": "diabetes",
+      "ESKD": "chronic kidney disease",
+      "IDDM": "diabetes",
+      "NIDDM": "diabetes",
+      "PAF": "atrial fibrillation",
+      "PNA": "pneumonia",
+      "T1DM": "diabetes",
+      "T2DM": "diabetes",
+      "a fib": "atrial fibrillation",
+      "a-fib": "atrial fibrillation",
+      "afib": "atrial fibrillation",
+      "atiral": "atrial",
+      "atrail": "atrial",
+      "chronic obstructive lung disease": "chronic obstructive pulmonary disease",
+      "diabete": "diabetes",
+      "diabetis": "diabetes",
+      "diabets": "diabetes",
+      "diabtes": "diabetes",
+      "dibetes": "diabetes",
+      "fibillation": "fibrillation",
+      "fibrilation": "fibrillation",
+      "fibrillaion": "fibrillation",
+      "fibrilliation": "fibrillation",
+      "insufficency": "insufficiency",
+      "insufficieny": "insufficiency",
+      "insuficiency": "insufficiency",
+      "kideny": "kidney",
+      "kindey": "kidney",
+      "melitus": "mellitus",
+      "mellitis": "mellitus",
+      "obstuctive": "obstructive",
+      "penumonia": "pneumonia",
+      "pnemonia": "pneumonia",
+      "pneumona": "pneumonia",
+      "pneuomonia": "pneumonia",
+      "pnuemonia": "pneumonia",
+      "pulmoanry": "pulmonary",
+      "pulmomary": "pulmonary",
+      "pulomonary": "pulmonary",
+      "pumonary": "pulmonary"
+    }
+  },
+  "model": "word/nb_svm",
+  "model_revision": null,
+  "tokenizer_revision": null,
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "threadpoolctl": "3.8.0",
+      "skops": "0.16.0",
+      "safetensors": "0.8.0",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2"
+    },
+    "source": {
+      "commit": "d07402d9f731e5360b5b175748047b671fa4e822",
+      "dirty": false
+    }
+  },
+  "hardware": {
+    "cpu_model": "AMD EPYC 7543 32-Core Processor",
+    "logical_cores": 64,
+    "available_cores": 40,
+    "memory_bytes": 540814364672,
+    "gpus": []
+  }
+}

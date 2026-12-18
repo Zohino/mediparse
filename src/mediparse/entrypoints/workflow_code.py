@@ -8,7 +8,9 @@ from typing import TYPE_CHECKING
 import mediparse
 from mediparse.domain.language import Language
 from mediparse.entrypoints.stage_paths import (
+    experiment_row_paths,
     refinement_manifest_path,
+    screening_manifest_path,
     stage_config_path,
 )
 from mediparse.infrastructure.branch_threads import branch_threads
@@ -22,6 +24,8 @@ from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.training_config import load_training_settings
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from mediparse.domain.stage_tuning import Branch, StageTuningConfig
 
 
@@ -134,3 +138,35 @@ def row_gpus(stage: str, settings: str) -> int:
         load_training_settings(Path(settings)).network_device
     )
     return int("cuda" in config.branch_devices(branch))
+
+
+def stage_manifests(runs: Mapping[str, str]) -> dict[str, list[str]]:
+    """Odvodí unikátní manifesty obou fází ladění řádků.
+
+    Returns:
+        Seřazené cesty veřejného doladění a screeningu.
+    """
+    return {
+        "refinements": sorted({
+            str(refinement_manifest_path(stage, Path("results")))
+            for stage in runs.values()
+        }),
+        "screenings": sorted({
+            str(screening_manifest_path(stage, Path("results")))
+            for stage in runs.values()
+        }),
+    }
+
+
+def experiment_outputs() -> dict[str, str]:
+    """Sdílí konvenci veřejných výstupů se složením tabulky Pareto.
+
+    Returns:
+        Šablony cest s wildcardy Snakemake pro řádek a fold.
+    """
+    return {
+        name: str(path)
+        for name, path in experiment_row_paths(
+            Path("<results>/experiment"), "{row}", "{fold}"
+        ).items()
+    }

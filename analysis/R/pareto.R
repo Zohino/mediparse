@@ -1,0 +1,100 @@
+# Deklarace konzumenta je nezávislá na Pythonu; změny zachytí společná fixture.
+PARETO_COLUMNS <- c(
+  row_id = "VARCHAR", macro_f1 = "DOUBLE",
+  evaluation_manifest_sha256 = "VARCHAR", metrics_sha256 = "VARCHAR",
+  dataset_sha256 = "VARCHAR", split_sha256 = "VARCHAR",
+  inference_latency_p50_seconds = "DOUBLE", inference_latency_p95_seconds = "DOUBLE",
+  inference_notes_per_second = "DOUBLE", inference_joules_per_note = "DOUBLE",
+  inference_max_rss_mb = "DOUBLE", inference_gpu_memory_added_bytes = "DOUBLE",
+  inference_machines = "VARCHAR", inference_reference_machine = "BOOLEAN",
+  training_seconds = "DOUBLE", training_max_rss_mb = "DOUBLE",
+  training_gpu_hours = "DOUBLE", training_gpu_energy_kwh = "DOUBLE",
+  training_gpu_memory_added_bytes = "DOUBLE", training_machines = "VARCHAR",
+  tuning_trials = "BIGINT", tuning_seconds = "DOUBLE", tuning_machines = "VARCHAR"
+)
+
+PARETO_NULLABLE <- c(
+  "inference_notes_per_second", "inference_joules_per_note", "inference_max_rss_mb",
+  "inference_gpu_memory_added_bytes", "training_max_rss_mb", "training_gpu_energy_kwh",
+  "training_gpu_memory_added_bytes"
+)
+
+read_pareto <- function(path) read_contract_table(path, PARETO_COLUMNS, PARETO_NULLABLE)
+
+# Podrobnosti provozních měření patří do \caption práce, aby hlavičky zůstaly krátké.
+pareto_table <- function(pareto) {
+  data.frame(
+    Řádek = pareto$row_id,
+    `Macro-F1` = metric_text(pareto$macro_f1),
+    `p50 (ms)` = significant_text(pareto$inference_latency_p50_seconds * 1000),
+    `p95 (ms)` = significant_text(pareto$inference_latency_p95_seconds * 1000),
+    `Zpráv/s` = significant_text(pareto$inference_notes_per_second),
+    `J/zprávu` = significant_text(pareto$inference_joules_per_note),
+    `RAM (GiB)` = significant_text(pareto$inference_max_rss_mb / 1024),
+    `VRAM (GiB)` = significant_text(pareto$inference_gpu_memory_added_bytes / 1024^3),
+    check.names = FALSE
+  )
+}
+
+# Medián na fold, celý krok a přidanou VRAM vysvětlí \caption práce místo hlaviček.
+pareto_training_table <- function(pareto) {
+  data.frame(
+    Řádek = pareto$row_id,
+    `Trénink (h)` = significant_text(pareto$training_seconds / 3600),
+    `GPU-h` = significant_text(pareto$training_gpu_hours),
+    `kWh GPU` = significant_text(pareto$training_gpu_energy_kwh),
+    `RAM (GiB)` = significant_text(pareto$training_max_rss_mb / 1024),
+    `VRAM (GiB)` = significant_text(pareto$training_gpu_memory_added_bytes / 1024^3),
+    `Ladění (h)` = significant_text(pareto$tuning_seconds / 3600),
+    Pokusy = number_text(pareto$tuning_trials),
+    check.names = FALSE
+  )
+}
+
+machine_label <- function(x) {
+  simplified <- gsub("\\(R\\)|\\(TM\\)|[[:space:]]*[[:digit:]]+-Core Processor|NVIDIA |GeForce | Laptop GPU", "", x)
+  trimws(gsub("[[:space:]]+", " ", simplified))
+}
+
+pareto_hardware_table <- function(pareto) {
+  data.frame(
+    Řádek = pareto$row_id,
+    Ladění = machine_label(pareto$tuning_machines),
+    Trénink = machine_label(pareto$training_machines),
+    Inference = machine_label(pareto$inference_machines),
+    `Referenční stroj` = ifelse(pareto$inference_reference_machine, "ano", "ne"),
+    check.names = FALSE
+  )
+}
+
+pareto_figure <- function(pareto) {
+  ggplot2::ggplot(pareto, ggplot2::aes(
+    x = inference_latency_p95_seconds * 1000, y = macro_f1, shape = row_id
+  )) +
+    ggplot2::geom_point(size = 3, fill = NA) +
+    ggplot2::scale_shape_manual(values = c(1, 2, 0, 3, 4, 5)) +
+    ggplot2::scale_x_log10(labels = function(x) format(x, decimal.mark = ",", trim = TRUE, drop0trailing = TRUE)) +
+    ggplot2::scale_y_continuous(labels = metric_text) +
+    ggplot2::labs(x = "Latence p95 (ms)", y = "Macro-F1", shape = "Řádek") +
+    theme_thesis() +
+    ggplot2::theme(text = ggplot2::element_text(size = 11))
+}
+
+write_pareto_report <- function(experiment_dir, out_dir) {
+  pareto_path <- file.path(experiment_dir, "pareto.parquet")
+  pareto <- read_pareto(pareto_path)
+  evaluations <- ensure_runs_lineage(pareto, experiment_dir)
+  outputs <- file.path(out_dir, c("pareto.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf"))
+  table <- pareto_table(pareto)
+  training <- pareto_training_table(pareto)
+  hardware <- pareto_hardware_table(pareto)
+  export_with_sidecars(outputs, pareto_path, evaluations, function() {
+    export_table(table, col.names = names(table), align = paste0("l", strrep("r", ncol(table) - 1)),
+                 label = "pareto", widths = c(20, 11, 10, 10, 11, 11, 11, 16), dir = out_dir, indent = FALSE)
+    export_table(training, col.names = names(training), align = paste0("l", strrep("r", ncol(training) - 1)),
+                 label = "pareto-training", widths = c(20, 11, 10, 9, 11, 16, 12, 11), dir = out_dir, indent = FALSE)
+    export_table(hardware, col.names = names(hardware), align = strrep("l", ncol(hardware)),
+                 label = "pareto-hardware", widths = c(22, 24, 18, 22, 14), dir = out_dir, indent = FALSE)
+    export_figure(pareto_figure(pareto), height_cm = 10, label = "pareto", dir = out_dir)
+  })
+}

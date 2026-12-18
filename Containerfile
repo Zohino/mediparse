@@ -30,6 +30,7 @@ COPY resources/synthetic/ resources/synthetic/
 COPY resources/icd/ resources/icd/
 COPY results/mimic/manifest.json results/mimic/
 COPY results/refinement/classical_manifest.json results/refinement/embeddings_manifest.json results/refinement/networks_manifest.json results/refinement/
+COPY results/screening/classical_trials_manifest.json results/screening/embeddings_trials_manifest.json results/screening/networks_trials_manifest.json results/screening/
 COPY results/eda/17-entity-mentions/shoda-entit.json results/eda/17-entity-mentions/
 COPY results/eda/8-mentions/shoda-poolu.json results/eda/8-mentions/
 COPY results/extraction_reference/manifest.json results/extraction_reference/
