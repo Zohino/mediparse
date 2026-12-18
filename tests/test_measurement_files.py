@@ -44,7 +44,12 @@ def test_step_benchmark(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    [HEADER + ROW * 2, "max_rss\tcpu_time\n1\t2\n", "s\tmax_rss\tcpu_time\nx\t2\t3\n"],
+    [
+        HEADER,
+        HEADER + ROW * 2,
+        "max_rss\tcpu_time\n1\t2\n",
+        "s\tmax_rss\tcpu_time\nx\t2\t3\n",
+    ],
 )
 def test_invalid_benchmark(tmp_path: Path, text: str) -> None:
     """Více řádků, chybějící sloupec i nečíselný čas se odmítnou."""
@@ -76,3 +81,14 @@ def test_measurement_loader_refuses_extra_field(
     path.write_text(json.dumps(fields | {"foreign": 1}), encoding="utf-8")
     with pytest.raises(InvalidInputError, match=str(path)):
         load(path)
+
+
+def test_benchmark_preserves_validation_details(tmp_path: Path) -> None:
+    """Chyba schématu zachová jméno pole i detail validace pydantic."""
+    path = tmp_path / "negative.tsv"
+    path.write_text("s\tmax_rss\tcpu_time\n-1\t2\t3\n", encoding="utf-8")
+    with pytest.raises(
+        InvalidInputError,
+        match=rf"(?s){path} neodpovídá schématu:.*seconds.*greater_than_equal",
+    ):
+        load_step_benchmark(path)

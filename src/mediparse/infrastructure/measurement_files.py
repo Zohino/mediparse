@@ -58,15 +58,16 @@ def load_step_benchmark(path: Path) -> StepBenchmark:
         if len(rows) != 1:
             msg = f"Benchmark {path} musí mít právě jeden datový řádek."
             raise InvalidInputError(msg)
+        row = rows[0]
         try:
-            row = rows[0]
-            return StepBenchmark(
-                seconds=float(row["s"]),
-                cpu_seconds=None if row["cpu_time"] == "NA" else float(row["cpu_time"]),
-                max_rss_mb=None if row["max_rss"] == "NA" else float(row["max_rss"]),
-            )
+            seconds = float(row["s"])
+            cpu_seconds = None if row["cpu_time"] == "NA" else float(row["cpu_time"])
+            max_rss_mb = None if row["max_rss"] == "NA" else float(row["max_rss"])
         except (KeyError, TypeError, ValueError) as error:
             msg = f"Benchmark {path} nemá platné sloupce s, cpu_time a max_rss."
             raise InvalidInputError(msg) from error
+        return StepBenchmark(
+            seconds=seconds, cpu_seconds=cpu_seconds, max_rss_mb=max_rss_mb
+        )
 
     return parse_file(path, parse)
