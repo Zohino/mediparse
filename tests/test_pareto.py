@@ -1,15 +1,12 @@
 """Agregace foldů, diagnóz a strojů podle nezávislých očekávání."""
 
-from dataclasses import replace
-
 import pytest
 
-from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import GpuDevice
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import describe_machines
-from mediparse.domain.pareto import fold_median, macro_f1
-from tests.manifest_support import METRIC_ROWS, training_manifest
+from mediparse.domain.pareto import fold_median
+from tests.manifest_support import training_manifest
 
 
 @pytest.mark.parametrize(
@@ -29,23 +26,6 @@ def test_empty_median_is_refused() -> None:
     """Bez foldů neexistuje medián."""
     with pytest.raises(InvalidInputError, match="Medián vyžaduje alespoň jeden fold"):
         fold_median([])
-
-
-def test_macro_f1_requires_each_diagnosis_once() -> None:
-    """Průměr pěti F1 je 0,8; neúplná či opakovaná diagnóza se odmítne."""
-    metrics = tuple(
-        replace(
-            METRIC_ROWS[0], diagnosis=d, decision=replace(METRIC_ROWS[0].decision, f1=f)
-        )
-        for d, f in zip(Diagnosis, [0.8, 0.9, 0.7, 0.6, 1.0], strict=True)
-    )
-    assert macro_f1(metrics) == pytest.approx(0.8)
-    for invalid in (metrics[:4], (*metrics[:4], metrics[0])):
-        with pytest.raises(
-            InvalidInputError,
-            match="Macro-F1 vyžaduje každou z pěti diagnóz právě jednou",
-        ):
-            macro_f1(invalid)
 
 
 @pytest.mark.parametrize(

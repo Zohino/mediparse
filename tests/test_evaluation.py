@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
@@ -15,6 +17,7 @@ from mediparse.domain.evaluation import (
     ensure_min_cell,
     ensure_unique_keys,
     fold_spread,
+    macro_f1,
     truth_of,
 )
 from mediparse.domain.input_note import InputNote
@@ -22,6 +25,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.note import NoteSubjectMismatchError, note_id
 from mediparse.domain.split import Split
+from tests.manifest_support import METRIC_ROWS
 from tests.model_support import prediction
 
 LABELED_NOTES = (
@@ -269,3 +273,20 @@ def test_fold_spread_needs_two_folds() -> None:
     """Jediný fold nemá výběrovou SD."""
     with pytest.raises(InvalidInputError, match="Souhrn potřebuje aspoň dva foldy"):
         fold_spread([0.7])
+
+
+def test_macro_f1_requires_each_diagnosis_once() -> None:
+    """Průměr pěti F1 je 0,8; neúplná či opakovaná diagnóza se odmítne."""
+    metrics = tuple(
+        replace(
+            METRIC_ROWS[0], diagnosis=d, decision=replace(METRIC_ROWS[0].decision, f1=f)
+        )
+        for d, f in zip(Diagnosis, [0.8, 0.9, 0.7, 0.6, 1.0], strict=True)
+    )
+    assert macro_f1(metrics) == pytest.approx(0.8)
+    for invalid in (metrics[:4], (*metrics[:4], metrics[0])):
+        with pytest.raises(
+            InvalidInputError,
+            match="Macro-F1 vyžaduje každou z pěti diagnóz právě jednou",
+        ):
+            macro_f1(invalid)

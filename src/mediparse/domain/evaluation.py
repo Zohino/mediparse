@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from statistics import mean, stdev
 from typing import TYPE_CHECKING, Final
 
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.min_cell import MIN_CELL, below_min_cell
 from mediparse.domain.note import ensure_note_of_subject
@@ -15,7 +16,6 @@ from mediparse.domain.tuning import predicts_at_threshold
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.identity import RowId, SubjectId
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.split import Split
@@ -269,3 +269,20 @@ def classify_scores(
             )
         classifications.append(classified)
     return tuple(classifications)
+
+
+def macro_f1(metrics: Sequence[DiagnosisMetrics]) -> float:
+    """Spočítá průměr F1 kladné třídy přes právě pět diagnóz.
+
+    Returns:
+        Macro-F1 sloučených out-of-fold predikcí.
+
+    Raises:
+        InvalidInputError: Chybějící nebo opakovaná diagnóza.
+    """
+    if len(metrics) != len(Diagnosis) or {
+        metric.diagnosis for metric in metrics
+    } != set(Diagnosis):
+        msg = "Macro-F1 vyžaduje každou z pěti diagnóz právě jednou."
+        raise InvalidInputError(msg)
+    return mean(metric.decision.f1 for metric in metrics)

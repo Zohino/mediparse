@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.run_table import EvaluatedRow, VerifiedRow, verified_rows
+from mediparse.domain.evaluation import macro_f1
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import (
     cold_start_seconds,
@@ -21,7 +22,6 @@ from mediparse.domain.measurement import (
 from mediparse.domain.pareto import (
     ParetoRecord,
     fold_median,
-    macro_f1,
 )
 from mediparse.domain.run_manifest import ensure_lineage, ensure_row_folds
 
