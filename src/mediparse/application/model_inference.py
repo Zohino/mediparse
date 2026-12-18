@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from mediparse.application.ports.experiment import (
         Clock,
+        HardwareObservation,
         HardwareObserver,
         InputTable,
         MeasurementThreads,
@@ -95,15 +96,18 @@ class ModelInference:
             self._sample(note_ids, self.verification.notes, self.verification.seed)
         )
         verified_ids = tuple(note_id for note_id in note_ids if note_id in sampled)
-        actual = classifier.classify([texts[note_id] for note_id in verified_ids])
         keyed = {
             (note_id, d): value
-            for note_id, row in zip(verified_ids, actual, strict=True)
+            for note_id, row in zip(
+                verified_ids,
+                classifier.classify([texts[note_id] for note_id in verified_ids]),
+                strict=True,
+            )
             for d, value in row.items()
         }
-        checked = tuple(item for item in expected if item.note_id in sampled)
+        expected = tuple(item for item in expected if item.note_id in sampled)
         agreement = ensure_same_predictions(
-            checked, keyed, thresholds=self.thresholds, precision=classifier.precision
+            expected, keyed, thresholds=self.thresholds, precision=classifier.precision
         )
         predictions = tuple(
             replace(
@@ -111,15 +115,21 @@ class ModelInference:
                 predicted=keyed[item.note_id, item.diagnosis].predicted,
                 score=keyed[item.note_id, item.diagnosis].score,
             )
-            for item in checked
+            for item in expected
         )
         self.inference.write(predictions)
-        return self._measure(
-            classifier,
-            [texts[note_id] for note_id in note_ids],
-            predictions,
-            agreement,
-            cold_start,
+        measured_latency, batch, observed = self._measure(
+            classifier, [texts[note_id] for note_id in note_ids]
+        )
+        return InferenceResult(
+            parameters=classifier.parameter_count,
+            cold_start=cold_start,
+            agreement=agreement,
+            predictions=predictions,
+            latency=measured_latency,
+            batch=batch,
+            hardware=observed.hardware,
+            gpu=observed.measurement(),
         )
 
     def _cold_start(self, text: str) -> tuple[TextClassifier, ColdStart]:
@@ -139,13 +149,8 @@ class ModelInference:
         )
 
     def _measure(
-        self,
-        classifier: TextClassifier,
-        texts: Sequence[str],
-        predictions: tuple[Prediction, ...],
-        agreement: PredictionAgreement,
-        cold_start: ColdStart,
-    ) -> InferenceResult:
+        self, classifier: TextClassifier, texts: Sequence[str]
+    ) -> tuple[Latency, BatchThroughput, HardwareObservation]:
         with self.threads.limit(self.thread_count):
             # Dávka i jednotlivé zprávy měří ustálený provoz bez prvních alokací a cache.
             for index in range(self.plan.warmup):
@@ -163,16 +168,7 @@ class ModelInference:
                 cpu_seconds=cpu_finished - cpu_started,
             )
             measured_latency = self._measure_latency(classifier, texts)
-        return InferenceResult(
-            classifier.parameter_count,
-            cold_start,
-            agreement,
-            predictions,
-            measured_latency,
-            batch,
-            observed.hardware,
-            observed.measurement(),
-        )
+        return measured_latency, batch, observed
 
     def _measure_latency(
         self, classifier: TextClassifier, texts: Sequence[str]
