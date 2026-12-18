@@ -192,10 +192,10 @@ def evaluation_manifest() -> EvaluationManifest:
 
 
 def gpu_usage(energy: float | None = 3.5, peak: int = 300) -> GpuUsage:
-    """Sestaví syntetické měření pro testy nákladů.
+    """Sestaví měření jednoho syntetického GPU.
 
     Returns:
-        Měření s pevnými hodnotami a dodanými zařízeními.
+        Měření s pevnou výchozí pamětí, danou energií a špičkou.
     """
     return GpuUsage(
         device=GpuDevice(name="Fake GPU", memory_total_bytes=1000),
