@@ -92,28 +92,7 @@ class ModelInference:
             raise InvalidInputError(msg)
         note_ids = tuple(dict.fromkeys(item.note_id for item in expected))
         classifier, cold_start = self._cold_start(texts[note_ids[0]])
-        verified_ids = set(
-            self._sample(note_ids, self.verification.notes, self.verification.seed)
-        )
-        expected = tuple(item for item in expected if item.note_id in verified_ids)
-        verified_ids = tuple(dict.fromkeys(item.note_id for item in expected))
-        actual = classifier.classify([texts[note_id] for note_id in verified_ids])
-        keyed = {
-            (note_id, d): value
-            for note_id, row in zip(verified_ids, actual, strict=True)
-            for d, value in row.items()
-        }
-        agreement = ensure_same_predictions(
-            expected, keyed, thresholds=self.thresholds, precision=classifier.precision
-        )
-        predictions = tuple(
-            replace(
-                item,
-                predicted=keyed[item.note_id, item.diagnosis].predicted,
-                score=keyed[item.note_id, item.diagnosis].score,
-            )
-            for item in expected
-        )
+        agreement, predictions = self._verify(classifier, expected, texts)
         self.inference.write(predictions)
         measured_latency, batch, observed = self._measure(
             classifier, [texts[note_id] for note_id in note_ids]
@@ -128,6 +107,42 @@ class ModelInference:
             hardware=observed.hardware,
             gpu=observed.measurement(),
         )
+
+    def _verify(
+        self,
+        classifier: TextClassifier,
+        expected: tuple[Prediction, ...],
+        texts: Mapping[str, str],
+    ) -> tuple[PredictionAgreement, tuple[Prediction, ...]]:
+        note_ids = tuple(dict.fromkeys(item.note_id for item in expected))
+        sampled_ids = set(
+            self._sample(note_ids, self.verification.notes, self.verification.seed)
+        )
+        verified_ids = tuple(note_id for note_id in note_ids if note_id in sampled_ids)
+        actual = classifier.classify([texts[note_id] for note_id in verified_ids])
+        keyed = {
+            (note_id, d): value
+            for note_id, row in zip(verified_ids, actual, strict=True)
+            for d, value in row.items()
+        }
+        sampled_predictions = tuple(
+            item for item in expected if item.note_id in sampled_ids
+        )
+        agreement = ensure_same_predictions(
+            sampled_predictions,
+            keyed,
+            thresholds=self.thresholds,
+            precision=classifier.precision,
+        )
+        predictions = tuple(
+            replace(
+                item,
+                predicted=keyed[item.note_id, item.diagnosis].predicted,
+                score=keyed[item.note_id, item.diagnosis].score,
+            )
+            for item in sampled_predictions
+        )
+        return agreement, predictions
 
     def _cold_start(self, text: str) -> tuple[TextClassifier, ColdStart]:
         with self.hardware.observe() as observed:
