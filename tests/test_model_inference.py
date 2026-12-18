@@ -7,12 +7,14 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pytest
+from pydantic import ValidationError
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.evaluation import Classification
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.model_inference import (
     ModelMismatchError,
+    VerificationSample,
     ensure_predictions_present,
     ensure_same_predictions,
 )
@@ -24,6 +26,12 @@ if TYPE_CHECKING:
 
     from mediparse.domain.evaluation import Prediction
     from mediparse.domain.model_inference import PredictionAgreement
+
+
+def test_verification_sample_requires_at_least_one_note() -> None:
+    """Prázdný ověřovací vzorek není přípustný."""
+    with pytest.raises(ValidationError, match="notes"):
+        VerificationSample(notes=0, seed=0)
 
 
 def _agreement(
