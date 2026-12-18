@@ -71,11 +71,13 @@ pareto_figure <- function(pareto) {
   ggplot2::ggplot(pareto, ggplot2::aes(
     x = inference_latency_p95_seconds * 1000, y = macro_f1, shape = row_id
   )) +
-    ggplot2::geom_point(size = 3) +
-    ggplot2::scale_x_log10(labels = significant_text) +
+    ggplot2::geom_point(size = 3, fill = NA) +
+    ggplot2::scale_shape_manual(values = c(1, 2, 0, 3, 4, 5)) +
+    ggplot2::scale_x_log10(labels = function(x) format(x, decimal.mark = ",", trim = TRUE, drop0trailing = TRUE)) +
     ggplot2::scale_y_continuous(labels = metric_text) +
     ggplot2::labs(x = "Latence p95 (ms)", y = "Macro-F1", shape = "Řádek") +
-    theme_thesis()
+    theme_thesis() +
+    ggplot2::theme(text = ggplot2::element_text(size = 11))
 }
 
 write_pareto_report <- function(experiment_dir, out_dir) {

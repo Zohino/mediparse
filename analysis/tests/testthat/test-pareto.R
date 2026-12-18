@@ -52,6 +52,20 @@ test_that("popisy strojů odstraňují značky a zachovají oddělení strojů",
   for (field in c("Ladění", "Trénink", "Inference")) expect_identical(hardware[[field]], labels)
 })
 
+test_that("graf rozliší šest překrývajících se řádků bez posunu hodnot", {
+  data <- read_pareto(PARETO_FIXTURE)[rep(1, 6), ]
+  data$row_id <- paste0("synthetic-", seq_len(6))
+  plot <- pareto_figure(data)
+  points <- ggplot2::ggplot_build(plot)$data[[1]]
+  expect_setequal(points$shape, c(0, 1, 2, 3, 4, 5))
+  expect_true(all(is.na(points$fill)))
+  expect_equal(points$x, log10(data$inference_latency_p95_seconds * 1000))
+  expect_equal(points$y, data$macro_f1)
+  expect_identical(plot$scales$get_scales("x")$get_labels(c(1, 2, 3)), c("10", "100", "1000"))
+  expect_equal(plot$theme$text$size, 11)
+  expect_identical(plot$theme$text$family, "Libertinus Serif")
+})
+
 test_that("report zapíše tři tabulky, PDF a sidecary s původem", {
   dir <- withr::local_tempdir()
   pareto_chain(dir)
