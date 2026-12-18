@@ -61,3 +61,12 @@ test_that("check_contract kontroluje zdroj v existujícím spojení bez material
   expect_error(check_contract(con, "valid", c(n = "INTEGER")), "sloupec n.*NULL")
   expect_true(DBI::dbIsValid(con))
 })
+
+test_that("nullable povolí NULL jen vyjmenovaným deklarovaným sloupcům", {
+  path <- write_contract_parquet("SELECT NULL::DOUBLE AS optional, NULL::DOUBLE AS required")
+  withr::defer(unlink(path))
+  expect_error(read_contract_table(path, c(optional = "DOUBLE", required = "DOUBLE"), nullable = "optional"), "required.*NULL")
+  expect_error(read_contract_table(path, c(optional = "DOUBLE"), nullable = "unknown"), "unknown")
+  actual <- read_contract_table(path, c(optional = "DOUBLE"), nullable = "optional")
+  expect_true(is.na(actual$optional))
+})

@@ -1,0 +1,56 @@
+PARETO_FIXTURE <- "../../../tests/fixtures/contracts/pareto.parquet"
+
+pareto_chain <- function(dir) {
+  runs_chain(dir)
+  runs <- chain_runs(dir)
+  rows <- unique(runs$row_id)
+  cases <- paste(vapply(seq_along(rows), function(k) {
+    values <- runs[runs$row_id == rows[k], , drop = FALSE][1, ]
+    sprintf("SELECT * REPLACE ('%s' AS row_id, '%s' AS evaluation_manifest_sha256, '%s' AS metrics_sha256) FROM read_parquet('%s') WHERE row_id = '%s'",
+            rows[k], values$evaluation_manifest_sha256, values$metrics_sha256,
+            PARETO_FIXTURE, c("smoketest", "other")[k])
+  }, character(1)), collapse = " UNION ALL ")
+  write_contract_parquet(cases, file.path(dir, "pareto.parquet"))
+}
+
+test_that("Pareto kontrakt přijme nullable a odmítne chybějící sloupec, typ i zakázaný NULL", {
+  actual <- read_pareto(PARETO_FIXTURE)
+  expect_true(is.na(actual$inference_joules_per_note[2]))
+  for (change in c("EXCLUDE (macro_f1)", "REPLACE ('wrong' AS macro_f1)", "REPLACE (NULL::DOUBLE AS macro_f1)")) {
+    path <- write_contract_parquet(sprintf("SELECT * %s FROM read_parquet('%s')", change, PARETO_FIXTURE))
+    withr::defer(unlink(path))
+    expect_error(read_pareto(path), "macro_f1")
+  }
+})
+
+test_that("tabulka převádí sekundy na ms, paměť na GiB a zachovává nezměřeno", {
+  data <- read_pareto(PARETO_FIXTURE)
+  data$inference_latency_p95_seconds[2] <- NA_real_
+  table <- pareto_table(data)
+  expect_identical(table[["p95 (ms)"]], c("29,4", "–"))
+  expect_identical(table[["RAM inference (GiB)"]], c("1,00", "–"))
+  expect_identical(pareto_hardware_table(data)[["Referenční stroj"]], c("ano", "ne"))
+})
+
+test_that("report zapíše obě tabulky, PDF a sidecary s původem", {
+  dir <- withr::local_tempdir()
+  pareto_chain(dir)
+  out <- file.path(dir, "out")
+  result <- withVisible(write_pareto_report(dir, out))
+  expect_false(result$visible)
+  outputs <- c("pareto.tex", "pareto-hardware.tex", "pareto.pdf")
+  expect_setequal(basename(result$value), c(outputs, paste0(outputs, ".meta.json")))
+  expect_true(all(file.exists(result$value)))
+  for (name in outputs) {
+    sidecar <- jsonlite::fromJSON(file.path(out, paste0(name, ".meta.json")), simplifyVector = FALSE)
+    expect_identical(sidecar$input$sha256, coreutils_sha256(file.path(dir, "pareto.parquet")))
+    expect_length(sidecar$evaluation_manifests, 2)
+  }
+  path <- file.path(out, "pareto.pdf")
+  box <- grep("Page size", system2("pdfinfo", shQuote(path), stdout = TRUE), value = TRUE)
+  size <- as.numeric(strsplit(trimws(sub("Page size:", "", box)), " +")[[1]][c(1, 3)])
+  expect_equal(size[1], 16.5 / 2.54 * 72, tolerance = 1 / 467.7)
+  expect_true(any(grepl("LibertinusSerif", system2("pdffonts", shQuote(path), stdout = TRUE))))
+  cat(" ", file = file.path(dir, "en-classical", "evaluation_manifest.json"), append = TRUE)
+  expect_error(write_pareto_report(dir, out), "evaluation_manifest_sha256")
+})

@@ -185,6 +185,12 @@ metric_text <- function(x) {
   out
 }
 
+significant_text <- function(x, digits = 3) {
+  out <- formatC(x, digits = digits, format = "fg", flag = "#", decimal.mark = ",")
+  out[is.na(x)] <- "–"
+  out
+}
+
 percent_axis <- function(x) {
   paste0(format(100 * x, decimal.mark = ",", trim = TRUE), NBSP, "%")
 }
