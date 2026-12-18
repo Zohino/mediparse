@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -146,3 +147,14 @@ def test_directory_size_sums_nested_files(tmp_path: Path) -> None:
     (tmp_path / "sub").mkdir()
     (tmp_path / "sub/c").write_bytes(b"abc")
     assert DirectoryArtifact(tmp_path).size_bytes() == 11
+
+
+def test_directory_size_translates_missing_file_with_directory_path(
+    tmp_path: Path,
+) -> None:
+    """Chybějící cíl odkazu při stat se odmítne s cestou adresáře modelu."""
+    (tmp_path / "model.json").symlink_to("missing")
+    with pytest.raises(
+        InvalidInputError, match=re.escape(f"Soubor {tmp_path} neexistuje")
+    ):
+        DirectoryArtifact(tmp_path).size_bytes()
