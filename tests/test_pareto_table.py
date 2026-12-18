@@ -78,7 +78,13 @@ def pareto_row() -> ParetoRow:
                 "gpu": GpuMeasurement(
                     seconds=1,
                     devices=(
-                        usage.model_copy(update={"energy_joules": (50.0, 30.0)[k]}),
+                        usage.model_copy(
+                            update={
+                                "energy_joules": (50.0, 30.0)[k],
+                                "memory_used_start_bytes": (100, 300)[k],
+                                "memory_used_peak_bytes": (500, 1100)[k],
+                            }
+                        ),
                     ),
                 ),
             }
@@ -91,7 +97,14 @@ def pareto_row() -> ParetoRow:
                         training_manifest_sha256=str(k + 1) * 64,
                         gpu=GpuMeasurement(
                             seconds=(3600, 7200)[k],
-                            devices=(gpu_usage((3.6e6, 7.2e6)[k]),),
+                            devices=(
+                                gpu_usage((3.6e6, 7.2e6)[k]).model_copy(
+                                    update={
+                                        "memory_used_start_bytes": (1000, 2000)[k],
+                                        "memory_used_peak_bytes": (3000, 6000)[k],
+                                    }
+                                ),
+                            ),
                         ),
                     ),
                     source=f"training-costs-{k}",
@@ -99,8 +112,8 @@ def pareto_row() -> ParetoRow:
                 FixedInput(
                     StepBenchmark(
                         seconds=(100, 300)[k],
-                        cpu_seconds=10,
-                        max_rss_mb=(100.0, None)[k],
+                        cpu_seconds=(10, 30)[k],
+                        max_rss_mb=(1000, 3000)[k],
                     )
                 ),
                 FixedInput(costs, source=f"inference-costs-{k}"),
@@ -113,7 +126,9 @@ def pareto_row() -> ParetoRow:
                     ),
                     source=f"inference-manifest-{k}",
                 ),
-                FixedInput(StepBenchmark(seconds=10, cpu_seconds=5, max_rss_mb=200)),
+                FixedInput(
+                    StepBenchmark(seconds=10, cpu_seconds=5, max_rss_mb=(200, 400)[k])
+                ),
             )
         )
     evaluation = evaluation_manifest()
@@ -177,7 +192,11 @@ def test_pareto_aggregates_measurements() -> None:
     assert result.training_gpu_hours == pytest.approx(1.5)
     assert result.training_gpu_energy_kwh == pytest.approx(1.5)
     assert result.training_seconds == 200
-    assert result.training_max_rss_mb is None
+    assert result.inference_max_rss_mb == pytest.approx(300.0)
+    assert result.inference_gpu_memory_added_bytes == pytest.approx(600.0)
+    assert result.training_cpu_seconds == pytest.approx(20.0)
+    assert result.training_max_rss_mb == pytest.approx(2000.0)
+    assert result.training_gpu_memory_added_bytes == pytest.approx(3000.0)
     assert result.tuning_trials == 81
     assert result.tuning_seconds == pytest.approx(150.0)
     assert result.inference_reference_machine is True
@@ -538,3 +557,13 @@ def test_pareto_table_reads_public_results_in_guarded_environment(
     assert not list(tmp_path.rglob("synthetic.json"))
     assert run(paths=paths) is ExitCode.OK
     assert paths.output.is_file()
+
+
+def test_missing_training_rss_propagates() -> None:
+    """Chybějící benchmark paměti jediného foldu nezmizí z mediánu."""
+    row = _changed_fold_input(
+        pareto_row(), "training_benchmark", index=1, max_rss_mb=None
+    )
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert result.training_max_rss_mb is None
