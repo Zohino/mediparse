@@ -1,0 +1,17 @@
+{
+  "training_manifest_sha256": "a3e6770190336ab605d9336e4e66b1c3767326c4e9d550c689606134f85f9e22",
+  "gpu": {
+    "seconds": 17743.350460971997,
+    "devices": [
+      {
+        "device": {
+          "name": "NVIDIA A40",
+          "memory_total_bytes": 48305799168
+        },
+        "energy_joules": 2693207.481,
+        "memory_used_start_bytes": 611844096,
+        "memory_used_peak_bytes": 2689466368
+      }
+    ]
+  }
+}

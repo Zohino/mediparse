@@ -1,0 +1,48 @@
+{
+  "row_id": "en-classical",
+  "folds": [
+    {
+      "fold": 0,
+      "training_manifest_sha256": "f9c5a26de8058ace561199870d2654f093914ad5b3cc55cfee599942c45b1fdc",
+      "predictions_sha256": "0af951dd15513c99bbf749a7659c5f02c2c3ccb29ccd6c7deed3897d0f17e1e4"
+    },
+    {
+      "fold": 1,
+      "training_manifest_sha256": "73ec1277aa230c086d3e11705d01998d4fee82f10492de09de552c2a6eb0eaab",
+      "predictions_sha256": "deed5caebf614a4074d22cad429eed7c85b3f073710b943b1f57c3a69e92e81f"
+    },
+    {
+      "fold": 2,
+      "training_manifest_sha256": "f26a516461c27a944df936276475979da3df074cea950e24139c44dc0fe41bb4",
+      "predictions_sha256": "f5a8e5369dc3d9a4e1ce096a914f4cfd99fd8935ac7e212f95387ecb5b862876"
+    },
+    {
+      "fold": 3,
+      "training_manifest_sha256": "c70ea6e7f9e8443bcbb799dc674425fe8f8d6410c722067e199d61194664adbe",
+      "predictions_sha256": "99e27d462fe0e8deacd38a3cc3208a6a1aabb9e9c8a611644f7396d25ddfdc1d"
+    },
+    {
+      "fold": 4,
+      "training_manifest_sha256": "f06bdcd4f3aae73d97440fb99a1d50ff92d35970b1432f0c64506fc414afd319",
+      "predictions_sha256": "d7838005e875bfd651f2261297d8bc357b0976ae142b1866cc07f459d8d3709a"
+    }
+  ],
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
+  "metrics_sha256": "4e00b01c25d6b9585e957e2483d531776580251213a84e4361518cff4e989d2a",
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2"
+    },
+    "source": {
+      "commit": "d07402d9f731e5360b5b175748047b671fa4e822",
+      "dirty": false
+    }
+  }
+}

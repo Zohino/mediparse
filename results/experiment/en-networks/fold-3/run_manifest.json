@@ -1,0 +1,131 @@
+{
+  "row_id": "en-networks",
+  "fold": 3,
+  "stage": "networks",
+  "ablation": null,
+  "tuning_trials": 20,
+  "refinement_sha256": "ce189e8de24f74d457a3a29009d0adc939a5ff92f62477471b5a269fcf0a83c8",
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "predictions_sha256": "7d8d37da8c91191ad376d891840c91b669559f7563ced0e101af3d2c47bd88e5",
+  "config_sha256": "f15545068dde5d167e89bbc4fd092743d3ac0089b203271c2a278d6d9014776b",
+  "parameters": {
+    "branch": "word-tokens/multirescnn",
+    "multirescnn.dropout": 0.452561537392016,
+    "multirescnn.filter_maps": 73,
+    "multirescnn.lr": 0.0019235570344439013,
+    "multirescnn.weight_decay": 2.440204767864714e-6
+  },
+  "thresholds": {
+    "diabetes": 0.462321937084198,
+    "copd": -0.09659092128276825,
+    "ckd": -0.37641021609306335,
+    "pneumonia": 0.1272384524345398,
+    "atrial_fibrillation": -0.0819646418094635
+  },
+  "validation_parts": 10,
+  "stage_config_sha256": "d20a25cce60cb2b8a25ad4ff65ba7cb334de1137c6a14a039a1f2bc9a6ed81cf",
+  "best_epoch": 20,
+  "converged": true,
+  "seed": 0,
+  "split_seed": 0,
+  "split_folds": 5,
+  "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
+  "diagnostic_strip": null,
+  "input": {
+    "strip_diagnostic_sections": false,
+    "text_preprocessing": "dictionary",
+    "lemmatized": false
+  },
+  "lemmas_sha256": null,
+  "text_normalization": {
+    "acronyms": {
+      "AF": "atrial fibrillation",
+      "CKD": "chronic kidney disease",
+      "COPD": "chronic obstructive pulmonary disease",
+      "DM": "diabetes",
+      "DM2": "diabetes",
+      "ESRD": "chronic kidney disease"
+    },
+    "variants": {
+      "CRF": "chronic kidney disease",
+      "CRI": "chronic kidney disease",
+      "DM1": "diabetes",
+      "DMII": "diabetes",
+      "ESKD": "chronic kidney disease",
+      "IDDM": "diabetes",
+      "NIDDM": "diabetes",
+      "PAF": "atrial fibrillation",
+      "PNA": "pneumonia",
+      "T1DM": "diabetes",
+      "T2DM": "diabetes",
+      "a fib": "atrial fibrillation",
+      "a-fib": "atrial fibrillation",
+      "afib": "atrial fibrillation",
+      "atiral": "atrial",
+      "atrail": "atrial",
+      "chronic obstructive lung disease": "chronic obstructive pulmonary disease",
+      "diabete": "diabetes",
+      "diabetis": "diabetes",
+      "diabets": "diabetes",
+      "diabtes": "diabetes",
+      "dibetes": "diabetes",
+      "fibillation": "fibrillation",
+      "fibrilation": "fibrillation",
+      "fibrillaion": "fibrillation",
+      "fibrilliation": "fibrillation",
+      "insufficency": "insufficiency",
+      "insufficieny": "insufficiency",
+      "insuficiency": "insufficiency",
+      "kideny": "kidney",
+      "kindey": "kidney",
+      "melitus": "mellitus",
+      "mellitis": "mellitus",
+      "obstuctive": "obstructive",
+      "penumonia": "pneumonia",
+      "pnemonia": "pneumonia",
+      "pneumona": "pneumonia",
+      "pneuomonia": "pneumonia",
+      "pnuemonia": "pneumonia",
+      "pulmoanry": "pulmonary",
+      "pulmomary": "pulmonary",
+      "pulomonary": "pulmonary",
+      "pumonary": "pulmonary"
+    }
+  },
+  "model": "word-tokens/multirescnn",
+  "model_revision": null,
+  "tokenizer_revision": null,
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "threadpoolctl": "3.8.0",
+      "skops": "0.16.0",
+      "safetensors": "0.8.0",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.18.0",
+      "gensim": "4.4.0"
+    },
+    "source": {
+      "commit": "d07402d9f731e5360b5b175748047b671fa4e822",
+      "dirty": false
+    }
+  },
+  "hardware": {
+    "cpu_model": "AMD EPYC 7543 32-Core Processor",
+    "logical_cores": 64,
+    "available_cores": 40,
+    "memory_bytes": 540814364672,
+    "gpus": [
+      {
+        "name": "NVIDIA A40",
+        "memory_total_bytes": 48305799168
+      }
+    ]
+  }
+}

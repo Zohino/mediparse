@@ -1,0 +1,7 @@
+{
+  "training_manifest_sha256": "343c93534b4b6a507b328e44bc263761f61a9da9ebbced35ea2df8c7884dd027",
+  "gpu": {
+    "seconds": 1239.0664417070002,
+    "devices": []
+  }
+}
