@@ -4,9 +4,12 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Annotated, Final
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.seed import Seed
 from mediparse.domain.tuning import predicts_at_threshold
 
 if TYPE_CHECKING:
@@ -15,6 +18,22 @@ if TYPE_CHECKING:
     from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.evaluation import Classification, Prediction
     from mediparse.domain.scoring_model import ScorePrecision
+
+
+class VerificationSample(BaseModel):
+    """Velikost a seed vzorku zpráv pro ověření souladu."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    notes: Annotated[int, Field(ge=1)]
+    seed: Seed
+
+
+# Jiný model se liší na každé zprávě; 1000 zpráv zachytí vadu aspoň 0,3 % zpráv
+# s pravděpodobností 95 % a u sítě stojí přibližně minutu místo hodiny celého foldu.
+# Latence je preregistrovaná část rozhodovacího pravidla, ověření technická kontrola;
+# oddělené plány drží, že změna měření nezmění ověření a naopak.
+VERIFICATION_SAMPLE: Final = VerificationSample(notes=1000, seed=0)
 
 
 @dataclass(frozen=True)

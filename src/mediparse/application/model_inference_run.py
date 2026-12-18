@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.model_inference import ModelInference
 from mediparse.domain.costs import InferenceCosts
+from mediparse.domain.model_inference import VERIFICATION_SAMPLE
 from mediparse.domain.run_manifest import InferenceManifest, ensure_lineage
 
 if TYPE_CHECKING:
@@ -104,6 +105,7 @@ class ModelInferenceRun:
             thread_count=self.thread_count,
             random_source=self.random_source,
             thresholds=training.value.thresholds,
+            verification=VERIFICATION_SAMPLE,
         )
         inferred = step.run()
         self.costs.write(
@@ -137,7 +139,7 @@ class ModelInferenceRun:
                 "Inference neběží na referenčním stroji pravidla; latence a energie nejsou srovnatelné s rozhodovacím pravidlem."
             )
         logger.info(
-            "Uložený model %s odpovídá tréninku, predikcí: %d, přehozených labelů u prahu: %d, největší rozdíl skóre: %.1e.",
+            "Uložený model %s odpovídá tréninku, ověřených predikcí: %d, přehozených labelů u prahu: %d, největší rozdíl skóre: %.1e.",
             self.model_file.source,
             len(inferred.predictions),
             inferred.agreement.borderline_labels,

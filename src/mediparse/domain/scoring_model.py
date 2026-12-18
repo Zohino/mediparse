@@ -15,9 +15,9 @@ if TYPE_CHECKING:
 class ScorePrecision(Enum):
     """Přesnost skóre modelu s tolerancí numerického souladu."""
 
-    # Sonda kernelů CPU dala až 8,6e-6 z 15 tisíc skóre; fold má 276 tisíc,
-    # takže 1e-5 by byla těsná i při zhruba sedmi platných číslicích float32.
-    SINGLE = 1e-4
+    # Reálný běh S87c (EPYC 7543 → Core Ultra 9 185H) dal maximum 9,06e-5
+    # z 276 tisíc skóre foldu; 5e-4 nechá 5,5násobnou rezervu. Jiný model se liší o desetiny.
+    SINGLE = 5e-4
     DOUBLE = 1e-9
 
 
