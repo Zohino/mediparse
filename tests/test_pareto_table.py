@@ -183,8 +183,9 @@ def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
     ), sink
 
 
-def test_pareto_aggregates_measurements() -> None:
+def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> None:
     """Mediány foldů a součet ladění odpovídají ručnímu výpočtu."""
+    caplog.set_level("INFO", logger="mediparse.application.pareto_table")
     step, sink = pareto_step(pareto_row())
     (result,) = step.run()
     assert result.inference_latency_p95_seconds == pytest.approx(0.03)
@@ -202,6 +203,15 @@ def test_pareto_aggregates_measurements() -> None:
     assert result.tuning_seconds == pytest.approx(150.0)
     assert result.inference_reference_machine is True
     sink.write.assert_called_once_with((result,))
+    assert [
+        (record.name, record.levelname, record.message) for record in caplog.records
+    ] == [
+        (
+            "mediparse.application.pareto_table",
+            "INFO",
+            "Zapsána tabulka kvality a nákladů: 1 řádků.",
+        )
+    ]
 
 
 def _with_inference_costs(row: ParetoRow, **changes: object) -> ParetoRow:
