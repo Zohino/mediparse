@@ -10,6 +10,7 @@ from mediparse.application.run_table import EvaluatedRow, VerifiedRow, verified_
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import (
     gpu_energy_joules,
+    gpu_energy_kwh,
     gpu_hours,
     gpu_memory_added_bytes,
     throughput,
@@ -156,8 +157,7 @@ def _record(
             else rule.value.inference_energy_joules(inference.batch.cpu_seconds, joules)
             / inference.batch.notes
         )
-        joules = gpu_energy_joules(training.gpu)
-        training_energies.append(None if joules is None else joules / 3.6e6)
+        training_energies.append(gpu_energy_kwh(training.gpu))
     return ParetoRecord(
         row_id=evaluation.row_id,
         stage=trainings[0].value.stage,

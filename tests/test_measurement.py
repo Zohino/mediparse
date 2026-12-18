@@ -5,6 +5,7 @@ import pytest
 from mediparse.domain.costs import BatchThroughput, GpuMeasurement
 from mediparse.domain.measurement import (
     gpu_energy_joules,
+    gpu_energy_kwh,
     gpu_hours,
     gpu_memory_added_bytes,
     throughput,
@@ -50,4 +51,16 @@ def test_throughput(seconds: float, expected: float | None) -> None:
     assert (
         throughput(BatchThroughput(notes=1000, seconds=seconds, cpu_seconds=1.0))
         == expected
+    )
+
+
+def test_gpu_energy_in_kwh_preserves_missing_counter() -> None:
+    """Dvakrát 1,8 MJ je jedna kWh; chybějící čítač se nezapočte jako nula."""
+    gpu = GpuMeasurement(seconds=7200, devices=(gpu_usage(1.8e6), gpu_usage(1.8e6)))
+    assert gpu_energy_kwh(gpu) == pytest.approx(1.0)
+    assert (
+        gpu_energy_kwh(
+            gpu.model_copy(update={"devices": (gpu_usage(1.8e6), gpu_usage(None))})
+        )
+        is None
     )

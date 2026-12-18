@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Annotated
+from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
     from mediparse.domain.costs import BatchThroughput, GpuMeasurement
+
+
+JOULES_PER_KWH: Final = 3.6e6
 
 
 class StepBenchmark(BaseModel):
@@ -66,3 +69,13 @@ def throughput(batch: BatchThroughput) -> float | None:
         Propustnost v počtu zpráv za sekundu, při nulovém okně None.
     """
     return batch.notes / batch.seconds if batch.seconds else None
+
+
+def gpu_energy_kwh(gpu: GpuMeasurement) -> float | None:
+    """Převede součet energie GPU z joulů na kilowatthodiny.
+
+    Returns:
+        Energie v kWh; při chybějícím čítači None.
+    """
+    joules = gpu_energy_joules(gpu)
+    return None if joules is None else joules / JOULES_PER_KWH

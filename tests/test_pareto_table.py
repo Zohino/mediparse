@@ -221,6 +221,25 @@ def test_foreign_cpu_is_not_reference_machine() -> None:
     assert result.inference_reference_machine is False
 
 
+def test_missing_training_energy_propagates() -> None:
+    """Nezměřená energie tréninku jediného foldu zůstane nezměřená."""
+    row = pareto_row()
+    gpu = row.folds[1].training_costs.read().value.gpu
+    row = _changed_fold_input(
+        row,
+        "training_costs",
+        index=1,
+        gpu=gpu.model_copy(
+            update={
+                "devices": (gpu.devices[0].model_copy(update={"energy_joules": None}),)
+            }
+        ),
+    )
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert result.training_gpu_energy_kwh is None
+
+
 def _changed_fold_input(
     row: ParetoRow, name: str, *, index: int = 0, **changes: object
 ) -> ParetoRow:
