@@ -26,11 +26,13 @@ test_that("Pareto kontrakt přijme nullable a odmítne chybějící sloupec, typ
 test_that("tabulka převádí sekundy na ms, paměť na GiB a zachovává nezměřeno", {
   data <- read_pareto(PARETO_FIXTURE)
   data$inference_latency_p95_seconds[2] <- NA_real_
+  data$inference_gpu_memory_with_model_bytes[1] <- 1.5 * 1024^3
   table <- pareto_table(data)
   expect_identical(table[["p95 (ms)"]], c("29,4", "–"))
   expect_identical(names(table), c("Řádek", "Macro-F1", "p50 (ms)", "p95 (ms)",
                                   "Zpráv/s", "J/zprávu", "RAM (GiB)", "VRAM (GiB)"))
   expect_identical(table[["RAM (GiB)"]], c("1,00", "–"))
+  expect_identical(table[["VRAM (GiB)"]], c("1,50", "–"))
   training <- pareto_training_table(data)
   expect_identical(names(training), c("Řádek", "Trénink (h)", "GPU-h", "kWh GPU",
                                      "RAM (GiB)", "VRAM (GiB)", "Ladění (h)", "Pokusy"))
