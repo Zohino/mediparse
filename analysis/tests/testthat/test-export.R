@@ -7,5 +7,7 @@ test_that("tabulka přes celou sazbu může vypnout odstavcovou zarážku", {
   dir <- withr::local_tempdir()
   export_table(data.frame(Hodnota = "1"), col.names = "Hodnota", align = "r",
                label = "full-width", widths = 100, dir = dir, indent = FALSE)
-  expect_identical(readLines(file.path(dir, "full-width.tex"), encoding = "UTF-8")[1], "\\noindent")
+  lines <- readLines(file.path(dir, "full-width.tex"), encoding = "UTF-8")
+  expect_identical(lines[1], "\\noindent")
+  expect_identical(tail(lines, 1), "\\end{tabular}\\par")
 })

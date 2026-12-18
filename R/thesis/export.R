@@ -130,8 +130,12 @@ export_table <- function(
   )
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
   # Tabulka přes celou sazbu by s odstavcovou zarážkou přesáhla její šířku.
-  writeLines(c(if (!indent) "\\noindent", trimws(as.character(tex))),
-             file.path(dir, paste0(label, ".tex")), useBytes = TRUE)
+  tex <- trimws(as.character(tex))
+  if (!indent) {
+    # Bez okamžitého ukončení odstavce přidá konec souboru mezeru za tabulkou.
+    tex <- paste0("\\noindent\n", tex, "\\par")
+  }
+  writeLines(tex, file.path(dir, paste0(label, ".tex")), useBytes = TRUE)
   knitr::kable(markdown_cells(df, code), col.names = col.names, align = align, row.names = FALSE)
 }
 
