@@ -19,7 +19,11 @@ from mediparse.domain.evaluation import Classification, Prediction
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.domain.model_inference import ModelMismatchError
+from mediparse.domain.model_inference import (
+    VERIFICATION_SAMPLE,
+    ModelMismatchError,
+    VerificationSample,
+)
 from mediparse.domain.scoring_model import ScorePrecision
 from tests.manifest_support import training_manifest
 from tests.model_support import prediction
@@ -44,6 +48,10 @@ ANSWER = (
     Classification(predicted=False, score=-0.5),
 )
 PLAN = LatencyPlan(warmup=0, samples=1, seed=0)
+TWENTY_NOTES = tuple(
+    InputNote(f"{i + 1}-DS-1", i + 1, Language.EN, f"t{i:02}", frozenset())
+    for i in range(20)
+)
 
 
 @dataclass
@@ -112,6 +120,7 @@ def _use_case(  # ruff: ignore[too-many-arguments]
     clock: _FakeClock | None = None,
     plan: LatencyPlan = PLAN,
     precision: ScorePrecision = ScorePrecision.DOUBLE,
+    verification: VerificationSample = VERIFICATION_SAMPLE,
 ) -> tuple[ModelInference, _FakeClassifier, _FakeSink]:
     classifier, sink = _FakeClassifier(answer, precision), _FakeSink()
     use_case = ModelInference(
@@ -136,6 +145,7 @@ def _use_case(  # ruff: ignore[too-many-arguments]
         thread_count=2,
         random_source=Random,
         thresholds=dict.fromkeys(Diagnosis, 0.3),
+        verification=verification,
     )
     return use_case, classifier, sink
 
@@ -201,7 +211,7 @@ def test_missing_texts_report_only_count() -> None:
     assert sink.written == []
 
 
-def test_writes_all_reloaded_predictions_in_training_order() -> None:
+def test_writes_reloaded_predictions_in_training_order() -> None:
     """Inference zachová metadata a pořadí, skóre však pocházejí z načteného modelu."""
     items = (*HELD_OUT, prediction("2-DS-1", score=2.0))
     answer = (*ANSWER, Classification(predicted=True, score=2.0 + 1e-12))
@@ -216,6 +226,40 @@ def test_writes_all_reloaded_predictions_in_training_order() -> None:
     ]
     assert result.predictions == (*HELD_OUT, replace(items[2], score=2.0 + 1e-12))
     assert sink.written == [result.predictions]
+
+
+def test_verifies_seeded_sample_in_training_order() -> None:
+    """Vzorek pěti zpráv ověří obě diagnózy a zachová obrácené pořadí tréninku."""
+    items = tuple(
+        replace(
+            prediction(
+                note.note_id,
+                score=-7.0 if note.note_id == "1-DS-1" else 1.5,
+                diagnosis=diagnosis,
+            ),
+            predicted=note.note_id != "1-DS-1",
+        )
+        for note in reversed(TWENTY_NOTES)
+        for diagnosis in (Diagnosis.CKD, Diagnosis.DIABETES)
+    )
+    use_case, classifier, sink = _use_case(
+        notes=TWENTY_NOTES,
+        items=items,
+        answer=(ANSWER[0],) * 20,
+        verification=VerificationSample(notes=5, seed=0),
+    )
+
+    result = use_case.run()
+
+    assert classifier.calls[0] == ("t18", "t11", "t07", "t06", "t04")
+    assert classifier.calls[1] == tuple(f"t{i:02}" for i in reversed(range(20)))
+    assert [(item.note_id, item.diagnosis) for item in sink.written[0]] == [
+        (note_id, diagnosis)
+        for note_id in ("19-DS-1", "12-DS-1", "8-DS-1", "7-DS-1", "5-DS-1")
+        for diagnosis in (Diagnosis.CKD, Diagnosis.DIABETES)
+    ]
+    assert result.agreement.max_score_difference == pytest.approx(0.0, abs=0.0)
+    assert result.batch.notes == 20
 
 
 def test_measures_batch_and_three_samples_after_warmup() -> None:
@@ -322,13 +366,9 @@ def test_missing_diagnosis_is_model_mismatch() -> None:
 )
 def test_latency_samples_seeded_random_notes(seed: int, expected: list[str]) -> None:
     """Pevné vzorky pocházejí z nezávislé sondy Random.sample v Pythonu 3.13."""
-    notes = tuple(
-        InputNote(f"{i + 1}-DS-1", i + 1, Language.EN, f"t{i:02}", frozenset())
-        for i in range(20)
-    )
-    items = tuple(prediction(note.note_id, score=1.5) for note in notes)
+    items = tuple(prediction(note.note_id, score=1.5) for note in TWENTY_NOTES)
     use_case, classifier, _ = _use_case(
-        notes=notes,
+        notes=TWENTY_NOTES,
         items=items,
         answer=(ANSWER[0],) * 20,
         plan=LatencyPlan(warmup=0, samples=5, seed=seed),

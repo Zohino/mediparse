@@ -157,7 +157,7 @@ def _infer(
     )
 
 
-def test_writes_all_held_out_predictions(
+def test_writes_verified_held_out_predictions(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Uložený model reprodukuje predikce i z pracovního adresáře mimo git."""
@@ -175,7 +175,7 @@ def test_writes_all_held_out_predictions(
     assert logged(
         caplog, "mediparse.application.model_inference_run", level=logging.INFO
     ) == [
-        f"Uložený model {trained.model} odpovídá tréninku, predikcí: {len(expected)}, přehozených labelů u prahu: 0, největší rozdíl skóre: 0.0e+00."
+        f"Uložený model {trained.model} odpovídá tréninku, ověřených predikcí: {len(expected)}, přehozených labelů u prahu: 0, největší rozdíl skóre: 0.0e+00."
     ]
     assert [
         (row.row_id, row.fold, row.note_id, row.subject_id, row.diagnosis)
@@ -306,13 +306,14 @@ def test_model_with_acronyms_infers_without_candidates_file(tmp_path: Path) -> N
 def test_writes_aggregate_costs_with_measurement_plan(tmp_path: Path) -> None:
     """Soubor nákladů se načte zpět s plánem 10/1000 a skutečným počtem vzorků."""
     trained = _train(tmp_path)
-    inference = tmp_path / "inference.parquet"
     costs = tmp_path / "costs" / "inference.json"
 
     code = _infer(trained, tmp_path, costs=costs)
 
     written = InferenceCosts.model_validate_json(costs.read_text(encoding="utf-8"))
-    count = len({row.note_id for row in ParquetPredictionTable(inference).read()})
+    count = len({
+        row.note_id for row in ParquetPredictionTable(trained.predictions).read()
+    })
     assert code is ExitCode.OK
     assert written.plan == LatencyPlan(warmup=10, samples=1000, seed=0)
     assert written.latency.samples == min(1000, count)

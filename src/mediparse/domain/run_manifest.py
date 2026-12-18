@@ -141,8 +141,8 @@ class RunManifest(BaseModel):
 class InferenceManifest(BaseModel):
     """Původ inference včetně identity souborů modelu a zapsaných predikcí.
 
-    Počet přehozených labelů a největší rozdíl skóre popisují soulad na stroji
-    měření, jehož HW nese inference_costs.json.
+    Počet přehozených labelů a největší rozdíl skóre popisují soulad ověřovacího
+    vzorku na stroji měření, jehož HW nese inference_costs.json.
     """
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")

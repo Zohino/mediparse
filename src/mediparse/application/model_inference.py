@@ -31,12 +31,12 @@ if TYPE_CHECKING:
     from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.environment import Hardware
     from mediparse.domain.evaluation import Prediction
-    from mediparse.domain.model_inference import PredictionAgreement
+    from mediparse.domain.model_inference import PredictionAgreement, VerificationSample
 
 
 @dataclass(frozen=True)
 class InferenceResult:
-    """Predikce uloženého modelu s latencí zpráv a měřením celé dávky."""
+    """Ověřené predikce vzorku s latencí zpráv a měřením celé dávky."""
 
     agreement: PredictionAgreement
     predictions: tuple[Prediction, ...]
@@ -62,12 +62,15 @@ class ModelInference:
     thread_count: int
     random_source: Callable[[int], Random]
     thresholds: Mapping[Diagnosis, float]
+    verification: VerificationSample
 
     def run(self) -> InferenceResult:
-        """Ověří a zapíše predikce načteného modelu a změří dávku i zahřátou inferenci.
+        """Ověří a zapíše vzorek predikcí a změří celou dávku i zahřátou inferenci.
+
+        Pozice v hlášce nesouladu počítá pořadí ve vzorku, ne v predikcích tréninku.
 
         Returns:
-            Predikce v pořadí tréninku, latence zpráv, čas dávky a HW
+            Ověřené predikce vzorku v pořadí tréninku, latence zpráv, čas dávky a HW
             s měřením GPU okna dávky.
 
         Raises:
@@ -86,15 +89,19 @@ class ModelInference:
             raise InvalidInputError(msg)
         classifier = self.model.load()
         note_ids = tuple(dict.fromkeys(item.note_id for item in expected))
-        ordered_texts = [texts[note_id] for note_id in note_ids]
-        actual = classifier.classify(ordered_texts)
+        sampled = set(
+            self._sample(note_ids, self.verification.notes, self.verification.seed)
+        )
+        verified_ids = tuple(note_id for note_id in note_ids if note_id in sampled)
+        actual = classifier.classify([texts[note_id] for note_id in verified_ids])
         keyed = {
             (note_id, d): value
-            for note_id, row in zip(note_ids, actual, strict=True)
+            for note_id, row in zip(verified_ids, actual, strict=True)
             for d, value in row.items()
         }
+        checked = tuple(item for item in expected if item.note_id in sampled)
         agreement = ensure_same_predictions(
-            expected, keyed, thresholds=self.thresholds, precision=classifier.precision
+            checked, keyed, thresholds=self.thresholds, precision=classifier.precision
         )
         predictions = tuple(
             replace(
@@ -102,10 +109,12 @@ class ModelInference:
                 predicted=keyed[item.note_id, item.diagnosis].predicted,
                 score=keyed[item.note_id, item.diagnosis].score,
             )
-            for item in expected
+            for item in checked
         )
         self.inference.write(predictions)
-        return self._measure(classifier, ordered_texts, predictions, agreement)
+        return self._measure(
+            classifier, [texts[note_id] for note_id in note_ids], predictions, agreement
+        )
 
     def _measure(
         self,
@@ -145,10 +154,11 @@ class ModelInference:
     ) -> Latency:
         durations = []
         # Pro provoz po jedné zprávě měříme dávku 1; celá dávka má vlastní propustnost.
-        for text in self.random_source(self.plan.seed).sample(
-            texts, min(self.plan.samples, len(texts))
-        ):
+        for text in self._sample(texts, self.plan.samples, self.plan.seed):
             started = self.clock.now()
             classifier.classify([text])
             durations.append(self.clock.now() - started)
         return latency(durations)
+
+    def _sample[T](self, items: Sequence[T], count: int, seed: int) -> list[T]:
+        return self.random_source(seed).sample(items, min(count, len(items)))
