@@ -39,6 +39,19 @@ test_that("tabulka převádí sekundy na ms, paměť na GiB a zachovává nezmě
   expect_identical(pareto_hardware_table(data)[["Referenční stroj"]], c("ano", "ne"))
 })
 
+test_that("popisy strojů odstraňují značky a zachovají oddělení strojů", {
+  machines <- c("Intel(R) Core(TM) Ultra 9 185H, 1× NVIDIA GeForce RTX 4050 Laptop GPU",
+                "AMD EPYC 7543 32-Core Processor, 4× NVIDIA A40")
+  labels <- c("Intel Core Ultra 9 185H, 1× RTX 4050", "AMD EPYC 7543, 4× A40")
+  expect_identical(machine_label(machines), labels)
+  expect_identical(machine_label(paste(machines, collapse = "; ")), paste(labels, collapse = "; "))
+  expect_identical(machine_label("  AMD   EPYC 7543  "), "AMD EPYC 7543")
+  data <- read_pareto(PARETO_FIXTURE)
+  for (field in c("tuning_machines", "training_machines", "inference_machines")) data[[field]] <- machines
+  hardware <- pareto_hardware_table(data)
+  for (field in c("Ladění", "Trénink", "Inference")) expect_identical(hardware[[field]], labels)
+})
+
 test_that("report zapíše tři tabulky, PDF a sidecary s původem", {
   dir <- withr::local_tempdir()
   pareto_chain(dir)

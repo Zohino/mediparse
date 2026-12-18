@@ -51,12 +51,17 @@ pareto_training_table <- function(pareto) {
   )
 }
 
+machine_label <- function(x) {
+  simplified <- gsub("\\(R\\)|\\(TM\\)|[[:space:]]*[[:digit:]]+-Core Processor|NVIDIA |GeForce | Laptop GPU", "", x)
+  trimws(gsub("[[:space:]]+", " ", simplified))
+}
+
 pareto_hardware_table <- function(pareto) {
   data.frame(
     Řádek = pareto$row_id,
-    Ladění = pareto$tuning_machines,
-    Trénink = pareto$training_machines,
-    Inference = pareto$inference_machines,
+    Ladění = machine_label(pareto$tuning_machines),
+    Trénink = machine_label(pareto$training_machines),
+    Inference = machine_label(pareto$inference_machines),
     `Referenční stroj` = ifelse(pareto$inference_reference_machine, "ano", "ne"),
     check.names = FALSE
   )
@@ -87,7 +92,7 @@ write_pareto_report <- function(experiment_dir, out_dir) {
     export_table(training, col.names = names(training), align = paste0("l", strrep("r", ncol(training) - 1)),
                  label = "pareto-training", widths = c(20, 11, 9, 10, 11, 16, 12, 11), dir = out_dir, indent = FALSE)
     export_table(hardware, col.names = names(hardware), align = strrep("l", ncol(hardware)),
-                 label = "pareto-hardware", widths = NULL, dir = out_dir)
+                 label = "pareto-hardware", widths = c(22, 24, 18, 22, 14), dir = out_dir, indent = FALSE)
     export_figure(pareto_figure(pareto), height_cm = 10, label = "pareto", dir = out_dir)
   })
 }
