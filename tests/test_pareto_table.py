@@ -145,25 +145,26 @@ def pareto_row() -> ParetoRow:
     )
 
 
-def pareto_step(row: ParetoRow) -> ParetoTable:
+def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
     """Složí use case s pravidlem referenčního stroje a dvojníkem zápisu.
 
     Returns:
         Use case s pevným otiskem pravidla a dvojníkem zapisovače.
     """
+    sink = Mock()
     return ParetoTable(
         (row,),
         FixedInput(
             load_decision_rule(REPOSITORY / "config/decision_rule.json"),
             sha256="d" * 64,
         ),
-        Mock(),
-    )
+        sink,
+    ), sink
 
 
 def test_pareto_aggregates_measurements() -> None:
     """Mediány foldů a součet ladění odpovídají ručnímu výpočtu."""
-    step = pareto_step(pareto_row())
+    step, sink = pareto_step(pareto_row())
     (result,) = step.run()
     assert result.inference_latency_p95_seconds == pytest.approx(0.03)
     assert result.inference_notes_per_second == pytest.approx(208.3333)
@@ -175,44 +176,44 @@ def test_pareto_aggregates_measurements() -> None:
     assert result.tuning_trials == 81
     assert result.tuning_seconds == pytest.approx(150.0)
     assert result.inference_reference_machine is True
-    assert isinstance(step.sink, Mock)
-    step.sink.write.assert_called_once_with((result,))
+    sink.write.assert_called_once_with((result,))
 
 
-@pytest.mark.parametrize("change", ["energy", "cpu"])
-def test_missing_energy_and_foreign_cpu(change: str) -> None:
-    """Chybějící energie se šíří; cizí stroj zůstane označený."""
-    row = pareto_row()
+def _with_inference_costs(row: ParetoRow, **changes: object) -> ParetoRow:
     fold = row.folds[1]
-    costs = fold.inference_costs.read().value
-    if change == "energy":
-        costs = costs.model_copy(
-            update={
-                "gpu": costs.gpu.model_copy(
-                    update={
-                        "devices": (
-                            costs.gpu.devices[0].model_copy(
-                                update={"energy_joules": None}
-                            ),
-                        )
-                    }
-                )
-            }
-        )
-    else:
-        costs = costs.model_copy(
-            update={
-                "hardware": costs.hardware.model_copy(update={"cpu_model": "other"})
-            }
-        )
-    row = replace(
+    costs = fold.inference_costs.read().value.model_copy(update=changes)
+    return replace(
         row, folds=(row.folds[0], replace(fold, inference_costs=FixedInput(costs)))
     )
-    (result,) = pareto_step(row).run()
-    if change == "energy":
-        assert result.inference_joules_per_note is None
-    else:
-        assert result.inference_reference_machine is False
+
+
+def test_missing_inference_energy_propagates() -> None:
+    """Chybějící čítač jediného foldu znamená nezměřenou energii řádku."""
+    row = pareto_row()
+    gpu = row.folds[1].inference_costs.read().value.gpu
+    row = _with_inference_costs(
+        row,
+        gpu=gpu.model_copy(
+            update={
+                "devices": (gpu.devices[0].model_copy(update={"energy_joules": None}),)
+            }
+        ),
+    )
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert result.inference_joules_per_note is None
+
+
+def test_foreign_cpu_is_not_reference_machine() -> None:
+    """Odlišné CPU jediného foldu označí celý řádek jako nereferenční."""
+    row = pareto_row()
+    hardware = row.folds[1].inference_costs.read().value.hardware
+    row = _with_inference_costs(
+        row, hardware=hardware.model_copy(update={"cpu_model": "other"})
+    )
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert result.inference_reference_machine is False
 
 
 @pytest.mark.parametrize(
@@ -289,11 +290,10 @@ def test_pareto_refuses_foreign_lineage(change: str) -> None:
                 ),
             ),
         )
-    step = pareto_step(row)
+    step, sink = pareto_step(row)
     with pytest.raises(InvalidInputError):
         step.run()
-    assert isinstance(step.sink, Mock)
-    step.sink.write.assert_not_called()
+    sink.write.assert_not_called()
 
 
 # Pevný kontrakt záměrně obsahuje nezměřené hodnoty v druhém řádku.
@@ -385,7 +385,7 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
     screening = root / "screening/classical_trials_manifest.json"
     refinement = root / "refinement/classical_manifest.json"
     rule = root / "rule.json"
-    write_model(rule, pareto_step(row).rule.read().value)
+    write_model(rule, pareto_step(row)[0].rule.read().value)
     write_model(screening, row.screening.read().value)
     write_model(
         refinement,
