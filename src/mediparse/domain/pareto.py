@@ -7,13 +7,13 @@ from statistics import mean, median
 from typing import TYPE_CHECKING, overload
 
 from mediparse.domain.diagnosis import Diagnosis
-from mediparse.domain.identity import RowId, StageName  # ruff: ignore[typing-only-first-party-import] — kontrakt ověřuje runtime anotace záznamu.
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from mediparse.domain.evaluation import DiagnosisMetrics
+    from mediparse.domain.identity import RowId, StageName
 
 
 @dataclass(frozen=True)

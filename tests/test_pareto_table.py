@@ -18,6 +18,7 @@ from mediparse.domain.costs import (
     TrainingCosts,
 )
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.identity import RowId, StageName
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import StepBenchmark
 from mediparse.domain.pareto import ParetoRecord
@@ -454,7 +455,9 @@ def test_pareto_fixture_matches_writer(tmp_path: Path) -> None:
 
 def test_pareto_schema_nullability_matches_record() -> None:
     """Jen volitelná pole záznamu smějí mít v kontraktu NULL."""
-    hints = get_type_hints(ParetoRecord)
+    hints = get_type_hints(
+        ParetoRecord, localns={"RowId": RowId, "StageName": StageName}
+    )
     assert {f.name for f in PARETO_SCHEMA if f.nullable} == {
         f.name for f in fields(ParetoRecord) if type(None) in get_args(hints[f.name])
     }
