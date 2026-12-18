@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from mediparse.domain.costs import BatchThroughput, GpuMeasurement
+    from mediparse.domain.environment import Hardware
 
 
 JOULES_PER_KWH: Final = 3.6e6
@@ -79,3 +83,17 @@ def gpu_energy_kwh(gpu: GpuMeasurement) -> float | None:
     """
     joules = gpu_energy_joules(gpu)
     return None if joules is None else joules / JOULES_PER_KWH
+
+
+def describe_machines(hardware: Sequence[Hardware]) -> str:
+    """Popíše unikátní stroje s GPU seskupenými podle jména.
+
+    Returns:
+        Seřazené unikátní popisy CPU s počty jednotlivých GPU.
+    """
+    machines = set()
+    for machine in hardware:
+        counts = Counter(gpu.name for gpu in machine.gpus)
+        devices = [f"{count}\u00d7 {name}" for name, count in sorted(counts.items())]
+        machines.add(", ".join([machine.cpu_model, *devices]))
+    return "; ".join(sorted(machines))

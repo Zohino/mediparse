@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass
 from statistics import mean, median
 from typing import TYPE_CHECKING, overload
@@ -14,7 +13,6 @@ from mediparse.domain.inputs import InvalidInputError
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mediparse.domain.environment import Hardware
     from mediparse.domain.evaluation import DiagnosisMetrics
 
 
@@ -78,6 +76,7 @@ def fold_median(values: Sequence[float | None]) -> float | None:
     )
 
 
+# Modul evaluation patří do uzávěru tréninku; přesun sem drží jeho otisk beze změny.
 def macro_f1(metrics: Sequence[DiagnosisMetrics]) -> float:
     """Spočítá průměr F1 kladné třídy přes právě pět diagnóz.
 
@@ -93,17 +92,3 @@ def macro_f1(metrics: Sequence[DiagnosisMetrics]) -> float:
         msg = "Macro-F1 vyžaduje každou z pěti diagnóz právě jednou."
         raise InvalidInputError(msg)
     return mean(metric.decision.f1 for metric in metrics)
-
-
-def describe_machines(hardware: Sequence[Hardware]) -> str:
-    """Popíše unikátní stroje s GPU seskupenými podle jména.
-
-    Returns:
-        Seřazené unikátní popisy CPU s počty jednotlivých GPU.
-    """
-    machines = set()
-    for machine in hardware:
-        counts = Counter(gpu.name for gpu in machine.gpus)
-        devices = [f"{count}\u00d7 {name}" for name, count in sorted(counts.items())]
-        machines.add(", ".join([machine.cpu_model, *devices]))
-    return "; ".join(sorted(machines))

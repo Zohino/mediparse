@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Protocol
 from mediparse.application.run_table import EvaluatedRow, VerifiedRow, verified_rows
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import (
+    describe_machines,
     gpu_energy_joules,
     gpu_energy_kwh,
     gpu_hours,
@@ -17,7 +18,6 @@ from mediparse.domain.measurement import (
 )
 from mediparse.domain.pareto import (
     ParetoRecord,
-    describe_machines,
     fold_median,
     macro_f1,
 )

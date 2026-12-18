@@ -7,7 +7,8 @@ import pytest
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.environment import GpuDevice
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.pareto import describe_machines, fold_median, macro_f1
+from mediparse.domain.measurement import describe_machines
+from mediparse.domain.pareto import fold_median, macro_f1
 from tests.manifest_support import METRIC_ROWS, training_manifest
 
 
