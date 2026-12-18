@@ -111,6 +111,7 @@ def test_synthetic_mode_writes_only_its_paths(
         "train_model",
         "evaluate_model",
         "run_table",
+        "pareto_table",
         "infer_model",
         "smoketest",
     }
@@ -167,7 +168,13 @@ def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
     actual = set().union(
         *(
             jobs[name]
-            for name in ("train_model", "evaluate_model", "infer_model", "run_table")
+            for name in (
+                "train_model",
+                "evaluate_model",
+                "infer_model",
+                "run_table",
+                "pareto_table",
+            )
         )
     )
     assert actual == _experiment_paths("resources/mimic", "results", "logs")
