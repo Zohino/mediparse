@@ -30,13 +30,13 @@ rule train_model:
     output:
         model=directory("<resources>/model-{row}-fold-{fold}"),
         predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
-        manifest="<results>/experiment/{row}/fold-{fold}/run_manifest.json",
-        costs="<results>/experiment/{row}/fold-{fold}/training_costs.json",
+        manifest=EXPERIMENT_OUTPUTS["training_manifest"],
+        costs=EXPERIMENT_OUTPUTS["training_costs"],
     log:
         "<logs>/experiment/{row}/fold-{fold}/train_model.log",
     benchmark:
         # repeat() by zopakovalo celý trénink, proto měříme jediný běh.
-        "<results>/experiment/{row}/fold-{fold}/benchmarks/train_model.tsv"
+        EXPERIMENT_OUTPUTS["training_benchmark"]
     threads: lambda w: row_threads(RUNS[w.row])
     resources:
         gpu=lambda w: row_gpus(RUNS[w.row], TRAINING[MODE]),
@@ -61,8 +61,8 @@ rule evaluate_model:
             rules.train_model.output.manifest, fold=FOLDS, allow_missing=True
         ),
     output:
-        metrics="<results>/experiment/{row}/metrics.parquet",
-        manifest="<results>/experiment/{row}/evaluation_manifest.json",
+        metrics=EXPERIMENT_OUTPUTS["metrics"],
+        manifest=EXPERIMENT_OUTPUTS["evaluation_manifest"],
     log:
         "<logs>/experiment/{row}/evaluate_model.log",
     benchmark:
@@ -79,19 +79,19 @@ rule infer_model:
     input:
         lemmas="<resources>/lemmas-en.parquet",
         cohort="<resources>/cohort.parquet",
-        training_manifest="<results>/experiment/{row}/fold-{fold}/run_manifest.json",
+        training_manifest=EXPERIMENT_OUTPUTS["training_manifest"],
         lexicon="config/section_headers.json",
         rule="config/decision_rule.json",
         model="<resources>/model-{row}-fold-{fold}",
         predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
     output:
         inference="<resources>/inference-{row}-fold-{fold}.parquet",
-        costs="<results>/experiment/{row}/fold-{fold}/inference_costs.json",
-        manifest="<results>/experiment/{row}/fold-{fold}/inference_manifest.json",
+        costs=EXPERIMENT_OUTPUTS["inference_costs"],
+        manifest=EXPERIMENT_OUTPUTS["inference_manifest"],
     log:
         "<logs>/experiment/{row}/fold-{fold}/infer_model.log",
     benchmark:
-        "<results>/experiment/{row}/fold-{fold}/benchmarks/infer_model.tsv"
+        EXPERIMENT_OUTPUTS["inference_benchmark"]
     # Měření využije všechna jádra a vyloučí souběžnou inferenci.
     threads: workflow.cores
     params:

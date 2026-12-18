@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import mediparse
 from mediparse.domain.language import Language
 from mediparse.entrypoints.stage_paths import (
+    experiment_row_paths,
     refinement_manifest_path,
     screening_manifest_path,
     stage_config_path,
@@ -154,4 +155,18 @@ def stage_manifests(runs: Mapping[str, str]) -> dict[str, list[str]]:
             str(screening_manifest_path(stage, Path("results")))
             for stage in runs.values()
         }),
+    }
+
+
+def experiment_outputs() -> dict[str, str]:
+    """Sdílí konvenci veřejných výstupů se složením tabulky Pareto.
+
+    Returns:
+        Šablony cest s wildcardy Snakemake pro řádek a fold.
+    """
+    return {
+        name: str(path)
+        for name, path in experiment_row_paths(
+            Path("<results>/experiment"), "{row}", "{fold}"
+        ).items()
     }

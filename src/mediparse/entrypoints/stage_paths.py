@@ -66,6 +66,28 @@ def screening_manifest_path(stage: str, results: Path) -> Path:
     return results / f"screening/{stage}_trials_manifest.json"
 
 
+def experiment_row_paths(
+    experiment: Path, row: str, fold: int | str
+) -> dict[str, Path]:
+    """Odvodí veřejné soubory řádku a měření jeho foldu.
+
+    Returns:
+        Cesty metrik, manifestů, nákladů a benchmarků experimentu.
+    """
+    root = experiment / row
+    fold_root = root / f"fold-{fold}"
+    return {
+        "training_manifest": fold_root / "run_manifest.json",
+        "training_costs": fold_root / "training_costs.json",
+        "inference_costs": fold_root / "inference_costs.json",
+        "inference_manifest": fold_root / "inference_manifest.json",
+        "training_benchmark": fold_root / "benchmarks/train_model.tsv",
+        "inference_benchmark": fold_root / "benchmarks/infer_model.tsv",
+        "metrics": root / "metrics.parquet",
+        "evaluation_manifest": root / "evaluation_manifest.json",
+    }
+
+
 @dataclass(frozen=True, kw_only=True)
 class StageTuningPaths:
     """Společná konvence vstupů a výstupů ladění."""

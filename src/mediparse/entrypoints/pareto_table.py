@@ -10,6 +10,7 @@ from mediparse.application.run_table import EvaluatedRow
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.stage_paths import (
+    experiment_row_paths,
     refinement_manifest_path,
     screening_manifest_path,
 )
@@ -68,18 +69,23 @@ def run(*, paths: ParetoTablePaths) -> ExitCode:
     """
     rows = []
     for row_id, stage in paths.rows.items():
-        root = paths.experiment / row_id
-        metrics = root / "metrics.parquet"
+        row_paths = experiment_row_paths(paths.experiment, row_id, 0)
+        metrics = row_paths["metrics"]
         rows.append(
             ParetoRow(
                 EvaluatedRow(
                     LoadedFile(
-                        root / "evaluation_manifest.json", load_evaluation_manifest
+                        row_paths["evaluation_manifest"], load_evaluation_manifest
                     ),
                     ParquetMetricsTable(metrics),
                     FileArtifact(metrics),
                 ),
-                tuple(_fold_measurements(root / f"fold-{k}") for k in paths.folds),
+                tuple(
+                    _fold_measurements(
+                        experiment_row_paths(paths.experiment, row_id, fold)
+                    )
+                    for fold in paths.folds
+                ),
                 LoadedFile(
                     refinement_manifest_path(stage, paths.results),
                     load_stage_refinement_manifest,
@@ -98,12 +104,12 @@ def run(*, paths: ParetoTablePaths) -> ExitCode:
     return ExitCode.OK
 
 
-def _fold_measurements(root: Path) -> FoldMeasurements:
+def _fold_measurements(paths: Mapping[str, Path]) -> FoldMeasurements:
     return FoldMeasurements(
-        LoadedFile(root / "run_manifest.json", load_run_manifest),
-        LoadedFile(root / "training_costs.json", load_training_costs),
-        LoadedFile(root / "benchmarks/train_model.tsv", load_step_benchmark),
-        LoadedFile(root / "inference_costs.json", load_inference_costs),
-        LoadedFile(root / "inference_manifest.json", load_inference_manifest),
-        LoadedFile(root / "benchmarks/infer_model.tsv", load_step_benchmark),
+        LoadedFile(paths["training_manifest"], load_run_manifest),
+        LoadedFile(paths["training_costs"], load_training_costs),
+        LoadedFile(paths["training_benchmark"], load_step_benchmark),
+        LoadedFile(paths["inference_costs"], load_inference_costs),
+        LoadedFile(paths["inference_manifest"], load_inference_manifest),
+        LoadedFile(paths["inference_benchmark"], load_step_benchmark),
     )
