@@ -172,7 +172,7 @@ def _record(
             throughput(costs.batch) for costs in inference_costs
         ]),
         inference_joules_per_note=fold_median(energies),
-        # Celý krok zahrnuje i ověření shody; RAM inference je horní mez.
+        # Celý krok zahrnuje i ověření souladu; RAM inference je horní mez.
         inference_max_rss_mb=fold_median([
             benchmark.max_rss_mb for benchmark in infer_benchmarks
         ]),
