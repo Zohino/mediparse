@@ -28,17 +28,24 @@ test_that("tabulka převádí sekundy na ms, paměť na GiB a zachovává nezmě
   data$inference_latency_p95_seconds[2] <- NA_real_
   table <- pareto_table(data)
   expect_identical(table[["p95 (ms)"]], c("29,4", "–"))
-  expect_identical(table[["RAM inference (GiB)"]], c("1,00", "–"))
+  expect_identical(names(table), c("Řádek", "Macro-F1", "p50 (ms)", "p95 (ms)",
+                                  "Zpráv/s", "J/zprávu", "RAM (GiB)", "VRAM (GiB)"))
+  expect_identical(table[["RAM (GiB)"]], c("1,00", "–"))
+  training <- pareto_training_table(data)
+  expect_identical(names(training), c("Řádek", "Trénink (h)", "GPU-h", "kWh GPU",
+                                     "RAM (GiB)", "VRAM (GiB)", "Ladění (h)", "Pokusy"))
+  expect_identical(training[["Trénink (h)"]], c("0,0556", "0,0833"))
+  expect_identical(training[["RAM (GiB)"]], c("0,0977", "–"))
   expect_identical(pareto_hardware_table(data)[["Referenční stroj"]], c("ano", "ne"))
 })
 
-test_that("report zapíše obě tabulky, PDF a sidecary s původem", {
+test_that("report zapíše tři tabulky, PDF a sidecary s původem", {
   dir <- withr::local_tempdir()
   pareto_chain(dir)
   out <- file.path(dir, "out")
   result <- withVisible(write_pareto_report(dir, out))
   expect_false(result$visible)
-  outputs <- c("pareto.tex", "pareto-hardware.tex", "pareto.pdf")
+  outputs <- c("pareto.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf")
   expect_setequal(basename(result$value), c(outputs, paste0(outputs, ".meta.json")))
   expect_true(all(file.exists(result$value)))
   for (name in outputs) {
