@@ -92,20 +92,17 @@ class ModelInference:
             raise InvalidInputError(msg)
         note_ids = tuple(dict.fromkeys(item.note_id for item in expected))
         classifier, cold_start = self._cold_start(texts[note_ids[0]])
-        sampled = set(
+        verified_ids = set(
             self._sample(note_ids, self.verification.notes, self.verification.seed)
         )
-        verified_ids = tuple(note_id for note_id in note_ids if note_id in sampled)
+        expected = tuple(item for item in expected if item.note_id in verified_ids)
+        verified_ids = tuple(dict.fromkeys(item.note_id for item in expected))
+        actual = classifier.classify([texts[note_id] for note_id in verified_ids])
         keyed = {
             (note_id, d): value
-            for note_id, row in zip(
-                verified_ids,
-                classifier.classify([texts[note_id] for note_id in verified_ids]),
-                strict=True,
-            )
+            for note_id, row in zip(verified_ids, actual, strict=True)
             for d, value in row.items()
         }
-        expected = tuple(item for item in expected if item.note_id in sampled)
         agreement = ensure_same_predictions(
             expected, keyed, thresholds=self.thresholds, precision=classifier.precision
         )
