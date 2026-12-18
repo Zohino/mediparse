@@ -19,10 +19,7 @@ from mediparse.domain.measurement import (
     gpu_memory_with_model_bytes,
     throughput,
 )
-from mediparse.domain.pareto import (
-    ParetoRecord,
-    fold_median,
-)
+from mediparse.domain.pareto import ParetoRecord, fold_median
 from mediparse.domain.run_manifest import ensure_lineage, ensure_row_folds
 
 if TYPE_CHECKING:
