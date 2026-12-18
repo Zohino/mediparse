@@ -123,11 +123,12 @@ def test_empty_predictions_raise() -> None:
     ("precision", "expected_score", "actual_score", "passes"),
     [
         (ScorePrecision.SINGLE, -6.0, -6.0 + 2.4e-6, True),
-        (ScorePrecision.SINGLE, 0.02, 0.02 + 9e-5, True),
-        (ScorePrecision.SINGLE, 0.02, 0.02 + 1.2e-4, False),
+        (ScorePrecision.SINGLE, 0.02, 0.02 + 4.5e-4, True),
+        (ScorePrecision.SINGLE, 0.02, 0.02 + 5.5e-4, False),
         (ScorePrecision.DOUBLE, 0.02, 0.02 + 2e-6, False),
         (ScorePrecision.DOUBLE, 0.02, 0.02 + 2e-9, False),
-        (ScorePrecision.SINGLE, -6.0, -6.0 + 5e-4, True),
+        (ScorePrecision.SINGLE, -6.0, -6.0 + 2.9e-3, True),
+        (ScorePrecision.SINGLE, -6.0, -6.0 + 3.1e-3, False),
     ],
 )
 def test_score_tolerance_depends_on_precision(
@@ -211,7 +212,7 @@ def test_mismatch_reports_global_maximum_without_identifiers() -> None:
         )
     message = str(raised.value)
     assert "1. predikce z 3" in message
-    assert message.endswith("Největší rozdíl skóre: 4.0e-01, tolerance: 1.0e-04.")
+    assert message.endswith("Největší rozdíl skóre: 4.0e-01, tolerance: 5.0e-04.")
     assert all(item.note_id not in message for item in expected)
 
 

@@ -16,6 +16,7 @@ import torch
 from transformers import get_linear_schedule_with_warmup
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.scoring_model import ScorePrecision
 from mediparse.infrastructure import multirescnn
 from mediparse.infrastructure.multirescnn import MultiResCnnClassifier
 from mediparse.infrastructure.word2vec import trained_vectors
@@ -70,6 +71,22 @@ def trained(corpus: tuple[list[str], np.ndarray]) -> MultiResCnnClassifier:
     documents, labels = corpus
     return small_model().fit(
         documents[:60], labels[:60], documents[60:80], labels[60:80]
+    )
+
+
+def test_other_seed_differs_beyond_single_tolerance_on_every_note(
+    trained: MultiResCnnClassifier, corpus: tuple[list[str], np.ndarray]
+) -> None:
+    """Jiný seed překročí toleranci sítě aspoň u jedné diagnózy každé zprávy."""
+    documents, labels = corpus
+    other = small_model(random_state=1).fit(
+        documents[:60], labels[:60], documents[60:80], labels[60:80]
+    )
+    a = trained.decision_function(documents[80:])
+    b = other.decision_function(documents[80:])
+    tol = ScorePrecision.SINGLE.value
+    assert np.all(
+        np.any(abs(a - b) > tol * np.maximum(1, np.maximum(abs(a), abs(b))), axis=1)
     )
 
 
