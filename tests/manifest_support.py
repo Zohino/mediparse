@@ -193,16 +193,25 @@ def evaluation_manifest() -> EvaluationManifest:
     )
 
 
-def gpu_usage(energy: float | None = 3.5, peak: int = 300) -> GpuUsage:
+FAKE_GPU: Final = GpuDevice(name="Fake GPU", memory_total_bytes=1000)
+
+
+def gpu_usage(
+    energy: float | None = 3.5,
+    peak: int = 300,
+    *,
+    start: int = 100,
+    device: GpuDevice = FAKE_GPU,
+) -> GpuUsage:
     """Sestaví měření jednoho syntetického GPU.
 
     Returns:
-        Měření s pevnou výchozí pamětí, danou energií a špičkou.
+        Měření daného zařízení, energie, výchozí paměti a špičky.
     """
     return GpuUsage(
-        device=GpuDevice(name="Fake GPU", memory_total_bytes=1000),
+        device=device,
         energy_joules=energy,
-        memory_used_start_bytes=100,
+        memory_used_start_bytes=start,
         memory_used_peak_bytes=peak,
     )
 
@@ -222,9 +231,7 @@ def inference_costs(
             first_call_seconds=0.0,
             gpu=GpuMeasurement(
                 seconds=0.0,
-                devices=tuple(
-                    gpu_usage().model_copy(update={"device": device}) for device in gpus
-                ),
+                devices=tuple(gpu_usage(device=device) for device in gpus),
             ),
         ),
         training_manifest_sha256="a" * 64,

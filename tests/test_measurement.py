@@ -78,15 +78,11 @@ def test_gpu_memory_with_model_includes_weights(
     """A má 900 - 100 = 800, B 1200 - 300 = 900; maxima se berou po zařízeních."""
     devices = [GpuDevice(name=name, memory_total_bytes=2000) for name in ("A", "B")]
     cold = tuple(
-        gpu_usage(peak=peak).model_copy(
-            update={"device": device, "memory_used_start_bytes": start}
-        )
+        gpu_usage(peak=peak, start=start, device=device)
         for device, start, peak in zip(devices, (100, 300), (600, 1200), strict=True)
     )
     batch = tuple(
-        gpu_usage(peak=peak).model_copy(
-            update={"device": device, "memory_used_start_bytes": start}
-        )
+        gpu_usage(peak=peak, start=start, device=device)
         for device, start, peak in zip(devices, (550, 700), (900, 900), strict=True)
     )
     costs = inference_costs(

@@ -79,11 +79,10 @@ def pareto_row() -> ParetoRow:
                     gpu=GpuMeasurement(
                         seconds=1.0,
                         devices=(
-                            usage.model_copy(
-                                update={
-                                    "memory_used_start_bytes": (50, 100)[k],
-                                    "memory_used_peak_bytes": (450, 1200)[k],
-                                }
+                            gpu_usage(
+                                start=(50, 100)[k],
+                                peak=(450, 1200)[k],
+                                device=usage.device,
                             ),
                         ),
                     ),
