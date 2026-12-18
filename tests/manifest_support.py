@@ -3,13 +3,22 @@
 import hashlib
 from typing import Final
 
+from mediparse.domain.costs import (
+    BatchThroughput,
+    GpuMeasurement,
+    GpuUsage,
+    InferenceCosts,
+    LatencyPlan,
+    latency,
+)
 from mediparse.domain.diagnosis import Diagnosis
-from mediparse.domain.environment import Environment, Hardware
+from mediparse.domain.environment import Environment, GpuDevice, Hardware
 from mediparse.domain.evaluation import DecisionMetrics, DiagnosisMetrics, FoldSpread
 from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.run_manifest import (
     EvaluatedFold,
     EvaluationManifest,
+    InferenceManifest,
     RefinementCandidate,
     RunManifest,
     StageRefinementManifest,
@@ -179,4 +188,64 @@ def evaluation_manifest() -> EvaluationManifest:
         dataset_sha256=training.dataset_sha256,
         split_sha256=training.split_sha256,
         environment=training.environment,
+    )
+
+
+def gpu_usage(energy: float | None = 3.5, peak: int = 300) -> GpuUsage:
+    """Sestaví syntetické měření pro testy nákladů.
+
+    Returns:
+        Sestaví syntetické měření pro testy nákladů.
+    """
+    return GpuUsage(
+        device=GpuDevice(name="Fake GPU", memory_total_bytes=1000),
+        energy_joules=energy,
+        memory_used_start_bytes=100,
+        memory_used_peak_bytes=peak,
+    )
+
+
+def inference_costs(
+    gpus: tuple[GpuDevice, ...], usages: tuple[GpuUsage, ...]
+) -> InferenceCosts:
+    """Sestaví syntetické měření pro testy nákladů.
+
+    Returns:
+        Sestaví syntetické měření pro testy nákladů.
+    """
+    return InferenceCosts(
+        training_manifest_sha256="a" * 64,
+        threads=2,
+        plan=LatencyPlan(warmup=0, samples=1, seed=0),
+        latency=latency([0.1]),
+        batch=BatchThroughput(notes=1, seconds=0.1, cpu_seconds=0.0),
+        hardware=Hardware(
+            cpu_model="Synthetic CPU",
+            logical_cores=2,
+            available_cores=1,
+            memory_bytes=1024,
+            gpus=gpus,
+        ),
+        gpu=GpuMeasurement(seconds=1.0, devices=usages),
+    )
+
+
+def inference_manifest() -> InferenceManifest:
+    """Sestaví syntetický manifest inference s pevným otiskem.
+
+    Returns:
+        Sestaví syntetický manifest inference s pevným otiskem.
+    """
+    return InferenceManifest(
+        training_manifest_sha256="b" * 64,
+        model_files_sha256="b" * 64,
+        predictions_sha256="b" * 64,
+        inference_sha256="b" * 64,
+        borderline_labels=0,
+        max_score_difference=0.0,
+        dataset_sha256="b" * 64,
+        lemmas_sha256=None,
+        diagnostic_strip=None,
+        decision_rule_sha256="b" * 64,
+        environment=training_manifest().environment,
     )
