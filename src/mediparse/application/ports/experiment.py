@@ -68,6 +68,10 @@ class TextClassifier(Protocol):
     def precision(self) -> ScorePrecision:
         """Vrátí přesnost rozhodovacího skóre modelu."""
 
+    @property
+    def parameter_count(self) -> int:
+        """Vrátí počet naučených čísel čtených při skórování."""
+
     def classify(
         self, texts: Sequence[str]
     ) -> tuple[Mapping[Diagnosis, Classification], ...]:

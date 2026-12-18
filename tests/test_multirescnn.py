@@ -18,6 +18,7 @@ from transformers import get_linear_schedule_with_warmup
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.scoring_model import ScorePrecision
 from mediparse.infrastructure import multirescnn
+from mediparse.infrastructure.branch_model import MultiResCnnModel
 from mediparse.infrastructure.multirescnn import MultiResCnnClassifier
 from mediparse.infrastructure.word2vec import trained_vectors
 
@@ -343,3 +344,12 @@ def test_restored_state_gives_same_decision_function(
         trained.decision_function(corpus[0][80:]),
         restored.decision_function(corpus[0][80:]),
     )
+
+
+def test_parameter_count_matches_architecture(trained: MultiResCnnClassifier) -> None:
+    """Vektory (25 + 2)·8 = 216; větve 76·(8² + 8·4 + 4²) = 8512.
+
+    Biasy a projekce 6·(8 + 3·4 + 8·4) = 312; pozornost a výstup
+    2·(6·4)·5 + 5 = 245. Celkem 9285.
+    """
+    assert MultiResCnnModel("x", trained, None).parameter_count == 9285

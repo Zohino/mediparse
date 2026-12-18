@@ -74,6 +74,7 @@ class _FakePredictions:
 class _FakeClassifier:
     answer: tuple[Classification, ...]
     precision: ScorePrecision = ScorePrecision.DOUBLE
+    parameter_count: int = 42
     calls: list[tuple[str, ...]] = field(default_factory=list)
 
     def classify(

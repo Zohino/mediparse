@@ -31,6 +31,13 @@ class Artifact(Protocol):
         """Spočte otisk souboru."""
 
 
+class SizedArtifact(Artifact, Protocol):
+    """Artefakt s měřitelnou velikostí uložených souborů."""
+
+    def size_bytes(self) -> int:
+        """Vrátí součet velikostí souborů v bajtech."""
+
+
 class EnvironmentPreparation[C](Protocol):
     """Příprava prostředí podle konfigurace výpočtu."""
 

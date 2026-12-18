@@ -7,6 +7,11 @@ from unittest.mock import Mock
 
 import numpy as np
 import pytest
+from gensim.models import KeyedVectors
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import LinearSVC
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
@@ -16,8 +21,12 @@ from mediparse.infrastructure.branch_model import (
     BranchTrainers,
     SklearnBranchTrainer,
     TfidfModel,
+    Word2VecModel,
 )
+from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
+from mediparse.infrastructure.nb_svm import NbSvmClassifier
 from mediparse.infrastructure.sklearn_stage import SklearnStageScorer
+from mediparse.infrastructure.word2vec import Word2VecFeatures
 from tests.branch_support import branch_config, branch_training
 from tests.model_support import diagnosis_notes, parsed_training_config, separable_notes
 
@@ -120,3 +129,34 @@ def test_factory_preserves_seed_in_word2vec_scores(tmp_path: Path) -> None:
         results.append(fitted.scores(texts))
     assert results[0] == results[1]
     assert results[0] != results[2]
+
+
+@pytest.mark.parametrize(
+    ("estimator", "expected"),
+    [
+        (ComplementNbLogOdds, 33),
+        (LogisticRegression, 23),
+        (LinearSVC, 23),
+        (NbSvmClassifier, 38),
+    ],
+)
+def test_parameter_count_matches_hand_formula(estimator: type, expected: int) -> None:
+    """Tři IDF a pět klasifikátorů mají n + 5p naučených čísel."""
+    vectorizer = TfidfVectorizer()
+    matrix = vectorizer.fit_transform(["aa bb", "bb cc", "aa cc", "cc"])
+    models = {d: estimator().fit(matrix, [True, False, True, False]) for d in Diagnosis}
+    assert TfidfModel("x", vectorizer, models).parameter_count == expected
+
+
+def test_word2vec_parameter_count_includes_vectors_and_scaler() -> None:
+    """Čtyři dvourozměrné vektory, standardizace a pět SVM dávají 27."""
+    vectors = KeyedVectors(vector_size=2)
+    matrix = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0], [0.0, 0.0]])
+    vectors.add_vectors(["aa", "bb", "cc", "dd"], matrix)
+    scaler = StandardScaler().fit(matrix)
+    models = {
+        d: LinearSVC().fit(scaler.transform(matrix), [True, False, True, False])
+        for d in Diagnosis
+    }
+    model = Word2VecModel("x", Word2VecFeatures(vectors, scaler), None, models)
+    assert model.parameter_count == 27
