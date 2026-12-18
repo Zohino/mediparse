@@ -9,7 +9,7 @@ from unittest.mock import Mock
 import pyarrow.parquet as pq
 import pytest
 
-from mediparse.application.run_table import EvaluatedRow, RunTable
+from mediparse.application.run_table import EvaluatedRow, RunTable, verified_rows
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.run_table import RunTablePaths, run
@@ -141,3 +141,15 @@ def test_run_table_reads_public_results_in_guarded_environment(
 
     assert run(paths=paths) is ExitCode.OK
     assert paths.output.is_file()
+
+
+def test_verified_rows_keep_manifest_and_records() -> None:
+    """Sdílené ověření uchová načtený manifest i záznamy řádku."""
+    rows = _rows()
+    result = verified_rows(rows)
+    assert result[0].manifest == rows[0].manifest.read()
+    assert result[0].manifest.sha256 == "1" * 64
+    assert tuple(record.metrics for record in result[0].records) == METRIC_ROWS
+    assert (
+        tuple(record.metrics for record in result[1].records) == rows[1].metrics.read()
+    )
