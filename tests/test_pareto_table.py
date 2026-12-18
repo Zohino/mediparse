@@ -21,7 +21,13 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import StepBenchmark
 from mediparse.domain.pareto import ParetoRecord
+from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.entrypoints.pareto_table import ParetoTablePaths, run
 from mediparse.infrastructure.decision_rule_file import load_decision_rule
+from mediparse.infrastructure.file_digest import file_sha256
+from mediparse.infrastructure.json_file import write_model
+from mediparse.infrastructure.measurement_files import load_inference_costs
+from mediparse.infrastructure.metrics_table import ParquetMetricsTable
 from mediparse.infrastructure.pareto_table import PARETO_SCHEMA, ParquetParetoTable
 from mediparse.infrastructure.run_manifest_file import load_stage_tuning_manifest
 from tests.manifest_support import (
@@ -365,3 +371,102 @@ def test_pareto_schema_nullability_matches_record() -> None:
     assert {f.name for f in PARETO_SCHEMA if f.nullable} == {
         f.name for f in fields(ParetoRecord) if type(None) in get_args(hints[f.name])
     }
+
+
+def write_pareto_inputs(root: Path) -> ParetoTablePaths:
+    """Zapíše platný dvoufoldový experiment podle konvence cest.
+
+    Returns:
+        Cesty entrypointu k syntetickému experimentu.
+    """
+    row = pareto_row()
+    experiment = root / "experiment"
+    row_dir = experiment / "smoketest"
+    screening = root / "screening/classical_trials_manifest.json"
+    refinement = root / "refinement/classical_manifest.json"
+    rule = root / "rule.json"
+    write_model(rule, pareto_step(row).rule.read().value)
+    write_model(screening, row.screening.read().value)
+    write_model(
+        refinement,
+        row.refinement.read().value.model_copy(
+            update={"stage_manifest_sha256": file_sha256(screening)}
+        ),
+    )
+    metrics = row_dir / "metrics.parquet"
+    ParquetMetricsTable(metrics).write(row.evaluated.metrics.read())
+    evaluated_folds = []
+    for k, fold in enumerate(row.folds):
+        fold_dir = row_dir / f"fold-{k}"
+        training = fold.training_manifest.read().value.model_copy(
+            update={"refinement_sha256": file_sha256(refinement)}
+        )
+        training_path = fold_dir / "run_manifest.json"
+        write_model(training_path, training)
+        digest = file_sha256(training_path)
+        for name, value in [
+            ("training_costs", fold.training_costs.read().value),
+            ("inference_costs", fold.inference_costs.read().value),
+            ("inference_manifest", fold.inference_manifest.read().value),
+        ]:
+            changes = {"training_manifest_sha256": digest}
+            if name == "inference_manifest":
+                changes["decision_rule_sha256"] = file_sha256(rule)
+            write_model(fold_dir / f"{name}.json", value.model_copy(update=changes))
+        benchmarks = fold_dir / "benchmarks"
+        benchmarks.mkdir()
+        for name in ("train", "infer"):
+            (benchmarks / f"{name}_model.tsv").write_text(
+                "s\tmax_rss\tcpu_time\n100\t200\t10\n", encoding="utf-8"
+            )
+        evaluated_folds.append(
+            row.evaluated.manifest
+            .read()
+            .value.folds[k]
+            .model_copy(update={"training_manifest_sha256": digest})
+        )
+    write_model(
+        row_dir / "evaluation_manifest.json",
+        row.evaluated.manifest.read().value.model_copy(
+            update={
+                "metrics_sha256": file_sha256(metrics),
+                "folds": tuple(evaluated_folds),
+            }
+        ),
+    )
+    return ParetoTablePaths(
+        experiment=experiment,
+        results=root,
+        rows={"smoketest": "classical"},
+        folds=(0, 1),
+        rule=rule,
+        output=experiment / "pareto.parquet",
+    )
+
+
+def test_entrypoint_writes_pareto_and_refuses_foreign_costs(tmp_path: Path) -> None:
+    """Platný experiment se zapíše, náklady z jiného běhu se odmítnou."""
+    paths = write_pareto_inputs(tmp_path)
+    assert run(paths=paths) is ExitCode.OK
+    assert pq.read_table(paths.output).num_rows == 1
+    costs_path = paths.experiment / "smoketest/fold-1/inference_costs.json"
+    write_model(
+        costs_path,
+        load_inference_costs(costs_path).model_copy(
+            update={"training_manifest_sha256": "0" * 64}
+        ),
+    )
+    refused = replace(paths, output=tmp_path / "refused.parquet")
+    assert run(paths=refused) is ExitCode.REFUSED
+    assert not refused.output.exists()
+
+
+def test_pareto_table_reads_public_results_in_guarded_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Veřejné agregáty se čtou i v prostředí s aktivní stráží dat."""
+    paths = write_pareto_inputs(tmp_path)
+    monkeypatch.setenv("CI", "true")
+    assert not list(tmp_path.rglob("synthetic.json"))
+    assert run(paths=paths) is ExitCode.OK
+    assert paths.output.is_file()

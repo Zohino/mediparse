@@ -25,6 +25,9 @@
 !resources/synthetic/
 !resources/icd/
 !results/mimic/manifest.json
+!results/screening/classical_trials_manifest.json
+!results/screening/embeddings_trials_manifest.json
+!results/screening/networks_trials_manifest.json
 !results/refinement/classical_manifest.json
 !results/refinement/embeddings_manifest.json
 !results/refinement/networks_manifest.json

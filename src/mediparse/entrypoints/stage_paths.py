@@ -57,6 +57,15 @@ def refinement_manifest_path(stage: str, results: Path) -> Path:
     return results / f"refinement/{stage}_manifest.json"
 
 
+def screening_manifest_path(stage: str, results: Path) -> Path:
+    """Odvodí cestu veřejného manifestu screeningu.
+
+    Returns:
+        Cesta manifestu stupně pod výsledky.
+    """
+    return results / f"screening/{stage}_trials_manifest.json"
+
+
 @dataclass(frozen=True, kw_only=True)
 class StageTuningPaths:
     """Společná konvence vstupů a výstupů ladění."""
@@ -90,7 +99,7 @@ class StageTuningPaths:
             out=results / f"screening/{stage}_trials.parquet",
             predictions=data / f"screening/{stage}_trial_predictions.parquet",
             checkpoint=data / f"screening/{stage}_trials_checkpoint",
-            manifest=results / f"screening/{stage}_trials_manifest.json",
+            manifest=screening_manifest_path(stage, results),
             embeddings=data / "screening/embeddings",
             scratch=scratch,
         )

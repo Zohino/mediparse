@@ -112,3 +112,31 @@ rule run_table:
         code=code_fingerprint("workflow/scripts/run_table.py"),
     script:
         "../scripts/run_table.py"
+
+
+rule pareto_table:
+    input:
+        **stage_manifests(RUNS),
+        metrics=expand(rules.evaluate_model.output.metrics, row=RUNS),
+        evaluations=expand(rules.evaluate_model.output.manifest, row=RUNS),
+        training_manifests=expand(
+            rules.train_model.output.manifest, row=RUNS, fold=FOLDS
+        ),
+        training_costs=expand(rules.train_model.output.costs, row=RUNS, fold=FOLDS),
+        inference_costs=expand(rules.infer_model.output.costs, row=RUNS, fold=FOLDS),
+        inference_manifests=expand(
+            rules.infer_model.output.manifest, row=RUNS, fold=FOLDS
+        ),
+        training_benchmarks=expand(rules.train_model.benchmark, row=RUNS, fold=FOLDS),
+        inference_benchmarks=expand(rules.infer_model.benchmark, row=RUNS, fold=FOLDS),
+        rule="config/decision_rule.json",
+    output:
+        "<results>/experiment/pareto.parquet",
+    log:
+        "<logs>/experiment/pareto_table.log",
+    params:
+        rows=RUNS,
+        folds=FOLDS,
+        code=code_fingerprint("workflow/scripts/pareto_table.py"),
+    script:
+        "../scripts/pareto_table.py"

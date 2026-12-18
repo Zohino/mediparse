@@ -5,6 +5,7 @@ from mediparse.entrypoints.workflow_code import (
     experiment_runs,
     experiment_folds,
     row_stage_inputs,
+    stage_manifests,
     row_threads,
     row_gpus,
     row_declaration,
@@ -81,6 +82,7 @@ include: "rules/experiment.smk"
 rule experiment:
     input:
         runs=rules.run_table.output,
+        pareto=rules.pareto_table.output,
         inference=expand(rules.infer_model.output.inference, row=RUNS, fold=FOLDS),
 
 

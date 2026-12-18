@@ -32,11 +32,11 @@ ROW = "2413.04\t0:40:13\t33285.84\t37277.53\t32986.96\t33089.88\t0.00\t1915.30\t
 def test_step_benchmark(tmp_path: Path) -> None:
     """Hodnoty Snakemake jsou sekundy, CPU-sekundy a MiB."""
     path = tmp_path / "benchmark.tsv"
-    path.write_text(HEADER + ROW)
+    path.write_text(HEADER + ROW, encoding="utf-8")
     assert load_step_benchmark(path) == StepBenchmark(
         seconds=2413.04, cpu_seconds=2404.99, max_rss_mb=33285.84
     )
-    path.write_text("s\tmax_rss\tcpu_time\n1\tNA\tNA\n")
+    path.write_text("s\tmax_rss\tcpu_time\n1\tNA\tNA\n", encoding="utf-8")
     assert load_step_benchmark(path) == StepBenchmark(
         seconds=1, cpu_seconds=None, max_rss_mb=None
     )
@@ -49,7 +49,7 @@ def test_step_benchmark(tmp_path: Path) -> None:
 def test_invalid_benchmark(tmp_path: Path, text: str) -> None:
     """Více řádků, chybějící sloupec i nečíselný čas se odmítnou."""
     path = tmp_path / "invalid.tsv"
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
     with pytest.raises(InvalidInputError, match=str(path)):
         load_step_benchmark(path)
 
@@ -73,6 +73,6 @@ def test_measurement_loader_refuses_extra_field(
 ) -> None:
     """Cizí pole poruší schéma a hláška pojmenuje soubor."""
     path = tmp_path / "costs.json"
-    path.write_text(json.dumps(fields | {"foreign": 1}))
+    path.write_text(json.dumps(fields | {"foreign": 1}), encoding="utf-8")
     with pytest.raises(InvalidInputError, match=str(path)):
         load(path)

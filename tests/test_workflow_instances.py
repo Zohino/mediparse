@@ -46,7 +46,12 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
             for row in MATRIX_ROWS
             for template in row_templates
         }
-        | {f"{results}/experiment/runs.parquet", f"{logs}/experiment/run_table.log"}
+        | {
+            f"{results}/experiment/runs.parquet",
+            f"{logs}/experiment/run_table.log",
+            f"{results}/experiment/pareto.parquet",
+            f"{logs}/experiment/pareto_table.log",
+        }
     )
 
 
