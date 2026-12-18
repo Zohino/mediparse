@@ -5,10 +5,12 @@ from typing import Final
 
 from mediparse.domain.costs import (
     BatchThroughput,
+    ColdStart,
     GpuMeasurement,
     GpuUsage,
     InferenceCosts,
     LatencyPlan,
+    ModelSize,
     latency,
 )
 from mediparse.domain.diagnosis import Diagnosis
@@ -214,6 +216,17 @@ def inference_costs(
         Měření s pevnými hodnotami a dodanými zařízeními.
     """
     return InferenceCosts(
+        size=ModelSize(file_bytes=1, parameters=1),
+        cold_start=ColdStart(
+            load_seconds=0.0,
+            first_call_seconds=0.0,
+            gpu=GpuMeasurement(
+                seconds=0.0,
+                devices=tuple(
+                    gpu_usage().model_copy(update={"device": device}) for device in gpus
+                ),
+            ),
+        ),
         training_manifest_sha256="a" * 64,
         threads=2,
         plan=LatencyPlan(warmup=0, samples=1, seed=0),

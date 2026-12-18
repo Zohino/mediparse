@@ -83,8 +83,27 @@ class TrainingCosts(BaseModel):
     gpu: GpuMeasurement
 
 
+class ModelSize(BaseModel):
+    """Velikost uložených souborů a počet naučených čísel pro skórování."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    file_bytes: Annotated[int, Field(ge=1)]
+    parameters: Annotated[int, Field(ge=1)]
+
+
+class ColdStart(BaseModel):
+    """Načtení modelu a první volání s vlastním oknem GPU, bez importů."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    load_seconds: Annotated[float, Field(ge=0)]
+    first_call_seconds: Annotated[float, Field(ge=0)]
+    gpu: GpuMeasurement
+
+
 class InferenceCosts(BaseModel):
-    """Plán a agregovaná měření se strojem inference, bez textu a identifikátorů."""
+    """Velikost, studený start a zahřátá inference se strojem, bez textu a identifikátorů."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
@@ -97,6 +116,8 @@ class InferenceCosts(BaseModel):
         ),
     ]
     plan: LatencyPlan
+    size: ModelSize
+    cold_start: ColdStart
     latency: Latency
     batch: BatchThroughput
     hardware: Hardware
@@ -104,9 +125,10 @@ class InferenceCosts(BaseModel):
 
     @model_validator(mode="after")
     def _measurement_matches_hardware(self) -> Self:
-        if tuple(usage.device for usage in self.gpu.devices) != self.hardware.gpus:
-            msg = "Měřená zařízení musí odpovídat GPU hardwaru ve stejném pořadí."
-            raise ValueError(msg)
+        for gpu in (self.cold_start.gpu, self.gpu):
+            if tuple(usage.device for usage in gpu.devices) != self.hardware.gpus:
+                msg = "Měřená zařízení musí odpovídat GPU hardwaru ve stejném pořadí."
+                raise ValueError(msg)
         return self
 
 

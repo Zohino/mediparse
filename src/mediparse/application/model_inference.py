@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
-from mediparse.domain.costs import BatchThroughput, latency
+from mediparse.domain.costs import BatchThroughput, ColdStart, latency
 from mediparse.domain.evaluation import ensure_unique_keys
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.model_inference import (
@@ -36,8 +36,10 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class InferenceResult:
-    """Ověřené predikce vzorku s latencí zpráv a měřením celé dávky."""
+    """Ověřené predikce, parametry, studený start, latence a měření dávky."""
 
+    parameters: int
+    cold_start: ColdStart
     agreement: PredictionAgreement
     predictions: tuple[Prediction, ...]
     latency: Latency
@@ -65,13 +67,13 @@ class ModelInference:
     verification: VerificationSample
 
     def run(self) -> InferenceResult:
-        """Ověří a zapíše vzorek predikcí a změří celou dávku i zahřátou inferenci.
+        """Změří studený start, ověří vzorek a změří dávku i zahřátou inferenci.
 
         Pozice v hlášce nesouladu počítá pořadí ve vzorku, ne v predikcích tréninku.
 
         Returns:
             Ověřené predikce vzorku v pořadí tréninku, latence zpráv, čas dávky a HW
-            s měřením GPU okna dávky.
+            s měřením GPU obou oken, studený start a počet parametrů.
 
         Raises:
             InvalidInputError: Odložená zpráva nemá text v tabulce, predikce jsou
@@ -87,8 +89,8 @@ class ModelInference:
             # note_id nese subject_id pacienta MIMIC; hláška ani log ho nesmí nést.
             msg = f"Počet odložených zpráv bez textu ve vstupní tabulce: {missing}."
             raise InvalidInputError(msg)
-        classifier = self.model.load()
         note_ids = tuple(dict.fromkeys(item.note_id for item in expected))
+        classifier, cold_start = self._cold_start(texts[note_ids[0]])
         sampled = set(
             self._sample(note_ids, self.verification.notes, self.verification.seed)
         )
@@ -113,7 +115,27 @@ class ModelInference:
         )
         self.inference.write(predictions)
         return self._measure(
-            classifier, [texts[note_id] for note_id in note_ids], predictions, agreement
+            classifier,
+            [texts[note_id] for note_id in note_ids],
+            predictions,
+            agreement,
+            cold_start,
+        )
+
+    def _cold_start(self, text: str) -> tuple[TextClassifier, ColdStart]:
+        with self.hardware.observe() as observed:
+            started = self.clock.now()
+            classifier = self.model.load()
+            loaded = self.clock.now()
+            # Načtení sítě nastaví torch jedno vlákno; dřívější limit by se přepsal.
+            with self.threads.limit(self.thread_count):
+                called = self.clock.now()
+                classifier.classify([text])
+                answered = self.clock.now()
+        return classifier, ColdStart(
+            load_seconds=loaded - started,
+            first_call_seconds=answered - called,
+            gpu=observed.measurement(),
         )
 
     def _measure(
@@ -122,6 +144,7 @@ class ModelInference:
         texts: Sequence[str],
         predictions: tuple[Prediction, ...],
         agreement: PredictionAgreement,
+        cold_start: ColdStart,
     ) -> InferenceResult:
         with self.threads.limit(self.thread_count):
             # Dávka i jednotlivé zprávy měří ustálený provoz bez prvních alokací a cache.
@@ -141,6 +164,8 @@ class ModelInference:
             )
             measured_latency = self._measure_latency(classifier, texts)
         return InferenceResult(
+            classifier.parameter_count,
+            cold_start,
             agreement,
             predictions,
             measured_latency,

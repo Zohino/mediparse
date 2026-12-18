@@ -157,7 +157,12 @@ def test_classifies_only_held_out_notes() -> None:
 
     use_case.run()
 
-    assert classifier.calls == [("text c", "text a"), ("text c", "text a"), ("text a",)]
+    assert classifier.calls == [
+        ("text c",),
+        ("text c", "text a"),
+        ("text c", "text a"),
+        ("text a",),
+    ]
 
 
 def test_mismatch_raises_and_writes_nothing() -> None:
@@ -221,6 +226,7 @@ def test_writes_reloaded_predictions_in_training_order() -> None:
     result = use_case.run()
 
     assert classifier.calls == [
+        ("text c",),
         ("text c", "text a", "text b"),
         ("text c", "text a", "text b"),
         ("text a",),
@@ -252,8 +258,9 @@ def test_verifies_seeded_sample_in_training_order() -> None:
 
     result = use_case.run()
 
-    assert classifier.calls[0] == ("t18", "t11", "t07", "t06", "t04")
-    assert classifier.calls[1] == tuple(f"t{i:02}" for i in reversed(range(20)))
+    assert classifier.calls[0] == ("t19",)
+    assert classifier.calls[1] == ("t18", "t11", "t07", "t06", "t04")
+    assert classifier.calls[2] == tuple(f"t{i:02}" for i in reversed(range(20)))
     assert [(item.note_id, item.diagnosis) for item in sink.written[0]] == [
         (note_id, diagnosis)
         for note_id in ("19-DS-1", "12-DS-1", "8-DS-1", "7-DS-1", "5-DS-1")
@@ -267,7 +274,22 @@ def test_measures_batch_and_three_samples_after_warmup() -> None:
     """Dávka trvá 1 s, vzorky 0,1 / 0,3 / 0,2 s; warmup se nepočítá."""
     items = (*HELD_OUT, prediction("2-DS-1", score=2.0))
     answer = (*ANSWER, Classification(predicted=True, score=2.0))
-    clock = _FakeClock(iter([-1.0, 0.0, 0.0, 0.1, 0.125, 0.425, 0.425, 0.625]))
+    clock = _FakeClock(
+        iter([
+            -10.0,
+            -8.0,
+            -7.5,
+            -7.25,
+            -1.0,
+            0.0,
+            0.0,
+            0.1,
+            0.125,
+            0.425,
+            0.425,
+            0.625,
+        ])
+    )
     use_case, classifier, sink = _use_case(
         items=items,
         answer=answer,
@@ -277,12 +299,16 @@ def test_measures_batch_and_three_samples_after_warmup() -> None:
 
     result = use_case.run()
 
+    assert result.cold_start.load_seconds == pytest.approx(2.0, abs=0.0, rel=0.0)
+    assert result.cold_start.first_call_seconds == pytest.approx(0.25, abs=0.0, rel=0.0)
+    assert result.parameters == 42
     assert result.latency.samples == 3
     assert result.latency.p50_seconds == pytest.approx(0.2)
     assert result.latency.p95_seconds == pytest.approx(0.3)
     assert result.batch.notes == len(items)
     assert result.batch.seconds == pytest.approx(1.0)
     assert classifier.calls == [
+        ("text c",),
         ("text c", "text a", "text b"),
         ("text c",),
         ("text a",),
@@ -303,6 +329,7 @@ def test_warmup_cycles_and_samples_stop_at_note_count() -> None:
     assert result.latency.samples == len(HELD_OUT)
     assert result.batch.notes == len(HELD_OUT)
     assert classifier.calls == [
+        ("text c",),
         ("text c", "text a"),
         ("text c",),
         ("text a",),
@@ -330,6 +357,7 @@ def test_five_diagnoses_are_paired_by_key_and_each_text_measured_once() -> None:
     assert sink.written == [items]
     assert result.batch.notes == result.latency.samples == 2
     assert classifier.calls == [
+        ("text c",),
         ("text c", "text a"),
         ("text c",),
         ("text a",),
@@ -375,7 +403,7 @@ def test_latency_samples_seeded_random_notes(seed: int, expected: list[str]) -> 
         plan=LatencyPlan(warmup=0, samples=5, seed=seed),
     )
     use_case.run()
-    assert [call[0] for call in classifier.calls[2:]] == expected
+    assert [call[0] for call in classifier.calls[3:]] == expected
 
 
 def _recorded_run() -> tuple[list[object], InferenceResult]:
@@ -389,6 +417,12 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
         answer=(ANSWER[0],) * 5,
         plan=LatencyPlan(warmup=2, samples=3, seed=0),
     )
+    load = use_case.model.load
+
+    def recorded_load() -> TextClassifier:
+        events.append("load")
+        return load()
+
     classify = classifier.classify
 
     def recorded_classify(
@@ -424,6 +458,7 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
     cpu_times = iter([10.0, 12.5])
     result = replace(
         use_case,
+        model=SimpleNamespace(load=recorded_load),
         threads=SimpleNamespace(limit=thread_limit),
         hardware=SimpleNamespace(observe=observe),
         clock=SimpleNamespace(now=lambda: now("perf", repeat(0.0))),
@@ -432,20 +467,34 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
     return events, result.run()
 
 
-def test_verification_runs_before_measurement_threads() -> None:
-    """První klasifikace předchází limitu vláken, ostatní patří dovnitř."""
+def test_cold_start_precedes_verification_and_measurement() -> None:
+    """Načtení a první volání předcházejí ověření i měření zahřátého modelu."""
     events, _ = _recorded_run()
-    assert events[:2] == [("classify", 5), ("threads", 2)]
+    assert events[:12] == [
+        "hardware",
+        "perf",
+        "load",
+        "perf",
+        ("threads", 2),
+        "perf",
+        ("classify", 1),
+        "perf",
+        "threads-end",
+        "hardware-end",
+        ("classify", 5),
+        ("threads", 2),
+    ]
     assert events[-1] == "threads-end"
     assert (
         sum(isinstance(event, tuple) and event[0] == "classify" for event in events)
-        == 7
+        == 8
     )
 
 
 def test_hardware_window_covers_only_the_measured_batch() -> None:
     """Okno energie obaluje právě dávku a obě čtení obou hodin."""
     events, _ = _recorded_run()
+    events = events[10:]
     start, end = events.index("hardware"), events.index("hardware-end")
     assert events[start + 1 : end] == ["cpu", "perf", ("classify", 5), "perf", "cpu"]
     assert events[2:start] == [("classify", 1)] * 2

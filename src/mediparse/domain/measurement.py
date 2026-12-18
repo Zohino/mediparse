@@ -10,7 +10,12 @@ from pydantic import BaseModel, ConfigDict, Field
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mediparse.domain.costs import BatchThroughput, GpuMeasurement
+    from mediparse.domain.costs import (
+        BatchThroughput,
+        ColdStart,
+        GpuMeasurement,
+        InferenceCosts,
+    )
     from mediparse.domain.environment import Hardware
 
 
@@ -56,7 +61,6 @@ def gpu_memory_added_bytes(gpu: GpuMeasurement) -> int | None:
     Returns:
         Největší přírůstek v bajtech, bez GPU None.
     """
-    # Odečítáme klid; váhy načtené před oknem měření v tomto čísle nejsou.
     return max(
         (
             usage.memory_used_peak_bytes - usage.memory_used_start_bytes
@@ -97,3 +101,31 @@ def describe_machines(hardware: Sequence[Hardware]) -> str:
         devices = [f"{count}\u00d7 {name}" for name, count in sorted(counts.items())]
         machines.add(", ".join([machine.cpu_model, *devices]))
     return "; ".join(sorted(machines))
+
+
+def cold_start_seconds(cold_start: ColdStart) -> float:
+    """Sečte dobu načtení a prvního volání.
+
+    Returns:
+        Studený start v sekundách bez zapnutí limitu vláken.
+    """
+    return cold_start.load_seconds + cold_start.first_call_seconds
+
+
+def gpu_memory_with_model_bytes(costs: InferenceCosts) -> int | None:
+    """Vrátí největší přírůstek GPU včetně vah přes obě okna inference.
+
+    Returns:
+        Maximum po zařízeních v bajtech, bez GPU None.
+    """
+    # Váhy jsou v základu dávky; odečítáme proto stav před načtením modelu.
+    return max(
+        (
+            max(cold.memory_used_peak_bytes, batch.memory_used_peak_bytes)
+            - cold.memory_used_start_bytes
+            for cold, batch in zip(
+                costs.cold_start.gpu.devices, costs.gpu.devices, strict=True
+            )
+        ),
+        default=None,
+    )

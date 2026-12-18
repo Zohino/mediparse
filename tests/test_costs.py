@@ -159,3 +159,11 @@ def test_inference_requires_positive_threads() -> None:
     costs = inference_costs((), ()).model_dump() | {"threads": 0}
     with pytest.raises(ValidationError, match="threads"):
         InferenceCosts.model_validate(costs)
+
+
+def test_cold_start_requires_hardware_gpus() -> None:
+    """Okno studeného startu musí měřit právě zařízení hardwaru."""
+    costs = inference_costs((), ()).model_dump()
+    costs["cold_start"]["gpu"]["devices"] = (gpu_usage().model_dump(),)
+    with pytest.raises(ValidationError, match="zařízení"):
+        InferenceCosts.model_validate(costs)
