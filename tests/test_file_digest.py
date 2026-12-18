@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
@@ -20,6 +21,7 @@ from mediparse.infrastructure.file_digest import (
 from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 
@@ -108,15 +110,18 @@ def test_directory_digest_changes_with_content_and_name(
     assert directory_sha256(tmp_path) != before
 
 
+@pytest.mark.parametrize(
+    "operation", [directory_sha256, lambda path: DirectoryArtifact(path).size_bytes()]
+)
 @pytest.mark.parametrize("missing", [False, True])
 def test_missing_or_empty_directory_is_refused(
-    tmp_path: Path, *, missing: bool
+    tmp_path: Path, operation: Callable[[Path], object], *, missing: bool
 ) -> None:
     """Chybějící ani prázdný adresář není identita modelu."""
     with pytest.raises(
         InvalidInputError, match="neexistuje" if missing else "chybí nebo je prázdný"
     ):
-        directory_sha256(tmp_path / "missing" if missing else tmp_path)
+        operation(tmp_path / "missing" if missing else tmp_path)
 
 
 def test_unreadable_subdirectory_is_refused(tmp_path: Path) -> None:
@@ -133,3 +138,23 @@ def test_unreadable_subdirectory_is_refused(tmp_path: Path) -> None:
             directory_sha256(tmp_path)
     finally:
         locked.chmod(0o700)
+
+
+def test_directory_size_sums_nested_files(tmp_path: Path) -> None:
+    """Dva čtyřbajtové soubory a tři bajty v podadresáři dávají 11."""
+    (tmp_path / "a").write_bytes(b"alfa")
+    (tmp_path / "b").write_bytes(b"beta")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub/c").write_bytes(b"abc")
+    assert DirectoryArtifact(tmp_path).size_bytes() == 11
+
+
+def test_directory_size_translates_missing_file_with_directory_path(
+    tmp_path: Path,
+) -> None:
+    """Chybějící cíl odkazu při stat se odmítne s cestou adresáře modelu."""
+    (tmp_path / "model.json").symlink_to("missing")
+    with pytest.raises(
+        InvalidInputError, match=re.escape(f"Soubor {tmp_path} neexistuje")
+    ):
+        DirectoryArtifact(tmp_path).size_bytes()

@@ -25,6 +25,8 @@ from mediparse.domain.run_manifest import InferenceManifest, RunManifest
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import nvml_gpu
+from mediparse.infrastructure.branch_model import TfidfModel
+from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.note_table import ParquetNoteTable
@@ -315,6 +317,12 @@ def test_writes_aggregate_costs_with_measurement_plan(tmp_path: Path) -> None:
         row.note_id for row in ParquetPredictionTable(trained.predictions).read()
     })
     assert code is ExitCode.OK
+    assert written.size.file_bytes == sum(
+        item.stat().st_size for item in trained.model.rglob("*") if item.is_file()
+    )
+    loaded = BranchModelDirectory(trained.model).load()
+    assert isinstance(loaded.model, TfidfModel)
+    assert written.size.parameters == 11 * len(loaded.model.vectorizer.vocabulary_) + 5
     assert written.plan == LatencyPlan(warmup=10, samples=1000, seed=0)
     assert written.latency.samples == min(1000, count)
     assert written.batch.notes == count
@@ -352,24 +360,36 @@ def test_inference_records_visible_gpu_and_measurement(
         "ProcessThreads",
         lambda: SimpleNamespace(limit=recording_limit),
     )
-    closed = Event()
-
-    def result() -> GpuMeasurement:
-        assert closed.is_set(), "Náklady se smí číst až po uzavření okna."
-        return measurement
+    cold = GpuMeasurement(
+        seconds=1.0,
+        devices=(
+            GpuUsage(
+                device=device,
+                energy_joules=1.5,
+                memory_used_start_bytes=50,
+                memory_used_peak_bytes=250,
+            ),
+        ),
+    )
+    windows = iter((cold, measurement))
 
     @contextmanager
     def monitor(visible: str | None, order: str | None) -> Generator[SimpleNamespace]:
         assert visible is not None
         assert not visible
         assert order is None
+        window = next(windows)
+        closed = Event()
+
+        def result() -> GpuMeasurement:
+            assert closed.is_set(), "Náklady se smí číst až po uzavření okna."
+            return window
+
         try:
             yield SimpleNamespace(devices=(device,), measurement=result)
         finally:
             closed.set()
-        assert (tmp_path / "inference.parquet").exists(), (
-            "Inference musí běžet uvnitř okna."
-        )
+        assert (tmp_path / "inference.parquet").exists() == (window is measurement)
 
     monkeypatch.setattr(nvml_gpu, "gpu_monitor", monitor)
     code = _infer(trained, tmp_path)
@@ -380,13 +400,15 @@ def test_inference_records_visible_gpu_and_measurement(
     )
     assert costs.hardware.gpus == (device,)
     assert costs.gpu == measurement
-    assert limits == [2] == [costs.threads]
+    assert costs.cold_start.gpu == cold
+    assert limits == [2, 2]
+    assert costs.threads == 2
 
 
 def test_nvml_error_refuses_inference(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Chyba měření NVML ponechá ověřené predikce, náklady nezapíše."""
+    """Chyba NVML při studeném startu odmítne inferenci bez predikcí i nákladů."""
     trained = _train(tmp_path)
     monkeypatch.setattr(
         pynvml,
@@ -397,7 +419,7 @@ def test_nvml_error_refuses_inference(
     code = _infer(trained, tmp_path, cuda_visible_devices=None)
 
     assert code is ExitCode.REFUSED
-    assert (tmp_path / "inference.parquet").exists()
+    assert not (tmp_path / "inference.parquet").exists()
     assert not (tmp_path / "inference.costs.json").exists()
 
 

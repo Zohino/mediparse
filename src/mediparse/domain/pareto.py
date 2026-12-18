@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from statistics import mean, median
+from statistics import median
 from typing import TYPE_CHECKING, overload
 
-from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mediparse.domain.evaluation import DiagnosisMetrics
     from mediparse.domain.identity import RowId, StageName
 
 
@@ -33,7 +31,10 @@ class ParetoRecord:
     inference_notes_per_second: float | None
     inference_joules_per_note: float | None
     inference_max_rss_mb: float | None
-    inference_gpu_memory_added_bytes: float | None
+    inference_gpu_memory_with_model_bytes: float | None
+    inference_model_bytes: float
+    inference_parameters: float
+    inference_cold_start_seconds: float
     inference_machines: str
     inference_reference_machine: bool
     training_seconds: float
@@ -74,21 +75,3 @@ def fold_median(values: Sequence[float | None]) -> float | None:
         if None in values
         else float(median(value for value in values if value is not None))
     )
-
-
-# Modul evaluation patří do uzávěru tréninku; přesun sem drží jeho otisk beze změny.
-def macro_f1(metrics: Sequence[DiagnosisMetrics]) -> float:
-    """Spočítá průměr F1 kladné třídy přes právě pět diagnóz.
-
-    Returns:
-        Macro-F1 sloučených out-of-fold predikcí.
-
-    Raises:
-        InvalidInputError: Chybějící nebo opakovaná diagnóza.
-    """
-    if len(metrics) != len(Diagnosis) or {
-        metric.diagnosis for metric in metrics
-    } != set(Diagnosis):
-        msg = "Macro-F1 vyžaduje každou z pěti diagnóz právě jednou."
-        raise InvalidInputError(msg)
-    return mean(metric.decision.f1 for metric in metrics)

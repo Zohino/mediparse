@@ -26,11 +26,13 @@ test_that("Pareto kontrakt přijme nullable a odmítne chybějící sloupec, typ
 test_that("tabulka převádí sekundy na ms, paměť na GiB a zachovává nezměřeno", {
   data <- read_pareto(PARETO_FIXTURE)
   data$inference_latency_p95_seconds[2] <- NA_real_
+  data$inference_gpu_memory_with_model_bytes[1] <- 1.5 * 1024^3
   table <- pareto_table(data)
   expect_identical(table[["p95 (ms)"]], c("29,4", "–"))
   expect_identical(names(table), c("Řádek", "Macro-F1", "p50 (ms)", "p95 (ms)",
                                   "Zpráv/s", "J/zprávu", "RAM (GiB)", "VRAM (GiB)"))
   expect_identical(table[["RAM (GiB)"]], c("1,00", "–"))
+  expect_identical(table[["VRAM (GiB)"]], c("1,50", "–"))
   training <- pareto_training_table(data)
   expect_identical(names(training), c("Řádek", "Trénink (h)", "GPU-h", "kWh GPU",
                                      "RAM (GiB)", "VRAM (GiB)", "Ladění (h)", "Pokusy"))
@@ -66,13 +68,13 @@ test_that("graf rozliší šest překrývajících se řádků bez posunu hodnot
   expect_identical(plot$theme$text$family, "Libertinus Serif")
 })
 
-test_that("report zapíše tři tabulky, PDF a sidecary s původem", {
+test_that("report zapíše čtyři tabulky, PDF a sidecary s původem", {
   dir <- withr::local_tempdir()
   pareto_chain(dir)
   out <- file.path(dir, "out")
   result <- withVisible(write_pareto_report(dir, out))
   expect_false(result$visible)
-  outputs <- c("pareto.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf")
+  outputs <- c("pareto.tex", "pareto-model.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf")
   expect_setequal(basename(result$value), c(outputs, paste0(outputs, ".meta.json")))
   expect_true(all(file.exists(result$value)))
   for (name in outputs) {
@@ -87,4 +89,12 @@ test_that("report zapíše tři tabulky, PDF a sidecary s původem", {
   expect_true(any(grepl("LibertinusSerif", system2("pdffonts", shQuote(path), stdout = TRUE))))
   cat(" ", file = file.path(dir, "en-classical", "evaluation_manifest.json"), append = TRUE)
   expect_error(write_pareto_report(dir, out), "evaluation_manifest_sha256")
+})
+
+test_that("tabulka modelu převádí parametry na miliony a velikost na MiB", {
+  table <- pareto_model_table(read_pareto(PARETO_FIXTURE))
+  expect_identical(names(table), c("Řádek", "Parametry (mil.)", "Model (MiB)", "Studený start (s)"))
+  expect_identical(table[["Parametry (mil.)"]], c("1,50", "2,00"))
+  expect_identical(table[["Model (MiB)"]], c("2,00", "512"))
+  expect_identical(table[["Studený start (s)"]], c("1,25", "3,50"))
 })

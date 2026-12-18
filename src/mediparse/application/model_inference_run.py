@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.model_inference import ModelInference
-from mediparse.domain.costs import InferenceCosts
+from mediparse.domain.costs import InferenceCosts, ModelSize
 from mediparse.domain.model_inference import VERIFICATION_SAMPLE
 from mediparse.domain.run_manifest import InferenceManifest, ensure_lineage
 
@@ -29,6 +29,7 @@ if TYPE_CHECKING:
         EnvironmentPreparation,
         LoadedInput,
         ManifestSink,
+        SizedArtifact,
     )
     from mediparse.domain.decision_rule import DecisionRule
     from mediparse.domain.run_manifest import RunManifest
@@ -63,7 +64,7 @@ class ModelInferenceRun:
     threads: MeasurementThreads
     thread_count: int
     random_source: Callable[[int], Random]
-    model_file: Artifact
+    model_file: SizedArtifact
     costs: ManifestSink[InferenceCosts]
 
     def run(self) -> None:
@@ -110,6 +111,11 @@ class ModelInferenceRun:
         inferred = step.run()
         self.costs.write(
             InferenceCosts(
+                size=ModelSize(
+                    file_bytes=self.model_file.size_bytes(),
+                    parameters=inferred.parameters,
+                ),
+                cold_start=inferred.cold_start,
                 plan=rule.value.latency,
                 training_manifest_sha256=training.sha256,
                 threads=self.thread_count,

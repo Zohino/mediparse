@@ -97,6 +97,15 @@ class ThresholdedClassifier:
         """
         return self.model.precision
 
+    @property
+    def parameter_count(self) -> int:
+        """Vrátí počet naučených čísel čtených při skórování.
+
+        Returns:
+            Počet parametrů bez rozhodovacích prahů.
+        """
+        return self.model.parameter_count
+
     def classify(
         self, texts: Sequence[str]
     ) -> tuple[Mapping[Diagnosis, Classification], ...]:

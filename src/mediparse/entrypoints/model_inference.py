@@ -83,7 +83,7 @@ def run(  # ruff: ignore[too-many-arguments]
     cuda_visible_devices: str | None,
     cuda_device_order: str | None,
 ) -> ExitCode:
-    """Složí inferenci z adaptérů, zapíše predikce a agregované náklady s HW stroje.
+    """Složí inferenci z adaptérů, zapíše predikce, velikost, studený start a zahřáté náklady s HW.
 
     Returns:
         OK po zápisu predikcí, nákladů a manifestu; REFUSED pro neplatný vstup, nesoulad

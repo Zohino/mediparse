@@ -37,20 +37,24 @@ def directory_sha256(path: Path) -> str:
     Raises:
         InvalidInputError: Adresář chybí, je prázdný nebo jej nelze přečíst.
     """
+    return listing_sha256([
+        (item.relative_to(path).as_posix(), file_sha256(item))
+        for item in _directory_files(path)
+    ])
 
+
+def _directory_files(path: Path) -> list[Path]:
     def raise_walk_error(error: OSError) -> None:
         raise error
 
     files = []
     with input_errors(path):
         for root, _, names in path.walk(on_error=raise_walk_error):
-            for name in names:
-                item = root / name
-                files.append((item.relative_to(path).as_posix(), file_sha256(item)))
+            files.extend(root / name for name in names)
     if not files:
         msg = f"Adresář {path} chybí nebo je prázdný."
         raise InvalidInputError(msg)
-    return listing_sha256(files)
+    return files
 
 
 @dataclass(frozen=True)
@@ -115,3 +119,12 @@ class DirectoryArtifact:
             Hexadecimální SHA-256 výpisu.
         """
         return directory_sha256(self.path)
+
+    def size_bytes(self) -> int:
+        """Sečte velikosti všech souborů modelu.
+
+        Returns:
+            Velikost v bajtech.
+        """
+        with input_errors(self.path):
+            return sum(item.stat().st_size for item in _directory_files(self.path))

@@ -58,6 +58,15 @@ EVALUATION_FAMILIES: Final = {
 }
 
 
+def _classifier_parameters(model: BaseEstimator) -> int:
+    if isinstance(model, ComplementNbLogOdds):
+        return model.model_.feature_log_prob_.size
+    if isinstance(model, NbSvmClassifier):
+        return model.r_.size + model.coef_.size + model.intercept_.size
+    linear = cast("LogisticRegression | LinearSVC", model)
+    return linear.coef_.size + linear.intercept_.size
+
+
 def _family_scores(
     classifiers: Mapping[Diagnosis, BaseEstimator], matrix: object
 ) -> dict[Diagnosis, tuple[float, ...]]:
@@ -78,6 +87,18 @@ class TfidfModel:
     branch: str
     vectorizer: TfidfVectorizer
     classifiers: Mapping[Diagnosis, BaseEstimator]
+
+    @property
+    def parameter_count(self) -> int:
+        """Vrátí počet naučených čísel čtených při skórování.
+
+        Returns:
+            Počet parametrů bez rozhodovacích prahů.
+        """
+        # IDF čte vectorizer i před NB-SVM, které pak použije jen přítomnost.
+        return self.vectorizer.idf_.size + sum(
+            _classifier_parameters(model) for model in self.classifiers.values()
+        )
 
     def scores(self, texts: Sequence[str]) -> Mapping[Diagnosis, tuple[float, ...]]:
         """Vrátí skóre pěti diagnóz.
@@ -100,6 +121,20 @@ class Word2VecModel:
     normalization: TextNormalization | None
     classifiers: Mapping[Diagnosis, BaseEstimator]
 
+    @property
+    def parameter_count(self) -> int:
+        """Vrátí počet naučených čísel čtených při skórování.
+
+        Returns:
+            Počet parametrů bez rozhodovacích prahů.
+        """
+        return (
+            self.features.vectors.vectors.size
+            + cast("np.ndarray", self.features.scaler.mean_).size
+            + cast("np.ndarray", self.features.scaler.scale_).size
+            + sum(_classifier_parameters(model) for model in self.classifiers.values())
+        )
+
     def scores(self, texts: Sequence[str]) -> Mapping[Diagnosis, tuple[float, ...]]:
         """Vrátí skóre ze standardizovaných průměrů slov.
 
@@ -120,6 +155,15 @@ class MultiResCnnModel:
     branch: str
     model: MultiResCnnClassifier
     normalization: TextNormalization | None
+
+    @property
+    def parameter_count(self) -> int:
+        """Vrátí počet naučených čísel čtených při skórování.
+
+        Returns:
+            Počet parametrů bez rozhodovacích prahů.
+        """
+        return sum(parameter.numel() for parameter in self.model.model_.parameters())
 
     def scores(self, texts: Sequence[str]) -> Mapping[Diagnosis, tuple[float, ...]]:
         """Vrátí logity pěti výstupů sítě.

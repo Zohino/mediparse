@@ -159,3 +159,30 @@ def test_inference_requires_positive_threads() -> None:
     costs = inference_costs((), ()).model_dump() | {"threads": 0}
     with pytest.raises(ValidationError, match="threads"):
         InferenceCosts.model_validate(costs)
+
+
+def test_cold_start_requires_hardware_gpus() -> None:
+    """Okno studeného startu musí měřit právě zařízení hardwaru."""
+    costs = inference_costs((), ()).model_dump()
+    costs["cold_start"]["gpu"]["devices"] = (gpu_usage().model_dump(),)
+    with pytest.raises(ValidationError, match="zařízení"):
+        InferenceCosts.model_validate(costs)
+
+
+@pytest.mark.parametrize(
+    ("section", "field", "value"),
+    [
+        ("size", "file_bytes", 0),
+        ("size", "parameters", 0),
+        ("cold_start", "load_seconds", -1.0),
+        ("cold_start", "first_call_seconds", -1.0),
+    ],
+)
+def test_inference_requires_valid_size_and_cold_start(
+    section: str, field: str, value: float
+) -> None:
+    """Velikost i počet parametrů jsou kladné, časy studeného startu nezáporné."""
+    costs = inference_costs((), ()).model_dump()
+    costs[section][field] = value
+    with pytest.raises(ValidationError, match=field):
+        InferenceCosts.model_validate(costs)
