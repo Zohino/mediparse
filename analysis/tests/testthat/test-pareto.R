@@ -91,8 +91,7 @@ test_that("report zapíše čtyři tabulky, PDF a sidecary s původem", {
   expect_error(write_pareto_report(dir, out), "evaluation_manifest_sha256")
 })
 
-
-test_that("tabulka modelu převádí parametry na miliony, velikost na MiB a sčítá studený start", {
+test_that("tabulka modelu převádí parametry na miliony a velikost na MiB", {
   table <- pareto_model_table(read_pareto(PARETO_FIXTURE))
   expect_identical(names(table), c("Řádek", "Parametry (mil.)", "Model (MiB)", "Studený start (s)"))
   expect_identical(table[["Parametry (mil.)"]], c("1,50", "2,00"))
