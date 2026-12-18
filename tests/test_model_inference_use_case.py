@@ -439,13 +439,19 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
         finally:
             events.append("threads-end")
 
+    measurements = iter((
+        GpuMeasurement(seconds=0.5, devices=()),
+        GpuMeasurement(seconds=1.0, devices=()),
+    ))
+
     @contextmanager
     def observe() -> Generator[SimpleNamespace]:
         events.append("hardware")
+        measurement = next(measurements)
         try:
             yield SimpleNamespace(
                 hardware=training_manifest().hardware,
-                measurement=lambda: GpuMeasurement(seconds=1.0, devices=()),
+                measurement=lambda: measurement,
             )
         finally:
             events.append("hardware-end")
@@ -499,6 +505,14 @@ def test_hardware_window_covers_only_the_measured_batch() -> None:
     assert events[start + 1 : end] == ["cpu", "perf", ("classify", 5), "perf", "cpu"]
     assert events[2:start] == [("classify", 1)] * 2
     assert events[end + 1 : -1] == ["perf", ("classify", 1), "perf"] * 3
+
+
+def test_result_carries_hardware_and_batch_gpu_measurement() -> None:
+    """Výsledek nese hardware a odliší okna 0,5 s studeného startu a 1 s dávky."""
+    _, result = _recorded_run()
+    assert result.hardware == training_manifest().hardware
+    assert result.cold_start.gpu.seconds == pytest.approx(0.5, abs=0.0, rel=0.0)
+    assert result.gpu.seconds == pytest.approx(1.0, abs=0.0, rel=0.0)
 
 
 def test_batch_cpu_seconds_from_cpu_clock() -> None:
