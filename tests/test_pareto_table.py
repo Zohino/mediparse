@@ -214,20 +214,14 @@ def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> Non
     ]
 
 
-def _with_inference_costs(row: ParetoRow, **changes: object) -> ParetoRow:
-    fold = row.folds[1]
-    costs = fold.inference_costs.read().value.model_copy(update=changes)
-    return replace(
-        row, folds=(row.folds[0], replace(fold, inference_costs=FixedInput(costs)))
-    )
-
-
 def test_missing_inference_energy_propagates() -> None:
     """Chybějící čítač jediného foldu znamená nezměřenou energii řádku."""
     row = pareto_row()
     gpu = row.folds[1].inference_costs.read().value.gpu
-    row = _with_inference_costs(
+    row = _changed_fold_input(
         row,
+        "inference_costs",
+        index=1,
         gpu=gpu.model_copy(
             update={
                 "devices": (gpu.devices[0].model_copy(update={"energy_joules": None}),)
@@ -243,8 +237,11 @@ def test_foreign_cpu_is_not_reference_machine() -> None:
     """Odlišné CPU jediného foldu označí celý řádek jako nereferenční."""
     row = pareto_row()
     hardware = row.folds[1].inference_costs.read().value.hardware
-    row = _with_inference_costs(
-        row, hardware=hardware.model_copy(update={"cpu_model": "other"})
+    row = _changed_fold_input(
+        row,
+        "inference_costs",
+        index=1,
+        hardware=hardware.model_copy(update={"cpu_model": "other"}),
     )
     step, _ = pareto_step(row)
     (result,) = step.run()
