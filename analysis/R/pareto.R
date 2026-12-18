@@ -92,7 +92,7 @@ write_pareto_report <- function(experiment_dir, out_dir) {
     export_table(table, col.names = names(table), align = paste0("l", strrep("r", ncol(table) - 1)),
                  label = "pareto", widths = c(20, 11, 10, 10, 11, 11, 11, 16), dir = out_dir, indent = FALSE)
     export_table(training, col.names = names(training), align = paste0("l", strrep("r", ncol(training) - 1)),
-                 label = "pareto-training", widths = c(20, 11, 9, 10, 11, 16, 12, 11), dir = out_dir, indent = FALSE)
+                 label = "pareto-training", widths = c(20, 11, 10, 9, 11, 16, 12, 11), dir = out_dir, indent = FALSE)
     export_table(hardware, col.names = names(hardware), align = strrep("l", ncol(hardware)),
                  label = "pareto-hardware", widths = c(22, 24, 18, 22, 14), dir = out_dir, indent = FALSE)
     export_figure(pareto_figure(pareto), height_cm = 10, label = "pareto", dir = out_dir)
