@@ -26,7 +26,7 @@ def test_fold_median(values: list[float | None], expected: float | None) -> None
 
 def test_empty_median_is_refused() -> None:
     """Bez foldů neexistuje medián."""
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match="Medián vyžaduje alespoň jeden fold"):
         fold_median([])
 
 
@@ -40,7 +40,10 @@ def test_macro_f1_requires_each_diagnosis_once() -> None:
     )
     assert macro_f1(metrics) == pytest.approx(0.8)
     for invalid in (metrics[:4], (*metrics[:4], metrics[0])):
-        with pytest.raises(InvalidInputError):
+        with pytest.raises(
+            InvalidInputError,
+            match="Macro-F1 vyžaduje každou z pěti diagnóz právě jednou",
+        ):
             macro_f1(invalid)
 
 
@@ -53,6 +56,7 @@ def test_macro_f1_requires_each_diagnosis_once() -> None:
         ),
         ([("C", ("Y", "X", "Y"))], "C, 1\u00d7 X, 2\u00d7 Y"),
         ([("D", ())], "D"),
+        ([("C", ("X", "Y", "X"))], "C, 2\u00d7 X, 1\u00d7 Y"),
     ],
 )
 def test_describe_machines(
