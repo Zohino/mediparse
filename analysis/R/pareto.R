@@ -69,19 +69,13 @@ write_pareto_report <- function(experiment_dir, out_dir) {
   pareto <- read_pareto(pareto_path)
   evaluations <- ensure_runs_lineage(pareto, experiment_dir)
   outputs <- file.path(out_dir, c("pareto.tex", "pareto-hardware.tex", "pareto.pdf"))
-  sidecars <- paste0(outputs, ".meta.json")
-  # Starý sidecar by při selhání exportu nepravdivě popisoval nový soubor.
-  unlink(c(outputs, sidecars))
-  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-  tables <- list(pareto = pareto_table(pareto), `pareto-hardware` = pareto_hardware_table(pareto))
-  for (label in names(tables)) {
-    table <- tables[[label]]
-    export_table(table, col.names = names(table),
-                 align = if (label == "pareto") paste0("l", strrep("r", ncol(table) - 1)) else "lllll",
-                 label = label, widths = NULL, dir = out_dir)
-  }
-  export_figure(pareto_figure(pareto), height_cm = 10, label = "pareto", dir = out_dir)
-  for (output in outputs) write_sidecar(output, pareto_path, evaluations)
-  # Neotevíráme výchozí pdf() automatickým vypsáním ggplotu z Rscriptu.
-  invisible(c(outputs, sidecars))
+  table <- pareto_table(pareto)
+  hardware <- pareto_hardware_table(pareto)
+  export_with_sidecars(outputs, pareto_path, evaluations, function() {
+    export_table(table, col.names = names(table), align = paste0("l", strrep("r", ncol(table) - 1)),
+                 label = "pareto", widths = NULL, dir = out_dir)
+    export_table(hardware, col.names = names(hardware), align = strrep("l", ncol(hardware)),
+                 label = "pareto-hardware", widths = NULL, dir = out_dir)
+    export_figure(pareto_figure(pareto), height_cm = 10, label = "pareto", dir = out_dir)
+  })
 }

@@ -71,16 +71,11 @@ write_runs_report <- function(experiment_dir, out_dir, candidates_path) {
   table <- runs_table(runs, labels)
   plot <- runs_figure(runs, labels)
   outputs <- file.path(out_dir, c("runs.tex", "runs.pdf"))
-  sidecars <- paste0(outputs, ".meta.json")
-  # Starý sidecar by při selhání exportu nepravdivě popisoval nový soubor.
-  unlink(c(outputs, sidecars))
-  dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-  # Návratový markdown patří Quarto; report potřebuje jen zapsaný fragment LaTeXu.
-  export_table(table, col.names = names(table), align = "llrrrrrrrr",
-               label = "runs", widths = NULL, dir = out_dir)
-  export_figure(plot, height_cm = 2 + 4 * ceiling(length(unique(runs$row_id)) / 2),
-                label = "runs", dir = out_dir)
-  for (output in outputs) write_sidecar(output, runs_path, evaluations)
-  # Vypsání ggplotu v Rscriptu by otevřelo výchozí pdf() bez písma práce.
-  invisible(c(outputs, sidecars))
+  export_with_sidecars(outputs, runs_path, evaluations, function() {
+    # Návratový markdown patří Quarto; report potřebuje jen zapsaný fragment LaTeXu.
+    export_table(table, col.names = names(table), align = "llrrrrrrrr",
+                 label = "runs", widths = NULL, dir = out_dir)
+    export_figure(plot, height_cm = 2 + 4 * ceiling(length(unique(runs$row_id)) / 2),
+                  label = "runs", dir = out_dir)
+  })
 }
