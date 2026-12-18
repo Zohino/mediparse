@@ -20,7 +20,7 @@ def load_training_costs(path: Path) -> TrainingCosts:
     """Načte měření GPU tréninku s přísným schématem.
 
     Returns:
-        Načte měření GPU tréninku s přísným schématem.
+        Validované náklady tréninku.
     """
     return parse_file(path, TrainingCosts.model_validate_json)
 
@@ -29,7 +29,7 @@ def load_inference_costs(path: Path) -> InferenceCosts:
     """Načte měření inference s přísným schématem.
 
     Returns:
-        Načte měření inference s přísným schématem.
+        Validované náklady inference.
     """
     return parse_file(path, InferenceCosts.model_validate_json)
 
@@ -38,7 +38,7 @@ def load_inference_manifest(path: Path) -> InferenceManifest:
     """Načte původ inference s přísným schématem.
 
     Returns:
-        Načte původ inference s přísným schématem.
+        Validovaný manifest inference.
     """
     return parse_file(path, InferenceManifest.model_validate_json)
 

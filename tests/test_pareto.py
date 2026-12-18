@@ -59,15 +59,16 @@ def test_describe_machines(
     machines: list[tuple[str, tuple[str, ...]]], expected: str
 ) -> None:
     """Popis zachová párování CPU a GPU, setřídí stroje a sloučí opakování."""
-    hardware = [
-        training_manifest().hardware.model_copy(
-            update={
-                "cpu_model": cpu,
-                "gpus": tuple(
-                    GpuDevice(name=name, memory_total_bytes=1000) for name in gpus
-                ),
-            }
+    hardware = []
+    for cpu, gpus in machines:
+        hardware.append(
+            training_manifest().hardware.model_copy(
+                update={
+                    "cpu_model": cpu,
+                    "gpus": tuple(
+                        GpuDevice(name=name, memory_total_bytes=1000) for name in gpus
+                    ),
+                }
+            )
         )
-        for cpu, gpus in machines
-    ]
     assert describe_machines(hardware) == expected

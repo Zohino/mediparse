@@ -53,11 +53,7 @@ class ParquetParetoTable:
 
     def write(self, records: Sequence[ParetoRecord]) -> None:
         """Zapíše záznamy v pořadí vstupů."""
-        write_table(
-            self.path,
-            {
-                name: [getattr(record, name) for record in records]
-                for name in PARETO_SCHEMA.names
-            },
-            PARETO_SCHEMA,
-        )
+        columns = {}
+        for name in PARETO_SCHEMA.names:
+            columns[name] = [getattr(record, name) for record in records]
+        write_table(self.path, columns, PARETO_SCHEMA)

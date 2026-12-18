@@ -50,7 +50,7 @@ def pareto_row() -> ParetoRow:
     """Dva foldy s nezávisle spočítanými náklady z briefu.
 
     Returns:
-        Dva foldy s nezávisle spočítanými náklady z briefu.
+        Řádek s úplným řetězem otisků a dvěma měřeními.
     """
     rule = load_decision_rule(REPOSITORY / "config/decision_rule.json")
     usage = gpu_usage().model_copy(
@@ -149,7 +149,7 @@ def pareto_step(row: ParetoRow) -> ParetoTable:
     """Složí use case s pravidlem referenčního stroje a dvojníkem zápisu.
 
     Returns:
-        Složí use case s pravidlem referenčního stroje a dvojníkem zápisu.
+        Use case s pevným otiskem pravidla a dvojníkem zapisovače.
     """
     return ParetoTable(
         (row,),

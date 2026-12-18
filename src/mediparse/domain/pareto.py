@@ -71,7 +71,11 @@ def fold_median(values: Sequence[float | None]) -> float | None:
         msg = "Medián vyžaduje alespoň jeden fold."
         raise InvalidInputError(msg)
     # Nezměřený fold nesmí tiše zmizet z popisného srovnání.
-    return None if None in values else float(median(v for v in values if v is not None))
+    return (
+        None
+        if None in values
+        else float(median(value for value in values if value is not None))
+    )
 
 
 def macro_f1(metrics: Sequence[DiagnosisMetrics]) -> float:
@@ -83,19 +87,19 @@ def macro_f1(metrics: Sequence[DiagnosisMetrics]) -> float:
     Raises:
         InvalidInputError: Chybějící nebo opakovaná diagnóza.
     """
-    if len(metrics) != len(Diagnosis) or {m.diagnosis for m in metrics} != set(
-        Diagnosis
-    ):
+    if len(metrics) != len(Diagnosis) or {
+        metric.diagnosis for metric in metrics
+    } != set(Diagnosis):
         msg = "Macro-F1 vyžaduje každou z pěti diagnóz právě jednou."
         raise InvalidInputError(msg)
-    return mean(m.decision.f1 for m in metrics)
+    return mean(metric.decision.f1 for metric in metrics)
 
 
 def describe_machines(hardware: Sequence[Hardware]) -> str:
     """Popíše unikátní stroje s GPU seskupenými podle jména.
 
     Returns:
-        Popíše unikátní stroje s GPU seskupenými podle jména.
+        Seřazené unikátní popisy CPU s počty jednotlivých GPU.
     """
     machines = set()
     for machine in hardware:

@@ -195,7 +195,7 @@ def gpu_usage(energy: float | None = 3.5, peak: int = 300) -> GpuUsage:
     """Sestaví syntetické měření pro testy nákladů.
 
     Returns:
-        Sestaví syntetické měření pro testy nákladů.
+        Měření s pevnými hodnotami a dodanými zařízeními.
     """
     return GpuUsage(
         device=GpuDevice(name="Fake GPU", memory_total_bytes=1000),
@@ -211,7 +211,7 @@ def inference_costs(
     """Sestaví syntetické měření pro testy nákladů.
 
     Returns:
-        Sestaví syntetické měření pro testy nákladů.
+        Měření s pevnými hodnotami a dodanými zařízeními.
     """
     return InferenceCosts(
         training_manifest_sha256="a" * 64,
@@ -234,7 +234,7 @@ def inference_manifest() -> InferenceManifest:
     """Sestaví syntetický manifest inference s pevným otiskem.
 
     Returns:
-        Sestaví syntetický manifest inference s pevným otiskem.
+        Manifest s pevným syntetickým prostředím a otisky.
     """
     return InferenceManifest(
         training_manifest_sha256="b" * 64,

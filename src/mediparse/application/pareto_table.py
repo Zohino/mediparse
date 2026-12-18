@@ -97,8 +97,10 @@ def _record(
     row: ParetoRow, verified: VerifiedRow, rule: Loaded[DecisionRule]
 ) -> ParetoRecord:
     evaluation = verified.manifest.value
-    trainings = tuple(f.training_manifest.read() for f in row.folds)
-    ensure_row_folds(tuple(t.value for t in trainings), len(evaluation.folds))
+    trainings = tuple(fold.training_manifest.read() for fold in row.folds)
+    ensure_row_folds(
+        tuple(training.value for training in trainings), len(evaluation.folds)
+    )
     refinement = row.refinement.read()
     screening = row.screening.read()
     ensure_lineage(
@@ -137,8 +139,8 @@ def _record(
         )
         training_costs.append(costs.value)
         inference_costs.append(inference.value)
-    train_benchmarks = [f.training_benchmark.read().value for f in row.folds]
-    infer_benchmarks = [f.inference_benchmark.read().value for f in row.folds]
+    train_benchmarks = [fold.training_benchmark.read().value for fold in row.folds]
+    infer_benchmarks = [fold.inference_benchmark.read().value for fold in row.folds]
     energies = []
     training_energies = []
     for inference, training in zip(inference_costs, training_costs, strict=True):
@@ -161,33 +163,47 @@ def _record(
         dataset_sha256=evaluation.dataset_sha256,
         split_sha256=evaluation.split_sha256,
         inference_latency_p50_seconds=fold_median([
-            c.latency.p50_seconds for c in inference_costs
+            costs.latency.p50_seconds for costs in inference_costs
         ]),
         inference_latency_p95_seconds=fold_median([
-            c.latency.p95_seconds for c in inference_costs
+            costs.latency.p95_seconds for costs in inference_costs
         ]),
         inference_notes_per_second=fold_median([
-            throughput(c.batch) for c in inference_costs
+            throughput(costs.batch) for costs in inference_costs
         ]),
         inference_joules_per_note=fold_median(energies),
         # Celý krok zahrnuje i ověření shody; RAM inference je horní mez.
-        inference_max_rss_mb=fold_median([b.max_rss_mb for b in infer_benchmarks]),
-        inference_gpu_memory_added_bytes=fold_median([
-            gpu_memory_added_bytes(c.gpu) for c in inference_costs
+        inference_max_rss_mb=fold_median([
+            benchmark.max_rss_mb for benchmark in infer_benchmarks
         ]),
-        inference_machines=describe_machines([c.hardware for c in inference_costs]),
+        inference_gpu_memory_added_bytes=fold_median([
+            gpu_memory_added_bytes(costs.gpu) for costs in inference_costs
+        ]),
+        inference_machines=describe_machines([
+            costs.hardware for costs in inference_costs
+        ]),
         inference_reference_machine=all(
-            rule.value.is_reference_machine(c.hardware) for c in inference_costs
+            rule.value.is_reference_machine(costs.hardware) for costs in inference_costs
         ),
-        training_seconds=fold_median([b.seconds for b in train_benchmarks]),
-        training_cpu_seconds=fold_median([b.cpu_seconds for b in train_benchmarks]),
-        training_max_rss_mb=fold_median([b.max_rss_mb for b in train_benchmarks]),
-        training_gpu_hours=fold_median([gpu_hours(c.gpu) for c in training_costs]),
+        training_seconds=fold_median([
+            benchmark.seconds for benchmark in train_benchmarks
+        ]),
+        training_cpu_seconds=fold_median([
+            benchmark.cpu_seconds for benchmark in train_benchmarks
+        ]),
+        training_max_rss_mb=fold_median([
+            benchmark.max_rss_mb for benchmark in train_benchmarks
+        ]),
+        training_gpu_hours=fold_median([
+            gpu_hours(costs.gpu) for costs in training_costs
+        ]),
         training_gpu_energy_kwh=fold_median(training_energies),
         training_gpu_memory_added_bytes=fold_median([
-            gpu_memory_added_bytes(c.gpu) for c in training_costs
+            gpu_memory_added_bytes(costs.gpu) for costs in training_costs
         ]),
-        training_machines=describe_machines([t.value.hardware for t in trainings]),
+        training_machines=describe_machines([
+            training.value.hardware for training in trainings
+        ]),
         tuning_trials=screening.value.completed_trials
         + refinement.value.completed_trials,
         # Součet časů pokusů, při souběhu nejde o čas na hodinách.
