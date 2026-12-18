@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.run_table import EvaluatedRow, VerifiedRow, verified_rows
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import (
     gpu_energy_joules,
     gpu_hours,
@@ -98,9 +99,13 @@ def _record(
 ) -> ParetoRecord:
     evaluation = verified.manifest.value
     trainings = tuple(fold.training_manifest.read() for fold in row.folds)
-    ensure_row_folds(
-        tuple(training.value for training in trainings), len(evaluation.folds)
-    )
+    try:
+        ensure_row_folds(
+            tuple(training.value for training in trainings), len(evaluation.folds)
+        )
+    except InvalidInputError as error:
+        msg = f"{verified.manifest.source}: {error}"
+        raise InvalidInputError(msg) from error
     refinement = row.refinement.read()
     screening = row.screening.read()
     ensure_lineage(

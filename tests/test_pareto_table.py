@@ -43,6 +43,7 @@ from tests.manifest_support import (
 from tests.support import REPOSITORY, FixedArtifact, FixedInput
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 
@@ -84,7 +85,7 @@ def pareto_row() -> ParetoRow:
         )
         folds.append(
             FoldMeasurements(
-                FixedInput(training, sha256=str(k + 1) * 64),
+                FixedInput(training, sha256=str(k + 1) * 64, source=f"training-{k}"),
                 FixedInput(
                     TrainingCosts(
                         training_manifest_sha256=str(k + 1) * 64,
@@ -92,7 +93,8 @@ def pareto_row() -> ParetoRow:
                             seconds=(3600, 7200)[k],
                             devices=(gpu_usage((3.6e6, 7.2e6)[k]),),
                         ),
-                    )
+                    ),
+                    source=f"training-costs-{k}",
                 ),
                 FixedInput(
                     StepBenchmark(
@@ -101,14 +103,15 @@ def pareto_row() -> ParetoRow:
                         max_rss_mb=(100.0, None)[k],
                     )
                 ),
-                FixedInput(costs),
+                FixedInput(costs, source=f"inference-costs-{k}"),
                 FixedInput(
                     inference_manifest().model_copy(
                         update={
                             "training_manifest_sha256": str(k + 1) * 64,
                             "decision_rule_sha256": "d" * 64,
                         }
-                    )
+                    ),
+                    source=f"inference-manifest-{k}",
                 ),
                 FixedInput(StepBenchmark(seconds=10, cpu_seconds=5, max_rss_mb=200)),
             )
@@ -125,7 +128,7 @@ def pareto_row() -> ParetoRow:
     metrics = tuple(replace(METRIC_ROWS[0], diagnosis=d) for d in Diagnosis)
     return ParetoRow(
         EvaluatedRow(
-            FixedInput(evaluation),
+            FixedInput(evaluation, source="evaluation"),
             Mock(read=Mock(return_value=metrics)),
             FixedArtifact(digest=evaluation.metrics_sha256),
         ),
@@ -133,6 +136,7 @@ def pareto_row() -> ParetoRow:
         FixedInput(
             refinement_manifest(tuning_trials=20, completed_trials=21, seconds=50.0),
             sha256="f" * 64,
+            source="refinement",
         ),
         FixedInput(
             load_stage_tuning_manifest(
@@ -141,6 +145,7 @@ def pareto_row() -> ParetoRow:
                 update={"trials": 60, "completed_trials": 60, "seconds": 100.0}
             ),
             sha256="e" * 64,
+            source="screening",
         ),
     )
 
@@ -216,13 +221,113 @@ def test_foreign_cpu_is_not_reference_machine() -> None:
     assert result.inference_reference_machine is False
 
 
+def _changed_fold_input(
+    row: ParetoRow, name: str, *, index: int = 0, **changes: object
+) -> ParetoRow:
+    fold = row.folds[index]
+    loaded = getattr(fold, name).read()
+    changed = FixedInput(
+        loaded.value.model_copy(update=changes),
+        sha256=loaded.sha256,
+        source=loaded.source,
+    )
+    folds = list(row.folds)
+    folds[index] = replace(fold, **{name: changed})
+    return replace(row, folds=tuple(folds))
+
+
+def _foreign_evaluated_training(row: ParetoRow) -> ParetoRow:
+    loaded = row.evaluated.manifest.read()
+    first, *rest = loaded.value.folds
+    changed = loaded.value.model_copy(
+        update={
+            "folds": (
+                first.model_copy(update={"training_manifest_sha256": "0" * 64}),
+                *rest,
+            )
+        }
+    )
+    return replace(
+        row,
+        evaluated=replace(
+            row.evaluated,
+            manifest=FixedInput(changed, sha256=loaded.sha256, source=loaded.source),
+        ),
+    )
+
+
+def _foreign_training_row(row: ParetoRow) -> ParetoRow:
+    for index in range(len(row.folds)):
+        row = _changed_fold_input(
+            row, "training_manifest", index=index, row_id="foreign"
+        )
+    return row
+
+
 @pytest.mark.parametrize(
-    "change",
+    ("change", "message"),
     [
-        "training_costs",
-        "inference_costs",
-        "inference_manifest",
+        (
+            lambda row: _changed_fold_input(
+                row, "training_costs", training_manifest_sha256="0" * 64
+            ),
+            "training-costs-0: training_manifest_sha256",
+        ),
+        (
+            lambda row: _changed_fold_input(
+                row, "inference_costs", training_manifest_sha256="0" * 64
+            ),
+            "inference-costs-0: training_manifest_sha256",
+        ),
+        (
+            lambda row: _changed_fold_input(
+                row, "inference_manifest", training_manifest_sha256="0" * 64
+            ),
+            "inference-manifest-0: training_manifest_sha256",
+        ),
+        (_foreign_evaluated_training, "evaluation: training_manifest_sha256"),
+        (_foreign_training_row, "training-0: row_id"),
+        (
+            lambda row: _changed_fold_input(
+                row, "inference_manifest", decision_rule_sha256="0" * 64
+            ),
+            "inference-manifest-0: decision_rule_sha256",
+        ),
+        (
+            lambda row: replace(
+                row,
+                refinement=FixedInput(
+                    row.refinement.read().value, sha256="0" * 64, source="refinement"
+                ),
+            ),
+            "training-0: refinement_sha256",
+        ),
+        (
+            lambda row: replace(
+                row,
+                screening=FixedInput(
+                    row.screening.read().value, sha256="0" * 64, source="screening"
+                ),
+            ),
+            "refinement: stage_manifest_sha256",
+        ),
+        (
+            lambda row: replace(row, folds=row.folds[:1]),
+            "evaluation: Manifesty tréninku mají foldy",
+        ),
+        (
+            lambda row: _changed_fold_input(
+                row, "training_manifest", index=1, stage="networks"
+            ),
+            "evaluation: Fold 1.*stage",
+        ),
+    ],
+    ids=[
+        "training-costs",
+        "inference-costs",
+        "inference-manifest",
         "evaluation",
+        "row-id",
         "rule",
         "refinement",
         "screening",
@@ -230,68 +335,12 @@ def test_foreign_cpu_is_not_reference_machine() -> None:
         "stage",
     ],
 )
-def test_pareto_refuses_foreign_lineage(change: str) -> None:
-    """Jediný nesoulad řetězu původu zabrání zápisu."""
-    row = pareto_row()
-    fold = row.folds[0]
-    if change in {"training_costs", "inference_costs", "inference_manifest"}:
-        value = (
-            getattr(fold, change)
-            .read()
-            .value.model_copy(update={"training_manifest_sha256": "0" * 64})
-        )
-        row = replace(
-            row, folds=(replace(fold, **{change: FixedInput(value)}), row.folds[1])
-        )
-    elif change == "evaluation":
-        row = replace(
-            row,
-            folds=(
-                replace(
-                    fold,
-                    training_manifest=FixedInput(
-                        fold.training_manifest.read().value, sha256="0" * 64
-                    ),
-                ),
-                row.folds[1],
-            ),
-        )
-    elif change == "rule":
-        value = fold.inference_manifest.read().value.model_copy(
-            update={"decision_rule_sha256": "0" * 64}
-        )
-        row = replace(
-            row,
-            folds=(replace(fold, inference_manifest=FixedInput(value)), row.folds[1]),
-        )
-    elif change == "refinement":
-        row = replace(
-            row, refinement=FixedInput(row.refinement.read().value, sha256="0" * 64)
-        )
-    elif change == "screening":
-        row = replace(
-            row, screening=FixedInput(row.screening.read().value, sha256="0" * 64)
-        )
-    elif change == "folds":
-        row = replace(row, folds=row.folds[:1])
-    else:
-        value = (
-            row
-            .folds[1]
-            .training_manifest.read()
-            .value.model_copy(update={"stage": "networks"})
-        )
-        row = replace(
-            row,
-            folds=(
-                fold,
-                replace(
-                    row.folds[1], training_manifest=FixedInput(value, sha256="2" * 64)
-                ),
-            ),
-        )
-    step, sink = pareto_step(row)
-    with pytest.raises(InvalidInputError):
+def test_pareto_refuses_foreign_lineage(
+    change: Callable[[ParetoRow], ParetoRow], message: str
+) -> None:
+    """Jediný nesoulad pojmenuje pole i zdroj a zabrání zápisu."""
+    step, sink = pareto_step(change(pareto_row()))
+    with pytest.raises(InvalidInputError, match=message):
         step.run()
     sink.write.assert_not_called()
 
