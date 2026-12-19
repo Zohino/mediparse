@@ -10,6 +10,7 @@ from mediparse.application.run_table import EvaluatedRow, VerifiedRow, verified_
 from mediparse.domain.evaluation import macro_f1
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import (
+    JOULES_PER_KWH,
     cold_start_seconds,
     describe_machines,
     gpu_energy_joules,
@@ -21,6 +22,7 @@ from mediparse.domain.measurement import (
 )
 from mediparse.domain.pareto import ParetoRecord, fold_median
 from mediparse.domain.run_manifest import ensure_lineage, ensure_row_folds
+from mediparse.domain.total_cost import EnergyCost
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -29,6 +31,7 @@ if TYPE_CHECKING:
     from mediparse.domain.costs import InferenceCosts, TrainingCosts
     from mediparse.domain.decision_rule import DecisionRule
     from mediparse.domain.digest import Loaded
+    from mediparse.domain.identity import RowId
     from mediparse.domain.measurement import StepBenchmark
     from mediparse.domain.run_manifest import (
         InferenceManifest,
@@ -36,6 +39,7 @@ if TYPE_CHECKING:
         StageRefinementManifest,
         StageTuningManifest,
     )
+    from mediparse.domain.total_cost import CostModel
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +70,7 @@ class ParetoRow:
 class _RowMeasurements:
     """Ověřená měření a ladění řádku připravená k agregaci."""
 
+    verified: VerifiedRow
     trainings: tuple[RunManifest, ...]
     training_costs: tuple[TrainingCosts, ...]
     training_benchmarks: tuple[StepBenchmark, ...]
@@ -73,6 +78,15 @@ class _RowMeasurements:
     inference_benchmarks: tuple[StepBenchmark, ...]
     refinement: StageRefinementManifest
     screening: StageTuningManifest
+
+    @property
+    def row_id(self) -> RowId:
+        """Vrátí identitu řádku ověřené evaluace.
+
+        Returns:
+            Identita řádku matice.
+        """
+        return self.verified.manifest.value.row_id
 
 
 class ParetoSink(Protocol):
@@ -88,6 +102,7 @@ class ParetoTable:
 
     rows: Sequence[ParetoRow]
     rule: LoadedInput[DecisionRule]
+    cost_model: LoadedInput[CostModel]
     sink: ParetoSink
 
     def run(self) -> tuple[ParetoRecord, ...]:
@@ -95,12 +110,34 @@ class ParetoTable:
 
         Returns:
             Zapsané záznamy v pořadí matice.
+
+        Raises:
+            InvalidInputError: V matici chybí referenční řádek.
         """
         evaluated = verified_rows(tuple(row.evaluated for row in self.rows))
         rule = self.rule.read()
-        records = tuple(
-            _record(_verified_folds(row, verified, rule), verified, rule.value)
+        cost_model = self.cost_model.read()
+        measurements = tuple(
+            _verified_folds(row, verified, rule)
             for row, verified in zip(self.rows, evaluated, strict=True)
+        )
+        energies = {
+            row.row_id: _row_energy(row, cost_model, rule.value) for row in measurements
+        }
+        reference_id = cost_model.value.reference_row
+        if reference_id not in energies:
+            msg = f"Referenční řádek {reference_id} není v matici."
+            raise InvalidInputError(msg)
+        reference = energies[reference_id].complete()
+        records = tuple(
+            _record(
+                row,
+                rule.value,
+                cost_model=cost_model,
+                energy=energies[row.row_id],
+                reference=reference,
+            )
+            for row in measurements
         )
         self.sink.write(records)
         logger.info("Zapsána tabulka kvality a nákladů: %d řádků.", len(records))
@@ -158,6 +195,7 @@ def _verified_folds(
         training_costs.append(training_cost.value)
         inference_costs.append(inference.value)
     return _RowMeasurements(
+        verified,
         tuple(training.value for training in trainings),
         tuple(training_costs),
         tuple(fold.training_benchmark.read().value for fold in row.folds),
@@ -180,17 +218,75 @@ def _inference_joules_per_note(
     )
 
 
+@dataclass(frozen=True)
+class _RowEnergy:
+    """Samostatně dostupné mediány tréninku a provozu."""
+
+    training_kwh: float | None
+    inference_joules: float | None
+
+    def complete(self) -> EnergyCost | None:
+        """Složí cenu, jen pokud jsou změřeny obě složky.
+
+        Returns:
+            Úplná cena nebo nezměřeno.
+        """
+        if self.training_kwh is None or self.inference_joules is None:
+            return None
+        return EnergyCost(self.training_kwh, self.inference_joules)
+
+
+def _row_energy(
+    row: _RowMeasurements, model: Loaded[CostModel], rule: DecisionRule
+) -> _RowEnergy:
+    unknown_cpus = {
+        training.hardware.cpu_model for training in row.trainings
+    } - model.value.cpu_watts_per_core.keys()
+    for cpu in sorted(unknown_cpus):
+        logger.warning(
+            "Řádek %s: CPU tréninku %s není v %s, cena tréninku zůstane nezměřená.",
+            row.row_id,
+            cpu,
+            model.source,
+        )
+    return _RowEnergy(
+        fold_median([
+            model.value.training_energy_kwh(
+                training.hardware.cpu_model,
+                benchmark.cpu_seconds,
+                gpu_energy_kwh(costs.gpu),
+            )
+            for training, benchmark, costs in zip(
+                row.trainings, row.training_benchmarks, row.training_costs, strict=True
+            )
+        ]),
+        fold_median([
+            _inference_joules_per_note(costs, rule) for costs in row.inference_costs
+        ]),
+    )
+
+
 def _record(
-    row: _RowMeasurements, verified: VerifiedRow, rule: DecisionRule
+    row: _RowMeasurements,
+    rule: DecisionRule,
+    *,
+    cost_model: Loaded[CostModel],
+    energy: _RowEnergy,
+    reference: EnergyCost | None,
 ) -> ParetoRecord:
+    verified = row.verified
     evaluation = verified.manifest.value
-    energies = [
-        _inference_joules_per_note(costs, rule) for costs in row.inference_costs
-    ]
+    complete = energy.complete()
+    break_even, notes = (
+        complete.break_even(reference)
+        if complete is not None and reference is not None
+        else (None, None)
+    )
     training_energies = [gpu_energy_kwh(costs.gpu) for costs in row.training_costs]
     return ParetoRecord(
         row_id=evaluation.row_id,
         stage=row.trainings[0].stage,
+        ablation=row.trainings[0].ablation,
         folds=len(row.trainings),
         macro_f1=macro_f1(tuple(record.metrics for record in verified.records)),
         evaluation_manifest_sha256=verified.manifest.sha256,
@@ -206,7 +302,7 @@ def _record(
         inference_notes_per_second=fold_median([
             throughput(costs.batch) for costs in row.inference_costs
         ]),
-        inference_joules_per_note=fold_median(energies),
+        inference_joules_per_note=energy.inference_joules,
         # Celý krok zahrnuje i ověření souladu; RAM inference je horní mez.
         inference_max_rss_mb=fold_median([
             benchmark.max_rss_mb for benchmark in row.inference_benchmarks
@@ -248,6 +344,19 @@ def _record(
         training_machines=describe_machines([
             training.hardware for training in row.trainings
         ]),
+        training_energy_kwh=energy.training_kwh,
+        training_cost_czk=cost_model.value.cost_czk(energy.training_kwh),
+        inference_cost_czk_per_note=cost_model.value.cost_czk(
+            None
+            if energy.inference_joules is None
+            else energy.inference_joules / JOULES_PER_KWH
+        ),
+        operation_matches_training_notes=(
+            None if complete is None else complete.operation_matches_training_notes()
+        ),
+        break_even=break_even,
+        break_even_notes=notes,
+        cost_model_sha256=cost_model.sha256,
         tuning_trials=row.screening.completed_trials + row.refinement.completed_trials,
         # Součet časů pokusů, při souběhu nejde o čas na hodinách.
         tuning_seconds=row.screening.seconds + row.refinement.seconds,

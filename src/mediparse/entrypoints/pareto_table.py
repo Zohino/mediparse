@@ -14,6 +14,7 @@ from mediparse.entrypoints.stage_paths import (
     refinement_manifest_path,
     screening_manifest_path,
 )
+from mediparse.infrastructure.cost_model_file import load_cost_model
 from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.measurement_files import (
@@ -40,12 +41,13 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class ParetoTablePaths:
-    """Kořeny výsledků, matice, foldy, pravidlo a výstup tabulky."""
+    """Kořeny výsledků, matice, foldy, model ceny, pravidlo a výstup tabulky."""
 
     experiment: Path
     results: Path
     rows: Mapping[RowId, StageName]
     folds: tuple[Fold, ...]
+    cost_model: Path
     rule: Path
     output: Path
 
@@ -99,6 +101,7 @@ def run(*, paths: ParetoTablePaths) -> ExitCode:
     ParetoTable(
         tuple(rows),
         LoadedFile(paths.rule, load_decision_rule),
+        LoadedFile(paths.cost_model, load_cost_model),
         ParquetParetoTable(paths.output),
     ).run()
     return ExitCode.OK

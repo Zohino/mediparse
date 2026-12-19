@@ -1,0 +1,5 @@
+{
+  "cpu_watts_per_core": {"AMD EPYC 7543 32-Core Processor": 7.03125},
+  "electricity_czk_per_kwh": 7.0108,
+  "reference_row": "en-classical"
+}

@@ -11,6 +11,7 @@ raise SystemExit(
             results=Path("results"),
             rows=dict(snakemake.params.rows),
             folds=tuple(snakemake.params.folds),
+            cost_model=Path(snakemake.input.cost_model),
             rule=Path(snakemake.input.rule),
             output=Path(snakemake.output[0]),
         ),
