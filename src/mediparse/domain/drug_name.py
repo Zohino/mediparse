@@ -10,9 +10,9 @@ from mediparse.domain.extraction_entity import normalized_name
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-_UNIT = r"(?:mg|mcg|g|kg|ml|l|units?|meq|mmol|hr|hour|day)"
+_UNIT = r"(?:mg|mcg|g|kg|ml|l|units?|meq|mmol|hr|hour|day|actuation|puff|dose)"
 _FORM = re.compile(
-    r"(?<![\w-])(?:oral|iv|intravenous|sl|sublingual|buccal|topical|"
+    r"(?<![\w-])(?:po|pr|im|sc|subcut|dr|oral|iv|intravenous|sl|sublingual|buccal|topical|"
     r"transdermal|nasal|rectal|vaginal|vag|otic|ophth|ophthalmic|neb|"
     r"nebulizer|soln?|solution|susp|suspension|inhaler|inhalation|aerosol|"
     r"mdi|hfa|diskus|spray|drops?|patch|cream|ointment|oint|lotion|gel|jelly|"
@@ -27,7 +27,7 @@ _SALT = re.compile(
     r"phosphate|tartrate|bitartrate|succinate|maleate|malate|mesylate|besylate|"
     r"tosylate|fumarate|furoate|bromide|hydrobromide|nitrate|lactate|hyclate|"
     r"gluconate|carbonate|oxalate|propionate|valerate|decanoate|pamoate|proxetil|"
-    r"(?:sodium|sod|na) (?:succinate|succ|phosphate))$"
+    r"(?:sodium|sod|na) (?:succinate|succ|phosphate))(?=$|[-/])"
 )
 
 
