@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from mediparse.domain.costs import InferenceCosts, TrainingCosts
     from mediparse.domain.decision_rule import DecisionRule
     from mediparse.domain.digest import Loaded
+    from mediparse.domain.evaluation import DiagnosisMetrics
     from mediparse.domain.identity import RowId
     from mediparse.domain.measurement import StepBenchmark
     from mediparse.domain.run_manifest import (
@@ -90,6 +91,15 @@ class _RowMeasurements:
         """
         return self.verified.manifest.value.row_id
 
+    @property
+    def metrics(self) -> tuple[DiagnosisMetrics, ...]:
+        """Vrátí metriky diagnóz ověřeného řádku.
+
+        Returns:
+            Metriky ve stejném pořadí jako záznamy evaluace.
+        """
+        return tuple(record.metrics for record in self.verified.records)
+
 
 class ParetoSink(Protocol):
     """Zapisovač veřejných záznamů kvality a nákladů."""
@@ -107,10 +117,9 @@ class CostFoldSink(Protocol):
 
 @dataclass(frozen=True)
 class _Reference:
-    """Úplná cena pro bod zvratu a samostatný provoz s odlišnými rozhodnutími vůči ICD."""
+    """Energie a odlišná rozhodnutí referenčního řádku."""
 
-    complete: EnergyCost | None
-    inference_joules: float | None
+    energy: _RowEnergy
     mismatches: Mismatches
 
 
@@ -149,11 +158,8 @@ class ParetoTable:
             raise InvalidInputError(msg)
         reference_row = next(row for row in measurements if row.row_id == reference_id)
         reference = _Reference(
-            energies[reference_id].complete(),
-            energies[reference_id].inference_joules,
-            count_mismatches(
-                tuple(record.metrics for record in reference_row.verified.records)
-            ),
+            energies[reference_id],
+            count_mismatches(reference_row.metrics),
         )
         records = tuple(
             _record(
@@ -312,18 +318,20 @@ def _record(
     verified = row.verified
     evaluation = verified.manifest.value
     complete = energy.complete()
+    reference_complete = reference.energy.complete()
     break_even, notes = (
-        complete.break_even(reference.complete)
-        if complete is not None and reference.complete is not None
+        complete.break_even(reference_complete)
+        if complete is not None and reference_complete is not None
         else (None, None)
     )
     training_energies = [gpu_energy_kwh(costs.gpu) for costs in row.training_costs]
-    mismatches = count_mismatches(tuple(record.metrics for record in verified.records))
+    mismatches = count_mismatches(row.metrics)
     extra_czk = (
         None
-        if energy.inference_joules is None or reference.inference_joules is None
+        if energy.inference_joules is None or reference.energy.inference_joules is None
         else cost_model.value.cost_czk(
-            (energy.inference_joules - reference.inference_joules) / JOULES_PER_KWH
+            (energy.inference_joules - reference.energy.inference_joules)
+            / JOULES_PER_KWH
         )
     )
     ratios = tuple(
@@ -341,7 +349,7 @@ def _record(
         stage=row.trainings[0].stage,
         ablation=row.trainings[0].ablation,
         folds=len(row.trainings),
-        macro_f1=macro_f1(tuple(record.metrics for record in verified.records)),
+        macro_f1=macro_f1(row.metrics),
         evaluation_manifest_sha256=verified.manifest.sha256,
         metrics_sha256=evaluation.metrics_sha256,
         dataset_sha256=evaluation.dataset_sha256,
