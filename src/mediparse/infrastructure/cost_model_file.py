@@ -15,6 +15,6 @@ def load_cost_model(path: Path) -> CostModel:
     """Přečte a přísně validuje model ceny z JSON.
 
     Returns:
-        Validované model ceny.
+        Validovaný model ceny.
     """
     return parse_config_file(path, CostModel.model_validate_json)

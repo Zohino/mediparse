@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class ParetoTablePaths:
-    """Kořeny výsledků, matice, foldy, pravidlo a výstup tabulky."""
+    """Kořeny výsledků, matice, foldy, model ceny, pravidlo a výstup tabulky."""
 
     experiment: Path
     results: Path

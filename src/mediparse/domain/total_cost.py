@@ -1,4 +1,4 @@
-"""Popisný model energie tréninku a provozu v prvním roce."""
+"""Popisný model energie tréninku a provozu a jejich bod zvratu."""
 
 from __future__ import annotations
 
@@ -71,7 +71,7 @@ class EnergyCost:
         """Určí objem, kdy provoz spotřebuje energii tréninku.
 
         Returns:
-            Počet zpráv; None znamená nezměřeno nebo provoz 0 J.
+            Počet zpráv, při provozu 0 J None.
         """
         return (
             self.training_kwh * JOULES_PER_KWH / self.inference_joules_per_note
