@@ -1,0 +1,161 @@
+"""Ověření výrazů výkonů dvojicemi CMS GEMs pro výkony.
+
+Dvojice pocházejí z kopie NBER, vydání před FY2018. Lumbální punkce 009U3ZX
+stojí na popisu kódu. Částečné přesuny stojí na názvech kódů, ne na GEMs:
+ty vedou 5A09358 na 9391, 0W9G3ZX na 5429 a 02H633Z na 3711.
+Výčet přesunů není úplný.
+
+Přesuny kategorií jsou vlastnost map HCUP CCS; oprava výrazů po měření by
+změnila výběr entit. Proto výjimky zachováváme jako očekávaná data.
+"""
+
+from __future__ import annotations
+
+from itertools import chain
+from typing import TYPE_CHECKING
+
+import pytest
+
+from mediparse.domain.extraction_entity import Entity
+from mediparse.domain.extraction_scope import EntityClass
+from mediparse.domain.icd import IcdCode, IcdVersion
+from mediparse.infrastructure.extraction_config import load_entity_selection
+from tests.support import (
+    REPOSITORY_ENTITY_SELECTION,
+)
+
+if TYPE_CHECKING:
+    from mediparse.domain.extraction_reference import ReferenceRules
+    from mediparse.domain.gazetteer import Gazetteer
+
+PROCEDURE_TERMS = (
+    (
+        "54",
+        "3893",
+        "02HV33Z",
+        (
+            "central venous catheter",
+            "central line",
+            "peripherally inserted central catheter",
+            "PICC",
+        ),
+    ),
+    ("54", "3891", "03HB33Z", ("arterial line", "arterial catheter")),
+    ("54", "3892", "06H033T", ("umbilical venous catheter",)),
+    ("216", "9604", "0BH17EZ", ("intubation", "intubated", "endotracheal tube")),
+    ("216", "9671", "5A1945Z", ("mechanical ventilation", "mechanically ventilated")),
+    (
+        "216",
+        "9390",
+        "5A09357",
+        ("continuous positive airway pressure", "noninvasive ventilation"),
+    ),
+    ("223", "966", "3E0G36Z", ("enteral nutrition", "tube feeding", "tube feeds")),
+    (
+        "223",
+        "9915",
+        "3E0436Z",
+        ("parenteral nutrition", "total parenteral nutrition", "TPN"),
+    ),
+    (
+        "58",
+        "3995",
+        "5A1D60Z",
+        (
+            "hemodialysis",
+            "haemodialysis",
+            "continuous venovenous hemofiltration",
+            "continuous renal replacement therapy",
+            "CVVH",
+            "CVVHD",
+            "CRRT",
+        ),
+    ),
+    ("98", "5185", "0F9C8ZZ", ("endoscopic sphincterotomy",)),
+    ("98", "5187", "0F798DZ", ("biliary stent",)),
+    ("98", "5293", "0F7D8DZ", ("pancreatic stent",)),
+    ("98", "5101", "0F943ZZ", ("percutaneous cholecystostomy",)),
+    ("98", "9641", "3C1ZX8Z", ("biliary tube irrigation",)),
+    ("98", "5298", "0F7D8ZZ", ("pancreatic duct dilation",)),
+    ("98", "5188", "0FC98ZZ", ("endoscopic bile stone removal",)),
+    ("98", "5186", "0F9980Z", ("nasobiliary tube",)),
+    (
+        "50",
+        "3961",
+        "5A1221Z",
+        ("cardiopulmonary bypass", "extracorporeal circulation", "CPB"),
+    ),
+    ("50", "3965", "5A15223", ("extracorporeal membrane oxygenation", "ECMO")),
+    ("50", "3963", "3E080GC", ("cardioplegia",)),
+    ("37", "3322", "0BJ08ZZ", ("bronchoscopy", "bronchoscopic")),
+    ("37", "3324", "0BB38ZX", ("bronchial biopsy",)),
+    ("37", "3327", "0BBC8ZX", ("transbronchial biopsy",)),
+    (
+        "88",
+        "5491",
+        "0W9G3ZZ",
+        ("paracentesis", "abdominal paracentesis", "peritoneal tap"),
+    ),
+    (
+        "4",
+        "0331",
+        "009U3ZX",
+        ("lumbar puncture", "spinal tap", "diagnostic spinal puncture"),
+    ),
+)
+SHIFTED_ICD10 = {"3C1ZX8Z": "231", "3E080GC": "63"}
+
+
+@pytest.mark.parametrize(("category", "icd9", "icd10", "terms"), PROCEDURE_TERMS)
+# Čtyři sloupce orákula a dvě sdílené fixtures zachovávají pojmenovanou parametrizaci.
+def test_terms_keep_category_across_eras(  # ruff: ignore[too-many-arguments]
+    category: str,
+    icd9: str,
+    icd10: str,
+    terms: tuple[str, ...],
+    *,
+    gazetteer: Gazetteer,
+    rules: ReferenceRules,
+) -> None:
+    """Výrazy i kódy mají očekávané kategorie včetně úplných přesunů."""
+    for term in terms:
+        assert gazetteer.entities_of(term) == {Entity(EntityClass.PROCEDURES, category)}
+    assert rules.procedures[IcdCode(version=IcdVersion.NINE, code=icd9)] == category
+    assert rules.procedures[
+        IcdCode(version=IcdVersion.TEN, code=icd10)
+    ] == SHIFTED_ICD10.get(icd10, category)
+
+
+def test_selected_terms_are_covered(gazetteer: Gazetteer) -> None:
+    """Tabulka pokrývá právě všechny výrazy aktuálně vybraných výkonů."""
+    selection = load_entity_selection(REPOSITORY_ENTITY_SELECTION)
+    selected = {
+        Entity(EntityClass.PROCEDURES, key)
+        for key in selection.entities[EntityClass.PROCEDURES]
+    }
+    covered = {term for _, _, _, terms in PROCEDURE_TERMS for term in terms}
+    actual = {
+        term
+        for term, entities in chain(
+            gazetteer.phrases.items(), gazetteer.acronyms.items()
+        )
+        if entities & selected
+    }
+    assert covered == actual
+
+
+@pytest.mark.parametrize(
+    ("version", "code", "category"),
+    [
+        (IcdVersion.TEN, "5A09358", "217"),
+        (IcdVersion.TEN, "0W9G3ZX", "97"),
+        (IcdVersion.TEN, "009U3ZZ", "8"),
+        (IcdVersion.TEN, "02H633Z", "63"),
+        (IcdVersion.NINE, "3895", "63"),
+    ],
+)
+def test_partial_era_shift(
+    rules: ReferenceRules, version: IcdVersion, code: str, category: str
+) -> None:
+    """Varianty ventilace, punkcí a žilních katétrů patří do jiné kategorie."""
+    assert rules.procedures[IcdCode(version=version, code=code)] == category

@@ -22,6 +22,7 @@ from joblib.externals.loky import get_reusable_executor
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure.gazetteer_file import load_gazetteer
 from mediparse.infrastructure.morphodita_model import MorphoditaModel
 from mediparse.synthetic.domain.mentions import Mention, MentionStatus
 from mediparse.synthetic.domain.note_plan import NotePlan
@@ -37,12 +38,14 @@ from mediparse.synthetic.infrastructure.sampler_config import load_sampler_confi
 from mediparse.synthetic.infrastructure.verbalization_template import (
     load_verbalization_template,
 )
+from tests.reference_support import reference_rules
 from tests.support import (
     COMMIT,
     GENERATION_ARGS,
     REPOSITORY_CONFIG,
     REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
+    REPOSITORY_EXTRACTION_TERMS,
     REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
     REPOSITORY_TEMPLATE,
@@ -55,6 +58,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
     from pathlib import Path
 
+    from mediparse.domain.extraction_reference import ReferenceRules
+    from mediparse.domain.gazetteer import Gazetteer
     from mediparse.synthetic.domain.synthetic_plan import SamplerConfig
 
 # Limit 200 ms měří vytížení stroje, ne správnost; profil ci zůstává beze změny.
@@ -325,6 +330,26 @@ def audit_files(outside_repository: Path) -> AuditFiles:
         Továrna na korpus, reference a config tabulek.
     """
     return AuditFiles(outside_repository)
+
+
+@pytest.fixture(scope="session")
+def gazetteer() -> Gazetteer:
+    """Načte veřejný slovník.
+
+    Returns:
+        Slovník výrazů z konfigurace repozitáře.
+    """
+    return load_gazetteer(REPOSITORY_EXTRACTION_TERMS, REPOSITORY_DIAGNOSIS_CANDIDATES)
+
+
+@pytest.fixture(scope="session")
+def rules() -> ReferenceRules:
+    """Načte veřejné mapy reference.
+
+    Returns:
+        Pravidla včetně kategorií výkonů v obou érách.
+    """
+    return reference_rules()
 
 
 @pytest.fixture(scope="session")

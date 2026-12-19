@@ -14,21 +14,12 @@ from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.gazetteer import Gazetteer
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.gazetteer_file import load_gazetteer
-from tests.reference_support import reference_rules
 from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES, REPOSITORY_EXTRACTION_TERMS
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-
-@pytest.fixture(scope="module")
-def gazetteer() -> Gazetteer:
-    """Načte veřejný slovník.
-
-    Returns:
-        Gazetteer nad skutečnými configy.
-    """
-    return load_gazetteer(REPOSITORY_EXTRACTION_TERMS, REPOSITORY_DIAGNOSIS_CANDIDATES)
+    from mediparse.domain.extraction_reference import ReferenceRules
 
 
 @pytest.mark.parametrize(
@@ -65,9 +56,9 @@ def test_entities_of(
     }
 
 
-def test_coverage(gazetteer: Gazetteer) -> None:
+def test_coverage(gazetteer: Gazetteer, rules: ReferenceRules) -> None:
     """Počty a množina kandidátů odpovídají nezávislé referenci."""
-    assert gazetteer.entities == reference_rules().candidates
+    assert gazetteer.entities == rules.candidates
     assert len(gazetteer.entities) == 436
     assert len(gazetteer.phrases) == 1932
     assert len(gazetteer.acronyms) == 112
