@@ -645,6 +645,7 @@ def test_missing_training_rss_propagates() -> None:
 
 def test_unknown_training_cpu(caplog: pytest.LogCaptureFixture) -> None:
     """Neznámé CPU zachová jen cenu provozu a use case ho pojmenuje."""
+    caplog.set_level("WARNING", logger="mediparse.application.pareto_table")
     row = pareto_row()
     for index, fold in enumerate(row.folds):
         hardware = fold.training_manifest.read().value.hardware
