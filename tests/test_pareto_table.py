@@ -261,18 +261,7 @@ def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> Non
 )
 def test_missing_energy_propagates(costs_field: str, energy_field: str) -> None:
     """Chybějící čítač jediného foldu znamená nezměřenou energii řádku."""
-    row = pareto_row()
-    gpu = getattr(row.folds[1], costs_field).read().value.gpu
-    row = _changed_fold_input(
-        row,
-        costs_field,
-        index=1,
-        gpu=gpu.model_copy(
-            update={
-                "devices": (gpu.devices[0].model_copy(update={"energy_joules": None}),)
-            }
-        ),
-    )
+    row = _with_gpu_energy(pareto_row(), costs_field, 1, None)
     step, _ = pareto_step(row)
     (result,) = step.run()
     assert getattr(result, energy_field) is None
@@ -306,6 +295,24 @@ def _changed_fold_input(
     folds = list(row.folds)
     folds[index] = replace(fold, **{name: changed})
     return replace(row, folds=tuple(folds))
+
+
+def _with_gpu_energy(
+    row: ParetoRow, field: str, index: int, joules: float | None
+) -> ParetoRow:
+    gpu = getattr(row.folds[index], field).read().value.gpu
+    return _changed_fold_input(
+        row,
+        field,
+        index=index,
+        gpu=gpu.model_copy(
+            update={
+                "devices": (
+                    gpu.devices[0].model_copy(update={"energy_joules": joules}),
+                )
+            }
+        ),
+    )
 
 
 def _foreign_evaluated_training(row: ParetoRow) -> ParetoRow:
@@ -749,19 +756,7 @@ def other_row() -> ParetoRow:
             index=index,
             gpu=GpuMeasurement(seconds=1, devices=(gpu_usage((3 + index) * 3.6e6),)),
         )
-        gpu = row.folds[index].inference_costs.read().value.gpu
-        row = _changed_fold_input(
-            row,
-            "inference_costs",
-            index=index,
-            gpu=gpu.model_copy(
-                update={
-                    "devices": (
-                        gpu.devices[0].model_copy(update={"energy_joules": 0.0}),
-                    )
-                }
-            ),
-        )
+        row = _with_gpu_energy(row, "inference_costs", index, 0.0)
     return row
 
 
@@ -784,17 +779,7 @@ def test_missing_inference_preserves_training(*, missing_reference: bool) -> Non
     """Nezměřený provoz omezí srovnání, neztratí však známý trénink."""
     reference, other = pareto_row(), other_row()
     row = reference if missing_reference else other
-    gpu = row.folds[1].inference_costs.read().value.gpu
-    row = _changed_fold_input(
-        row,
-        "inference_costs",
-        index=1,
-        gpu=gpu.model_copy(
-            update={
-                "devices": (gpu.devices[0].model_copy(update={"energy_joules": None}),)
-            }
-        ),
-    )
+    row = _with_gpu_energy(row, "inference_costs", 1, None)
     step, _ = pareto_step(reference)
     step = replace(step, rows=(row, other) if missing_reference else (reference, row))
     results = step.run()
