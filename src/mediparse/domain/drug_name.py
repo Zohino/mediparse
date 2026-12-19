@@ -65,6 +65,7 @@ def drug_name_forms(name: str) -> Iterator[str]:
         )
     )
     yield name
+    # Koncentrace rozlišuje látku: albumin 25 je lék, holé albumin laboratorní hodnota.
     yield _tidy(_AMOUNT.sub("", name).replace("%", ""))
     name = _tidy(_STRENGTH.sub("", name))
     yield name
