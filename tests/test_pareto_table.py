@@ -774,32 +774,31 @@ def test_reference_is_not_first() -> None:
     assert reference.break_even == BreakEven.EQUAL
 
 
-@pytest.mark.parametrize("missing_reference", [False, True])
-def test_missing_inference_preserves_training(*, missing_reference: bool) -> None:
-    """Nezměřený provoz omezí srovnání, neztratí však známý trénink."""
-    reference, other = pareto_row(), other_row()
-    row = reference if missing_reference else other
-    row = _with_gpu_energy(row, "inference_costs", 1, None)
+def test_missing_inference_preserves_training() -> None:
+    """Chybějící čítač provozu zachová změřený trénink řádku."""
+    row = _with_gpu_energy(pareto_row(), "inference_costs", 1, None)
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert result.training_energy_kwh == pytest.approx(1.52)
+    assert result.training_cost_czk == pytest.approx(10.64)
+    assert result.inference_cost_czk_per_note is None
+    assert result.operation_matches_training_notes is None
+    assert result.break_even is None
+    assert result.break_even_notes is None
+
+
+def test_missing_reference_preserves_measured_row() -> None:
+    """Nezměřená reference ponechá řádku vlastní ceny a objem provozu."""
+    reference = _with_gpu_energy(pareto_row(), "inference_costs", 1, None)
     step, _ = pareto_step(reference)
-    step = replace(step, rows=(row, other) if missing_reference else (reference, row))
-    results = step.run()
-    missing = results[0 if missing_reference else 1]
-    assert missing.training_energy_kwh == pytest.approx(
-        1.52 if missing_reference else 3.52
-    )
-    assert missing.training_cost_czk == pytest.approx(
-        10.64 if missing_reference else 24.64
-    )
-    assert missing.inference_cost_czk_per_note is None
-    assert missing.operation_matches_training_notes is None
-    assert all(
-        result.break_even is None and result.break_even_notes is None
-        for result in results
-        if missing_reference or result.row_id == "other"
-    )
-    if missing_reference:
-        assert results[1].inference_cost_czk_per_note is not None
-        assert results[1].operation_matches_training_notes == pytest.approx(56320000)
+    step = replace(step, rows=(reference, other_row()))
+    _, result = step.run()
+    assert result.training_energy_kwh == pytest.approx(3.52)
+    assert result.training_cost_czk == pytest.approx(24.64)
+    assert result.inference_cost_czk_per_note == pytest.approx(4.375e-7)
+    assert result.operation_matches_training_notes == pytest.approx(56320000)
+    assert result.break_even is None
+    assert result.break_even_notes is None
 
 
 def test_record_preserves_ablation() -> None:
