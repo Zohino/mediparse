@@ -18,17 +18,25 @@ test_that("kontrakt foldů hlídá chybějící sloupce, typy i zakázaný NULL"
 
 test_that("rozsah používá medián a krajní foldy a zachová chybějící měření", {
   data <- read_cost_folds(COST_FOLDS_FIXTURE)[rep(1, 3), ]
+  data$inference_latency_p50_seconds <- c(0.001, 0.004, 0.01)
+  data$inference_latency_p95_seconds <- c(0.005, 0.008, 0.02)
   data$inference_joules_per_note <- c(1, 2, 10)
+  data$inference_cost_czk_per_note <- c(12, 16, 24) / 1e6
+  data$inference_notes_per_second <- c(250, 250, 250)
+  data$inference_cost_czk_per_note_max_cpu_power <- c(21, 32, 48) / 1e6
+  data$inference_cost_czk_per_note_min_price <- c(2, 3, 4) / 1e6
+  data$inference_cost_czk_per_note_max_price <- c(80, 90, 100) / 1e6
   table <- cost_folds_table(data)
+  expect_identical(table$Medián, c("4,00", "8,00", "2,00", "16,0", "21,6"))
   energy <- table[table$Veličina == "Energie (J/zprávu)", ]
   expect_identical(unname(unlist(energy[3:5])), c("2,00", "1,00", "10,0"))
-  capacity <- table[table$Veličina == "Kapacita (mil. zpráv/den)", ]
-  expect_true(all(capacity[3:5] == "21,6"))
+  sensitivity <- cost_sensitivity_table(data)
+  expect_identical(names(sensitivity), c("Řádek", "Základ", "CPU nejvýše", "Nejnižší cena", "Nejvyšší cena"))
+  expect_identical(unname(unlist(sensitivity[-1])), c("16,0", "32,0", "3,00", "90,0"))
   data$inference_joules_per_note[1] <- NA_real_
   energy <- cost_folds_table(data)
-  expect_true(all(energy[energy$Veličina == "Energie (J/zprávu)", 3:5] == "–"))
-  data$inference_cost_czk_per_note <- c(1, 2, 10) / 1e6
-  expect_identical(cost_sensitivity_table(data)[["Základ"]], "2,00")
+  energy <- energy[energy$Veličina == "Energie (J/zprávu)", ]
+  expect_identical(unname(unlist(energy[3:5])), c("–", "–", "–"))
   data$inference_cost_czk_per_note[1] <- NA_real_
   expect_identical(cost_sensitivity_table(data)[["Základ"]], "–")
 })
@@ -39,7 +47,7 @@ test_that("graf má bod za fold a scénář a zachová tvary nezměřených řá
   points <- ggplot2::ggplot_build(plot)$data[[1]]
   expect_equal(nrow(points), 8)
   expect_true(all(points$shape == row_shapes(data$row_id)[["smoketest"]]))
-  expect_equal(sort(points$x), sort(log10(c(0.6440972, 0.3864583, 0.875, 1.225, 0.33125, 0.19875, 0.99375, 0.59625))))
+  expect_equal(points$x, log10(c(0.6440972, 0.3864583, 0.875, 1.225, 0.33125, 0.19875, 0.99375, 0.59625)))
   expect_equal(as.numeric(points$y), rep(4:1, each = 2))
   expect_identical(plot$labels$x, "Elektřina na milion zpráv (Kč)")
   expect_identical(plot$theme$text$family, "Libertinus Serif")
