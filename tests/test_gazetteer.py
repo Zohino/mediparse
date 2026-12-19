@@ -101,6 +101,7 @@ def test_all_config_terms(
         ("acronyms", "A B"),
         ("acronyms", "-AB"),
         ("acronyms", "AB-"),
+        ("acronyms", "ÉF"),
     ],
 )
 def test_invalid_term(kind: str, term: str) -> None:

@@ -37,12 +37,8 @@ class Gazetteer:
                 msg = f"Fráze {term!r} nemá normalizovaný tvar s okraji slov."
                 raise InvalidInputError(msg)
         for term in self.acronyms:
-            if (
-                not term
-                or not term[0].isalnum()
-                or not term[-1].isalnum()
-                or any(char.isspace() for char in term)
-                or not any(char.isupper() for char in term)
+            if term == term.lower() or not re.fullmatch(
+                r"[A-Za-z0-9](?:\S*[A-Za-z0-9])?", term
             ):
                 msg = f"Zkratka {term!r} nemá platný tvar."
                 raise InvalidInputError(msg)
