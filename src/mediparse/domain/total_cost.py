@@ -20,6 +20,8 @@ class CostModel(BaseModel):
     zdroj k 2026-12-19). Cena 7,0108 Kč/kWh pochází z Eurostatu
     nrg_pc_204, ČR, domácnosti 2 500 až 4 999 kWh, všechny daně, 2026-S1
     (aktualizace 2026-10-19). Nejde o plné TCO ani měřený příkon CPU.
+    CPU-sekundy počítají logická vlákna, směr odchylky od skutečné spotřeby
+    proto není znám (viz DecisionRule).
     """
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
