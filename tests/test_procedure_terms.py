@@ -1,4 +1,9 @@
-"""Ověření výrazů výkonů dvojicemi CMS GEMs a popisem diagnostické punkce.
+"""Ověření výrazů výkonů dvojicemi CMS GEMs pro výkony.
+
+Dvojice pocházejí z kopie NBER, vydání před FY2018. Lumbální punkce 009U3ZX
+stojí na popisu kódu. Částečné přesuny stojí na názvech kódů, ne na GEMs:
+ty vedou 5A09358 na 9391, 0W9G3ZX na 5429 a 02H633Z na 3711.
+Výčet přesunů není úplný.
 
 Přesuny kategorií jsou vlastnost map HCUP CCS; oprava výrazů po měření by
 změnila výběr entit. Proto výjimky zachováváme jako očekávaná data.
