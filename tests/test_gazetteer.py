@@ -108,8 +108,9 @@ def test_invalid_term(kind: str, term: str) -> None:
     """Vadný výraz je odmítnut s jeho repr v hlášce."""
     maps = {"phrases": {}, "acronyms": {}}
     maps[kind][term] = frozenset({Entity(EntityClass.DIAGNOSES, "a")})
-    with pytest.raises(InvalidInputError, match=re.escape(repr(term))):
+    with pytest.raises(InvalidInputError, match=re.escape(repr(term))) as error:
         Gazetteer(**maps)
+    assert "diagnoses/a" in str(error.value)
 
 
 @pytest.mark.parametrize(
@@ -133,8 +134,9 @@ def test_reference_collision(
     maps[second_kind][second_term] = maps[second_kind].get(second_term, frozenset()) | {
         Entity(second_class, "b")
     }
-    with pytest.raises(InvalidInputError, match=re.escape(repr(second_term))):
+    with pytest.raises(InvalidInputError, match=re.escape(repr(second_term))) as error:
         Gazetteer(**maps)
+    assert ", ".join(sorted(("diagnoses/a", f"{second_class}/b"))) in str(error.value)
 
 
 @pytest.mark.parametrize("other_class", [EntityClass.DIAGNOSES, EntityClass.PROCEDURES])
