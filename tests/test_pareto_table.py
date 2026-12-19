@@ -995,3 +995,16 @@ def test_incremental_cost_requires_measured_reference() -> None:
     for result in step.run():
         assert result.false_negatives_per_note > 0
         assert all(getattr(result, field) is None for field in RATIOS)
+
+
+def test_empty_metrics_refuse_both_writes() -> None:
+    """Prázdné metriky se odmítnou před zápisem obou tabulek."""
+    row = pareto_row()
+    row = replace(
+        row, evaluated=replace(row.evaluated, metrics=Mock(read=Mock(return_value=())))
+    )
+    step, sink = pareto_step(row)
+    with pytest.raises(InvalidInputError):
+        step.run()
+    sink.write.assert_not_called()
+    cast("Mock", step.fold_sink).write.assert_not_called()

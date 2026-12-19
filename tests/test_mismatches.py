@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 
 from mediparse.domain.evaluation import DecisionMetrics, DiagnosisMetrics
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mismatches import count_mismatches
 from mediparse.domain.total_cost import czk_per_avoided
 from tests.manifest_support import METRIC_ROWS
@@ -59,3 +60,13 @@ def test_equal_counts_have_no_incremental_price() -> None:
         )
         is None
     )
+
+
+@pytest.mark.parametrize("notes", [(), (40, 41)])
+def test_inconsistent_test_sizes_are_refused(notes: tuple[int, ...]) -> None:
+    """Prázdné metriky a různé velikosti testu mají doménovou chybu."""
+    with pytest.raises(
+        InvalidInputError,
+        match="Metriky diagnóz musí mít stejný počet testovacích zpráv",
+    ):
+        count_mismatches(tuple(metric(n, 12, 0.75, 0.875) for n in notes))

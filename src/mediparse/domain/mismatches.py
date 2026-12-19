@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from mediparse.domain.inputs import InvalidInputError
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -39,8 +41,15 @@ def count_mismatches(metrics: Sequence[DiagnosisMetrics]) -> Mismatches:
     """Obnoví celé počty FN a FP před sečtením přes diagnózy.
 
     Returns:
-        Počty nad společným testem zaručeným evaluací.
+        Počty nad společným testem diagnóz.
+
+    Raises:
+        InvalidInputError: Metriky chybějí nebo mají různé velikosti testu.
     """
+    notes = {metric.test_notes for metric in metrics}
+    if len(notes) != 1:
+        msg = "Metriky diagnóz musí mít stejný počet testovacích zpráv."
+        raise InvalidInputError(msg)
     # Zaokrouhlení před součtem zabrání falešnému rozdílu stejných počtů FN.
     false_negatives = sum(
         round((1 - metric.decision.recall) * metric.test_positives)
@@ -49,4 +58,4 @@ def count_mismatches(metrics: Sequence[DiagnosisMetrics]) -> Mismatches:
     total = sum(
         round((1 - metric.decision.accuracy) * metric.test_notes) for metric in metrics
     )
-    return Mismatches(metrics[0].test_notes, false_negatives, total - false_negatives)
+    return Mismatches(notes.pop(), false_negatives, total - false_negatives)
