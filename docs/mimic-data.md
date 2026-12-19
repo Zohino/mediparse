@@ -54,6 +54,8 @@ Výchozí režim pipeline je `synthetic`; MIMIC se spouští výslovně přes `-
    `results/extraction_reference/manifest.json` nese přesné počty včetně nul,
    otisky kohorty, configů, veřejných map ICD, výstupu a vazby čtyř tabulek.
    Definici entit ověřují Python a R společnou fixture všech kódů.
+   Předpis převádí na účinnou látku bez síly, lékové formy a soli přes názvy
+   předpisů i generické a obchodní názvy z `config/extraction_terms.json`.
    Uživatel spustí krok nad MIMIC a commitne veřejný manifest; test jej
    porovná s agregáty sešitů 8 a 17. Při prvním přidání manifestu je třeba
    doplnit jeho cestu do `.dockerignore`, `COPY` v `Containerfile` a `also_copy`
