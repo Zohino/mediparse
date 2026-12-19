@@ -185,3 +185,14 @@ def test_shared_entity_keeps_both_vocabularies(tmp_path: Path) -> None:
         assert gazetteer.entities_of(mention) == {
             Entity(EntityClass.DIAGNOSES, "diabetes")
         }
+
+
+@pytest.mark.parametrize(("kind", "term"), [("phrases", "x"), ("acronyms", "ABC")])
+def test_single_term_entities(kind: str, term: str) -> None:
+    """Jednoznaková fráze i samotná zkratka zpřístupní svou entitu."""
+    entity = Entity(EntityClass.DIAGNOSES, "a")
+    maps = {"phrases": {}, "acronyms": {}}
+    maps[kind][term] = frozenset({entity})
+    gazetteer = Gazetteer(**maps)
+    assert gazetteer.entities == {entity}
+    assert gazetteer.entities_of(term) == {entity}

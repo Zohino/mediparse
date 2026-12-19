@@ -32,6 +32,7 @@ def test_unknown_entry_field(tmp_path: Path, entity_class: EntityClass) -> None:
     ("defect", "cause"),
     [
         ("empty-keywords", "keywords_en"),
+        ("empty-key", "String should have at least 1 character"),
         ("empty-class", "symptoms"),
         ("unknown-class", r"allergies\s+Extra inputs are not permitted"),
         ("overlap", "překrývají"),
@@ -43,6 +44,8 @@ def test_invalid_terms(tmp_path: Path, defect: str, cause: str) -> None:
     match defect:
         case "empty-keywords":
             next(iter(data["diagnoses"].values()))["keywords_en"] = []
+        case "empty-key":
+            data["diagnoses"][""] = data["diagnoses"].pop("98")
         case "empty-class":
             data["symptoms"] = {}
         case "unknown-class":
