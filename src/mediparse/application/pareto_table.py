@@ -31,6 +31,7 @@ if TYPE_CHECKING:
     from mediparse.domain.costs import InferenceCosts, TrainingCosts
     from mediparse.domain.decision_rule import DecisionRule
     from mediparse.domain.digest import Loaded
+    from mediparse.domain.identity import RowId
     from mediparse.domain.measurement import StepBenchmark
     from mediparse.domain.run_manifest import (
         InferenceManifest,
@@ -78,6 +79,15 @@ class _RowMeasurements:
     refinement: StageRefinementManifest
     screening: StageTuningManifest
 
+    @property
+    def row_id(self) -> RowId:
+        """Vrátí identitu řádku ověřené evaluace.
+
+        Returns:
+            Identita řádku matice.
+        """
+        return self.verified.manifest.value.row_id
+
 
 class ParetoSink(Protocol):
     """Zapisovač veřejných záznamů kvality a nákladů."""
@@ -112,8 +122,7 @@ class ParetoTable:
             for row, verified in zip(self.rows, evaluated, strict=True)
         )
         energies = {
-            row.verified.manifest.value.row_id: _row_energy(row, cost_model, rule.value)
-            for row in measurements
+            row.row_id: _row_energy(row, cost_model, rule.value) for row in measurements
         }
         reference_id = cost_model.value.reference_row
         if reference_id not in energies:
@@ -125,7 +134,7 @@ class ParetoTable:
                 row,
                 rule.value,
                 cost_model=cost_model,
-                energy=energies[row.verified.manifest.value.row_id],
+                energy=energies[row.row_id],
                 reference=reference,
             )
             for row in measurements
@@ -236,7 +245,7 @@ def _row_energy(
     for cpu in sorted(unknown_cpus):
         logger.warning(
             "Řádek %s: CPU tréninku %s není v %s, cena tréninku zůstane nezměřená.",
-            row.verified.manifest.value.row_id,
+            row.row_id,
             cpu,
             model.source,
         )
