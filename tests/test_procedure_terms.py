@@ -177,9 +177,17 @@ def test_selected_terms_are_covered(gazetteer: Gazetteer) -> None:
 
 
 @pytest.mark.parametrize(
-    ("code", "category"),
-    [("5A09358", "217"), ("0W9G3ZX", "97"), ("009U3ZZ", "8")],
+    ("version", "code", "category"),
+    [
+        (IcdVersion.TEN, "5A09358", "217"),
+        (IcdVersion.TEN, "0W9G3ZX", "97"),
+        (IcdVersion.TEN, "009U3ZZ", "8"),
+        (IcdVersion.TEN, "02H633Z", "63"),
+        (IcdVersion.NINE, "3895", "63"),
+    ],
 )
-def test_partial_era_shift(rules: ReferenceRules, code: str, category: str) -> None:
-    """BiPAP, diagnostická paracentéza a terapeutická punkce mění kategorii."""
-    assert rules.procedures[IcdCode(version=IcdVersion.TEN, code=code)] == category
+def test_partial_era_shift(
+    rules: ReferenceRules, version: IcdVersion, code: str, category: str
+) -> None:
+    """Varianty ventilace, punkcí a žilních katétrů patří do jiné kategorie."""
+    assert rules.procedures[IcdCode(version=version, code=code)] == category
