@@ -66,6 +66,8 @@ def test_operation_matches_training(joules: float, expected: float | None) -> No
         (3.0, 10.0, BreakEven.REFERENCE_CHEAPER, None),
         (0.5, 10.0, BreakEven.ROW_CHEAPER, None),
         (1.0, 10.0, BreakEven.EQUAL, None),
+        (1.5, 10.0, BreakEven.REFERENCE_CHEAPER, None),
+        (1.0, 10.5, BreakEven.REFERENCE_CHEAPER, None),
     ],
 )
 def test_break_even(
@@ -74,7 +76,7 @@ def test_break_even(
     state: BreakEven,
     notes: float | None,
 ) -> None:
-    """Devět kombinací fixní a jednotkové ceny má ručně určený výsledek."""
+    """Kombinace fixní a jednotkové ceny má ručně určený výsledek."""
     assert EnergyCost(training, inference).break_even(EnergyCost(1.0, 10.0)) == (
         state,
         notes,
