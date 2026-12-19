@@ -37,6 +37,7 @@ class Symptom(EntityNames):
 class Factor(EntityNames, Prefixes):
     """Výrazy faktoru a jeho předpony ICD."""
 
+    # Prefixes by jinak vrátil extra="ignore" a propustil překlepy polí.
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
     label_cs: NonemptyString
