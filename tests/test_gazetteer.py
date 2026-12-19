@@ -152,9 +152,9 @@ def test_shared_term_allowed(other_class: EntityClass) -> None:
 )
 def test_missing_variants(tmp_path: Path, diagnosis: str) -> None:
     """Překlep pole variant pětice nesmí potichu ochudit slovník."""
-    data = json.loads(REPOSITORY_DIAGNOSIS_CANDIDATES.read_text())
+    data = json.loads(REPOSITORY_DIAGNOSIS_CANDIDATES.read_text(encoding="utf-8"))
     del data["candidates"][diagnosis]["variants_en"]
     path = tmp_path / "candidates.json"
-    path.write_text(json.dumps(data))
+    path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError, match=diagnosis):
         load_gazetteer(REPOSITORY_EXTRACTION_TERMS, path)

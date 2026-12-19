@@ -19,10 +19,10 @@ if TYPE_CHECKING:
 @pytest.mark.parametrize("entity_class", list(EntityClass))
 def test_unknown_entry_field(tmp_path: Path, entity_class: EntityClass) -> None:
     """Překlep pole se odmítne v každé třídě."""
-    data = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text())
+    data = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text(encoding="utf-8"))
     next(iter(data[entity_class].values()))["keyword_en"] = ["x"]
     path = tmp_path / "terms.json"
-    path.write_text(json.dumps(data))
+    path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError, match="keyword_en"):
         load_extraction_terms(path)
 
@@ -38,7 +38,7 @@ def test_unknown_entry_field(tmp_path: Path, entity_class: EntityClass) -> None:
 )
 def test_invalid_terms(tmp_path: Path, defect: str, cause: str) -> None:
     """Neúplný slovník a kolize předpon nejsou platnými vstupy."""
-    data = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text())
+    data = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text(encoding="utf-8"))
     match defect:
         case "empty-keywords":
             next(iter(data["diagnoses"].values()))["keywords_en"] = []
@@ -51,6 +51,6 @@ def test_invalid_terms(tmp_path: Path, defect: str, cause: str) -> None:
             second["icd9_prefixes"] = first["icd9_prefixes"]
             second["icd10_prefixes"] = first["icd10_prefixes"]
     path = tmp_path / "terms.json"
-    path.write_text(json.dumps(data))
+    path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError, match=cause):
         load_extraction_terms(path)

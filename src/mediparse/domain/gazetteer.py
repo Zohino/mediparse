@@ -29,7 +29,7 @@ class Gazetteer:
         Raises:
             InvalidInputError: Výraz má vadný tvar nebo více vlastníků v tabulce.
         """
-        # Hledání obaluje výrazy hranicemi slov; jiné okraje by se neshodly.
+        # Hledání obaluje výrazy hranicemi slov; jiné okraje by zabránily nalezení výrazu.
         for term in self.phrases:
             if term != normalized_name(term) or not re.fullmatch(
                 r"[a-z0-9](?:.*[a-z0-9])?", term
