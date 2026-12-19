@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
-from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.diagnosis import missing_diagnoses
 from mediparse.domain.extraction_entity import Entity, normalized_name
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.gazetteer import Gazetteer
@@ -37,10 +37,12 @@ class _Pool(BaseModel):
 
     @model_validator(mode="after")
     def _classification_has_variants(self) -> Self:
-        for key, names in self.candidates.items():
-            if key in Diagnosis and "variants_en" not in names.model_fields_set:
-                msg = f"Diagnóze {key} chybí variants_en."
-                raise ValueError(msg)
+        missing = missing_diagnoses(
+            key for key, names in self.candidates.items() if names.variants_en
+        )
+        if missing:
+            msg = f"Diagnózám chybí variants_en: {', '.join(missing)}."
+            raise ValueError(msg)
         return self
 
 

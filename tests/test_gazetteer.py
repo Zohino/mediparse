@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.gazetteer import Gazetteer
@@ -147,16 +148,21 @@ def test_shared_term_allowed(other_class: EntityClass) -> None:
     assert gazetteer.entities_of("ABC") == {diagnosis, other}
 
 
-@pytest.mark.parametrize(
-    "diagnosis", ["diabetes", "copd", "ckd", "pneumonia", "atrial_fibrillation"]
-)
-def test_missing_variants(tmp_path: Path, diagnosis: str) -> None:
-    """Překlep pole variant pětice nesmí potichu ochudit slovník."""
+@pytest.mark.parametrize("diagnosis", list(Diagnosis))
+@pytest.mark.parametrize("defect", ["missing-field", "empty-list", "missing-diagnosis"])
+def test_missing_variants(tmp_path: Path, diagnosis: Diagnosis, defect: str) -> None:
+    """Každá diagnóza pětice vyžaduje neprázdné varianty."""
     data = json.loads(REPOSITORY_DIAGNOSIS_CANDIDATES.read_text(encoding="utf-8"))
-    del data["candidates"][diagnosis]["variants_en"]
+    match defect:
+        case "missing-field":
+            del data["candidates"][diagnosis]["variants_en"]
+        case "empty-list":
+            data["candidates"][diagnosis]["variants_en"] = []
+        case "missing-diagnosis":
+            del data["candidates"][diagnosis]
     path = tmp_path / "candidates.json"
     path.write_text(json.dumps(data), encoding="utf-8")
-    with pytest.raises(InvalidInputError, match=diagnosis):
+    with pytest.raises(InvalidInputError, match=f"chybí variants_en: {diagnosis}"):
         load_gazetteer(REPOSITORY_EXTRACTION_TERMS, path)
 
 
