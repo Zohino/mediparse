@@ -12,6 +12,7 @@ from mediparse.infrastructure.diagnosis_candidates_file import Prefixes
 from mediparse.infrastructure.input_file import parse_config_file
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from mediparse.domain.icd import IcdPrefixes
@@ -74,7 +75,15 @@ class ExtractionTerms(BaseModel):
         Returns:
             Klíče všech entit slovníku.
         """
-        return {cls: frozenset(getattr(self, cls.value)) for cls in EntityClass}
+        return {cls: frozenset(self.entries(cls)) for cls in EntityClass}
+
+    def entries(self, cls: EntityClass) -> Mapping[str, EntityNames]:
+        """Vrátí záznamy požadované třídy.
+
+        Returns:
+            Výrazy entit podle klíče.
+        """
+        return getattr(self, cls.value)
 
     @property
     def factors(self) -> EntityPrefixes:

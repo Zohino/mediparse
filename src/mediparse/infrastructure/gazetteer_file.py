@@ -57,7 +57,7 @@ def load_gazetteer(terms: Path, candidates: Path) -> Gazetteer:
     entries = (
         (Entity(cls, key), names)
         for cls in EntityClass
-        for key, names in getattr(vocabulary, cls.value).items()
+        for key, names in vocabulary.entries(cls).items()
     )
     pool_entries = (
         (Entity(EntityClass.DIAGNOSES, key), names)
