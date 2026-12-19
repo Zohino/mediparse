@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Final
 from zipfile import ZipFile
 
 import pytest
+from hypothesis import settings
 from joblib.externals.loky import get_reusable_executor
 
 from mediparse.domain.diagnosis import Diagnosis
@@ -55,6 +56,9 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from mediparse.synthetic.domain.synthetic_plan import SamplerConfig
+
+# Limit 200 ms měří vytížení stroje, ne správnost; profil ci zůstává beze změny.
+settings.register_profile("default", settings.get_profile("default"), deadline=None)
 
 type Rows = Sequence[tuple[str, str]]
 
