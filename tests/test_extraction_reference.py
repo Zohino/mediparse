@@ -17,6 +17,7 @@ from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.icd_gems import read_gem_rows
 from tests.reference_support import FIXTURES, ICD
+from tests.support import REPOSITORY_EXTRACTION_TERMS
 
 if TYPE_CHECKING:
     from mediparse.domain.extraction_reference import ReferenceRules
@@ -98,6 +99,86 @@ def test_drug_oracle(rules: ReferenceRules) -> None:
         assert rules.drug_entities(name) == (
             frozenset() if key is None else {Entity(EntityClass.DRUGS, key)}
         )
+
+
+@pytest.mark.parametrize(
+    ("name", "key"),
+    [
+        ("Lasix 40 mg", "furosemide"),
+        ("KCl", "potassium chloride"),
+        ("Aspirin 81 mg", "aspirin"),
+        ("Glipizide XL", "glipizide"),
+        ("MetFORMIN XR (Glucophage XR)", "metformin"),
+        ("Methylprednisolone Sod Succ", "methylprednisolone"),
+        ("Mupirocin Cream 2%", "mupirocin"),
+        ("Hydrocortisone (Rectal) 2.5% Cream", "hydrocortisone"),
+        ("Morphine Sulfate (Oral Solution) 2 mg/mL", "morphine"),
+        ("CloniDINE Patch 0.2 mg/24 hr", "clonidine"),
+        ("Ferrous Sulfate (Liquid)", "ferrous sulfate"),
+        ("Albumin 25%", "albumin"),
+        ("Hydrocodone-Acetaminophen (5mg-325mg)", "hydrocodone-acetaminophen"),
+        ("Fluticasone-Salmeterol Diskus (100/50)", "fluticasone-salmeterol"),
+        ("*NF* Nifedipine", "nifedipine"),
+        ("Multivitamin IV", "multivitamins"),
+        ("Sertraline (Zoloft)", "sertraline"),
+        ("Neostigmine (CVICU Reversal Protocol)", "neostigmine"),
+        ("Albumin 25% (25g / 100mL)", "albumin"),
+        ("Dextrose 50% 50 mL", "dextrose"),
+        ("Timolol Maleate 0.5% Ophth. Drops", "timolol"),
+        ("Hydrocortisone Lotion 1%", "hydrocortisone"),
+        ("Potassium Phosphate 15 mmol", "potassium phosphate"),
+        ("Norepinephrine Bitartrate", "norepinephrine"),
+        ("Percocet 5-325 mg", "oxycodone-acetaminophen"),
+        ("Oxycodone-Acetaminophen (5-325)", "oxycodone-acetaminophen"),
+        ("Hydrocodone-Acetaminophen (7.5/325)", "hydrocodone-acetaminophen"),
+        ("Aspirin 81 mg PO", "aspirin"),
+        ("Fluticasone 110 mcg/actuation", "fluticasone"),
+        ("Hydrocodone Bitartrate-Acetaminophen", "hydrocodone-acetaminophen"),
+        ("Aspirin, 81 mg", "aspirin"),
+        ("*NF* Chlorhexidine Gluconate 0.12% Oral Rinse", "chlorhexidine"),
+        ("Nystatin-Cream", None),
+        ("Sertraline (Lasix)", None),
+        ("Heparin (Hemodialysis)", None),
+        ("Heparin (Flush Protocol)", None),
+        ("Dextrose 5% 1000 mL", None),
+        ("Sodium Chloride 0.9% 100 mL", None),
+        ("Heparin Flush (10 units/ml)", None),
+        ("Heparin (CRRT Machine Priming)", None),
+        ("Insulin Pump", None),
+        ("Lidocaine-Prilocaine", None),
+        ("Acetaminophen w/Codeine", None),
+        ("Dextrose 5%", None),
+        ("0.9% Sodium Chloride", None),
+        ("Sodium Chloride 0.9%", None),
+        ("Potassium Chl 20 mEq / 1000 mL NS", None),
+        ("Magnesium", None),
+        ("D5W", None),
+    ],
+)
+def test_drug_name_variants(rules: ReferenceRules, name: str, key: str | None) -> None:
+    """Síla, forma a synonyma zachovají látku, údržba linek zůstane vyřazená."""
+    assert rules.drug_entities(name) == (
+        frozenset() if key is None else {Entity(EntityClass.DRUGS, key)}
+    )
+
+
+@pytest.mark.parametrize("suffix", ["", " 40 mg"])
+def test_config_drug_names_keep_entity(rules: ReferenceRules, suffix: str) -> None:
+    """Každý výraz configu zachová entitu i s přidanou silou kromě tří výjimek."""
+    exceptions = {
+        "lidocaine 1% (for picc/midline insertions)",
+        "chlorhexidine gluconate 0.12% oral rinse",
+        "readi-cat 2 (barium sulfate 2% suspension)",
+    }
+    drugs = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text(encoding="utf-8"))["drugs"]
+    for key, drug in drugs.items():
+        for name in (*drug["names"], *drug["keywords_en"], *drug["acronyms_en"]):
+            expected = (
+                frozenset()
+                if suffix and name in exceptions
+                else {Entity(EntityClass.DRUGS, key)}
+            )
+            assert rules.drug_entities(name + suffix) == expected, name + suffix
 
 
 def test_candidate_without_code_is_rejected(rules: ReferenceRules) -> None:

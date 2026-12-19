@@ -49,5 +49,12 @@ def load_reference_rules(terms: Path, *, candidates: Path, icd: Path) -> Referen
             icd / CCS_PROCEDURES,
         ),
         symptoms={code: frozenset(keys) for code, keys in symptoms.items()},
-        drugs={key: drug.names for key, drug in vocabulary.drugs.items()},
+        drugs={
+            key: (
+                *drug.names,
+                *drug.keywords_en,
+                *map(str.lower, drug.acronyms_en),
+            )
+            for key, drug in vocabulary.drugs.items()
+        },
     )
