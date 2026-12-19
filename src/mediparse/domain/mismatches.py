@@ -31,7 +31,7 @@ class Mismatches:
 
     @property
     def total_per_note(self) -> float:
-        """Vrátí počet všech neshod na zprávu."""
+        """Vrátí počet všech odlišných rozhodnutí vůči ICD na zprávu."""
         return (self.false_negatives + self.false_positives) / self.notes
 
 
@@ -41,6 +41,7 @@ def count_mismatches(metrics: Sequence[DiagnosisMetrics]) -> Mismatches:
     Returns:
         Počty nad společným testem zaručeným evaluací.
     """
+    # Zaokrouhlení před součtem zabrání falešnému rozdílu stejných počtů FN.
     false_negatives = sum(
         round((1 - metric.decision.recall) * metric.test_positives)
         for metric in metrics

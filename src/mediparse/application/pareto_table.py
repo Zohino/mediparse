@@ -106,7 +106,7 @@ class CostFoldSink(Protocol):
 
 @dataclass(frozen=True)
 class _Reference:
-    """Úplná cena pro bod zvratu a samostatný provoz s neshodami."""
+    """Úplná cena pro bod zvratu a samostatný provoz s odlišnými rozhodnutími vůči ICD."""
 
     complete: EnergyCost | None
     inference_joules: float | None
@@ -164,14 +164,14 @@ class ParetoTable:
             )
             for row in measurements
         )
-        folds = tuple(
-            _cost_fold(row, training.fold, costs, rule.value, cost_model)
-            for row in measurements
-            for training, costs in sorted(
-                zip(row.trainings, row.inference_costs, strict=True),
-                key=lambda pair: pair[0].fold,
+        folds = []
+        for row in measurements:
+            folds.extend(
+                _cost_fold(row, training.fold, costs, rule.value, cost_model)
+                for training, costs in zip(
+                    row.trainings, row.inference_costs, strict=True
+                )
             )
-        )
         self.sink.write(records)
         self.fold_sink.write(folds)
         logger.info("Zapsána tabulka kvality a nákladů: %d řádků.", len(records))

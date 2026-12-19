@@ -154,9 +154,9 @@ class EnergyCost:
 
 
 def czk_per_avoided(extra_czk: float, avoided: float) -> float | None:
-    """Vyčíslí příplatek za odstraněnou neshodu.
+    """Vyčíslí příplatek za odstraněné odlišné rozhodnutí vůči ICD.
 
     Returns:
-        Poměr jen při kladném příplatku i snížení neshod.
+        Poměr jen při kladném příplatku i snížení počtu odlišných rozhodnutí.
     """
     return extra_czk / avoided if extra_czk > 0 and avoided > 0 else None
