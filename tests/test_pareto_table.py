@@ -205,6 +205,7 @@ def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
                 reference_row="smoketest",
             ),
             sha256="e" * 64,
+            source="cost_model.json",
         ),
         sink,
     ), sink
@@ -638,13 +639,14 @@ def test_missing_training_rss_propagates() -> None:
 def test_unknown_training_cpu(caplog: pytest.LogCaptureFixture) -> None:
     """Neznámé CPU zachová jen cenu provozu a use case ho pojmenuje."""
     row = pareto_row()
-    hardware = row.folds[1].training_manifest.read().value.hardware
-    row = _changed_fold_input(
-        row,
-        "training_manifest",
-        index=1,
-        hardware=hardware.model_copy(update={"cpu_model": "Unknown CPU"}),
-    )
+    for index, fold in enumerate(row.folds):
+        hardware = fold.training_manifest.read().value.hardware
+        row = _changed_fold_input(
+            row,
+            "training_manifest",
+            index=index,
+            hardware=hardware.model_copy(update={"cpu_model": "Unknown CPU"}),
+        )
     step, _ = pareto_step(row)
     (result,) = step.run()
     assert result.training_energy_kwh is None
@@ -653,12 +655,15 @@ def test_unknown_training_cpu(caplog: pytest.LogCaptureFixture) -> None:
     assert result.operation_matches_training_notes is None
     assert result.break_even is None
     assert result.break_even_notes is None
-    assert any(
-        record.levelname == "WARNING"
-        and "smoketest" in record.message
-        and "Unknown CPU" in record.message
-        for record in caplog.records
-    )
+    assert [(record.levelname, record.message) for record in caplog.records] == [
+        (
+            "WARNING",
+            (
+                "Řádek smoketest: CPU tréninku Unknown CPU není v cost_model.json, "
+                "cena tréninku zůstane nezměřená."
+            ),
+        )
+    ]
 
 
 def test_missing_reference_refuses_write() -> None:

@@ -112,9 +112,7 @@ class ParetoTable:
             for row, verified in zip(self.rows, evaluated, strict=True)
         )
         energies = {
-            row.verified.manifest.value.row_id: _row_energy(
-                row, cost_model.value, rule.value
-            )
+            row.verified.manifest.value.row_id: _row_energy(row, cost_model, rule.value)
             for row in measurements
         }
         reference_id = cost_model.value.reference_row
@@ -230,26 +228,29 @@ class _RowEnergy:
 
 
 def _row_energy(
-    row: _RowMeasurements, model: CostModel, rule: DecisionRule
+    row: _RowMeasurements, model: Loaded[CostModel], rule: DecisionRule
 ) -> _RowEnergy:
-    energies = []
-    for training, benchmark, costs in zip(
-        row.trainings, row.training_benchmarks, row.training_costs, strict=True
-    ):
-        cpu = training.hardware.cpu_model
-        if cpu not in model.cpu_watts_per_core:
-            logger.warning(
-                "Řádek %s: neznámé CPU tréninku %s.",
-                row.verified.manifest.value.row_id,
-                cpu,
-            )
-        energies.append(
-            model.training_energy_kwh(
-                cpu, benchmark.cpu_seconds, gpu_energy_kwh(costs.gpu)
-            )
+    unknown_cpus = {
+        training.hardware.cpu_model for training in row.trainings
+    } - model.value.cpu_watts_per_core.keys()
+    for cpu in sorted(unknown_cpus):
+        logger.warning(
+            "Řádek %s: CPU tréninku %s není v %s, cena tréninku zůstane nezměřená.",
+            row.verified.manifest.value.row_id,
+            cpu,
+            model.source,
         )
     return _RowEnergy(
-        fold_median(energies),
+        fold_median([
+            model.value.training_energy_kwh(
+                training.hardware.cpu_model,
+                benchmark.cpu_seconds,
+                gpu_energy_kwh(costs.gpu),
+            )
+            for training, benchmark, costs in zip(
+                row.trainings, row.training_benchmarks, row.training_costs, strict=True
+            )
+        ]),
         fold_median([
             _inference_joules_per_note(costs, rule) for costs in row.inference_costs
         ]),
