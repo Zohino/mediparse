@@ -22,7 +22,8 @@ from mediparse.infrastructure.extraction_config import (
     load_entity_selection,
     load_extraction_categories,
 )
-from mediparse.infrastructure.extraction_terms_file import load_reference_terms
+from mediparse.infrastructure.extraction_terms_file import load_extraction_terms
+from mediparse.infrastructure.gazetteer_file import load_gazetteer
 from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
 from mediparse.infrastructure.matrix_manifest import load_matrix
 from mediparse.infrastructure.mimic_tables import load_mimic_tables
@@ -36,15 +37,24 @@ from mediparse.infrastructure.stage_config import (
 from mediparse.infrastructure.training_config import load_training_settings
 from mediparse.synthetic.infrastructure.sampler_config import load_sampler_config
 from tests.section_support import REPOSITORY_LEXICON
-from tests.support import REPOSITORY, with_duplicate_first_key
+from tests.support import (
+    REPOSITORY,
+    REPOSITORY_EXTRACTION_TERMS,
+    with_duplicate_first_key,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
 CONFIG_LOADERS = (
+    pytest.param(
+        "diagnosis_candidates.json",
+        partial(load_gazetteer, REPOSITORY_EXTRACTION_TERMS),
+        id="gazetteer",
+    ),
     pytest.param("cost_model.json", load_cost_model, id="cost-model"),
-    pytest.param("extraction_terms.json", load_reference_terms, id="reference-terms"),
+    pytest.param("extraction_terms.json", load_extraction_terms, id="extraction-terms"),
     pytest.param(
         "diagnosis_candidates.json", load_candidate_prefixes, id="candidate-prefixes"
     ),

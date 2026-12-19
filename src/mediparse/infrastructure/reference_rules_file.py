@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from mediparse.domain.extraction_reference import ReferenceRules, symptom_group
 from mediparse.domain.icd import IcdVersion
 from mediparse.infrastructure.diagnosis_candidates_file import load_candidate_prefixes
-from mediparse.infrastructure.extraction_terms_file import load_reference_terms
+from mediparse.infrastructure.extraction_terms_file import load_extraction_terms
 from mediparse.infrastructure.icd_ccs import load_ccs
 from mediparse.infrastructure.icd_gems import read_gem_rows
 
@@ -29,7 +29,7 @@ def load_reference_rules(terms: Path, *, candidates: Path, icd: Path) -> Referen
     Returns:
         Validovaná pravidla reference.
     """
-    vocabulary = load_reference_terms(terms)
+    vocabulary = load_extraction_terms(terms)
     symptoms = defaultdict(set)
     for row in read_gem_rows(icd / ICD_GEMS, IcdVersion.NINE, IcdVersion.TEN):
         if row.target is not None and (group := symptom_group(row.target)) is not None:

@@ -7,15 +7,19 @@ import json
 import re
 from collections import defaultdict
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 import pytest
 
-from mediparse.domain.extraction_reference import Entity, ReferenceRules
+from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.icd_gems import read_gem_rows
 from tests.reference_support import FIXTURES, ICD, reference_rules
+
+if TYPE_CHECKING:
+    from mediparse.domain.extraction_reference import ReferenceRules
 
 
 @pytest.fixture(scope="module")

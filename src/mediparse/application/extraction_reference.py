@@ -22,7 +22,8 @@ if TYPE_CHECKING:
         ManifestSink,
         TableSources,
     )
-    from mediparse.domain.extraction_reference import Entity, ReferenceRules
+    from mediparse.domain.extraction_entity import Entity
+    from mediparse.domain.extraction_reference import ReferenceRules
     from mediparse.domain.icd import RawCode
 
 logger = logging.getLogger(__name__)
