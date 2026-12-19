@@ -107,12 +107,13 @@ def test_cost(model: CostModel, energy: float | None, expected: float | None) ->
     "change",
     [
         {"electricity_czk_per_kwh": 0.0},
+        {"electricity_czk_per_kwh": "7.0"},
         {"cpu_watts_per_core": {"CPU": 0.0}},
         {"foreign": 1},
     ],
 )
 def test_invalid_config(model: CostModel, change: dict[str, object]) -> None:
-    """Nulové sazby a cizí pole konfigurace odmítne."""
+    """Konfigurace odmítne nulové sazby, řetězec místo čísla a cizí pole."""
     with pytest.raises(ValidationError):
         CostModel.model_validate(model.model_dump() | change)
 
