@@ -45,9 +45,7 @@ _STRENGTH = _strength_pattern(rf"(?:{_UNIT}|%)")
 
 
 def _tidy(name: str) -> str:
-    name = re.sub(r"\(\s*\)", "", name)
-    name = re.sub(r"\(\s+", "(", name)
-    name = re.sub(r"\s+\)", ")", name)
+    name = re.sub(r"(?<=\()\s+|\s+(?=\))", "", name).replace("()", "")
     return normalized_name(name).strip(" ,-_")
 
 
