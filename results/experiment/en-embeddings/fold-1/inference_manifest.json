@@ -2,9 +2,9 @@
   "training_manifest_sha256": "71b355a4832e24f3d386090235e0166f84011c55a14ae40c541343a2ea72f89f",
   "model_files_sha256": "2b086eef3da2a4b9daba04945d27d8c5feabb682014b5e89966a59bf4487434e",
   "predictions_sha256": "78e2521040910e71d56e767b9dedc8d4247e2e5fc6c22db3b28a8c49b3c62667",
-  "inference_sha256": "df2b57b1d4ef5a97381664253954e99fb3aac3b0ebd3e98903f11aab9302d9ed",
+  "inference_sha256": "4c4ee9ef892cf33d58b6305f1430a03d29f12a534acdff6e87e2da440847b376",
   "borderline_labels": 0,
-  "max_score_difference": 2.6645352591003757e-14,
+  "max_score_difference": 2.5757174171303632e-14,
   "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
   "lemmas_sha256": null,
   "diagnostic_strip": null,
@@ -24,7 +24,7 @@
       "gensim": "4.4.0"
     },
     "source": {
-      "commit": "a311bbfeea333fae993fb8fe370c1cb624221b71",
+      "commit": "28b9e90a718bc625b0610d474ffd101d35274dc5",
       "dirty": false
     }
   }
