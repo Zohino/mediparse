@@ -6,7 +6,7 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 from mediparse.domain.inputs import InvalidInputError
@@ -55,7 +55,6 @@ def test_lemmatize_returns_dictionary_forms(
     assert lemmatizer.lemmatize(text) == expected
 
 
-@settings(deadline=None)
 @given(
     text=st.one_of(
         # Parquet nese platné UTF-8, proto osamocené surrogates na vstup nepřijdou.

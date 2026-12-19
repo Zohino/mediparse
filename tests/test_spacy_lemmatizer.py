@@ -6,7 +6,7 @@ import re
 from unittest.mock import Mock
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import given
 from hypothesis import strategies as st
 
 from mediparse.domain.inputs import InvalidInputError
@@ -48,7 +48,6 @@ def test_english_lemmatize_returns_dictionary_forms(
     assert lemmatizer.lemmatize(text) == expected
 
 
-@settings(deadline=None)
 @given(
     text=st.lists(
         st.sampled_from((
