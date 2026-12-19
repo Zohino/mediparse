@@ -899,6 +899,9 @@ def test_record_preserves_ablation() -> None:
         )
     step, _ = pareto_step(row)
     assert step.run()[0].ablation is Ablation.STRIP
+    assert [
+        fold.ablation for fold in cast("Mock", step.fold_sink).write.call_args.args[0]
+    ] == [Ablation.STRIP, Ablation.STRIP]
 
 
 RATIOS = (
@@ -919,6 +922,8 @@ def test_cost_folds_and_mismatches() -> None:
     for actual, expected in zip(folds, COST_FOLDS_FIXTURE_ROWS[:2], strict=True):
         for field in (
             "fold",
+            "inference_latency_p50_seconds",
+            "inference_latency_p95_seconds",
             "inference_joules_per_note",
             "inference_cost_czk_per_note",
             "inference_cost_czk_per_note_max_cpu_power",
