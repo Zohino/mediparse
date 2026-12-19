@@ -34,7 +34,7 @@ if TYPE_CHECKING:
     from mediparse.domain.decision_rule import DecisionRule
     from mediparse.domain.digest import Loaded
     from mediparse.domain.evaluation import DiagnosisMetrics
-    from mediparse.domain.identity import RowId
+    from mediparse.domain.identity import Fold, RowId
     from mediparse.domain.measurement import StepBenchmark
     from mediparse.domain.run_manifest import (
         InferenceManifest,
@@ -433,7 +433,7 @@ def _record(
 
 def _cost_fold(
     row: _RowMeasurements,
-    fold: int,
+    fold: Fold,
     costs: InferenceCosts,
     rule: DecisionRule,
     model: Loaded[CostModel],

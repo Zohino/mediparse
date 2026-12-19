@@ -21,7 +21,7 @@ from mediparse.domain.costs import (
     TrainingCosts,
 )
 from mediparse.domain.diagnosis import Diagnosis
-from mediparse.domain.identity import RowId, StageName
+from mediparse.domain.identity import Fold, RowId, StageName
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.measurement import StepBenchmark
@@ -595,6 +595,7 @@ def test_pareto_schema_nullability_matches_record(
     hints = get_type_hints(
         record,
         localns={
+            "Fold": Fold,
             "RowId": RowId,
             "StageName": StageName,
             "BreakEven": BreakEven,

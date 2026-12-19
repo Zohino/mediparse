@@ -11,7 +11,7 @@ from mediparse.domain.inputs import InvalidInputError
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mediparse.domain.identity import RowId, StageName
+    from mediparse.domain.identity import Fold, RowId, StageName
     from mediparse.domain.matrix import Ablation
     from mediparse.domain.total_cost import BreakEven
 
@@ -70,7 +70,7 @@ class CostFold:
 
     row_id: RowId
     ablation: Ablation | None
-    fold: int
+    fold: Fold
     evaluation_manifest_sha256: str
     metrics_sha256: str
     dataset_sha256: str
