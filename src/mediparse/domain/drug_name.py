@@ -1,0 +1,69 @@
+"""Postupná redukce zápisu předpisu na název účinné látky."""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING
+
+from mediparse.domain.extraction_entity import normalized_name
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+_UNIT = r"(?:mg|mcg|g|kg|ml|l|units?|meq|mmol|hr|hour|day)"
+_FORM = re.compile(
+    r"(?<![\w-])(?:oral|iv|intravenous|sl|sublingual|buccal|topical|"
+    r"transdermal|nasal|rectal|vaginal|vag|otic|ophth|ophthalmic|neb|"
+    r"nebulizer|soln?|solution|susp|suspension|inhaler|inhalation|aerosol|"
+    r"mdi|hfa|diskus|spray|drops?|patch|cream|ointment|oint|lotion|gel|jelly|"
+    r"foam|paste|powder|granules|packet|enema|supp|supps|suppository|"
+    r"suppositories|liquid|elixir|syrup|viscous|injection|inj|infusion|"
+    r"tablets?|tabs?|capsules?|caps?|chewable|lozenges?|gum|wafer|odt|xl|xr|"
+    r"sr|er|cr|la|ec|ir|ds|ss|(?:immediate|extended|sustained|delayed)[ -]release|"
+    r"disintegrating|once daily)(?![\w-])\.?"
+)
+_SALT = re.compile(
+    r" (?:sodium|potassium|calcium|hydrochloride|hcl|sulfate|acetate|citrate|"
+    r"phosphate|tartrate|bitartrate|succinate|maleate|malate|mesylate|besylate|"
+    r"tosylate|fumarate|furoate|bromide|hydrobromide|nitrate|lactate|hyclate|"
+    r"gluconate|carbonate|oxalate|propionate|valerate|decanoate|pamoate|proxetil|"
+    r"(?:sodium|sod|na) (?:succinate|succ|phosphate))$"
+)
+
+
+def _strength_pattern(unit: str) -> re.Pattern[str]:
+    quantity = rf"\d[\d.,]*\s*{unit}"
+    return re.compile(
+        rf"(?<![\w.]){quantity}(?:\s*[/-]\s*(?:{quantity}|{_UNIT}))*(?!\w)"
+        r"|\(\d+/\d+\)"
+    )
+
+
+_AMOUNT = _strength_pattern(_UNIT)
+_STRENGTH = _strength_pattern(rf"(?:{_UNIT}|%)")
+
+
+def _tidy(name: str) -> str:
+    name = re.sub(r"\(\s*\)", "", name)
+    name = re.sub(r"\(\s+", "(", name)
+    name = re.sub(r"\s+\)", ")", name)
+    return normalized_name(name).strip(" ,-_")
+
+
+def drug_name_forms(name: str) -> Iterator[str]:
+    """Vrátí stále kratší názvy bez síly, formy a nakonec soli.
+
+    Yields:
+        Normalizovaný název a jeho postupně redukované tvary.
+    """
+    name = normalized_name(name)
+    yield name
+    name = _tidy(re.sub(r"\([^()]*\bprotocol\)", "", name.removeprefix("*nf*")))
+    yield name
+    yield _tidy(_AMOUNT.sub("", name).replace("%", ""))
+    name = _tidy(_STRENGTH.sub("", name))
+    yield name
+    name = _tidy(_FORM.sub("", name))
+    yield name
+    # Minerální sůl může být samostatná entita, proto se odstraňuje poslední.
+    yield _tidy(_SALT.sub("", name))

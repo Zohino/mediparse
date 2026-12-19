@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING
@@ -9,6 +10,7 @@ from typing import TYPE_CHECKING
 from pydantic import BaseModel, ConfigDict
 
 from mediparse.domain.digest import Sha256
+from mediparse.domain.drug_name import drug_name_forms
 from mediparse.domain.environment import Environment
 from mediparse.domain.extraction_entity import Entity, normalized_name
 from mediparse.domain.extraction_scope import EntityClass, ReferenceTable
@@ -68,7 +70,7 @@ class ReferenceRules:
 
     @cached_property
     def drug_names(self) -> Mapping[str, str]:
-        """Složí jednoznačné přiřazení normalizovaných názvů k lékům.
+        """Složí jednoznačné přiřazení názvů předpisů, synonym a zkratek k lékům.
 
         Returns:
             Název léku a klíč jeho entity.
@@ -140,17 +142,24 @@ class ReferenceRules:
         )
 
     def drug_entities(self, name: str | None) -> frozenset[Entity]:
-        """Přiřadí lék podle normalizovaného názvu.
+        """Přiřadí látku podle názvů předpisů i synonym po redukci síly a formy.
 
         Returns:
             Kandidát léku nebo prázdná množina.
         """
-        key = self.drug_names.get(normalized_name(name)) if name is not None else None
-        return (
-            frozenset({Entity(EntityClass.DRUGS, key)})
-            if key is not None
-            else frozenset()
-        )
+        if name is None:
+            return frozenset()
+        for form in drug_name_forms(name):
+            key = self.drug_names.get(form)
+            # Neznámá závorka může označovat údržbu linek, proto se nezahazuje.
+            if key is None and (parts := re.fullmatch(r"(.*?)\s*\(([^()]*)\)", form)):
+                remainder, content = parts.groups()
+                key = self.drug_names.get(remainder)
+                if key != self.drug_names.get(content):
+                    key = None
+            if key is not None:
+                return frozenset({Entity(EntityClass.DRUGS, key)})
+        return frozenset()
 
 
 class ReferenceManifest(BaseModel):
