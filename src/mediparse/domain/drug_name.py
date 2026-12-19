@@ -59,7 +59,13 @@ def drug_name_forms(name: str) -> Iterator[str]:
     """
     name = normalized_name(name)
     yield name
-    name = _tidy(re.sub(r"\([^()]*\bprotocol\)", "", name.removeprefix("*nf*")))
+    name = _tidy(
+        re.sub(
+            r"\((?![^()]*\b(?:flush|dwell|priming|clearance)\b)[^()]*\bprotocol\)",
+            "",
+            name.removeprefix("*nf*"),
+        )
+    )
     yield name
     yield _tidy(_AMOUNT.sub("", name).replace("%", ""))
     name = _tidy(_STRENGTH.sub("", name))

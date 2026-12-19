@@ -133,6 +133,7 @@ def test_drug_oracle(rules: ReferenceRules) -> None:
         ("Hydrocodone-Acetaminophen (7.5/325)", "hydrocodone-acetaminophen"),
         ("Sertraline (Lasix)", None),
         ("Heparin (Hemodialysis)", None),
+        ("Heparin (Flush Protocol)", None),
         ("Dextrose 5% 1000 mL", None),
         ("Sodium Chloride 0.9% 100 mL", None),
         ("Heparin Flush (10 units/ml)", None),
