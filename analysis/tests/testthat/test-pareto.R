@@ -189,3 +189,7 @@ test_that("report vynechá ablace ze všech tabulek i grafů a ověří jejich p
   cat(" ", file = file.path(dir, "en-classical-strip", "evaluation_manifest.json"), append = TRUE)
   expect_error(write_pareto_report(dir, out), "evaluation_manifest_sha256")
 })
+
+test_that("graf odmítne víc řádků než dostupných tvarů", {
+  expect_error(row_shapes(paste0("synthetic-", 1:8)), "řádků je 8")
+})

@@ -88,6 +88,9 @@ ROW_SHAPES <- c(1, 2, 0, 3, 4, 5, 6)
 
 row_shapes <- function(row_ids) {
   rows <- sort(unique(row_ids))
+  if (length(rows) > length(ROW_SHAPES)) {
+    stop(sprintf("Graf má %d tvarů, řádků je %d.", length(ROW_SHAPES), length(rows)))
+  }
   stats::setNames(ROW_SHAPES[seq_along(rows)], rows)
 }
 
