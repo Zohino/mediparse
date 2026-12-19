@@ -54,7 +54,7 @@ CONFIG_LOADERS = (
         id="gazetteer",
     ),
     pytest.param("cost_model.json", load_cost_model, id="cost-model"),
-    pytest.param("extraction_terms.json", load_extraction_terms, id="reference-terms"),
+    pytest.param("extraction_terms.json", load_extraction_terms, id="extraction-terms"),
     pytest.param(
         "diagnosis_candidates.json", load_candidate_prefixes, id="candidate-prefixes"
     ),
