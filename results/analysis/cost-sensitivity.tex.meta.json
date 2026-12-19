@@ -1,0 +1,32 @@
+{
+  "input": {
+    "path": "results/experiment/cost_folds.parquet",
+    "sha256": "d2aefae3a05f1e3d28f62a6fe15b45d98cd31d9abbc846f4e40e8dceacab484d"
+  },
+  "evaluation_manifests": [
+    {
+      "path": "results/experiment/en-classical/evaluation_manifest.json",
+      "sha256": "af3299bf794c8d057def4741e2461b6521ebc08d9f8dde1c6f70d6f4bbd1513a"
+    },
+    {
+      "path": "results/experiment/en-classical-strip/evaluation_manifest.json",
+      "sha256": "f209d34b275c7491203775d1586038c5ec8872a14eaf876dcf8ee0b6f51c6428"
+    },
+    {
+      "path": "results/experiment/en-classical-nonorm/evaluation_manifest.json",
+      "sha256": "589d5915d57541c44f33787a00ab46e15386ad40db96c953265367424713851e"
+    },
+    {
+      "path": "results/experiment/en-classical-novariants/evaluation_manifest.json",
+      "sha256": "06e88987ca773b7ca1a37d44908500fa777610c0823621d27db7c6414687e385"
+    },
+    {
+      "path": "results/experiment/en-embeddings/evaluation_manifest.json",
+      "sha256": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff"
+    },
+    {
+      "path": "results/experiment/en-networks/evaluation_manifest.json",
+      "sha256": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b"
+    }
+  ]
+}
