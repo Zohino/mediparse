@@ -121,8 +121,7 @@ test_that("tabulka ceny převádí jednotky a pojmenuje všechny vztahy k refere
   data$break_even <- c("row_cheaper", "reference_cheaper", "row_pays_off", "reference_pays_off", "equal", NA)
   data$break_even_notes <- c(NA, NA, 1800000, 900000, NA, NA)
   table <- total_cost_table(data)
-  expect_identical(names(table), c("Řádek", "Trénink (kWh)", "Trénink (Kč)",
-                                  "Provoz (Kč/mil. zpráv)", "Provoz = trénink (tis. zpráv)", "Proti referenci"))
+  expect_identical(names(table), c("Řádek", "Provoz (Kč/mil. zpráv)", "Trénink (kWh)", "Trénink (Kč)", "Provoz = trénink (tis. zpráv)", "Proti referenci"))
   expect_identical(table[["Trénink (kWh)"]], rep("1,52", 6))
   expect_identical(table[["Trénink (Kč)"]], rep("10,6", 6))
   expect_identical(table[["Provoz (Kč/mil. zpráv)"]], rep("0,500", 6))

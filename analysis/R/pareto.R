@@ -119,9 +119,9 @@ total_cost_table <- function(pareto) {
   }, character(1))
   data.frame(
     Řádek = pareto$row_id,
+    `Provoz (Kč/mil. zpráv)` = significant_text(pareto$inference_cost_czk_per_note * 1e6),
     `Trénink (kWh)` = significant_text(pareto$training_energy_kwh),
     `Trénink (Kč)` = significant_text(pareto$training_cost_czk),
-    `Provoz (Kč/mil. zpráv)` = significant_text(pareto$inference_cost_czk_per_note * 1e6),
     `Provoz = trénink (tis. zpráv)` = significant_text(pareto$operation_matches_training_notes / 1000),
     `Proti referenci` = comparisons,
     check.names = FALSE
@@ -168,7 +168,7 @@ write_pareto_report <- function(experiment_dir, out_dir) {
     export_table(hardware, col.names = names(hardware), align = strrep("l", ncol(hardware)),
                  label = "pareto-hardware", widths = c(22, 24, 18, 22, 14), dir = out_dir, indent = FALSE)
     export_table(cost, col.names = names(cost), align = "lrrrrl",
-                 label = "total-cost", widths = c(21, 12, 12, 15, 17, 23), dir = out_dir, indent = FALSE)
+                 label = "total-cost", widths = c(21, 15, 12, 12, 17, 23), dir = out_dir, indent = FALSE)
     export_figure(total_cost_figure(pareto, shapes), height_cm = 9, label = "total-cost", dir = out_dir)
     export_figure(pareto_figure(pareto, shapes), height_cm = 10, label = "pareto", dir = out_dir)
   })
