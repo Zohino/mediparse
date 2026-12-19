@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from functools import cached_property
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
 
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
+from mediparse.domain.extraction_entity import Entity, normalized_name
 from mediparse.domain.extraction_scope import EntityClass, ReferenceTable
 from mediparse.domain.icd import EntityPrefixes, IcdCode, IcdVersion, RawCode
 from mediparse.domain.inputs import InvalidInputError
@@ -18,23 +18,6 @@ from mediparse.domain.mimic_table import TableProvenance
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-
-
-class Entity(NamedTuple):
-    """Klíč entity v její třídě."""
-
-    entity_class: EntityClass
-    key: str
-
-
-def normalized_drug_name(name: str) -> str:
-    """Normalizuje název stejně jako slučování předpisů v R.
-
-    Returns:
-        Název s malými písmeny a sjednocenými mezerami.
-    """
-    # RE2 slučuje uvnitř jen tyto znaky; split by sloučil i nedělitelné mezery.
-    return re.sub(r"[\t\n\f\r ]+", " ", name).strip().lower()
 
 
 def symptom_group(code: IcdCode) -> str | None:
@@ -96,7 +79,7 @@ class ReferenceRules:
         names = {}
         for key, variants in self.drugs.items():
             for name in variants:
-                if not name or normalized_drug_name(name) != name:
+                if not name or normalized_name(name) != name:
                     msg = f"Název léku {name!r} entity {key} není neprázdný normalizovaný název."
                     raise InvalidInputError(msg)
                 if name in names and names[name] != key:
@@ -162,11 +145,7 @@ class ReferenceRules:
         Returns:
             Kandidát léku nebo prázdná množina.
         """
-        key = (
-            self.drug_names.get(normalized_drug_name(name))
-            if name is not None
-            else None
-        )
+        key = self.drug_names.get(normalized_name(name)) if name is not None else None
         return (
             frozenset({Entity(EntityClass.DRUGS, key)})
             if key is not None

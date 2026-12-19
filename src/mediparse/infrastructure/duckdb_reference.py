@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pyarrow as pa
 
-from mediparse.domain.extraction_reference import Entity
+from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_scope import EntityClass, ReferenceTable
 from mediparse.infrastructure.duckdb_parquet import (
     SPILL_DIRECTORY,
