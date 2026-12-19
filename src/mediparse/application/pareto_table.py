@@ -18,11 +18,13 @@ from mediparse.domain.measurement import (
     gpu_hours,
     gpu_memory_added_bytes,
     gpu_memory_with_model_bytes,
+    joules_to_kwh,
     throughput,
 )
-from mediparse.domain.pareto import ParetoRecord, fold_median
+from mediparse.domain.mismatches import Mismatches, count_mismatches
+from mediparse.domain.pareto import CostFold, ParetoRecord, fold_median
 from mediparse.domain.run_manifest import ensure_lineage, ensure_row_folds
-from mediparse.domain.total_cost import EnergyCost
+from mediparse.domain.total_cost import EnergyCost, czk_per_avoided
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -31,7 +33,8 @@ if TYPE_CHECKING:
     from mediparse.domain.costs import InferenceCosts, TrainingCosts
     from mediparse.domain.decision_rule import DecisionRule
     from mediparse.domain.digest import Loaded
-    from mediparse.domain.identity import RowId
+    from mediparse.domain.evaluation import DiagnosisMetrics
+    from mediparse.domain.identity import Fold, RowId
     from mediparse.domain.measurement import StepBenchmark
     from mediparse.domain.run_manifest import (
         InferenceManifest,
@@ -88,12 +91,36 @@ class _RowMeasurements:
         """
         return self.verified.manifest.value.row_id
 
+    @property
+    def metrics(self) -> tuple[DiagnosisMetrics, ...]:
+        """Vrátí metriky diagnóz ověřeného řádku.
+
+        Returns:
+            Metriky ve stejném pořadí jako záznamy evaluace.
+        """
+        return tuple(record.metrics for record in self.verified.records)
+
 
 class ParetoSink(Protocol):
     """Zapisovač veřejných záznamů kvality a nákladů."""
 
     def write(self, records: Sequence[ParetoRecord]) -> None:
         """Zapíše záznamy v pořadí vstupů."""
+
+
+class CostFoldSink(Protocol):
+    """Zapisovač veřejných provozních měření foldů."""
+
+    def write(self, records: Sequence[CostFold]) -> None:
+        """Zapíše záznamy v pořadí řádků a foldů."""
+
+
+@dataclass(frozen=True)
+class _Reference:
+    """Energie a odlišná rozhodnutí referenčního řádku."""
+
+    energy: _RowEnergy
+    mismatches: Mismatches
 
 
 @dataclass(frozen=True)
@@ -104,6 +131,7 @@ class ParetoTable:
     rule: LoadedInput[DecisionRule]
     cost_model: LoadedInput[CostModel]
     sink: ParetoSink
+    fold_sink: CostFoldSink
 
     def run(self) -> tuple[ParetoRecord, ...]:
         """Ověří vstupy a zapíše jeden záznam na řádek matice.
@@ -128,7 +156,11 @@ class ParetoTable:
         if reference_id not in energies:
             msg = f"Referenční řádek {reference_id} není v matici."
             raise InvalidInputError(msg)
-        reference = energies[reference_id].complete()
+        reference_row = next(row for row in measurements if row.row_id == reference_id)
+        reference = _Reference(
+            energies[reference_id],
+            count_mismatches(reference_row.metrics),
+        )
         records = tuple(
             _record(
                 row,
@@ -139,7 +171,16 @@ class ParetoTable:
             )
             for row in measurements
         )
+        folds = []
+        for row in measurements:
+            folds.extend(
+                _cost_fold(row, training.fold, costs, rule.value, cost_model)
+                for training, costs in zip(
+                    row.trainings, row.inference_costs, strict=True
+                )
+            )
         self.sink.write(records)
+        self.fold_sink.write(folds)
         logger.info("Zapsána tabulka kvality a nákladů: %d řádků.", len(records))
         return records
 
@@ -272,23 +313,43 @@ def _record(
     *,
     cost_model: Loaded[CostModel],
     energy: _RowEnergy,
-    reference: EnergyCost | None,
+    reference: _Reference,
 ) -> ParetoRecord:
     verified = row.verified
     evaluation = verified.manifest.value
     complete = energy.complete()
+    reference_complete = reference.energy.complete()
     break_even, notes = (
-        complete.break_even(reference)
-        if complete is not None and reference is not None
+        complete.break_even(reference_complete)
+        if complete is not None and reference_complete is not None
         else (None, None)
     )
     training_energies = [gpu_energy_kwh(costs.gpu) for costs in row.training_costs]
+    mismatches = count_mismatches(row.metrics)
+    extra_czk = (
+        None
+        if energy.inference_joules is None or reference.energy.inference_joules is None
+        else cost_model.value.cost_czk(
+            (energy.inference_joules - reference.energy.inference_joules)
+            / JOULES_PER_KWH
+        )
+    )
+    per_mismatch, per_false_negative, per_false_positive = (
+        None if extra_czk is None else czk_per_avoided(extra_czk, avoided)
+        for avoided in (
+            reference.mismatches.total_per_note - mismatches.total_per_note,
+            reference.mismatches.false_negatives_per_note
+            - mismatches.false_negatives_per_note,
+            reference.mismatches.false_positives_per_note
+            - mismatches.false_positives_per_note,
+        )
+    )
     return ParetoRecord(
         row_id=evaluation.row_id,
         stage=row.trainings[0].stage,
         ablation=row.trainings[0].ablation,
         folds=len(row.trainings),
-        macro_f1=macro_f1(tuple(record.metrics for record in verified.records)),
+        macro_f1=macro_f1(row.metrics),
         evaluation_manifest_sha256=verified.manifest.sha256,
         metrics_sha256=evaluation.metrics_sha256,
         dataset_sha256=evaluation.dataset_sha256,
@@ -347,10 +408,13 @@ def _record(
         training_energy_kwh=energy.training_kwh,
         training_cost_czk=cost_model.value.cost_czk(energy.training_kwh),
         inference_cost_czk_per_note=cost_model.value.cost_czk(
-            None
-            if energy.inference_joules is None
-            else energy.inference_joules / JOULES_PER_KWH
+            joules_to_kwh(energy.inference_joules)
         ),
+        false_negatives_per_note=mismatches.false_negatives_per_note,
+        false_positives_per_note=mismatches.false_positives_per_note,
+        czk_per_avoided_mismatch=per_mismatch,
+        czk_per_avoided_false_negative=per_false_negative,
+        czk_per_avoided_false_positive=per_false_positive,
         operation_matches_training_notes=(
             None if complete is None else complete.operation_matches_training_notes()
         ),
@@ -364,4 +428,43 @@ def _record(
             row.screening.hardware,
             row.refinement.hardware,
         ]),
+    )
+
+
+def _cost_fold(
+    row: _RowMeasurements,
+    fold: Fold,
+    costs: InferenceCosts,
+    rule: DecisionRule,
+    model: Loaded[CostModel],
+) -> CostFold:
+    evaluation = row.verified.manifest.value
+    joules = _inference_joules_per_note(costs, rule)
+    kwh = joules_to_kwh(joules)
+    gpu = gpu_energy_joules(costs.gpu)
+    max_kwh = (
+        None
+        if gpu is None
+        else model.value.max_inference_energy_joules(costs.batch.seconds, gpu)
+        / costs.batch.notes
+        / JOULES_PER_KWH
+    )
+    min_price, max_price = model.value.cost_range_czk(kwh)
+    return CostFold(
+        row_id=row.row_id,
+        ablation=row.trainings[0].ablation,
+        fold=fold,
+        evaluation_manifest_sha256=row.verified.manifest.sha256,
+        metrics_sha256=evaluation.metrics_sha256,
+        dataset_sha256=evaluation.dataset_sha256,
+        split_sha256=evaluation.split_sha256,
+        inference_latency_p50_seconds=costs.latency.p50_seconds,
+        inference_latency_p95_seconds=costs.latency.p95_seconds,
+        inference_notes_per_second=throughput(costs.batch),
+        inference_joules_per_note=joules,
+        inference_cost_czk_per_note=model.value.cost_czk(kwh),
+        inference_cost_czk_per_note_max_cpu_power=model.value.cost_czk(max_kwh),
+        inference_cost_czk_per_note_min_price=min_price,
+        inference_cost_czk_per_note_max_price=max_price,
+        cost_model_sha256=model.sha256,
     )

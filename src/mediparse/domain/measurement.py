@@ -79,14 +79,22 @@ def throughput(batch: BatchThroughput) -> float | None:
     return batch.notes / batch.seconds if batch.seconds else None
 
 
+def joules_to_kwh(joules: float | None) -> float | None:
+    """Převede jouly na kilowatthodiny a zachová nezměřeno.
+
+    Returns:
+        Energie v kWh nebo None.
+    """
+    return None if joules is None else joules / JOULES_PER_KWH
+
+
 def gpu_energy_kwh(gpu: GpuMeasurement) -> float | None:
     """Převede součet energie GPU z joulů na kilowatthodiny.
 
     Returns:
         Energie v kWh; při chybějícím čítači None.
     """
-    joules = gpu_energy_joules(gpu)
-    return None if joules is None else joules / JOULES_PER_KWH
+    return joules_to_kwh(gpu_energy_joules(gpu))
 
 
 def describe_machines(hardware: Sequence[Hardware]) -> str:

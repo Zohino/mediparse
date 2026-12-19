@@ -15,11 +15,14 @@ PARETO_COLUMNS <- c(
   training_energy_kwh = "DOUBLE", training_cost_czk = "DOUBLE",
   inference_cost_czk_per_note = "DOUBLE", operation_matches_training_notes = "DOUBLE",
   break_even = "VARCHAR", break_even_notes = "DOUBLE",
+  false_negatives_per_note = "DOUBLE", false_positives_per_note = "DOUBLE",
+  czk_per_avoided_mismatch = "DOUBLE", czk_per_avoided_false_negative = "DOUBLE",
+  czk_per_avoided_false_positive = "DOUBLE",
   tuning_trials = "BIGINT", tuning_seconds = "DOUBLE", tuning_machines = "VARCHAR"
 )
 
 PARETO_NULLABLE <- c(
-  "ablation",
+  "ablation", "czk_per_avoided_mismatch", "czk_per_avoided_false_negative", "czk_per_avoided_false_positive",
   "inference_notes_per_second", "inference_joules_per_note", "inference_max_rss_mb",
   "inference_gpu_memory_with_model_bytes", "training_max_rss_mb", "training_gpu_energy_kwh",
   "training_gpu_memory_added_bytes", "training_energy_kwh", "training_cost_czk",
@@ -137,6 +140,20 @@ total_cost_table <- function(pareto) {
   )
 }
 
+incremental_cost_table <- function(pareto) {
+  data.frame(
+    Řádek = pareto$row_id,
+    Neshody = significant_text((pareto$false_negatives_per_note + pareto$false_positives_per_note) * 1000),
+    FN = significant_text(pareto$false_negatives_per_note * 1000),
+    FP = significant_text(pareto$false_positives_per_note * 1000),
+    `Provoz (Kč/mil. zpráv)` = significant_text(pareto$inference_cost_czk_per_note * 1e6),
+    `Kč/1 000 odstr. neshod` = significant_text(pareto$czk_per_avoided_mismatch * 1000),
+    `Kč/1 000 odstr. FN` = significant_text(pareto$czk_per_avoided_false_negative * 1000),
+    `Kč/1 000 odstr. FP` = significant_text(pareto$czk_per_avoided_false_positive * 1000),
+    check.names = FALSE
+  )
+}
+
 total_cost_figure <- function(pareto) {
   measured <- pareto[!is.na(pareto$training_cost_czk) & !is.na(pareto$inference_cost_czk_per_note), ]
   volumes <- 10^(3:8)
@@ -159,12 +176,13 @@ write_pareto_report <- function(experiment_dir, out_dir) {
   pareto <- read_pareto(pareto_path)
   evaluations <- ensure_runs_lineage(pareto, experiment_dir)
   pareto <- pareto[is.na(pareto$ablation), ]
-  outputs <- file.path(out_dir, c("pareto.tex", "pareto-model.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf", "total-cost.tex", "total-cost.pdf"))
+  outputs <- file.path(out_dir, c("pareto.tex", "pareto-model.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf", "total-cost.tex", "total-cost.pdf", "incremental-cost.tex"))
   table <- pareto_table(pareto)
   model <- pareto_model_table(pareto)
   training <- pareto_training_table(pareto)
   hardware <- pareto_hardware_table(pareto)
   cost <- total_cost_table(pareto)
+  incremental <- incremental_cost_table(pareto)
   export_with_sidecars(outputs, pareto_path, evaluations, function() {
     export_table(table, col.names = names(table), align = paste0("l", strrep("r", ncol(table) - 1)),
                  label = "pareto", widths = c(20, 11, 10, 10, 11, 11, 11, 16), dir = out_dir, indent = FALSE)
@@ -176,6 +194,8 @@ write_pareto_report <- function(experiment_dir, out_dir) {
                  label = "pareto-hardware", widths = c(22, 24, 18, 22, 14), dir = out_dir, indent = FALSE)
     export_table(cost, col.names = names(cost), align = "lrrrrl",
                  label = "total-cost", widths = c(21, 15, 12, 12, 17, 23), dir = out_dir, indent = FALSE)
+    export_table(incremental, col.names = names(incremental), align = "lrrrrrrr",
+                 label = "incremental-cost", widths = c(19, 11, 9, 9, 14, 14, 12, 12), dir = out_dir, indent = FALSE)
     export_figure(total_cost_figure(pareto), height_cm = 9, label = "total-cost", dir = out_dir)
     export_figure(pareto_figure(pareto), height_cm = 10, label = "pareto", dir = out_dir)
   })

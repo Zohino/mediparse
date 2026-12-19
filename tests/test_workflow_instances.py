@@ -50,6 +50,7 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
             f"{results}/experiment/runs.parquet",
             f"{logs}/experiment/run_table.log",
             f"{results}/experiment/pareto.parquet",
+            f"{results}/experiment/cost_folds.parquet",
             f"{logs}/experiment/pareto_table.log",
         }
     )

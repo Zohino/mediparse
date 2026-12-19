@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mediparse.domain.identity import RowId
 from mediparse.domain.measurement import JOULES_PER_KWH
@@ -22,6 +22,14 @@ class CostModel(BaseModel):
     (aktualizace 2026-10-19). Nejde o plné TCO ani měřený příkon CPU.
     CPU-sekundy počítají logická vlákna, směr odchylky od skutečné spotřeby
     proto není znám (viz DecisionRule).
+
+    Horní mez provozu používá celý CPU po dobu dávky: Maximum Turbo Power
+    115 W podle Intel SKU 236849 (https://www.intel.com/content/www/us/en/products/sku/236849/x/specifications.html).
+    Násobení CPU-sekund příkonem na jádro by kvůli logickým vláknům mohlo
+    překročit maximum celého CPU. Základní odhad D32 se tím nemění.
+    Rozsah cen 4,2886 až 7,5199 Kč/kWh pochází z Eurostatu nrg_pc_205,
+    ČR, firemní pásma 2 000 až 19 999 MWh a pod 20 MWh, všechny daně,
+    2026-S1 (aktualizace 2026-10-19); základ je cena domácností.
     """
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
@@ -29,6 +37,51 @@ class CostModel(BaseModel):
     cpu_watts_per_core: dict[str, Annotated[float, Field(gt=0)]]
     electricity_czk_per_kwh: Annotated[float, Field(gt=0)]
     reference_row: RowId
+    inference_cpu_max_watts: Annotated[float, Field(gt=0)]
+    electricity_czk_per_kwh_min: Annotated[float, Field(gt=0)]
+    electricity_czk_per_kwh_max: Annotated[float, Field(gt=0)]
+
+    @model_validator(mode="after")
+    def ordered_prices(self) -> Self:
+        """Ověří, že základní cena leží mezi mezemi.
+
+        Returns:
+            Ověřený model.
+
+        Raises:
+            ValueError: Ceny nejsou vzestupně.
+        """
+        if (
+            not self.electricity_czk_per_kwh_min
+            <= self.electricity_czk_per_kwh
+            <= self.electricity_czk_per_kwh_max
+        ):
+            msg = "Cena elektřiny musí splnit nejnižší ≤ základ ≤ nejvyšší."
+            raise ValueError(msg)
+        return self
+
+    def max_inference_energy_joules(self, seconds: float, gpu_joules: float) -> float:
+        """Odhadne horní mez energie celého CPU a přičte GPU.
+
+        Returns:
+            Energie v joulech.
+        """
+        return seconds * self.inference_cpu_max_watts + gpu_joules
+
+    def cost_range_czk(
+        self, energy_kwh: float | None
+    ) -> tuple[float | None, float | None]:
+        """Převede energii při nejnižší a nejvyšší ceně elektřiny.
+
+        Returns:
+            Obě meze ceny, při nezměřené energii dvě None.
+        """
+        if energy_kwh is None:
+            return None, None
+        return (
+            energy_kwh * self.electricity_czk_per_kwh_min,
+            energy_kwh * self.electricity_czk_per_kwh_max,
+        )
 
     def training_energy_kwh(
         self, cpu_model: str, cpu_seconds: float | None, gpu_kwh: float | None
@@ -98,3 +151,12 @@ class EnergyCost:
         if training < 0 or inference < 0:
             return BreakEven.ROW_CHEAPER, None
         return BreakEven.EQUAL, None
+
+
+def czk_per_avoided(extra_czk: float, avoided: float) -> float | None:
+    """Vyčíslí příplatek za odstraněné odlišné rozhodnutí vůči ICD.
+
+    Returns:
+        Poměr jen při kladném příplatku i snížení počtu odlišných rozhodnutí.
+    """
+    return extra_czk / avoided if extra_czk > 0 and avoided > 0 else None

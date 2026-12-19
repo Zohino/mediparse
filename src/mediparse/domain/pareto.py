@@ -11,7 +11,7 @@ from mediparse.domain.inputs import InvalidInputError
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mediparse.domain.identity import RowId, StageName
+    from mediparse.domain.identity import Fold, RowId, StageName
     from mediparse.domain.matrix import Ablation
     from mediparse.domain.total_cost import BreakEven
 
@@ -50,6 +50,11 @@ class ParetoRecord:
     training_energy_kwh: float | None
     training_cost_czk: float | None
     inference_cost_czk_per_note: float | None
+    false_negatives_per_note: float
+    false_positives_per_note: float
+    czk_per_avoided_mismatch: float | None
+    czk_per_avoided_false_negative: float | None
+    czk_per_avoided_false_positive: float | None
     operation_matches_training_notes: float | None
     break_even: BreakEven | None
     break_even_notes: float | None
@@ -57,6 +62,28 @@ class ParetoRecord:
     tuning_trials: int
     tuning_seconds: float
     tuning_machines: str
+
+
+@dataclass(frozen=True)
+class CostFold:
+    """Provozní měření jednoho ověřeného foldu a scénáře ceny."""
+
+    row_id: RowId
+    ablation: Ablation | None
+    fold: Fold
+    evaluation_manifest_sha256: str
+    metrics_sha256: str
+    dataset_sha256: str
+    split_sha256: str
+    inference_latency_p50_seconds: float
+    inference_latency_p95_seconds: float
+    inference_notes_per_second: float | None
+    inference_joules_per_note: float | None
+    inference_cost_czk_per_note: float | None
+    inference_cost_czk_per_note_max_cpu_power: float | None
+    inference_cost_czk_per_note_min_price: float | None
+    inference_cost_czk_per_note_max_price: float | None
+    cost_model_sha256: str
 
 
 @overload
