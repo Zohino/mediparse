@@ -110,35 +110,29 @@ def test_invalid_term(kind: str, term: str) -> None:
         Gazetteer(**maps)
 
 
-@pytest.mark.parametrize("collision", ["phrase", "cross-class", "acronyms"])
-def test_reference_collision(collision: str) -> None:
+@pytest.mark.parametrize(
+    ("first_kind", "first_term", "second_kind", "second_term", "second_class"),
+    [
+        ("phrases", "abc", "phrases", "abc", EntityClass.DIAGNOSES),
+        ("phrases", "abc", "acronyms", "ABC", EntityClass.SYMPTOMS),
+        ("acronyms", "Abc", "acronyms", "ABC", EntityClass.DIAGNOSES),
+    ],
+)
+def test_reference_collision(
+    first_kind: str,
+    first_term: str,
+    second_kind: str,
+    second_term: str,
+    second_class: EntityClass,
+) -> None:
     """Různé entity jedné tabulky nesmějí sdílet výraz ani různou velikost."""
-    first = Entity(EntityClass.DIAGNOSES, "a")
-    second = Entity(
-        EntityClass.SYMPTOMS if collision == "cross-class" else EntityClass.DIAGNOSES,
-        "b",
-    )
-    phrases = {} if collision == "acronyms" else {"abc": frozenset({first})}
-    acronyms = {}
-    if collision == "phrase":
-        phrases["abc"] |= {second}
-    else:
-        acronyms["ABC"] = frozenset({second})
-        if collision == "acronyms":
-            acronyms["Abc"] = frozenset({first})
-    with pytest.raises(
-        InvalidInputError,
-        match=re.escape(
-            repr(
-                "abc"
-                if collision == "phrase"
-                else "Abc"
-                if collision == "acronyms"
-                else "ABC"
-            )
-        ),
-    ):
-        Gazetteer(phrases=phrases, acronyms=acronyms)
+    maps = {"phrases": {}, "acronyms": {}}
+    maps[first_kind][first_term] = frozenset({Entity(EntityClass.DIAGNOSES, "a")})
+    maps[second_kind][second_term] = maps[second_kind].get(second_term, frozenset()) | {
+        Entity(second_class, "b")
+    }
+    with pytest.raises(InvalidInputError, match=re.escape(repr(second_term))):
+        Gazetteer(**maps)
 
 
 @pytest.mark.parametrize("other_class", [EntityClass.DIAGNOSES, EntityClass.PROCEDURES])
