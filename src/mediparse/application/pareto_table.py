@@ -276,6 +276,7 @@ def _record(
     return ParetoRecord(
         row_id=evaluation.row_id,
         stage=row.trainings[0].stage,
+        ablation=row.trainings[0].ablation,
         folds=len(row.trainings),
         macro_f1=macro_f1(tuple(record.metrics for record in verified.records)),
         evaluation_manifest_sha256=verified.manifest.sha256,

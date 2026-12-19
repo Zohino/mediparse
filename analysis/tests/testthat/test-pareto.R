@@ -16,6 +16,8 @@ pareto_chain <- function(dir) {
 test_that("Pareto kontrakt přijme nullable a odmítne chybějící sloupec, typ i zakázaný NULL", {
   actual <- read_pareto(PARETO_FIXTURE)
   expect_true(is.na(actual$inference_joules_per_note[2]))
+  expect_true(is.na(actual$ablation[1]))
+  expect_identical(actual$ablation[2], "strip")
   for (change in c("EXCLUDE (macro_f1)", "REPLACE ('wrong' AS macro_f1)", "REPLACE (NULL::DOUBLE AS macro_f1)")) {
     path <- write_contract_parquet(sprintf("SELECT * %s FROM read_parquet('%s')", change, PARETO_FIXTURE))
     withr::defer(unlink(path))
@@ -106,7 +108,7 @@ test_that("kontrakt ceny zachová NULL a hlídá všechny nové sloupce", {
   expect_equal(data$training_energy_kwh[1], 1.52)
   expect_identical(data$break_even[1], "equal")
   expect_true(all(is.na(data[2, c(numeric, "break_even")])))
-  for (field in c(numeric, "break_even")) {
+  for (field in c(numeric, "break_even", "ablation")) {
     for (change in c(sprintf("EXCLUDE (%s)", field),
                      sprintf("REPLACE (TRUE AS %s)", field))) {
       path <- write_contract_parquet(sprintf("SELECT * %s FROM read_parquet('%s')", change, PARETO_FIXTURE))
@@ -165,4 +167,25 @@ test_that("oba grafy rozliší sedm řádků a tvary nezávisí na pořadí", {
     points <- tail(ggplot2::ggplot_build(plot)$data, 1)[[1]]
     expect_setequal(points$shape, 0:6)
   }
+})
+
+test_that("report vynechá ablace ze všech tabulek i grafů a ověří jejich původ", {
+  dir <- withr::local_tempdir()
+  pareto_chain(dir)
+  path <- file.path(dir, "pareto.parquet")
+  changed <- write_contract_parquet(sprintf(
+    "SELECT * REPLACE (0.03::DOUBLE AS training_cost_czk, 0.0000005::DOUBLE AS inference_cost_czk_per_note) FROM read_parquet('%s')", path))
+  file.copy(changed, path, overwrite = TRUE)
+  withr::defer(unlink(changed))
+  out <- file.path(dir, "out")
+  outputs <- write_pareto_report(dir, out)
+  for (output in outputs[grepl("\\.(tex|pdf)$", outputs)]) {
+    text <- if (grepl("\\.pdf$", output)) {
+      system2("pdftotext", c(shQuote(output), "-"), stdout = TRUE)
+    } else readLines(output)
+    expect_true(any(grepl("en-classical", text, fixed = TRUE)))
+    expect_false(any(grepl("en-classical-strip", text, fixed = TRUE)))
+  }
+  cat(" ", file = file.path(dir, "en-classical-strip", "evaluation_manifest.json"), append = TRUE)
+  expect_error(write_pareto_report(dir, out), "evaluation_manifest_sha256")
 })

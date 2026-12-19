@@ -22,6 +22,7 @@ from mediparse.domain.costs import (
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.identity import RowId, StageName
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.matrix import Ablation
 from mediparse.domain.measurement import StepBenchmark
 from mediparse.domain.pareto import ParetoRecord
 from mediparse.domain.total_cost import BreakEven, CostModel
@@ -420,6 +421,7 @@ PARETO_FIXTURE_ROWS = (
     ParetoRecord(
         row_id="smoketest",
         stage="classical",
+        ablation=None,
         folds=2,
         macro_f1=0.8,
         evaluation_manifest_sha256="a" * 64,
@@ -458,6 +460,7 @@ PARETO_FIXTURE_ROWS = (
     ParetoRecord(
         row_id="other",
         stage="networks",
+        ablation=Ablation.STRIP,
         folds=2,
         macro_f1=0.9,
         evaluation_manifest_sha256="a" * 64,
@@ -508,7 +511,12 @@ def test_pareto_schema_nullability_matches_record() -> None:
     """Jen volitelná pole záznamu smějí mít v kontraktu NULL."""
     hints = get_type_hints(
         ParetoRecord,
-        localns={"RowId": RowId, "StageName": StageName, "BreakEven": BreakEven},
+        localns={
+            "RowId": RowId,
+            "StageName": StageName,
+            "BreakEven": BreakEven,
+            "Ablation": Ablation,
+        },
     )
     assert {f.name for f in PARETO_SCHEMA if f.nullable} == {
         f.name for f in fields(ParetoRecord) if type(None) in get_args(hints[f.name])
@@ -802,3 +810,14 @@ def test_missing_inference_preserves_training(*, missing_reference: bool) -> Non
     if missing_reference:
         assert results[1].inference_cost_czk_per_note is not None
         assert results[1].operation_matches_training_notes == pytest.approx(56320000)
+
+
+def test_record_preserves_ablation() -> None:
+    """Záznam přenese ablaci společnou všem foldům."""
+    row = pareto_row()
+    for index in range(len(row.folds)):
+        row = _changed_fold_input(
+            row, "training_manifest", index=index, ablation=Ablation.STRIP
+        )
+    step, _ = pareto_step(row)
+    assert step.run()[0].ablation is Ablation.STRIP

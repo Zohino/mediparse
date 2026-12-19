@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from mediparse.domain.identity import RowId, StageName
+    from mediparse.domain.matrix import Ablation
     from mediparse.domain.total_cost import BreakEven
 
 
@@ -21,6 +22,7 @@ class ParetoRecord:
 
     row_id: RowId
     stage: StageName
+    ablation: Ablation | None
     folds: int
     macro_f1: float
     evaluation_manifest_sha256: str

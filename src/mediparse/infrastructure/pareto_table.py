@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 PARETO_SCHEMA: Final = pa.schema([
     pa.field("row_id", pa.string(), nullable=False),
     pa.field("stage", pa.string(), nullable=False),
+    pa.field("ablation", pa.string(), nullable=True),
     pa.field("folds", pa.int64(), nullable=False),
     pa.field("macro_f1", pa.float64(), nullable=False),
     pa.field("evaluation_manifest_sha256", pa.string(), nullable=False),

@@ -1,6 +1,6 @@
 # Deklarace konzumenta je nezávislá na Pythonu; změny zachytí společná fixture.
 PARETO_COLUMNS <- c(
-  row_id = "VARCHAR", macro_f1 = "DOUBLE",
+  row_id = "VARCHAR", ablation = "VARCHAR", macro_f1 = "DOUBLE",
   evaluation_manifest_sha256 = "VARCHAR", metrics_sha256 = "VARCHAR",
   dataset_sha256 = "VARCHAR", split_sha256 = "VARCHAR",
   inference_latency_p50_seconds = "DOUBLE", inference_latency_p95_seconds = "DOUBLE",
@@ -19,6 +19,7 @@ PARETO_COLUMNS <- c(
 )
 
 PARETO_NULLABLE <- c(
+  "ablation",
   "inference_notes_per_second", "inference_joules_per_note", "inference_max_rss_mb",
   "inference_gpu_memory_with_model_bytes", "training_max_rss_mb", "training_gpu_energy_kwh",
   "training_gpu_memory_added_bytes", "training_energy_kwh", "training_cost_czk",
@@ -151,6 +152,7 @@ write_pareto_report <- function(experiment_dir, out_dir) {
   pareto_path <- file.path(experiment_dir, "pareto.parquet")
   pareto <- read_pareto(pareto_path)
   evaluations <- ensure_runs_lineage(pareto, experiment_dir)
+  pareto <- pareto[is.na(pareto$ablation), ]
   outputs <- file.path(out_dir, c("pareto.tex", "pareto-model.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf", "total-cost.tex", "total-cost.pdf"))
   table <- pareto_table(pareto)
   model <- pareto_model_table(pareto)
