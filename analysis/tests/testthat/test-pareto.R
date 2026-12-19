@@ -163,7 +163,7 @@ test_that("oba grafy rozliší sedm řádků a tvary nezávisí na pořadí", {
   shapes <- row_shapes(data$row_id)
   expect_identical(names(shapes), sort(data$row_id))
   expect_setequal(unname(shapes), 0:6)
-  for (plot in list(pareto_figure(data, shapes), total_cost_figure(data, shapes))) {
+  for (plot in list(pareto_figure(data), total_cost_figure(data))) {
     points <- tail(ggplot2::ggplot_build(plot)$data, 1)[[1]]
     expect_setequal(points$shape, 0:6)
   }

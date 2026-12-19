@@ -94,12 +94,12 @@ row_shapes <- function(row_ids) {
   stats::setNames(ROW_SHAPES[seq_along(rows)], rows)
 }
 
-pareto_figure <- function(pareto, shapes = row_shapes(pareto$row_id)) {
+pareto_figure <- function(pareto) {
   ggplot2::ggplot(pareto, ggplot2::aes(
     x = inference_latency_p95_seconds * 1000, y = macro_f1, shape = row_id
   )) +
     ggplot2::geom_point(size = 3, fill = NA) +
-    ggplot2::scale_shape_manual(values = shapes) +
+    ggplot2::scale_shape_manual(values = row_shapes(pareto$row_id)) +
     ggplot2::scale_x_log10(labels = function(x) format(x, decimal.mark = ",", trim = TRUE, drop0trailing = TRUE)) +
     ggplot2::scale_y_continuous(labels = metric_text) +
     ggplot2::labs(x = "Latence p95 (ms)", y = "Macro-F1", shape = "Řádek") +
@@ -132,7 +132,7 @@ total_cost_table <- function(pareto) {
   )
 }
 
-total_cost_figure <- function(pareto, shapes = row_shapes(pareto$row_id)) {
+total_cost_figure <- function(pareto) {
   measured <- pareto[!is.na(pareto$training_cost_czk) & !is.na(pareto$inference_cost_czk_per_note), ]
   volumes <- 10^(3:8)
   data <- measured[rep(seq_len(nrow(measured)), each = length(volumes)), ]
@@ -143,7 +143,7 @@ total_cost_figure <- function(pareto, shapes = row_shapes(pareto$row_id)) {
   ggplot2::ggplot(data, ggplot2::aes(x = notes, y = cost_czk, shape = row_id, group = row_id)) +
     ggplot2::geom_line(linewidth = 0.3) +
     ggplot2::geom_point(size = 3, fill = NA) +
-    ggplot2::scale_shape_manual(values = shapes) +
+    ggplot2::scale_shape_manual(values = row_shapes(pareto$row_id)) +
     ggplot2::scale_x_log10(labels = labels) +
     ggplot2::scale_y_log10(labels = labels) +
     ggplot2::labs(x = "Zpráv za rok", y = "Elektřina za první rok (Kč)", shape = "Řádek") +
@@ -162,7 +162,6 @@ write_pareto_report <- function(experiment_dir, out_dir) {
   training <- pareto_training_table(pareto)
   hardware <- pareto_hardware_table(pareto)
   cost <- total_cost_table(pareto)
-  shapes <- row_shapes(pareto$row_id)
   export_with_sidecars(outputs, pareto_path, evaluations, function() {
     export_table(table, col.names = names(table), align = paste0("l", strrep("r", ncol(table) - 1)),
                  label = "pareto", widths = c(20, 11, 10, 10, 11, 11, 11, 16), dir = out_dir, indent = FALSE)
@@ -174,7 +173,7 @@ write_pareto_report <- function(experiment_dir, out_dir) {
                  label = "pareto-hardware", widths = c(22, 24, 18, 22, 14), dir = out_dir, indent = FALSE)
     export_table(cost, col.names = names(cost), align = "lrrrrl",
                  label = "total-cost", widths = c(21, 15, 12, 12, 17, 23), dir = out_dir, indent = FALSE)
-    export_figure(total_cost_figure(pareto, shapes), height_cm = 9, label = "total-cost", dir = out_dir)
-    export_figure(pareto_figure(pareto, shapes), height_cm = 10, label = "pareto", dir = out_dir)
+    export_figure(total_cost_figure(pareto), height_cm = 9, label = "total-cost", dir = out_dir)
+    export_figure(pareto_figure(pareto), height_cm = 10, label = "pareto", dir = out_dir)
   })
 }
