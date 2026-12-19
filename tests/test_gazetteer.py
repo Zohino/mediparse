@@ -165,7 +165,9 @@ def test_missing_variants(tmp_path: Path, diagnosis: Diagnosis, defect: str) -> 
             del data["candidates"][diagnosis]
     path = tmp_path / "candidates.json"
     path.write_text(json.dumps(data), encoding="utf-8")
-    with pytest.raises(InvalidInputError, match=f"chybí variants_en: {diagnosis}"):
+    cause = f"chybí variants_en: {diagnosis}"
+    assert re.search(cause, str(path)) is None
+    with pytest.raises(InvalidInputError, match=cause):
         load_gazetteer(REPOSITORY_EXTRACTION_TERMS, path)
 
 

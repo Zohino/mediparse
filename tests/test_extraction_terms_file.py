@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import TYPE_CHECKING
 
 import pytest
@@ -32,7 +33,7 @@ def test_unknown_entry_field(tmp_path: Path, entity_class: EntityClass) -> None:
     [
         ("empty-keywords", "keywords_en"),
         ("empty-class", "symptoms"),
-        ("unknown-class", "unknown"),
+        ("unknown-class", r"allergies\s+Extra inputs are not permitted"),
         ("overlap", "překrývají"),
     ],
 )
@@ -45,12 +46,13 @@ def test_invalid_terms(tmp_path: Path, defect: str, cause: str) -> None:
         case "empty-class":
             data["symptoms"] = {}
         case "unknown-class":
-            data["unknown"] = {}
+            data["allergies"] = {}
         case "overlap":
             first, second = list(data["health_factors"].values())[:2]
             second["icd9_prefixes"] = first["icd9_prefixes"]
             second["icd10_prefixes"] = first["icd10_prefixes"]
     path = tmp_path / "terms.json"
     path.write_text(json.dumps(data), encoding="utf-8")
+    assert re.search(cause, str(path)) is None
     with pytest.raises(InvalidInputError, match=cause):
         load_extraction_terms(path)
