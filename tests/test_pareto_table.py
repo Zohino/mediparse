@@ -24,6 +24,7 @@ from mediparse.domain.identity import RowId, StageName
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import StepBenchmark
 from mediparse.domain.pareto import ParetoRecord
+from mediparse.domain.total_cost import BreakEven, CostModel
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.pareto_table import ParetoTablePaths, run
 from mediparse.infrastructure.decision_rule_file import load_decision_rule
@@ -196,6 +197,14 @@ def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
             load_decision_rule(REPOSITORY / "config/decision_rule.json"),
             sha256="d" * 64,
         ),
+        FixedInput(
+            CostModel(
+                cpu_watts_per_core={"Synthetic CPU": 3600.0},
+                electricity_czk_per_kwh=7.0,
+                reference_row="smoketest",
+            ),
+            sha256="e" * 64,
+        ),
         sink,
     ), sink
 
@@ -210,6 +219,13 @@ def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> Non
     assert result.inference_joules_per_note == pytest.approx(0.265)
     assert result.training_gpu_hours == pytest.approx(1.5)
     assert result.training_gpu_energy_kwh == pytest.approx(1.5)
+    assert result.training_energy_kwh == pytest.approx(1.52)
+    assert result.training_cost_czk == pytest.approx(10.64)
+    assert result.inference_cost_czk_per_note == pytest.approx(5.152778e-7)
+    assert result.operation_matches_training_notes == pytest.approx(20649056.6)
+    assert result.break_even == BreakEven.EQUAL
+    assert result.break_even_notes is None
+    assert result.cost_model_sha256 == "e" * 64
     assert result.training_seconds == 200
     assert result.inference_max_rss_mb == pytest.approx(300.0)
     assert result.inference_gpu_memory_with_model_bytes == pytest.approx(775.0)
@@ -428,6 +444,13 @@ PARETO_FIXTURE_ROWS = (
         training_gpu_energy_kwh=1.5,
         training_gpu_memory_added_bytes=4500.0,
         training_machines="CPU",
+        training_energy_kwh=1.52,
+        training_cost_czk=10.64,
+        inference_cost_czk_per_note=5e-7,
+        operation_matches_training_notes=2e7,
+        break_even=BreakEven.EQUAL,
+        break_even_notes=None,
+        cost_model_sha256="e" * 64,
         tuning_trials=81,
         tuning_seconds=150.0,
         tuning_machines="CPU",
@@ -459,6 +482,13 @@ PARETO_FIXTURE_ROWS = (
         training_gpu_energy_kwh=None,
         training_gpu_memory_added_bytes=None,
         training_machines="CPU",
+        training_energy_kwh=None,
+        training_cost_czk=None,
+        inference_cost_czk_per_note=None,
+        operation_matches_training_notes=None,
+        break_even=None,
+        break_even_notes=None,
+        cost_model_sha256="e" * 64,
         tuning_trials=81,
         tuning_seconds=150.0,
         tuning_machines="CPU",
@@ -477,7 +507,8 @@ def test_pareto_fixture_matches_writer(tmp_path: Path) -> None:
 def test_pareto_schema_nullability_matches_record() -> None:
     """Jen volitelná pole záznamu smějí mít v kontraktu NULL."""
     hints = get_type_hints(
-        ParetoRecord, localns={"RowId": RowId, "StageName": StageName}
+        ParetoRecord,
+        localns={"RowId": RowId, "StageName": StageName, "BreakEven": BreakEven},
     )
     assert {f.name for f in PARETO_SCHEMA if f.nullable} == {
         f.name for f in fields(ParetoRecord) if type(None) in get_args(hints[f.name])
@@ -496,6 +527,8 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
     screening = root / "screening/classical_trials_manifest.json"
     refinement = root / "refinement/classical_manifest.json"
     rule = root / "rule.json"
+    cost_model = root / "cost_model.json"
+    write_model(cost_model, pareto_step(row)[0].cost_model.read().value)
     write_model(rule, pareto_step(row)[0].rule.read().value)
     write_model(screening, row.screening.read().value)
     write_model(
@@ -551,6 +584,7 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
         rows={"smoketest": "classical"},
         folds=(0, 1),
         rule=rule,
+        cost_model=cost_model,
         output=experiment / "pareto.parquet",
     )
 
@@ -591,3 +625,180 @@ def test_missing_training_rss_propagates() -> None:
     step, _ = pareto_step(row)
     (result,) = step.run()
     assert result.training_max_rss_mb is None
+
+
+def test_unknown_training_cpu(caplog: pytest.LogCaptureFixture) -> None:
+    """Neznámé CPU zachová jen cenu provozu a use case ho pojmenuje."""
+    row = pareto_row()
+    hardware = row.folds[1].training_manifest.read().value.hardware
+    row = _changed_fold_input(
+        row,
+        "training_manifest",
+        index=1,
+        hardware=hardware.model_copy(update={"cpu_model": "Unknown CPU"}),
+    )
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert result.training_energy_kwh is None
+    assert result.training_cost_czk is None
+    assert result.inference_cost_czk_per_note == pytest.approx(5.152778e-7)
+    assert result.operation_matches_training_notes is None
+    assert result.break_even is None
+    assert result.break_even_notes is None
+    assert any(
+        record.levelname == "WARNING"
+        and "smoketest" in record.message
+        and "Unknown CPU" in record.message
+        for record in caplog.records
+    )
+
+
+def test_missing_reference_refuses_write() -> None:
+    """Chybějící reference je chyba konfigurace před zápisem."""
+    step, sink = pareto_step(pareto_row())
+    step = replace(
+        step,
+        cost_model=FixedInput(
+            step.cost_model.read().value.model_copy(update={"reference_row": "missing"})
+        ),
+    )
+    with pytest.raises(InvalidInputError, match="missing"):
+        step.run()
+    sink.write.assert_not_called()
+
+
+def test_median_of_fold_sums() -> None:
+    """Tři foldy dají medián součtů 2,06, nikoli součet mediánů 2,02."""
+    row = pareto_row()
+    row = replace(row, folds=(*row.folds, row.folds[0]))
+    evaluation = row.evaluated.manifest.read().value
+    row = replace(
+        row,
+        evaluated=replace(
+            row.evaluated,
+            manifest=FixedInput(
+                evaluation.model_copy(
+                    update={
+                        "folds": (
+                            *evaluation.folds,
+                            evaluation.folds[0].model_copy(update={"fold": 2}),
+                        )
+                    }
+                )
+            ),
+        ),
+    )
+    row = _changed_fold_input(row, "training_manifest", index=2, fold=2)
+    for index, (cpu, gpu) in enumerate(((10, 3), (20, 1), (60, 2))):
+        row = _changed_fold_input(
+            row, "training_benchmark", index=index, cpu_seconds=cpu
+        )
+        row = _changed_fold_input(
+            row,
+            "training_costs",
+            index=index,
+            gpu=GpuMeasurement(seconds=1, devices=(gpu_usage(gpu * 3.6e6),)),
+        )
+    step, _ = pareto_step(row)
+    assert step.run()[0].training_energy_kwh == pytest.approx(2.06)
+
+
+def other_row() -> ParetoRow:
+    """Připraví dražší trénink a levnější provoz druhého modelu.
+
+    Returns:
+        Druhý model se stejnou kohortou, splitem a platným původem.
+    """
+    row = pareto_row()
+    evaluated = row.evaluated
+    row = replace(
+        row,
+        evaluated=replace(
+            evaluated,
+            manifest=FixedInput(
+                evaluated.manifest.read().value.model_copy(update={"row_id": "other"})
+            ),
+            metrics=Mock(
+                read=Mock(
+                    return_value=tuple(
+                        replace(metric, row_id="other")
+                        for metric in evaluated.metrics.read()
+                    )
+                )
+            ),
+        ),
+    )
+    for index in range(2):
+        row = _changed_fold_input(row, "training_manifest", index=index, row_id="other")
+        row = _changed_fold_input(
+            row,
+            "training_costs",
+            index=index,
+            gpu=GpuMeasurement(seconds=1, devices=(gpu_usage((3 + index) * 3.6e6),)),
+        )
+        gpu = row.folds[index].inference_costs.read().value.gpu
+        row = _changed_fold_input(
+            row,
+            "inference_costs",
+            index=index,
+            gpu=gpu.model_copy(
+                update={
+                    "devices": (
+                        gpu.devices[0].model_copy(update={"energy_joules": 0.0}),
+                    )
+                }
+            ),
+        )
+    return row
+
+
+def test_reference_is_not_first() -> None:
+    """Reference se vybírá podle identity, nikoli pořadí matice."""
+    step, _ = pareto_step(pareto_row())
+    step = replace(step, rows=(other_row(), *step.rows))
+    other, reference = step.run()
+    assert other.training_energy_kwh == pytest.approx(3.52)
+    assert other.training_cost_czk == pytest.approx(24.64)
+    assert other.inference_joules_per_note == pytest.approx(0.225)
+    assert other.break_even == BreakEven.ROW_PAYS_OFF
+    assert other.break_even_notes == pytest.approx(180000000)
+    assert other.operation_matches_training_notes == pytest.approx(56320000)
+    assert reference.break_even == BreakEven.EQUAL
+
+
+@pytest.mark.parametrize("missing_reference", [False, True])
+def test_missing_inference_preserves_training(*, missing_reference: bool) -> None:
+    """Nezměřený provoz omezí srovnání, neztratí však známý trénink."""
+    reference, other = pareto_row(), other_row()
+    row = reference if missing_reference else other
+    gpu = row.folds[1].inference_costs.read().value.gpu
+    row = _changed_fold_input(
+        row,
+        "inference_costs",
+        index=1,
+        gpu=gpu.model_copy(
+            update={
+                "devices": (gpu.devices[0].model_copy(update={"energy_joules": None}),)
+            }
+        ),
+    )
+    step, _ = pareto_step(reference)
+    step = replace(step, rows=(row, other) if missing_reference else (reference, row))
+    results = step.run()
+    missing = results[0 if missing_reference else 1]
+    assert missing.training_energy_kwh == pytest.approx(
+        1.52 if missing_reference else 3.52
+    )
+    assert missing.training_cost_czk == pytest.approx(
+        10.64 if missing_reference else 24.64
+    )
+    assert missing.inference_cost_czk_per_note is None
+    assert missing.operation_matches_training_notes is None
+    assert all(
+        result.break_even is None and result.break_even_notes is None
+        for result in results
+        if missing_reference or result.row_id == "other"
+    )
+    if missing_reference:
+        assert results[1].inference_cost_czk_per_note is not None
+        assert results[1].operation_matches_training_notes == pytest.approx(56320000)

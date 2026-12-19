@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from mediparse.domain.identity import RowId, StageName
+    from mediparse.domain.total_cost import BreakEven
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,13 @@ class ParetoRecord:
     training_gpu_energy_kwh: float | None
     training_gpu_memory_added_bytes: float | None
     training_machines: str
+    training_energy_kwh: float | None
+    training_cost_czk: float | None
+    inference_cost_czk_per_note: float | None
+    operation_matches_training_notes: float | None
+    break_even: BreakEven | None
+    break_even_notes: float | None
+    cost_model_sha256: str
     tuning_trials: int
     tuning_seconds: float
     tuning_machines: str

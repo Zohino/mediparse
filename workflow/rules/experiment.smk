@@ -130,6 +130,7 @@ rule pareto_table:
         training_benchmarks=expand(rules.train_model.benchmark, row=RUNS, fold=FOLDS),
         inference_benchmarks=expand(rules.infer_model.benchmark, row=RUNS, fold=FOLDS),
         rule="config/decision_rule.json",
+        cost_model="config/cost_model.json",
     output:
         "<results>/experiment/pareto.parquet",
     log:
