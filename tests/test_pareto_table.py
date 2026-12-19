@@ -225,6 +225,15 @@ def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
     ), sink
 
 
+def fold_write(step: ParetoTable) -> Mock:
+    """Vrátí dvojník zápisu foldů use casu.
+
+    Returns:
+        Mock metody zápisu foldů.
+    """
+    return cast("Mock", step.fold_sink).write
+
+
 def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> None:
     """Mediány foldů a součet ladění odpovídají ručnímu výpočtu."""
     caplog.set_level("INFO", logger="mediparse.application.pareto_table")
@@ -436,7 +445,7 @@ def test_pareto_refuses_foreign_lineage(
     with pytest.raises(InvalidInputError, match=message):
         step.run()
     sink.write.assert_not_called()
-    cast("Mock", step.fold_sink).write.assert_not_called()
+    fold_write(step).assert_not_called()
 
 
 # Pevný kontrakt záměrně obsahuje nezměřené hodnoty v druhém řádku.
@@ -768,7 +777,7 @@ def test_missing_reference_refuses_write() -> None:
     with pytest.raises(InvalidInputError, match="missing"):
         step.run()
     sink.write.assert_not_called()
-    cast("Mock", step.fold_sink).write.assert_not_called()
+    fold_write(step).assert_not_called()
 
 
 def test_median_of_fold_sums() -> None:
@@ -900,9 +909,10 @@ def test_record_preserves_ablation() -> None:
         )
     step, _ = pareto_step(row)
     assert step.run()[0].ablation is Ablation.STRIP
-    assert [
-        fold.ablation for fold in cast("Mock", step.fold_sink).write.call_args.args[0]
-    ] == [Ablation.STRIP, Ablation.STRIP]
+    assert [fold.ablation for fold in fold_write(step).call_args.args[0]] == [
+        Ablation.STRIP,
+        Ablation.STRIP,
+    ]
 
 
 RATIOS = (
@@ -919,7 +929,7 @@ def test_cost_folds_and_mismatches() -> None:
     assert result.false_negatives_per_note == pytest.approx(0.375)
     assert result.false_positives_per_note == pytest.approx(0.25)
     assert all(getattr(result, field) is None for field in RATIOS)
-    folds = cast("Mock", step.fold_sink).write.call_args.args[0]
+    folds = fold_write(step).call_args.args[0]
     for actual, expected in zip(folds, COST_FOLDS_FIXTURE_ROWS[:2], strict=True):
         for field in (
             "fold",
@@ -972,8 +982,7 @@ def test_incremental_cost_independent_of_training(unknown_cpu: str | None) -> No
     if unknown_cpu:
         assert result.break_even is None
     assert [
-        (fold.row_id, fold.fold)
-        for fold in cast("Mock", step.fold_sink).write.call_args.args[0]
+        (fold.row_id, fold.fold) for fold in fold_write(step).call_args.args[0]
     ] == [("smoketest", 0), ("smoketest", 1), ("other", 0), ("other", 1)]
 
 
@@ -981,7 +990,7 @@ def test_missing_fold_preserves_latency_and_throughput() -> None:
     """Nezměřené GPU smaže jen energii a ceny konkrétního foldu."""
     step, _ = pareto_step(_with_gpu_energy(pareto_row(), "inference_costs", 1, None))
     (result,) = step.run()
-    first, missing = cast("Mock", step.fold_sink).write.call_args.args[0]
+    first, missing = fold_write(step).call_args.args[0]
     assert first.inference_joules_per_note == pytest.approx(0.33125)
     assert missing.inference_latency_p95_seconds == pytest.approx(0.04)
     assert missing.inference_notes_per_second == pytest.approx(166.6667)
@@ -1013,4 +1022,4 @@ def test_empty_metrics_refuse_both_writes() -> None:
     with pytest.raises(InvalidInputError):
         step.run()
     sink.write.assert_not_called()
-    cast("Mock", step.fold_sink).write.assert_not_called()
+    fold_write(step).assert_not_called()
