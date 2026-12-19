@@ -19,12 +19,8 @@ from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.infrastructure.extraction_config import load_entity_selection
-from mediparse.infrastructure.gazetteer_file import load_gazetteer
-from tests.reference_support import reference_rules
 from tests.support import (
-    REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_ENTITY_SELECTION,
-    REPOSITORY_EXTRACTION_TERMS,
 )
 
 if TYPE_CHECKING:
@@ -125,26 +121,6 @@ PROCEDURE_TERMS = (
         ("lumbar puncture", "spinal tap", "diagnostic spinal puncture"),
     ),
 )
-
-
-@pytest.fixture(scope="module")
-def gazetteer() -> Gazetteer:
-    """Načte veřejný slovník.
-
-    Returns:
-        Slovník výrazů z konfigurace repozitáře.
-    """
-    return load_gazetteer(REPOSITORY_EXTRACTION_TERMS, REPOSITORY_DIAGNOSIS_CANDIDATES)
-
-
-@pytest.fixture(scope="module")
-def rules() -> ReferenceRules:
-    """Načte veřejné mapy reference.
-
-    Returns:
-        Pravidla včetně kategorií výkonů v obou érách.
-    """
-    return reference_rules()
 
 
 @pytest.mark.parametrize("case", PROCEDURE_TERMS)

@@ -16,20 +16,10 @@ from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.icd_gems import read_gem_rows
-from tests.reference_support import FIXTURES, ICD, reference_rules
+from tests.reference_support import FIXTURES, ICD
 
 if TYPE_CHECKING:
     from mediparse.domain.extraction_reference import ReferenceRules
-
-
-@pytest.fixture(scope="module")
-def rules() -> ReferenceRules:
-    """Načte pravidla reference.
-
-    Returns:
-        Pravidla nad veřejnými mapami.
-    """
-    return reference_rules()
 
 
 def test_icd_oracle(rules: ReferenceRules) -> None:
