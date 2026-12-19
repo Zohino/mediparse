@@ -132,7 +132,8 @@ rule pareto_table:
         rule="config/decision_rule.json",
         cost_model="config/cost_model.json",
     output:
-        "<results>/experiment/pareto.parquet",
+        pareto="<results>/experiment/pareto.parquet",
+        cost_folds="<results>/experiment/cost_folds.parquet",
     log:
         "<logs>/experiment/pareto_table.log",
     params:
