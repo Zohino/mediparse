@@ -22,7 +22,7 @@ from mediparse.infrastructure.extraction_config import (
     load_entity_selection,
     load_extraction_categories,
 )
-from mediparse.infrastructure.extraction_terms_file import load_reference_terms
+from mediparse.infrastructure.extraction_terms_file import load_extraction_terms
 from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
 from mediparse.infrastructure.matrix_manifest import load_matrix
 from mediparse.infrastructure.mimic_tables import load_mimic_tables
@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 
 CONFIG_LOADERS = (
     pytest.param("cost_model.json", load_cost_model, id="cost-model"),
-    pytest.param("extraction_terms.json", load_reference_terms, id="reference-terms"),
+    pytest.param("extraction_terms.json", load_extraction_terms, id="reference-terms"),
     pytest.param(
         "diagnosis_candidates.json", load_candidate_prefixes, id="candidate-prefixes"
     ),
