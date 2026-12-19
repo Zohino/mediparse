@@ -14,6 +14,8 @@ from mediparse.infrastructure.input_file import parse_config_file
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from mediparse.domain.icd import IcdPrefixes
+
 type NonemptyString = Annotated[str, Field(min_length=1)]
 type Names = Annotated[tuple[NonemptyString, ...], Field(min_length=1)]
 type Entries[T] = Annotated[dict[NonemptyString, T], Field(min_length=1)]
@@ -62,9 +64,7 @@ class ExtractionTerms(BaseModel):
 
     @model_validator(mode="after")
     def _valid_factor_prefixes(self) -> Self:
-        validate_prefixes({
-            key: factor.by_version for key, factor in self.health_factors.items()
-        })
+        validate_prefixes(self._factor_prefixes)
         return self
 
     @property
@@ -83,11 +83,11 @@ class ExtractionTerms(BaseModel):
         Returns:
             Validované přiřazení předpon faktorům.
         """
-        return EntityPrefixes(
-            prefixes={
-                key: factor.by_version for key, factor in self.health_factors.items()
-            }
-        )
+        return EntityPrefixes(prefixes=self._factor_prefixes)
+
+    @property
+    def _factor_prefixes(self) -> dict[str, IcdPrefixes]:
+        return {key: factor.by_version for key, factor in self.health_factors.items()}
 
 
 def load_extraction_terms(path: Path) -> ExtractionTerms:
