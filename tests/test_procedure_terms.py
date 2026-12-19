@@ -11,6 +11,7 @@ změnila výběr entit. Proto výjimky zachováváme jako očekávaná data.
 
 from __future__ import annotations
 
+from itertools import chain
 from typing import TYPE_CHECKING
 
 import pytest
@@ -132,14 +133,14 @@ def test_selected_terms_are_covered(gazetteer: Gazetteer) -> None:
         Entity(EntityClass.PROCEDURES, key)
         for key in selection.entities[EntityClass.PROCEDURES]
     }
-    covered = set()
-    for _, _, _, terms in PROCEDURE_TERMS:
-        covered.update(terms)
-    actual = set()
-    for vocabulary in (gazetteer.phrases, gazetteer.acronyms):
-        actual.update(
-            term for term, entities in vocabulary.items() if entities & selected
+    covered = {term for _, _, _, terms in PROCEDURE_TERMS for term in terms}
+    actual = {
+        term
+        for term, entities in chain(
+            gazetteer.phrases.items(), gazetteer.acronyms.items()
         )
+        if entities & selected
+    }
     assert covered == actual
 
 
