@@ -334,7 +334,7 @@ def _record(
             / JOULES_PER_KWH
         )
     )
-    ratios = tuple(
+    per_mismatch, per_false_negative, per_false_positive = (
         None if extra_czk is None else czk_per_avoided(extra_czk, avoided)
         for avoided in (
             reference.mismatches.total_per_note - mismatches.total_per_note,
@@ -412,9 +412,9 @@ def _record(
         ),
         false_negatives_per_note=mismatches.false_negatives_per_note,
         false_positives_per_note=mismatches.false_positives_per_note,
-        czk_per_avoided_mismatch=ratios[0],
-        czk_per_avoided_false_negative=ratios[1],
-        czk_per_avoided_false_positive=ratios[2],
+        czk_per_avoided_mismatch=per_mismatch,
+        czk_per_avoided_false_negative=per_false_negative,
+        czk_per_avoided_false_positive=per_false_positive,
         operation_matches_training_notes=(
             None if complete is None else complete.operation_matches_training_notes()
         ),
