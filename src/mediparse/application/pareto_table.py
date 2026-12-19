@@ -18,6 +18,7 @@ from mediparse.domain.measurement import (
     gpu_hours,
     gpu_memory_added_bytes,
     gpu_memory_with_model_bytes,
+    joules_to_kwh,
     throughput,
 )
 from mediparse.domain.mismatches import Mismatches, count_mismatches
@@ -399,9 +400,7 @@ def _record(
         training_energy_kwh=energy.training_kwh,
         training_cost_czk=cost_model.value.cost_czk(energy.training_kwh),
         inference_cost_czk_per_note=cost_model.value.cost_czk(
-            None
-            if energy.inference_joules is None
-            else energy.inference_joules / JOULES_PER_KWH
+            joules_to_kwh(energy.inference_joules)
         ),
         false_negatives_per_note=mismatches.false_negatives_per_note,
         false_positives_per_note=mismatches.false_positives_per_note,
@@ -433,7 +432,7 @@ def _cost_fold(
 ) -> CostFold:
     evaluation = row.verified.manifest.value
     joules = _inference_joules_per_note(costs, rule)
-    kwh = None if joules is None else joules / JOULES_PER_KWH
+    kwh = joules_to_kwh(joules)
     gpu = gpu_energy_joules(costs.gpu)
     max_kwh = (
         None
