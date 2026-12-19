@@ -158,3 +158,19 @@ def test_missing_variants(tmp_path: Path, diagnosis: str) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError, match=diagnosis):
         load_gazetteer(REPOSITORY_EXTRACTION_TERMS, path)
+
+
+def test_shared_entity_keeps_both_vocabularies(tmp_path: Path) -> None:
+    """Stejný klíč ve slovníku a poolu zachová výrazy obou zdrojů."""
+    data = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text(encoding="utf-8"))
+    data["diagnoses"]["diabetes"] = {
+        "keywords_en": ["zzz sugar disease"],
+        "acronyms_en": [],
+    }
+    path = tmp_path / "terms.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    gazetteer = load_gazetteer(path, REPOSITORY_DIAGNOSIS_CANDIDATES)
+    for mention in ("zzz sugar disease", "T2DM"):
+        assert gazetteer.entities_of(mention) == {
+            Entity(EntityClass.DIAGNOSES, "diabetes")
+        }

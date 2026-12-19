@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from itertools import chain
 from typing import TYPE_CHECKING, Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -51,25 +52,25 @@ def load_gazetteer(terms: Path, candidates: Path) -> Gazetteer:
     """
     vocabulary = load_extraction_terms(terms)
     pool = parse_config_file(candidates, _Pool.model_validate_json)
-    entries = {
-        Entity(cls, key): names
+    entries = (
+        (Entity(cls, key), names)
         for cls in EntityClass
         for key, names in getattr(vocabulary, cls.value).items()
-    }
-    entries.update({
-        Entity(EntityClass.DIAGNOSES, key): names
+    )
+    pool_entries = (
+        (Entity(EntityClass.DIAGNOSES, key), names)
         for key, names in pool.candidates.items()
-    })
+    )
     phrases: dict[str, set[Entity]] = defaultdict(set)
     acronyms: dict[str, set[Entity]] = defaultdict(set)
-    for entity, names in entries.items():
-        variants = names.variants_en if isinstance(names, _PoolNames) else ()
+    for entity, names in chain(entries, pool_entries):
         for phrase in names.keywords_en:
             phrases[phrase].add(entity)
-        for variant in variants:
-            phrases[normalized_name(variant)].add(entity)
         for acronym in names.acronyms_en:
             acronyms[acronym].add(entity)
+    for key, names in pool.candidates.items():
+        for variant in names.variants_en:
+            phrases[normalized_name(variant)].add(Entity(EntityClass.DIAGNOSES, key))
     return Gazetteer(
         phrases={term: frozenset(owners) for term, owners in phrases.items()},
         acronyms={term: frozenset(owners) for term, owners in acronyms.items()},
