@@ -1,0 +1,98 @@
+"""Popisný model energie tréninku a provozu v prvním roce."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Annotated
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from mediparse.domain.identity import RowId
+from mediparse.domain.measurement import JOULES_PER_KWH
+
+
+class CostModel(BaseModel):
+    """Odhadne CPU energii jako součin CPU-sekund a W/jádro a přičte GPU.
+
+    W/jádro je odhad z TDP: AMD EPYC 7543, 225 W / 32 jader
+    (AMD, https://www.amd.com/en/products/processors/server/epyc/7003-series/amd-epyc-7543.html,
+    zdroj k 2026-12-19). Cena 7,0108 Kč/kWh pochází z Eurostatu
+    nrg_pc_204, ČR, domácnosti 2 500 až 4 999 kWh, všechny daně, 2026-S1
+    (aktualizace 2026-10-19). Nejde o plné TCO ani měřený příkon CPU.
+    """
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    cpu_watts_per_core: dict[str, Annotated[float, Field(gt=0)]]
+    electricity_czk_per_kwh: Annotated[float, Field(gt=0)]
+    reference_row: RowId
+
+    def training_energy_kwh(
+        self, cpu_model: str, cpu_seconds: float | None, gpu_kwh: float | None
+    ) -> float | None:
+        """Sečte odhad CPU a měření GPU stejného foldu.
+
+        Returns:
+            Energie v kWh, při neznámém CPU či chybějícím měření None.
+        """
+        watts = self.cpu_watts_per_core.get(cpu_model)
+        if watts is None or cpu_seconds is None or gpu_kwh is None:
+            return None
+        return cpu_seconds * watts / JOULES_PER_KWH + gpu_kwh
+
+    def cost_czk(self, energy_kwh: float | None) -> float | None:
+        """Převede energii na cenu elektřiny.
+
+        Returns:
+            Cena v Kč, nezměřená energie zůstane None.
+        """
+        return None if energy_kwh is None else energy_kwh * self.electricity_czk_per_kwh
+
+
+class BreakEven(StrEnum):
+    """Vztah celkových cen řádku a reference při rostoucím provozu."""
+
+    ROW_CHEAPER = "row_cheaper"
+    REFERENCE_CHEAPER = "reference_cheaper"
+    ROW_PAYS_OFF = "row_pays_off"
+    REFERENCE_PAYS_OFF = "reference_pays_off"
+    EQUAL = "equal"
+
+
+@dataclass(frozen=True)
+class EnergyCost:
+    """Fixní energie tréninku a jednotková energie provozu."""
+
+    training_kwh: float
+    inference_joules_per_note: float
+
+    def operation_matches_training_notes(self) -> float | None:
+        """Určí objem, kdy provoz spotřebuje energii tréninku.
+
+        Returns:
+            Počet zpráv; None znamená nezměřeno nebo provoz 0 J.
+        """
+        return (
+            self.training_kwh * JOULES_PER_KWH / self.inference_joules_per_note
+            if self.inference_joules_per_note
+            else None
+        )
+
+    def break_even(self, reference: EnergyCost) -> tuple[BreakEven, float | None]:
+        """Porovná ceny a při opačných rozdílech najde průsečík.
+
+        Returns:
+            Pojmenovaný vztah a případný kladný počet zpráv průsečíku.
+        """
+        training = self.training_kwh - reference.training_kwh
+        inference = self.inference_joules_per_note - reference.inference_joules_per_note
+        if training > 0 and inference < 0:
+            return BreakEven.ROW_PAYS_OFF, -training * JOULES_PER_KWH / inference
+        if training < 0 and inference > 0:
+            return BreakEven.REFERENCE_PAYS_OFF, -training * JOULES_PER_KWH / inference
+        if training > 0 or inference > 0:
+            return BreakEven.REFERENCE_CHEAPER, None
+        if training < 0 or inference < 0:
+            return BreakEven.ROW_CHEAPER, None
+        return BreakEven.EQUAL, None

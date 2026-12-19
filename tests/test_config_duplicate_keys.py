@@ -10,6 +10,7 @@ import pytest
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure import data_access_rules
+from mediparse.infrastructure.cost_model_file import load_cost_model
 from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.diagnosis_candidates_file import (
     load_candidate_prefixes,
@@ -42,6 +43,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG_LOADERS = (
+    pytest.param("cost_model.json", load_cost_model, id="cost-model"),
     pytest.param("extraction_terms.json", load_reference_terms, id="reference-terms"),
     pytest.param(
         "diagnosis_candidates.json", load_candidate_prefixes, id="candidate-prefixes"

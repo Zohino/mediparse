@@ -1,0 +1,123 @@
+"""Ruční orákula energie, ceny a průsečíků nákladů."""
+
+from __future__ import annotations
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+from pydantic import ValidationError
+
+from mediparse.domain.total_cost import BreakEven, CostModel, EnergyCost
+from mediparse.infrastructure.cost_model_file import load_cost_model
+from mediparse.infrastructure.matrix_manifest import load_matrix
+from tests.support import REPOSITORY
+
+
+@pytest.fixture
+def model() -> CostModel:
+    """Vrátí model s ručně zvoleným příkonem a cenou.
+
+    Returns:
+        Model s příkonem 7,2 W a cenou 7 Kč/kWh.
+    """
+    return CostModel(
+        cpu_watts_per_core={"CPU": 7.2},
+        electricity_czk_per_kwh=7.0,
+        reference_row="smoketest",
+    )
+
+
+@pytest.mark.parametrize(
+    ("cpu", "seconds", "gpu", "expected"),
+    [
+        ("CPU", 3600.0, 1.0, 1.0072),
+        ("CPU", 3600.0, 0.0, 0.0072),
+        ("unknown", 3600.0, 1.0, None),
+        ("CPU", None, 1.0, None),
+        ("CPU", 3600.0, None, None),
+    ],
+)
+def test_training_energy(
+    model: CostModel,
+    cpu: str,
+    seconds: float | None,
+    gpu: float | None,
+    expected: float | None,
+) -> None:
+    """CPU 25 920 J se přičte k energii GPU téhož foldu."""
+    assert model.training_energy_kwh(cpu, seconds, gpu) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(("joules", "expected"), [(10.0, 360000.0), (0.0, None)])
+def test_operation_matches_training(joules: float, expected: float | None) -> None:
+    """Jeden kWh vystačí na 360 tisíc zpráv po deseti joulech."""
+    assert EnergyCost(1.0, joules).operation_matches_training_notes() == expected
+
+
+@pytest.mark.parametrize(
+    ("training", "inference", "state", "notes"),
+    [
+        (3.0, 6.0, BreakEven.ROW_PAYS_OFF, 1800000.0),
+        (0.5, 12.0, BreakEven.REFERENCE_PAYS_OFF, 900000.0),
+        (3.0, 12.0, BreakEven.REFERENCE_CHEAPER, None),
+        (0.5, 6.0, BreakEven.ROW_CHEAPER, None),
+        (1.0, 12.0, BreakEven.REFERENCE_CHEAPER, None),
+        (1.0, 6.0, BreakEven.ROW_CHEAPER, None),
+        (3.0, 10.0, BreakEven.REFERENCE_CHEAPER, None),
+        (0.5, 10.0, BreakEven.ROW_CHEAPER, None),
+        (1.0, 10.0, BreakEven.EQUAL, None),
+    ],
+)
+def test_break_even(
+    training: float,
+    inference: float,
+    state: BreakEven,
+    notes: float | None,
+) -> None:
+    """Devět kombinací fixní a jednotkové ceny má ručně určený výsledek."""
+    assert EnergyCost(training, inference).break_even(EnergyCost(1.0, 10.0)) == (
+        state,
+        notes,
+    )
+
+
+@given(*(st.floats(min_value=1e-3, max_value=1e3) for _ in range(4)))
+def test_break_even_symmetry(t: float, i: float, dt: float, di: float) -> None:
+    """V průsečíku se ceny rovnají a prohození obrací stav."""
+    row, reference = EnergyCost(t + dt, i), EnergyCost(t, i + di)
+    state, notes = row.break_even(reference)
+    assert state == BreakEven.ROW_PAYS_OFF
+    assert notes is not None
+    assert row.training_kwh + notes * i / 3.6e6 == pytest.approx(
+        t + notes * (i + di) / 3.6e6,
+        rel=1e-6,
+    )
+    assert reference.break_even(row) == (BreakEven.REFERENCE_PAYS_OFF, notes)
+
+
+@pytest.mark.parametrize(("energy", "expected"), [(1.52, 10.64), (None, None)])
+def test_cost(model: CostModel, energy: float | None, expected: float | None) -> None:
+    """Převod na koruny zachová nezměřenou hodnotu."""
+    assert model.cost_czk(energy) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"electricity_czk_per_kwh": 0.0},
+        {"cpu_watts_per_core": {"CPU": 0.0}},
+        {"foreign": 1},
+    ],
+)
+def test_invalid_config(model: CostModel, change: dict[str, object]) -> None:
+    """Nulové sazby a cizí pole konfigurace odmítne."""
+    with pytest.raises(ValidationError):
+        CostModel.model_validate(model.model_dump() | change)
+
+
+def test_repository_reference_exists() -> None:
+    """Referenční řádek musí být součástí matice experimentu."""
+    model = load_cost_model(REPOSITORY / "config/cost_model.json")
+    assert model.reference_row in {
+        row.id for row in load_matrix(REPOSITORY / "config/matrix.json").rows
+    }

@@ -12,6 +12,7 @@
 !config/stage_networks.json
 !config/stage_transformers.json
 !config/transformer_pilot.json
+!config/cost_model.json
 !config/decision_rule.json
 !config/extraction_categories.json
 !config/extraction_entities.json
