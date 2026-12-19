@@ -7,7 +7,12 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from mediparse.domain.total_cost import BreakEven, CostModel, EnergyCost
+from mediparse.domain.total_cost import (
+    BreakEven,
+    CostModel,
+    EnergyCost,
+    czk_per_avoided,
+)
 from mediparse.infrastructure.cost_model_file import load_cost_model
 from mediparse.infrastructure.matrix_manifest import load_matrix
 from tests.support import REPOSITORY
@@ -24,6 +29,9 @@ def model() -> CostModel:
         cpu_watts_per_core={"CPU": 7.2},
         electricity_czk_per_kwh=7.0,
         reference_row="smoketest",
+        inference_cpu_max_watts=100.0,
+        electricity_czk_per_kwh_min=3.6,
+        electricity_czk_per_kwh_max=10.8,
     )
 
 
@@ -110,6 +118,12 @@ def test_cost(model: CostModel, energy: float | None, expected: float | None) ->
         {"electricity_czk_per_kwh": "7.0"},
         {"cpu_watts_per_core": {"CPU": 0.0}},
         {"foreign": 1},
+        {"inference_cpu_max_watts": 0.0},
+        {"electricity_czk_per_kwh_min": 0.0},
+        {"electricity_czk_per_kwh_max": 0.0},
+        {"electricity_czk_per_kwh_min": 10.8, "electricity_czk_per_kwh_max": 3.6},
+        {"electricity_czk_per_kwh_min": 7.1},
+        {"electricity_czk_per_kwh_max": 6.9},
     ],
 )
 def test_invalid_config(model: CostModel, change: dict[str, object]) -> None:
@@ -124,3 +138,32 @@ def test_repository_reference_exists() -> None:
     assert model.reference_row in {
         row.id for row in load_matrix(REPOSITORY / "config/matrix.json").rows
     }
+
+
+def test_max_inference_energy(model: CostModel) -> None:
+    """Celý procesor po čtyři sekundy a GPU spotřebují 450 J."""
+    assert model.max_inference_energy_joules(4.0, 50.0) == pytest.approx(450.0)
+
+
+@pytest.mark.parametrize(
+    ("energy", "expected"), [(1.0, (3.6, 10.8)), (None, (None, None))]
+)
+def test_cost_range(model: CostModel, energy: float | None, expected: tuple) -> None:
+    """Rozsah ceny zachová chybějící měření."""
+    assert model.cost_range_czk(energy) == expected
+
+
+@pytest.mark.parametrize(
+    ("extra", "avoided", "expected"),
+    [
+        (6, 2, 3),
+        (0, 2, None),
+        (-6, 2, None),
+        (6, 0, None),
+        (6, -2, None),
+        (-6, -2, None),
+    ],
+)
+def test_czk_per_avoided(extra: float, avoided: float, expected: float | None) -> None:
+    """Poměr existuje jen při dražším provozu s méně neshodami."""
+    assert czk_per_avoided(extra, avoided) == expected
