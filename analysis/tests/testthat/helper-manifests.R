@@ -51,3 +51,23 @@ change_json <- function(path, change) {
   value <- jsonlite::fromJSON(path, simplifyVector = FALSE)
   jsonlite::write_json(change(value), path, auto_unbox = TRUE)
 }
+
+
+PARETO_FIXTURE <- "../../../tests/fixtures/contracts/pareto.parquet"
+COST_FOLDS_FIXTURE <- "../../../tests/fixtures/contracts/cost_folds.parquet"
+
+measurement_chain <- function(dir, name, fixture) {
+  runs_chain(dir)
+  runs <- chain_runs(dir)
+  rows <- unique(runs$row_id)
+  cases <- vapply(seq_along(rows), function(k) {
+    values <- runs[runs$row_id == rows[k], , drop = FALSE][1, ]
+    sprintf("SELECT * REPLACE ('%s' AS row_id, '%s' AS evaluation_manifest_sha256, '%s' AS metrics_sha256) FROM read_parquet('%s') WHERE row_id = '%s'",
+            rows[k], values$evaluation_manifest_sha256, values$metrics_sha256,
+            fixture, c("smoketest", "other")[k])
+  }, character(1))
+  write_contract_parquet(paste(cases, collapse = " UNION ALL "), file.path(dir, paste0(name, ".parquet")))
+}
+
+pareto_chain <- function(dir) measurement_chain(dir, "pareto", PARETO_FIXTURE)
+cost_folds_chain <- function(dir) measurement_chain(dir, "cost_folds", COST_FOLDS_FIXTURE)
