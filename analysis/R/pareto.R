@@ -94,13 +94,18 @@ row_shapes <- function(row_ids) {
   stats::setNames(ROW_SHAPES[seq_along(rows)], rows)
 }
 
+axis_number <- function(x) {
+  format(x, decimal.mark = ",", big.mark = NBSP,
+         scientific = FALSE, trim = TRUE, drop0trailing = TRUE)
+}
+
 pareto_figure <- function(pareto) {
   ggplot2::ggplot(pareto, ggplot2::aes(
     x = inference_latency_p95_seconds * 1000, y = macro_f1, shape = row_id
   )) +
     ggplot2::geom_point(size = 3, fill = NA) +
     ggplot2::scale_shape_manual(values = row_shapes(pareto$row_id)) +
-    ggplot2::scale_x_log10(labels = function(x) format(x, decimal.mark = ",", trim = TRUE, drop0trailing = TRUE)) +
+    ggplot2::scale_x_log10(labels = axis_number) +
     ggplot2::scale_y_continuous(labels = metric_text) +
     ggplot2::labs(x = "Latence p95 (ms)", y = "Macro-F1", shape = "Řádek") +
     theme_thesis() +
@@ -138,14 +143,12 @@ total_cost_figure <- function(pareto) {
   data <- measured[rep(seq_len(nrow(measured)), each = length(volumes)), ]
   data$notes <- rep(volumes, times = nrow(measured))
   data$cost_czk <- data$training_cost_czk + data$notes * data$inference_cost_czk_per_note
-  labels <- function(x) format(x, decimal.mark = ",", big.mark = NBSP,
-                               scientific = FALSE, trim = TRUE, drop0trailing = TRUE)
   ggplot2::ggplot(data, ggplot2::aes(x = notes, y = cost_czk, shape = row_id, group = row_id)) +
     ggplot2::geom_line(linewidth = 0.3) +
     ggplot2::geom_point(size = 3, fill = NA) +
     ggplot2::scale_shape_manual(values = row_shapes(pareto$row_id)) +
-    ggplot2::scale_x_log10(labels = labels) +
-    ggplot2::scale_y_log10(labels = labels) +
+    ggplot2::scale_x_log10(labels = axis_number) +
+    ggplot2::scale_y_log10(labels = axis_number) +
     ggplot2::labs(x = "Zpráv za rok", y = "Elektřina za první rok (Kč)", shape = "Řádek") +
     theme_thesis() +
     ggplot2::theme(text = ggplot2::element_text(size = 11))

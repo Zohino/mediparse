@@ -65,7 +65,7 @@ test_that("graf rozliší šest překrývajících se řádků bez posunu hodnot
   expect_true(all(is.na(points$fill)))
   expect_equal(points$x, log10(data$inference_latency_p95_seconds * 1000))
   expect_equal(points$y, data$macro_f1)
-  expect_identical(plot$scales$get_scales("x")$get_labels(c(1, 2, 3)), c("10", "100", "1000"))
+  expect_identical(plot$scales$get_scales("x")$get_labels(c(1, 2, 3)), c("10", "100", paste0("1", NBSP, "000")))
   expect_equal(plot$theme$text$size, 11)
   expect_identical(plot$theme$text$family, "Libertinus Serif")
 })
