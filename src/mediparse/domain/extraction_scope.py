@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validat
 
 from mediparse.domain.diagnosis import Diagnosis, missing_diagnoses
 
+type NonemptyString = Annotated[str, Field(min_length=1)]
+
 REMAINDER: Final = "remainder"
 
 
@@ -49,14 +51,12 @@ class OutputCategory(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
-    label_cs: Annotated[str, Field(min_length=1)]
+    label_cs: NonemptyString
     entity_class: EntityClass
     reference: ReferenceTable | None
     sections: (
         Literal["remainder"]
-        | Annotated[
-            tuple[Annotated[str, Field(min_length=1)], ...], Field(min_length=1)
-        ]
+        | Annotated[tuple[NonemptyString, ...], Field(min_length=1)]
     )
 
 
@@ -65,9 +65,7 @@ class ExtractionCategories(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
-    categories: Annotated[
-        dict[Annotated[str, Field(min_length=1)], OutputCategory], Field(min_length=1)
-    ]
+    categories: Annotated[dict[NonemptyString, OutputCategory], Field(min_length=1)]
 
     @model_validator(mode="after")
     def _sections_in_lexicon_once(self, info: ValidationInfo) -> Self:
@@ -150,7 +148,7 @@ class PoolSelection(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
-    by_threshold: tuple[Annotated[str, Field(min_length=1)], ...]
+    by_threshold: tuple[NonemptyString, ...]
     exceptions: tuple[Diagnosis, ...]
 
     @model_validator(mode="after")
@@ -180,7 +178,7 @@ class EntitySelection(BaseModel):
     measures: dict[EntityClass, SelectionMeasure]
     entities: dict[
         EntityClass,
-        Annotated[tuple[Annotated[str, Field(min_length=1)], ...], Field(min_length=1)],
+        Annotated[tuple[NonemptyString, ...], Field(min_length=1)],
     ]
 
     @model_validator(mode="after")

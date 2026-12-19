@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from mediparse.domain.extraction_scope import EntityClass
+from mediparse.domain.extraction_scope import EntityClass, NonemptyString
 from mediparse.domain.icd import EntityPrefixes, validate_prefixes
 from mediparse.infrastructure.diagnosis_candidates_file import Prefixes
 from mediparse.infrastructure.input_file import parse_config_file
@@ -17,7 +17,6 @@ if TYPE_CHECKING:
 
     from mediparse.domain.icd import IcdPrefixes
 
-type NonemptyString = Annotated[str, Field(min_length=1)]
 type Names = Annotated[tuple[NonemptyString, ...], Field(min_length=1)]
 type Entries[T] = Annotated[dict[NonemptyString, T], Field(min_length=1)]
 
