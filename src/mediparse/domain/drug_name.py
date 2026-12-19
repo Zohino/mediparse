@@ -32,10 +32,11 @@ _SALT = re.compile(
 
 
 def _strength_pattern(unit: str) -> re.Pattern[str]:
-    quantity = rf"\d[\d.,]*\s*{unit}"
+    number = r"\d[\d.,]*"
+    quantity = rf"{number}\s*{unit}"
     return re.compile(
-        rf"(?<![\w.]){quantity}(?:\s*[/-]\s*(?:{quantity}|{_UNIT}))*(?!\w)"
-        r"|\(\d+/\d+\)"
+        rf"(?<![\w.])(?:{number}\s*[/-]\s*)*{quantity}"
+        rf"(?:\s*[/-]\s*(?:{quantity}|{_UNIT}))*(?!\w)|\({number}[/-]{number}\)"
     )
 
 
