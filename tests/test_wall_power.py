@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import termios
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from random import Random
@@ -442,3 +443,21 @@ def test_first_batch_failure_precedes_readings() -> None:
         run.run()
     state.meter.read.assert_not_called()
     state.output.write.assert_not_called()
+
+
+@pytest.mark.parametrize("terminal", [True, False])
+def test_console_discards_early_terminal_input(
+    *,
+    terminal: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Před výzvou se zahodí předčasný odečet z terminálu, roura se nečistí."""
+    stdin = Mock(isatty=Mock(return_value=terminal))
+    events = Mock()
+    events.input.return_value = "45.3"
+    monkeypatch.setattr("sys.stdin", stdin)
+    monkeypatch.setattr("termios.tcflush", events.flush)
+    monkeypatch.setattr("builtins.input", events.input)
+    assert ConsolePowerMeter().read("odečet") == pytest.approx(45.3)
+    expected = [call.flush(stdin, termios.TCIFLUSH)] if terminal else []
+    assert events.mock_calls == [*expected, call.input("\aodečet — příkon [W]: ")]

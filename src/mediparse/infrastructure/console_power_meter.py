@@ -1,5 +1,7 @@
 """Ruční odečty příkonu z konzole."""
 
+import sys
+import termios
 from dataclasses import dataclass
 from math import isfinite
 
@@ -21,6 +23,9 @@ class ConsolePowerMeter:
             InvalidInputError: Vstup byl ukončen před odečtem.
         """
         while True:
+            if sys.stdin.isatty():
+                # Předčasně napsaná hodnota nepatří k okamžiku odečtu určenému nástrojem.
+                termios.tcflush(sys.stdin, termios.TCIFLUSH)
             try:
                 value = float(input(f"\a{label} — příkon [W]: ").replace(",", "."))
             except EOFError as error:
