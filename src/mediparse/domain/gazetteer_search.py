@@ -57,20 +57,20 @@ class GazetteerSearch:
 def _group_terms(
     terms: Mapping[str, frozenset[Entity]], *, health_factors: bool
 ) -> list[str]:
-    selected = []
-    for term, entities in terms.items():
+    return [
+        term
+        for term, entities in terms.items()
         if any(
             (entity.entity_class is EntityClass.HEALTH_FACTORS) == health_factors
             for entity in entities
-        ):
-            selected.append(term)
-    return selected
+        )
+    ]
 
 
 def _search_pattern(phrases: list[str], acronyms: list[str]) -> re.Pattern[str]:
     # Seskupení podle prvního znaku zrychluje plochou alternaci asi desetkrát.
     phrase_groups = [
-        re.escape(first) + "(?:" + spelling_pattern(term[1:] for term in group) + ")"
+        first + "(?:" + spelling_pattern(term[1:] for term in group) + ")"
         for first, group in groupby(sorted(phrases), key=itemgetter(0))
     ]
     alternatives = []

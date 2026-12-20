@@ -47,8 +47,8 @@ class Gazetteer:
         owners: dict[str, set[Entity]] = defaultdict(set)
         for terms in (self.phrases, self.acronyms):
             for term, entities in terms.items():
-                owners[canonical_spelling(term)].update(entities)
                 term_owners = owners[canonical_spelling(term)]
+                term_owners.update(entities)
                 if len(term_owners) != len({
                     entity.entity_class.reference for entity in term_owners
                 }):
