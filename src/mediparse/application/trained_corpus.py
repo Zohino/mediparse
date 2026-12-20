@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.run_manifest import ensure_lineage
@@ -10,17 +10,14 @@ from mediparse.domain.run_manifest import ensure_lineage
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mediparse.application.ports.experiment import InputTable, NoteCorpus
+    from mediparse.application.ports.experiment import (
+        InputTable,
+        InputTables,
+        NoteCorpus,
+    )
     from mediparse.application.ports.provenance import Artifact
     from mediparse.domain.evaluation import Prediction
     from mediparse.domain.run_manifest import RunManifest
-
-
-class InputTables(Protocol):
-    """Vstupní tabulky podle lemmatizace a odstranění sekcí."""
-
-    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> NoteCorpus:
-        """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""
 
 
 def trained_corpus(

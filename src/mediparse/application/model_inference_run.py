@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.application.model_inference import ModelInference
-from mediparse.application.trained_corpus import InputTables, trained_corpus
+from mediparse.application.trained_corpus import trained_corpus
 from mediparse.domain.costs import InferenceCosts, ModelSize
 from mediparse.domain.model_inference import VERIFICATION_SAMPLE
 from mediparse.domain.run_manifest import InferenceManifest
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from mediparse.application.ports.experiment import (
         Clock,
         HardwareObserver,
+        InputTables,
         MeasurementThreads,
         ModelSource,
         PredictionSink,
