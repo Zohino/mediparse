@@ -243,11 +243,14 @@ def _verified_folds(
             training,
             rule,
         )
+        if inference_costs and inference.value.device != inference_costs[0].device:
+            msg = f"{inference.source}: Hlavní měření foldů řádku musí mít stejné zařízení."
+            raise InvalidInputError(msg)
         cpu = None
         if fold.cpu_inference is not None:
             cpu = _verified_inference(fold.cpu_inference, training, rule)
-            if cpu.value.device == inference.value.device:
-                msg = f"{cpu.source}: Duplicitní zařízení měření foldu {training.value.fold}: {cpu.value.device}."
+            if (inference.value.device, cpu.value.device) != ("cuda", "cpu"):
+                msg = f"{cpu.source}: Doplňkové měření vyžaduje hlavní CUDA a doplňkové CPU."
                 raise InvalidInputError(msg)
         training_costs.append(training_cost.value)
         inference_costs.append(inference.value)

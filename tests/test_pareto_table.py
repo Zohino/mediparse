@@ -1103,15 +1103,43 @@ def test_cpu_inference_adds_cost_folds_only() -> None:
     assert cpu.inference_notes_per_second == 500
 
 
-def test_cpu_inference_on_main_device_is_refused() -> None:
-    """Dvě měření stejného zařízení by porušila klíč foldů."""
+@pytest.mark.parametrize(
+    ("main_device", "extra_device"),
+    [("cpu", "cpu"), ("cuda", "cuda"), ("cpu", "cuda")],
+)
+def test_cpu_inference_on_main_device_is_refused(
+    main_device: Device, extra_device: Device
+) -> None:
+    """Doplňkové měření připouští pouze dvojici hlavní CUDA a vedlejší CPU."""
     row = pareto_row()
+    for index in range(2):
+        row = _changed_fold_input(
+            row, "inference_costs", index=index, device=main_device
+        )
     first = row.folds[0]
-    duplicate = InferenceMeasurement(first.inference_costs, first.inference_manifest)
-    step, sink = pareto_step(
-        replace(row, folds=(replace(first, cpu_inference=duplicate), row.folds[1]))
+    extra = InferenceMeasurement(
+        FixedInput(
+            first.inference_costs.read().value.model_copy(
+                update={"device": extra_device}
+            ),
+            source="extra-costs",
+        ),
+        first.inference_manifest,
     )
-    with pytest.raises(InvalidInputError, match="inference-costs-0"):
+    step, sink = pareto_step(
+        replace(row, folds=(replace(first, cpu_inference=extra), row.folds[1]))
+    )
+    with pytest.raises(InvalidInputError, match="extra-costs"):
+        step.run()
+    sink.write.assert_not_called()
+    fold_write(step).assert_not_called()
+
+
+def test_main_inference_devices_must_match_across_folds() -> None:
+    """Medián hlavního měření nesmí sloučit CUDA a CPU různých foldů."""
+    row = _changed_fold_input(pareto_row(), "inference_costs", index=1, device="cpu")
+    step, sink = pareto_step(row)
+    with pytest.raises(InvalidInputError, match="inference-costs-1"):
         step.run()
     sink.write.assert_not_called()
     fold_write(step).assert_not_called()
