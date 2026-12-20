@@ -74,6 +74,8 @@ def _search_pattern(phrases: list[str], acronyms: list[str]) -> re.Pattern[str]:
         for first, group in groupby(sorted(phrases), key=itemgetter(0))
     ]
     alternatives = []
+    # Regex bere první vyhovující alternativu: fráze musí předcházet zkratkám,
+    # jinak by „HIV infection“ skončila u HIV.
     if phrase_groups:
         alternatives.append("(?i:" + "|".join(phrase_groups) + ")")
     if acronyms:
