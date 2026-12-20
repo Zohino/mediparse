@@ -40,9 +40,8 @@ class DrugNameMapping:
     def run(self) -> None:
         """Převede odlišné názvy a zaloguje jen jejich počty."""
         names = {name for name in self.source.drug_names() if name is not None}
-        entities = {}
-        for name in names:
-            if assigned := self.rules.drug_entities(name):
-                entities[name] = next(iter(assigned))
+        entities = {
+            name: entity for name in names for entity in self.rules.drug_entities(name)
+        }
         self.sink.write(entities)
         logger.info("Názvy předpisů: %d; s entitou: %d.", len(names), len(entities))
