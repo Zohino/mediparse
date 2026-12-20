@@ -7,6 +7,7 @@ abstract: |
 ```{r}
 #| include: false
 source("../R/thesis/dua.R")
+source("../R/thesis/contract.R")
 source("R/czech.R")
 source("R/db.R")
 source("R/patients.R")
@@ -21,7 +22,7 @@ source("../R/thesis/export.R")
 con <- eda_connect()
 drugs <- read_extraction_terms(extraction_terms_path())$drugs
 coverage <- emar_coverage(con)
-flags <- emar_pair_flags(con, drugs)
+flags <- emar_pair_flags(con)
 entities <- emar_entities(con, flags, drugs)
 summary <- emar_summary(entities)
 periods <- emar_periods(con, flags)

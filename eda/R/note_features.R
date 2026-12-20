@@ -1,7 +1,6 @@
 NOTE_FEATURES_COMMAND <- "mediparse-eda-note-features"
 
-feature_source <- function(con, file, columns, directory = Sys.getenv("MEDIPARSE_EDA_CACHE"), command = NOTE_FEATURES_COMMAND) {
-  if (directory == "") stop("Chybí MEDIPARSE_EDA_CACHE; spusťte render skriptem EDA.")
+feature_source <- function(con, file, columns, directory = eda_cache_dir(), command = NOTE_FEATURES_COMMAND) {
   if (!file.exists(file.path(directory, "cache.json"))) {
     stop(sprintf("cache není publikovaná; spusťte %s", command))
   }

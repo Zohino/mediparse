@@ -58,7 +58,7 @@ entity_agreement <- function(con, terms, candidates, negation, categories) {
     symptoms = symptom_pairs(con),
     procedures = ccs_pairs(con, procedures, procedure_codes(con)),
     health_factors = candidate_notes(con, terms$health_factors),
-    drugs = drug_entity_pairs(con, terms$drugs)
+    drugs = drug_entity_pairs(con)
   )
   labels <- list(
     diagnoses = ccs_labels(names(terms$diagnoses), diagnoses),

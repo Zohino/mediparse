@@ -12,16 +12,16 @@ emar_order_links <- function(con) {
   DBI::dbExecute(con, sprintf("
     CREATE TEMP TABLE %s AS
     WITH orders AS (
-      SELECT note_id, kandidat, pharmacy_id, poe_id FROM %s WHERE kandidat <> ''
+      SELECT note_id, raw_name, pharmacy_id, poe_id FROM %s WHERE kandidat <> ''
     ), linked AS (
-      SELECT o.note_id, o.kandidat, e.event_txt FROM orders o
+      SELECT o.note_id, o.raw_name, e.event_txt FROM orders o
       JOIN emar e ON e.pharmacy_id = o.pharmacy_id
       UNION ALL
-      SELECT o.note_id, o.kandidat, e.event_txt FROM orders o
+      SELECT o.note_id, o.raw_name, e.event_txt FROM orders o
       JOIN emar e ON e.poe_id = o.poe_id
     )
-    SELECT note_id, kandidat, true AS zaznam, bool_or(%s) AS podani
-    FROM linked GROUP BY note_id, kandidat
+    SELECT note_id, raw_name, true AS zaznam, bool_or(%s) AS podani
+    FROM linked GROUP BY note_id, raw_name
   ", target, drug_rows(con), ADMINISTRATION_SQL))
   target
 }
@@ -49,23 +49,26 @@ emar_coverage <- function(con) {
     emar_covered_hadm(con), period_order_sql(con)))
 }
 
-emar_pair_flags <- function(con, drugs) {
+emar_pair_flags <- function(con) {
   target <- "emar_pair_flags"
-  pairs <- drug_entity_pairs(con, drugs)
+  pairs <- drug_entity_pairs(con)
   DBI::dbExecute(con, sprintf("
     CREATE OR REPLACE TEMP TABLE %s AS
+    WITH entity_links AS (
+      SELECT l.note_id, n.kandidat, bool_or(l.zaznam) AS zaznam, bool_or(l.podani) AS podani
+      FROM %s l JOIN drug_entity_names n ON l.raw_name = n.name
+      GROUP BY l.note_id, n.kandidat
+    )
     SELECT ep.note_id, ep.kandidat, %s AS obdobi,
       h.hadm_id IS NOT NULL AS pokryta,
-      bool_or(coalesce(l.zaznam, false)) AS zaznam,
-      bool_or(coalesce(l.podani, false)) AS podani
+      coalesce(l.zaznam, false) AS zaznam,
+      coalesce(l.podani, false) AS podani
     FROM %s ep JOIN (%s) c USING (note_id)
     LEFT JOIN patients p USING (subject_id)
     LEFT JOIN %s h USING (hadm_id)
-    LEFT JOIN drug_entity_names n ON n.kandidat = ep.kandidat
-    LEFT JOIN %s l ON l.note_id = ep.note_id AND l.kandidat = n.name
-    GROUP BY ep.note_id, ep.kandidat, obdobi, pokryta
-  ", target, period_sql(con), pairs,
-    input_corpus_sql(con), emar_covered_hadm(con), emar_order_links(con)))
+    LEFT JOIN entity_links l ON l.note_id = ep.note_id AND l.kandidat = ep.kandidat
+  ", target, emar_order_links(con), period_sql(con), pairs,
+    input_corpus_sql(con), emar_covered_hadm(con)))
   target
 }
 

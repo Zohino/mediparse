@@ -94,3 +94,20 @@ test_that("výdej bez předpisu odlišuje průnik od doplňku zpráv", {
       AS p(hadm_id, medication)")
   expect_equal(drug_summary(con)$pharmacy_without_rx, 1)
 })
+
+test_that("převod názvů čte společný kontrakt beze změny surových názvů", {
+  withr::local_envvar(MEDIPARSE_EDA_CACHE = CONTRACT_FIXTURES)
+  con <- mimic_con()
+  out <- DBI::dbReadTable(con, drug_entity_names(con))
+  expect_equal(out, data.frame(
+    name = c("ACETAMINOPHEN ", "Furosemide", "Lasix 40 mg", "\u00a0Heparin"),
+    kandidat = c("acetaminophen", "furosemide", "furosemide", "heparin")))
+})
+
+test_that("převod vyžaduje soubor a adresář z prostředí", {
+  con <- mimic_con()
+  withr::local_envvar(MEDIPARSE_EDA_CACHE = "")
+  expect_error(drug_entity_names(con), "Chybí MEDIPARSE_EDA_CACHE")
+  withr::local_envvar(MEDIPARSE_EDA_CACHE = withr::local_tempdir())
+  expect_error(drug_entity_names(con), "neexistuje")
+})

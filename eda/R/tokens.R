@@ -22,9 +22,7 @@ PART_COLUMNS <- c(note_table = "VARCHAR", note_id = "VARCHAR", part = "INTEGER",
 PARALLEL_COLUMNS <- c(pair_id = "VARCHAR", tokenizer = "VARCHAR", english = "INTEGER", czech = "INTEGER")
 
 tokens_source <- function(con, file, columns) {
-  root <- Sys.getenv("MEDIPARSE_EDA_CACHE")
-  if (root == "") stop("Chybí MEDIPARSE_EDA_CACHE; spusťte render skriptem EDA.")
-  feature_source(con, file, columns, directory = file.path(root, "tokens"), command = "mediparse-eda-note-tokens")
+  feature_source(con, file, columns, directory = file.path(eda_cache_dir(), "tokens"), command = "mediparse-eda-note-tokens")
 }
 
 note_tokens <- function(con, table) {

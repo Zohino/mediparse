@@ -41,6 +41,12 @@ data_access_rules <- function(path = project_path("src", "mediparse", "domain", 
   rules$blocking
 }
 
+eda_cache_dir <- function() {
+  directory <- Sys.getenv("MEDIPARSE_EDA_CACHE")
+  if (directory == "") stop("Chybí MEDIPARSE_EDA_CACHE; spusťte render skriptem EDA.")
+  directory
+}
+
 eda_parquet_dir <- function() {
   given <- Sys.getenv("MEDIPARSE_PARQUET")
   if (nzchar(given)) given else project_path("resources", "mimic", "parquet")

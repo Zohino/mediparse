@@ -83,16 +83,17 @@ drug_table <- function(rows) {
     main = percent_text(rows$main, 1))
 }
 
-drug_entity_names <- function(con, drugs) {
-  drug_names <- lapply(drugs, `[[`, "names")
-  DBI::dbWriteTable(con, "drug_entity_names", data.frame(
-    name = unlist(drug_names, use.names = FALSE), kandidat = rep(names(drugs), lengths(drug_names))
-  ), temporary = TRUE, overwrite = TRUE)
+DRUG_NAME_COLUMNS <- c(name = "VARCHAR", entity = "VARCHAR")
+
+drug_entity_names <- function(con) {
+  mapping <- read_contract_table(file.path(eda_cache_dir(), "drug_names.parquet"), DRUG_NAME_COLUMNS)
+  names(mapping) <- c("name", "kandidat")
+  DBI::dbWriteTable(con, "drug_entity_names", mapping, temporary = TRUE, overwrite = TRUE)
   "drug_entity_names"
 }
 
-drug_entity_pairs <- function(con, drugs) {
-  entity_names <- drug_entity_names(con, drugs)
+drug_entity_pairs <- function(con) {
+  entity_names <- drug_entity_names(con)
   sprintf("(SELECT DISTINCT p.note_id, n.kandidat FROM %s p
-    JOIN %s n ON p.kandidat = n.name)", drug_pairs(con), entity_names)
+    JOIN %s n ON p.raw_name = n.name)", drug_rows(con), entity_names)
 }
