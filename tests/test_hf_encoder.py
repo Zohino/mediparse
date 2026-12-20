@@ -114,7 +114,7 @@ def test_cuda_unavailable_is_explicit(monkeypatch: pytest.MonkeyPatch) -> None:
     """Nedostupná CUDA nesmí znamenat tichý přechod na CPU."""
     torch = pytest.importorskip("torch")
     monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
-    with pytest.raises(InvalidInputError, match="device"):
+    with pytest.raises(InvalidInputError, match="CUDA není dostupná"):
         load_encoder(SPEC.model_copy(update={"device": "cuda", "dtype": "bfloat16"}))
 
 
