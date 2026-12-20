@@ -141,3 +141,67 @@ def test_cli_forwards_options(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         run.call_args.kwargs["paths"].out
         == tmp_path / "public/wall_power/en-networks-fold-2-cuda.json"
     )
+
+
+def test_cuda_device_is_passed_to_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Composition root vyžaduje CUDA a předá ji zdroji modelu i use casu."""
+    paths = _paths(tmp_path)
+    require, source, step = Mock(), Mock(), Mock()
+    monkeypatch.setattr(wall_power, "require_device", require)
+    monkeypatch.setattr(wall_power, "BranchModelDirectory", source)
+    monkeypatch.setattr(wall_power, "WallPowerRun", step)
+    assert (
+        wall_power.run(
+            environ={},
+            paths=paths,
+            device="cuda",
+            row="row",
+            fold=0,
+            threads=6,
+            revision=fixed_revision,
+            meter=Mock(),
+            pause=Mock(),
+            plan=SHORT_PLAN,
+        )
+        is ExitCode.OK
+    )
+    require.assert_called_once_with("cuda")
+    source.assert_called_once_with(paths.model, device="cuda")
+    assert step.call_args.kwargs["device"] == "cuda"
+    assert step.call_args.kwargs["model"] is source.return_value
+    step.return_value.run.assert_called_once_with()
+
+
+@pytest.mark.parametrize(
+    ("row", "fold", "field"), [("other", 0, "row_id"), ("row", 1, "fold")]
+)
+def test_wrong_fold_identity_is_refused(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    row: str,
+    fold: int,
+    field: str,
+) -> None:
+    """Cizí řádek či fold se odmítne před odečty a zápisem výsledku."""
+    paths = _paths(tmp_path)
+    meter = Mock()
+    assert (
+        wall_power.run(
+            environ={},
+            paths=paths,
+            device="cpu",
+            row=row,
+            fold=fold,
+            threads=6,
+            revision=fixed_revision,
+            meter=meter,
+            pause=Mock(),
+            plan=SHORT_PLAN,
+        )
+        is ExitCode.REFUSED
+    )
+    assert field in caplog.text
+    meter.read.assert_not_called()
+    assert not paths.out.exists()
