@@ -232,3 +232,22 @@ def test_equal_length_prefers_leftmost() -> None:
     assert GazetteerSearch(gazetteer).mentions("alpha beta gamma") == (
         MentionSpan(0, 10),
     )
+
+
+def test_shortened_match_keeps_length_priority() -> None:
+    """Zkrácený výraz soutěží délkou s ostatními čekajícími výrazy."""
+    gazetteer = Gazetteer(
+        phrases={
+            term: frozenset({Entity(EntityClass.DIAGNOSES, term)})
+            for term in (
+                "alpha beta gamma delta",
+                "alpha beta gamma",
+                "gamma",
+                "delta epsilon zeta eta theta",
+            )
+        },
+        acronyms={},
+    )
+    assert GazetteerSearch(gazetteer).mentions(
+        "alpha beta gamma delta epsilon zeta eta theta"
+    ) == (MentionSpan(0, 16), MentionSpan(17, 45))
