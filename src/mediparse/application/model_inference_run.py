@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING
 
 from mediparse.application.model_inference import ModelInference
+from mediparse.application.trained_corpus import InputTables, trained_corpus
 from mediparse.domain.costs import InferenceCosts, ModelSize
 from mediparse.domain.model_inference import VERIFICATION_SAMPLE
-from mediparse.domain.run_manifest import InferenceManifest, ensure_lineage
+from mediparse.domain.run_manifest import InferenceManifest
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -20,7 +21,6 @@ if TYPE_CHECKING:
         HardwareObserver,
         MeasurementThreads,
         ModelSource,
-        NoteCorpus,
         PredictionSink,
         PredictionSource,
     )
@@ -36,13 +36,6 @@ if TYPE_CHECKING:
     from mediparse.domain.run_manifest import RunManifest
 
 logger = logging.getLogger(__name__)
-
-
-class InputTables(Protocol):
-    """Vstupní tabulky podle lemmatizace a odstranění sekcí."""
-
-    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> NoteCorpus:
-        """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""
 
 
 @dataclass(frozen=True)
@@ -79,20 +72,8 @@ class ModelInferenceRun:
         """
         training = self.training.read()
         rule = self.rule.read()
-        corpus = self.tables.load(
-            lemmatized=training.value.input.lemmatized,
-            strip_diagnostic_sections=training.value.input.strip_diagnostic_sections,
-        )
-        predictions_digest = self.predictions_file.sha256()
-        ensure_lineage(
-            training.value,
-            {
-                "predictions_sha256": predictions_digest,
-                "dataset_sha256": corpus.dataset_sha256,
-                "lemmas_sha256": corpus.lemmas_sha256,
-                "diagnostic_strip": corpus.strip,
-            },
-            subject="Vstupy inference neodpovídají tréninku",
+        corpus, predictions_digest = trained_corpus(
+            training.value, self.tables, self.predictions_file
         )
         environment = self.environment.prepare(training.value)
         thread_count = min(self.thread_count, rule.value.max_threads)

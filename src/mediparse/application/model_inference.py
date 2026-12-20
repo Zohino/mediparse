@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from mediparse.application.trained_corpus import held_out_texts
 from mediparse.domain.costs import BatchThroughput, ColdStart, latency
 from mediparse.domain.evaluation import ensure_unique_keys
-from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.model_inference import (
     ensure_predictions_present,
     ensure_same_predictions,
@@ -84,12 +84,7 @@ class ModelInference:
         expected = self.predictions.read()
         ensure_predictions_present(expected)
         ensure_unique_keys(expected)
-        texts = {note.note_id: note.text for note in self.table.read()}
-        missing = sum(item.note_id not in texts for item in expected)
-        if missing:
-            # note_id nese subject_id pacienta MIMIC; hláška ani log ho nesmí nést.
-            msg = f"Počet odložených zpráv bez textu ve vstupní tabulce: {missing}."
-            raise InvalidInputError(msg)
+        texts = held_out_texts(self.table, expected)
         note_ids = tuple(dict.fromkeys(item.note_id for item in expected))
         classifier, cold_start = self._cold_start(texts[note_ids[0]])
         agreement, predictions = self._verify(classifier, expected, texts)
