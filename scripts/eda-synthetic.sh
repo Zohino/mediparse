@@ -21,6 +21,7 @@ export MEDIPARSE_PARQUET="$work/tables"
 export MEDIPARSE_EDA_CACHE="$work/eda-cache"
 mediparse-eda-provenance --root "$root" --parquet "$MEDIPARSE_PARQUET" --out "$work/provenance.json"
 export MEDIPARSE_EDA_PROVENANCE="$work/provenance.json"
+mediparse-eda-drug-names --parquet "$MEDIPARSE_PARQUET" --out "$MEDIPARSE_EDA_CACHE" --root "$root"
 mediparse-eda-note-features --parquet "$MEDIPARSE_PARQUET" --out "$MEDIPARSE_EDA_CACHE" --root "$root"
 
 mediparse-eda-note-tokens --parquet "$MEDIPARSE_PARQUET" --out "$MEDIPARSE_EDA_CACHE" --root "$root"

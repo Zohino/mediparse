@@ -7,6 +7,7 @@ abstract: |
 ```{r}
 #| include: false
 source("../R/thesis/dua.R")
+source("../R/thesis/contract.R")
 source("R/czech.R")
 source("R/db.R")
 source("R/patients.R")
@@ -21,7 +22,7 @@ source("../R/thesis/export.R")
 con <- eda_connect()
 drugs <- read_extraction_terms(extraction_terms_path())$drugs
 coverage <- emar_coverage(con)
-flags <- emar_pair_flags(con, drugs)
+flags <- emar_pair_flags(con)
 entities <- emar_entities(con, flags, drugs)
 summary <- emar_summary(entities)
 periods <- emar_periods(con, flags)
@@ -37,9 +38,9 @@ Objednávka léku nemusí znamenat podání: například lék při potížích (
 
 Čteme `discharge`, `diagnoses_icd`, `patients`, `prescriptions` a `emar` z MIMIC-IV 3.1 přes DuckDB. Vstupní korpus tvoří propouštěcí zprávy s kódem ICD, splňující `config/input_corpus.json`, po odstranění přesných duplicit textu. [Dokumentace eMAR](https://mimic.mit.edu/docs/iv/modules/hosp/emar.html) uvádí zavádění systému v letech 2011–2013 a neúplné pokrytí pacientů. [Prescriptions](https://mimic.mit.edu/docs/iv/modules/hosp/prescriptions.html) evidují předepsané léky, eMAR záznamy o jejich podávání.
 
-**Pravidla jsou stanovena před reálným renderem.** Objednávku navazujeme přes rovnost `pharmacy_id` **nebo** `poe_id`; shodu `emar.hadm_id` nevyžadujeme, protože může být `NULL`. Názvy `emar.medication` se nepoužívají. Hospitalizace je pokrytá, když má řádek `emar` podle `hadm_id`, nebo když některý její předpis má navázaný řádek. Zpráva je pokrytá právě tehdy, když je pokrytá její hospitalizace. Obdobím je `patients.anchor_year_group`; chybějící období je „`r UNKNOWN_PERIOD`“.
+**Pravidla vazby a podání jsou stanovena před reálným renderem.** Objednávku navazujeme přes rovnost `pharmacy_id` **nebo** `poe_id`; shodu `emar.hadm_id` nevyžadujeme, protože může být `NULL`. Názvy `emar.medication` se nepoužívají. Hospitalizace je pokrytá, když má řádek `emar` podle `hadm_id`, nebo když některý její předpis má navázaný řádek. Zpráva je pokrytá právě tehdy, když je pokrytá její hospitalizace. Obdobím je `patients.anchor_year_group`; chybějící období je „`r UNKNOWN_PERIOD`“.
 
-Jednotkou podání je **dvojice (zpráva, entita léku)**. Předpis kteréhokoli názvu entity z `config/extraction_terms.json`, bez omezení `drug_type`, vytváří pozitivní dvojici stejně jako v sešitu 17. Normalizace převádí názvy na malá písmena, slučuje mezery a ořezává okraje. Více objednávek nebo názvů téže entity ve zprávě se počítá jednou. Dvojice má záznam nebo podání, když je má alespoň jedna její objednávka.
+Jednotkou podání je **dvojice (zpráva, entita léku)**. Předpis převedený na účinnou látku podle definice v sešitu 17 vytváří bez omezení `drug_type` pozitivní dvojici. Více objednávek nebo názvů téže entity ve zprávě se počítá jednou. Dvojice má záznam nebo podání, když je má alespoň jedna její objednávka.
 
 Horní mez je **jakýkoli záznam** v eMAR. Dolní mez **podání** vyžaduje, aby `event_txt` bez ohledu na velikost písmen obsahoval `administered`, `applied` nebo `started` a nezačínal `not `. `NULL` není podání. Zahrnují se tedy i zpožděná a částečná podání, nové náplasti a zahájení či obnovení infuze. `Confirmed`, `Flushed`, `Hold Dose` a `Stopped` podáním nejsou. Predikát vychází z dokumentace a veřejného dema MIMIC-IV 2.2, nikoli z výsledků reálného renderu. Rozdělení událostí umožňuje jeho posouzení.
 
@@ -103,6 +104,8 @@ Referencí léků v nemocnici zůstává `prescriptions`, protože předpis má 
 Všechny entity včetně nul jsou seřazené podle klíče a uložené v `results/eda/18-emar/podani-entit.json` se sloupci `klic`, `predpis`, `pokryte`, `zaznam`, `podani`. Tento sešit referenci léků ani výběr entit nemění.
 
 # Omezení
+
+Převod předpisu na účinnou látku byl zpřesněn po prvním měření; práh, výrazy ani pravidla vazby a podání se nezměnily a počet předpisů látky mohl jen stoupnout.
 
 `anchor_year_group` je období pacienta, nikoli přijetí. Predikát podání vychází z dema a dokumentace a nemusí postihnout všechny způsoby evidence. U nepokrytých zpráv eMAR nic neříká. Vazba přes `poe_id` má granularitu objednávky v POE: jedna objednávka může zahrnovat více lékárenských objednávek i různých léků. Pokrytá hospitalizace nemusí mít eMAR na všech odděleních; podíly po obdobích umožňují sledovat ustálení po zavedení systému. Část podání na JIP se dokumentuje v `icu.inputevents`, kterou toto měření nezahrnuje. Rozdělení událostí přes `hadm_id` nezahrnuje řádky s chybějícím `hadm_id`; vazby objednávek a pokrytí je zahrnují přes identifikátory objednávky.
 

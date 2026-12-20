@@ -92,7 +92,7 @@ def test_wrong_version(rules: ReferenceRules) -> None:
 
 
 def test_drug_oracle(rules: ReferenceRules) -> None:
-    """Společné příklady léků odlišují vnitřní nedělitelnou mezeru."""
+    """Příklady léků odlišují vnitřní nedělitelnou mezeru."""
     for name, key in json.loads(
         (FIXTURES / "drug-names.json").read_text(encoding="utf-8")
     ):

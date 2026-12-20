@@ -31,6 +31,9 @@ fi
 if [[ "$number" == 4 ]]; then
     mediparse-eda-note-tokens --parquet "$MEDIPARSE_PARQUET" --out "$MEDIPARSE_EDA_CACHE" --root "$root"
 fi
+if [[ "$number" == 17 || "$number" == 18 ]]; then
+    mediparse-eda-drug-names --parquet "$MEDIPARSE_PARQUET" --out "$MEDIPARSE_EDA_CACHE" --root "$root"
+fi
 work=$(mktemp -d -p "$(dirname "$MEDIPARSE_PARQUET")")
 trap 'rm -rf "$work"' EXIT
 

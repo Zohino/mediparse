@@ -155,6 +155,7 @@ def _render_environment(tmp_path: Path) -> dict[str, str]:
         ),
         "mediparse-eda-provenance": '#!/bin/sh\nprintf "provenance %s\\n" "$*" > "$EDA_TEST_PROVENANCE"\n',
         "mediparse-eda-note-features": '#!/bin/sh\nprintf "features %s\\n" "$*" >> "$EDA_TEST_CALLS"\n',
+        "mediparse-eda-drug-names": '#!/bin/sh\nprintf "drug-names %s\\n" "$*" >> "$EDA_TEST_CALLS"\n',
         "mediparse-eda-note-tokens": '#!/bin/sh\nprintf "tokens %s\\n" "$*" >> "$EDA_TEST_CALLS"\n',
     }
     for name, text in stubs.items():
@@ -223,7 +224,7 @@ def test_render_script_blocks_when_access_check_fails_silently(tmp_path: Path) -
 
 @EDA_PRESENT
 @needs_git
-@pytest.mark.parametrize("number", ["1", "4", "9"])
+@pytest.mark.parametrize("number", ["1", "4", "9", "17", "18"])
 def test_render_script_prepares_cache_for_its_consumer(
     tmp_path: Path, number: str
 ) -> None:
@@ -238,21 +239,19 @@ def test_render_script_prepares_cache_for_its_consumer(
         f"provenance --root {root} --parquet {tmp_path / 'tables'} --out {out}\n"
     )
     calls = Path(environ["EDA_TEST_CALLS"])
-    assert calls.exists() is (number in {"4", "9"})
-    if number in {"4", "9"}:
-        group = "tokens" if number == "4" else "features"
-        line = calls.read_text(encoding="utf-8")
-        assert line.startswith(f"{group} --parquet {tmp_path / 'tables'} ")
-        assert line.count("\n") == 1
-        assert f"--out {tmp_path / 'cache'}" in line
-        if number == "9":
-            assert f"--root {root}" in line
-            assert "--variants" not in line
-        if number == "4":
-            assert (
-                line
-                == f"tokens --parquet {tmp_path / 'tables'} --out {tmp_path / 'cache'} --root {root}\n"
-            )
+    groups = {
+        "1": [],
+        "4": ["tokens"],
+        "9": ["features"],
+        "17": ["features", "drug-names"],
+        "18": ["drug-names"],
+    }[number]
+    assert calls.exists() is bool(groups)
+    if groups:
+        assert calls.read_text(encoding="utf-8").splitlines() == [
+            f"{group} --parquet {tmp_path / 'tables'} --out {tmp_path / 'cache'} --root {root}"
+            for group in groups
+        ]
 
 
 @EDA_PRESENT

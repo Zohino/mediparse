@@ -86,7 +86,7 @@ Strukturované protějšky jsou tyto:
 - **Symptom:** skupina R podle `symptom_pairs`, u ICD-9 přes GEMs, stejně jako v sešitu diagnóz.
 - **Výkon:** kategorie CCS z `procedures_icd`, stejně jako v sešitu 14.
 - **Faktor zdravotního stavu:** kód pod předponami faktoru ve slovníku v příslušné verzi ICD. Jde o klinicky významné pojmy (kouření, paliativní péče, zákaz resuscitace, chemoterapie, radioterapie, bezdomovectví, nespolupráce při léčbě, nosičství MRSA a dlouhodobé užívání osmi skupin léků), jejichž kódy leží většinou v kategoriích CCS, které slovník vyřadil: v kategoriích s převahou kódů V a Z a ve sběrné kategorii 259. Závislost na nikotinu (F17.2) přešla z diagnózy 661. Vybral je klinický význam, hranice 1 % zpráv pro ně neplatí. U kouření, chemoterapie, radioterapie a nespolupráce zahrnují kódy i minulý stav, protože hledání výrazů čas nerozliší; dlouhodobé užívání znamená současný stav.
-- **Lék:** předpis kteréhokoli názvu entity z pole `names` v `prescriptions`, bez omezení `drug_type`, stejně jako prevalence v sešitu 15. Názvy se převádějí na malá písmena, mezery se slučují a okraje ořezávají. Více názvů téže entity v jedné zprávě se počítá jednou.
+- **Lék:** předpis v `prescriptions`, bez omezení `drug_type`. Název předpisu se postupně zkracuje o sílu, lékovou formu a nakonec sůl; platí první tvar, který je mezi názvy předpisů, generickými a obchodními názvy a zkratkami z configu. Převod počítá stejné pravidlo jako referenci extrakce, sešit ho jen čte. Více předpisů téže látky v jedné zprávě se počítá jednou.
 
 Počítají se zprávy s kódem, se zmínkou, s tvrzením, s kódem a zmínkou a s kódem a tvrzením. Z nich vznikají P(kód+ | zmínka), P(zmínka | kód+), P(tvrzení | kód+) a P(kód+ | tvrzení). Nulový jmenovatel znamená nedefinovaný podíl, v tabulce „–“. Všechny počty se omezují na vstupní korpus. Entity se řadí sestupně podle P(kód+ | zmínka), nedefinované na konec a při shodě podle pořadí v configu.
 
@@ -180,7 +180,7 @@ class_table("health_factors")
 class_table("hospital_medications")
 ```
 
-*Zdroj:* předpisy z `prescriptions` podle názvů entit a text `discharge` bez oddílů Allergies a Medications on Admission; štítky z configu a veřejných map.
+*Zdroj:* předpisy z `prescriptions` převedené na účinnou látku a text `discharge` bez oddílů Allergies a Medications on Admission; štítky z configu a veřejných map.
 
 # Shrnutí a rozhodnutí {#sec-shrnuti}
 
@@ -191,6 +191,8 @@ Počty všech entit se zapisují do `results/eda/17-entity-mentions/shoda-entit.
 Diagnózy poolu měří [sešit 8](8-mentions.qmd) a výběr je doplňuje vedle kategorií CCS. Stejným prahem jako ostatní diagnózy prošly: `r labelled_keys(pool$by_threshold, candidates)`. Výjimkou bez ohledu na práh je diagnóza `r labelled_keys(pool$exceptions, candidates)`: patří do pětice klasifikace, která byla vybrána dřív než práh, a klasifikace s extrakcí se mají srovnat na stejných diagnózách. Ostatní kandidáti poolu prahem neprošli a ve výběru nejsou. Výběr má celkem `r count_phrase(selected[["diagnoses"]] + length(unlist(pool)), c("diagnózu", "diagnózy", "diagnóz"))` (z toho `r number_text(length(unlist(pool)))` z poolu), `r count_phrase(selected[["symptoms"]], c("symptom", "symptomy", "symptomů"))`, `r count_phrase(selected[["procedures"]], c("výkon", "výkony", "výkonů"))`, `r count_phrase(selected[["health_factors"]], c("faktor zdravotního stavu", "faktory zdravotního stavu", "faktorů zdravotního stavu"))` a `r count_phrase(selected[["drugs"]], c("lék", "léky", "léků"))`. Z faktorů zdravotního stavu jsou ve výběru: `r join_labels(candidate_labels(unlist(selection$entities$health_factors), terms$health_factors))`.
 
 # Omezení {#sec-omezeni}
+
+Převod předpisu na účinnou látku byl zpřesněn po prvním měření; práh ani výrazy se nezměnily a počet předpisů látky mohl jen stoupnout.
 
 Zmínky v oddílu Discharge Diagnosis nadhodnocují P(zmínka | kód+). Discharge Medications obsahuje i pokračující domácí léky. Reference `prescriptions` zachycuje objednávky léků v hospitalizaci, nikoli jejich podání; lék jen na propouštěcím seznamu bez objednávky je zmínka bez kódu. Výkon v textu může patřit dřívější hospitalizaci. Symptomy se kódují neúplně, takže P(kód+ | zmínka) podhodnocuje přesnost zmínky; výběr entit je proto měří podle P(tvrzení | kód+).
 

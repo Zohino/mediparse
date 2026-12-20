@@ -51,17 +51,10 @@ test_that("definice reference souhlasí s úplnou společnou fixture ICD", {
     fixture$pairs_sha256)
 })
 
-test_that("normalizace názvů léků souhlasí se společnou fixture", {
-  cases <- jsonlite::read_json(project_path("tests", "fixtures", "extraction_reference", "drug-names.json"))
-  terms <- read_extraction_terms(extraction_terms_path())
-  con <- DBI::dbConnect(duckdb::duckdb())
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE))
-  DBI::dbWriteTable(con, "raw", data.frame(raw = vapply(cases, `[[`, character(1), 1)))
-  names <- drug_entity_names(con, terms$drugs)
-  rows <- DBI::dbGetQuery(con, sprintf(
-    "SELECT r.raw, e.kandidat FROM raw r LEFT JOIN %s e ON %s = e.name",
-    names, sprintf(DRUG_NAME_SQL, "r.raw")))
-  for (case in cases) {
-    expect_equal(rows$kandidat[rows$raw == case[[1]]], if (is.null(case[[2]])) NA_character_ else case[[2]])
-  }
+test_that("normalizace SQL sjednotí ASCII bílé znaky a zachová nedělitelnou mezeru", {
+  con <- mimic_con()
+  DBI::dbWriteTable(con, "raw", data.frame(raw = c("ACETAMINOPHEN ",
+    "Potassium\t Chloride", "Potassium\n\f\r Chloride", "Potassium\u00a0Chloride")))
+  rows <- DBI::dbGetQuery(con, sprintf("SELECT %s AS name FROM raw", sprintf(DRUG_NAME_SQL, "raw")))
+  expect_equal(rows$name, c("acetaminophen", "potassium chloride", "potassium chloride", "potassium\u00a0chloride"))
 })

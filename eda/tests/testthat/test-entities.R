@@ -24,13 +24,14 @@ test_that("ICD-9 kód pod předponou poolu se odečte", {
 })
 
 test_that("lék má kód z kteréhokoli názvu a počítá se jednou", {
-  con <- corpus_con(c("a", "b", "c"), prescriptions = data.frame(
-    hadm_id = c("h1", "h1", "h2", "h3"),
-    drug = c("Heparin", "heparin  sodium", "Aspirin", "Unknownium"), drug_type = "MAIN"))
-  drugs <- list(heparin = list(names = c("heparin", "heparin sodium")),
-    aspirin = list(names = "aspirin"))
-  out <- DBI::dbGetQuery(con, paste("SELECT * FROM", drug_entity_pairs(con, drugs), "ORDER BY note_id"))
-  expect_equal(out, data.frame(note_id = c("n1", "n2"), kandidat = c("heparin", "aspirin")))
+  con <- corpus_con(c("a", "b", "c", "d"), prescriptions = data.frame(
+    hadm_id = c("h1", "h1", "h2", "h3", "h4"),
+    drug = c("Heparin", "heparin  sodium", "Lasix 40 mg", "Unknownium", "ACETAMINOPHEN "), drug_type = "MAIN"))
+  use_drug_names(c(Heparin = "heparin", `heparin  sodium` = "heparin", `Lasix 40 mg` = "furosemide",
+    `ACETAMINOPHEN ` = "acetaminophen"))
+  out <- DBI::dbGetQuery(con, paste("SELECT * FROM", drug_entity_pairs(con), "ORDER BY note_id"))
+  expect_equal(out, data.frame(note_id = c("n1", "n2", "n4"),
+    kandidat = c("heparin", "furosemide", "acetaminophen")))
 })
 
 entity_fixture <- function() {
@@ -57,6 +58,7 @@ test_that("entity_agreement vrátí pět ověřovaných kategorií seřazených 
     `106` = list(keywords_en = "supraventricular tachycardia", acronyms_en = "SVT"),
     `99` = list(keywords_en = "renovascular hypertension", acronyms_en = character())))
   sections_of(con, lapply(texts, function(text) c(other = text)))
+  use_drug_names(c(Heparin = "heparin"))
   out <- entity_agreement(con, terms, read_candidates(candidates_path()),
     read_text_mentions(text_mentions_path())$negation, test_categories())
   expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "health_factors", "hospital_medications"))
@@ -157,6 +159,7 @@ test_that("entity_agreement měří léky v nemocnici bez alergií a domácí me
     c(other = "", hospital_course = "Brief Hospital Course:\nstarted heparin\n"),
     c(other = "", discharge_medications = "Discharge Medications:\nheparin\n")))
   terms <- entity_terms(list(`98` = list(keywords_en = "hypertension", acronyms_en = character())))
+  use_drug_names(c(Heparin = "heparin"))
   out <- entity_agreement(con, terms, read_candidates(candidates_path()),
     read_text_mentions(text_mentions_path())$negation, test_categories())
   expect_equal(names(out), c("diagnoses", "symptoms", "procedures", "health_factors", "hospital_medications"))
@@ -181,6 +184,7 @@ test_that("faktory se měří samostatně a jejich kódy nezvedají diagnózu 66
   candidates <- read_candidates(candidates_path())
   codes_without_prefixes(con, candidates)
 
+  use_drug_names(c(Heparin = "heparin"))
   out <- entity_agreement(con, terms, candidates,
     read_text_mentions(text_mentions_path())$negation, test_categories())
 

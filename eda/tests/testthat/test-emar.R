@@ -5,6 +5,7 @@ EMAR_PATIENTS <- data.frame(subject_id = paste0("S", 1:5),
   anchor_year_group = c("2011 - 2013", "2008 - 2010", "2014 - 2016", "2014 - 2016", "2011 - 2013"))
 
 emar_fixture <- function(patients = EMAR_PATIENTS, env = parent.frame()) {
+  use_drug_names(c(Acetaminophen = "acetaminophen", Heparin = "heparin"), env)
   notes <- text_notes(paste0(corpus_padding(paste0("H", 1:6)), "emar"))
   notes$note_id <- paste0("N", 1:6)
   notes$hadm_id <- paste0("H", 1:6)
@@ -33,7 +34,7 @@ test_that("pokrytí emar počítá zprávy po obdobích ukotvení", {
 
 test_that("dvojice entit se navážou přes pharmacy_id i poe_id", {
   con <- emar_fixture()
-  flags <- emar_pair_flags(con, EMAR_DRUGS)
+  flags <- emar_pair_flags(con)
   expect_equal(emar_entities(con, flags, EMAR_DRUGS), data.frame(
     kandidat = c("acetaminophen", "heparin"), predpis = c(5, 4),
     pokryte = c(4, 3), zaznam = c(4, 3), podani = c(2, 2)))
@@ -41,24 +42,25 @@ test_that("dvojice entit se navážou přes pharmacy_id i poe_id", {
 
 test_that("více názvů a objednávek tvoří jednu dvojici i při změně slovníku", {
   con <- emar_fixture()
-  emar_pair_flags(con, EMAR_DRUGS)
+  emar_pair_flags(con)
   drugs <- list(combined = list(names = c("acetaminophen", "heparin")),
     absent = list(names = "absent"))
-  expect_equal(emar_entities(con, emar_pair_flags(con, drugs), drugs), data.frame(
+  use_drug_names(c(Acetaminophen = "combined", Heparin = "combined"))
+  expect_equal(emar_entities(con, emar_pair_flags(con), drugs), data.frame(
     kandidat = c("absent", "combined"), predpis = c(0, 6),
     pokryte = c(0, 4), zaznam = c(0, 4), podani = c(0, 4)))
 })
 
 test_that("souhrn sčítá dvojice entit", {
   con <- emar_fixture()
-  flags <- emar_pair_flags(con, EMAR_DRUGS)
+  flags <- emar_pair_flags(con)
   expect_equal(emar_summary(emar_entities(con, flags, EMAR_DRUGS)),
     data.frame(predpis = 9, pokryte = 7, zaznam = 7, podani = 4))
 })
 
 test_that("podání po obdobích", {
   con <- emar_fixture()
-  expect_equal(emar_periods(con, emar_pair_flags(con, EMAR_DRUGS)), data.frame(
+  expect_equal(emar_periods(con, emar_pair_flags(con)), data.frame(
     obdobi = c("2008 - 2010", "2011 - 2013", "2014 - 2016"),
     predpis = c(1, 4, 4), pokryte = c(0, 3, 4), zaznam = c(0, 3, 4), podani = c(0, 2, 2)))
 })
@@ -96,8 +98,9 @@ test_that("hodnoty event_txt pod deseti zprávami jdou do koše", {
 
 test_that("prázdné tabulky dají nulové pokrytí, entity a události", {
   con <- mimic_con()
+  use_drug_names(c(Acetaminophen = "acetaminophen", Heparin = "heparin"))
   expect_equal(nrow(emar_coverage(con)), 0L)
-  entities <- emar_entities(con, emar_pair_flags(con, EMAR_DRUGS), EMAR_DRUGS)
+  entities <- emar_entities(con, emar_pair_flags(con), EMAR_DRUGS)
   expect_equal(entities, data.frame(kandidat = c("acetaminophen", "heparin"),
     predpis = c(0, 0), pokryte = c(0, 0), zaznam = c(0, 0), podani = c(0, 0)))
   expect_equal(emar_summary(entities), data.frame(predpis = 0, pokryte = 0, zaznam = 0, podani = 0))
@@ -109,7 +112,24 @@ test_that("chybějící pacient má neznámé období za známými obdobími", {
   expect_equal(emar_coverage(con), data.frame(
     obdobi = c("2008 - 2010", "2011 - 2013", "2014 - 2016", "neznámé"),
     zpravy = c(1, 2, 2, 1), pokryte = c(0, 1, 2, 1)))
-  expect_equal(emar_periods(con, emar_pair_flags(con, EMAR_DRUGS)), data.frame(
+  expect_equal(emar_periods(con, emar_pair_flags(con)), data.frame(
     obdobi = c("2008 - 2010", "2011 - 2013", "2014 - 2016", "neznámé"),
     predpis = c(1, 3, 4, 1), pokryte = c(0, 2, 4, 1), zaznam = c(0, 2, 4, 1), podani = c(0, 1, 2, 1)))
+})
+
+test_that("různé surové názvy se sečtou po látce a proplach určuje jen pokrytí", {
+  use_drug_names(c(`Lasix 40 mg` = "furosemide", Furosemide = "furosemide", Heparin = "heparin"))
+  notes <- text_notes(corpus_padding(c("H1", "H2")))
+  notes$hadm_id <- c("H1", "H2")
+  con <- mimic_con(discharge = notes,
+    diagnoses_icd = data.frame(hadm_id = c("H1", "H2"), icd_code = "Z99", icd_version = "10"),
+    prescriptions = data.frame(hadm_id = c("H1", "H1", "H2", "H2"),
+      drug = c("Lasix 40 mg", "Furosemide", "Heparin", "Heparin Flush"),
+      pharmacy_id = as.character(1:4), drug_type = "MAIN"),
+    emar = data.frame(hadm_id = c("H1", "H1", NA), pharmacy_id = c("1", "2", "4"),
+      event_txt = c("Administered", "Not Given", "Administered")))
+  drugs <- list(furosemide = list(), heparin = list())
+  expect_equal(emar_entities(con, emar_pair_flags(con), drugs), data.frame(
+    kandidat = c("furosemide", "heparin"), predpis = c(1, 1), pokryte = c(1, 1),
+    zaznam = c(1, 0), podani = c(1, 0)))
 })

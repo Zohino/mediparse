@@ -322,7 +322,7 @@ def test_selection_oracle() -> None:
         "symptoms": 24,
         "procedures": 9,
         "health_factors": 4,
-        "drugs": 188,
+        "drugs": 195,
     }
     assert set(entities[EntityClass.HEALTH_FACTORS]) == {
         "smoking",
@@ -335,7 +335,8 @@ def test_selection_oracle() -> None:
     assert "141" not in entities[EntityClass.DIAGNOSES]
     assert "37" in entities[EntityClass.PROCEDURES]
     assert "47" not in entities[EntityClass.PROCEDURES]
-    assert "ascorbic acid" not in entities[EntityClass.DRUGS]
+    assert "ascorbic acid" in entities[EntityClass.DRUGS]
+    assert "magnesium citrate" not in entities[EntityClass.DRUGS]
     terms = json.loads(REPOSITORY_EXTRACTION_TERMS.read_text(encoding="utf-8"))
     assert set(terms["symptoms"]) - set(entities[EntityClass.SYMPTOMS]) == {
         "R09",
