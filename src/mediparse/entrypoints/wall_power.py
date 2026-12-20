@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Annotated, Self
 import typer
 
 from mediparse.application.wall_power import WallPowerRun
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.representation import Device
 from mediparse.domain.run_manifest import ensure_lineage
 from mediparse.domain.wall_power import POWER_PLAN, PowerPlan
@@ -32,6 +33,7 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus import FileInputTables
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 from mediparse.entrypoints.stage_paths import experiment_row_paths
+from mediparse.entrypoints.workflow_code import row_device
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.console_power_meter import ConsolePowerMeter
 from mediparse.infrastructure.data_access_guard import check_inputs_access
@@ -161,6 +163,9 @@ def run(  # ruff: ignore[too-many-arguments]
 
     Returns:
         OK po zápisu srovnání, REFUSED pro neplatné vstupy nebo měření.
+
+    Raises:
+        InvalidInputError: Vítěz na GPU neběží; dekorátor chybu převádí na REFUSED.
     """
     check_inputs_access(
         environ, (paths.cohort, paths.lemmas, paths.model, paths.predictions)
@@ -168,11 +173,18 @@ def run(  # ruff: ignore[too-many-arguments]
     if device == "cuda":
         require_device(device)
     training = LoadedFile(paths.training_manifest, load_run_manifest)
+    manifest = training.read().value
     ensure_lineage(
-        training.read().value,
+        manifest,
         {"row_id": row, "fold": fold},
         subject="Manifest tréninku neodpovídá zvolenému foldu",
     )
+    if (
+        device == "cuda"
+        and row_device(manifest.stage, "config/training.json") != "cuda"
+    ):
+        msg = f"Vítěz řádku {row} neběží na GPU."
+        raise InvalidInputError(msg)
     WallPowerRun(
         training=training,
         inference=LoadedFile(paths.inference_manifest, load_inference_manifest),

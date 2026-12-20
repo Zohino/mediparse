@@ -13,6 +13,7 @@ from mediparse.entrypoints import wall_power
 from mediparse.entrypoints.cli import invoke
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.file_digest import DirectoryArtifact, file_sha256
+from mediparse.infrastructure.run_manifest_file import load_run_manifest
 from tests.inference_support import infer_model, train_model
 from tests.support import (
     REPOSITORY_DECISION_RULE,
@@ -149,6 +150,7 @@ def test_cuda_device_is_passed_to_model(
     """Composition root vyžaduje CUDA a předá ji zdroji modelu i use casu."""
     paths = _paths(tmp_path)
     require, source, step = Mock(), Mock(), Mock()
+    monkeypatch.setattr(wall_power, "row_device", Mock(return_value="cuda"))
     monkeypatch.setattr(wall_power, "require_device", require)
     monkeypatch.setattr(wall_power, "BranchModelDirectory", source)
     monkeypatch.setattr(wall_power, "WallPowerRun", step)
@@ -205,3 +207,67 @@ def test_wrong_fold_identity_is_refused(
     assert field in caplog.text
     meter.read.assert_not_called()
     assert not paths.out.exists()
+
+
+def test_cpu_winner_refuses_cuda(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Klasika na CUDA se odmítne podle společného výběru zařízení před odečty."""
+    paths = _paths(tmp_path)
+    selected, step, meter = Mock(return_value="cpu"), Mock(), Mock()
+    monkeypatch.setattr(wall_power, "row_device", selected)
+    monkeypatch.setattr(wall_power, "require_device", Mock())
+    monkeypatch.setattr(wall_power, "WallPowerRun", step)
+    assert (
+        wall_power.run(
+            environ={},
+            paths=paths,
+            device="cuda",
+            row="row",
+            fold=0,
+            threads=6,
+            revision=fixed_revision,
+            meter=meter,
+            pause=Mock(),
+            plan=SHORT_PLAN,
+        )
+        is ExitCode.REFUSED
+    )
+    selected.assert_called_once_with("classical", "config/training.json")
+    assert "na GPU" in caplog.text
+    meter.read.assert_not_called()
+    step.assert_not_called()
+    assert not paths.out.exists()
+
+
+def test_network_cpu_measurement_is_allowed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Doplňkové měření sítě na CPU zůstává přípustné."""
+    paths = _paths(tmp_path)
+    training = load_run_manifest(paths.training_manifest).model_copy(
+        update={"stage": "networks"}
+    )
+    paths.training_manifest.write_text(training.model_dump_json(), encoding="utf-8")
+    selected, step = Mock(), Mock()
+    monkeypatch.setattr(wall_power, "row_device", selected)
+    monkeypatch.setattr(wall_power, "WallPowerRun", step)
+    assert (
+        wall_power.run(
+            environ={},
+            paths=paths,
+            device="cpu",
+            row="row",
+            fold=0,
+            threads=6,
+            revision=fixed_revision,
+            meter=Mock(),
+            pause=Mock(),
+            plan=SHORT_PLAN,
+        )
+        is ExitCode.OK
+    )
+    selected.assert_not_called()
+    assert step.call_args.kwargs["device"] == "cpu"
