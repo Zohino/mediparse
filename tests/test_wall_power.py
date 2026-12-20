@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import termios
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
@@ -461,3 +462,23 @@ def test_console_discards_early_terminal_input(
     assert ConsolePowerMeter().read("odečet") == pytest.approx(45.3)
     expected = [call.flush(stdin, termios.TCIFLUSH)] if terminal else []
     assert events.mock_calls == [*expected, call.input("\aodečet — příkon [W]: ")]
+
+
+def test_window_announced_before_settling(caplog: pytest.LogCaptureFixture) -> None:
+    """Uživatel se dozví okno i dobu ustálení ještě před začátkem čekání."""
+    caplog.set_level(logging.INFO, logger="mediparse.application.wall_power")
+    run, state = _wall_run()
+    announcements = []
+
+    def sleep(seconds: float) -> None:
+        if seconds >= 60.0:
+            assert caplog.records
+            announcement = caplog.records[-1]
+            assert announcement.levelno == logging.INFO
+            assert announcement.getMessage().endswith("ustálení 60.0 s.")
+            announcements.append(announcement.getMessage())
+        state.clock.sleep(seconds)
+
+    replace(run, pause=Mock(sleep=sleep)).run()
+    assert len(announcements) == 7
+    assert announcements[0] == "Okno klid 0: ustálení 60.0 s."

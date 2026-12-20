@@ -193,6 +193,7 @@ class WallPowerRun:
         return idle, loads, hardware
 
     def _window(self, label: str) -> tuple[PowerWindow, Hardware]:
+        logger.info("Okno %s: ustálení %s s.", label, self.plan.settle_seconds)
         self.pause.sleep(self.plan.settle_seconds)
         with self.hardware.observe() as observed:
             if self.device == "cuda" and not observed.hardware.gpus:
