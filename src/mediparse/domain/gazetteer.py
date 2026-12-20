@@ -1,4 +1,4 @@
-"""Přesné přiřazení frází a zkratek k entitám extrakce."""
+"""Přiřazení frází a zkratek k entitám extrakce."""
 
 from __future__ import annotations
 
