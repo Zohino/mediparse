@@ -187,15 +187,17 @@ def test_monitor_measures_energy_and_middle_memory_peak(
     nvml.nvmlShutdown.assert_called_once_with()
 
 
+@pytest.mark.usefixtures("device_nodes")
 @pytest.mark.parametrize(
     "error",
     [
         pynvml.NVMLError(pynvml.NVML_ERROR_LIBRARY_NOT_FOUND),
         pynvml.NVMLError(pynvml.NVML_ERROR_DRIVER_NOT_LOADED),
+        pynvml.NVMLError(pynvml.NVML_ERROR_OPERATING_SYSTEM),
     ],
 )
 def test_missing_driver_has_no_devices(nvml: SimpleNamespace, error: Exception) -> None:
-    """Chybějící knihovna i nenačtený ovladač dovolí běh bez GPU."""
+    """Chybějící knihovna, ovladač i chyba systému bez zařízení dovolí běh bez GPU."""
     nvml.nvmlInit.side_effect = error
     with gpu_monitor(None, None) as monitor:
         assert monitor.devices == ()
@@ -242,18 +244,6 @@ def device_nodes(monkeypatch: pytest.MonkeyPatch) -> set[str]:
     nodes: set[str] = set()
     monkeypatch.setattr(Path, "exists", lambda self: str(self) in nodes)
     return nodes
-
-
-@pytest.mark.usefixtures("device_nodes")
-def test_operating_system_error_without_device_has_no_devices(
-    nvml: SimpleNamespace,
-) -> None:
-    """Chyba systému bez obou uzlů dovolí běh bez GPU a neukončuje NVML."""
-    nvml.nvmlInit.side_effect = pynvml.NVMLError(pynvml.NVML_ERROR_OPERATING_SYSTEM)
-    with gpu_monitor(None, None) as monitor:
-        assert monitor.devices == ()
-    assert monitor.measurement().devices == ()
-    nvml.nvmlShutdown.assert_not_called()
 
 
 @pytest.mark.parametrize("node", ["/dev/dxg", "/dev/nvidiactl"])
