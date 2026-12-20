@@ -6,6 +6,7 @@ import logging
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from math import isfinite
+from pathlib import Path
 from threading import Event, Thread
 from time import perf_counter
 from typing import TYPE_CHECKING, Final
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 MILLIJOULES_PER_JOULE: Final = 1000
 NVML_FAILURE: Final = "Měření GPU přes NVML selhalo"
+_DEVICE_NODES: Final = (Path("/dev/dxg"), Path("/dev/nvidiactl"))
 
 
 def visible_indices(
@@ -238,16 +240,27 @@ def _shutdown_nvml() -> None:
         raise InvalidInputError(_measurement_message(error)) from error
 
 
+def _driver_missing(error: pynvml.NVMLError) -> bool:
+    code = getattr(error, "value", None)
+    if code in {
+        pynvml.NVML_ERROR_LIBRARY_NOT_FOUND,
+        pynvml.NVML_ERROR_DRIVER_NOT_LOADED,
+    }:
+        return True
+    # Zavaděč WSL bez /dev/dxg čte neinicializovanou cestu a náhodně vrací 9 či 17.
+    # S existujícím zařízením musí systémová chyba dál odmítnout neúplné měření.
+    return code == pynvml.NVML_ERROR_OPERATING_SYSTEM and not any(
+        node.exists() for node in _DEVICE_NODES
+    )
+
+
 @contextmanager
 def _nvml_session() -> Generator[bool]:
     available = True
     try:
         pynvml.nvmlInit()
     except pynvml.NVMLError as error:
-        if getattr(error, "value", None) not in {
-            pynvml.NVML_ERROR_LIBRARY_NOT_FOUND,
-            pynvml.NVML_ERROR_DRIVER_NOT_LOADED,
-        }:
+        if not _driver_missing(error):
             raise InvalidInputError(_measurement_message(error)) from error
         available = False
     if not available:
