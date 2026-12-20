@@ -89,6 +89,11 @@ if TYPE_CHECKING:
             "end stage renal disease",
             [("end stage renal disease", {("diagnoses", "ckd")})],
         ),
+        ("breast-cancer", [("breast-cancer", {("diagnoses", "24")})]),
+        (
+            "end  stage renal disease",
+            [("end  stage renal disease", {("diagnoses", "ckd")})],
+        ),
         ("Crohns disease", [("Crohns disease", {("diagnoses", "144")})]),
         (
             "no fever, denies chest pain. Mother: breast cancer",
