@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from mediparse.domain.extraction_entity import normalized_name
+from mediparse.domain.extraction_entity import BLANKS, normalized_name
 from mediparse.domain.note_text import alternation
 
 if TYPE_CHECKING:
@@ -29,7 +29,7 @@ def spelling_pattern(terms: Iterable[str]) -> str:
     # Spojovník nesmí nahradit konec řádku: spojil by dva léky pod sebou.
     return (
         alternation(terms)
-        .replace(r"\ ", r"(?:[\t\n\f\r ]+|-)")
+        .replace(r"\ ", rf"(?:{BLANKS}|-)")
         .replace(r"\-", r"(?:-|[\t ]+)")
         .replace("'", "'?")
     )
