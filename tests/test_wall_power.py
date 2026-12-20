@@ -333,3 +333,45 @@ def test_late_reading_never_sleeps_negative() -> None:
     )
     run.run()
     assert state.output.write.called
+
+
+@pytest.mark.parametrize("estimates", [(), (0.0,), (-1.0,)])
+def test_ratio_requires_positive_mean(estimates: tuple[float, ...]) -> None:
+    """Prázdné nebo nekladné odhady nemají definovaný poměr odchylky."""
+    net = tuple(NetPower(wall_watts=60.0, estimated_watts=value) for value in estimates)
+    with pytest.raises(InvalidInputError, match="kladný průměrný odhad"):
+        deviation_ratio(net)
+
+
+def test_batches_cycle_and_limit_inside_load() -> None:
+    """Seedované dávky obsahují jen odložené texty a limit platí uvnitř zátěže."""
+    run, state = _wall_run()
+    run = replace(run, plan=POWER_PLAN.model_copy(update={"batch_notes": 1}))
+
+    @contextmanager
+    def limit(count: int) -> Generator[None]:
+        assert state.load.active
+        assert count == 6
+        yield
+
+    state.threads.limit.side_effect = limit
+    run.run()
+    assert state.model.load.return_value.classify.call_args_list == [
+        call(("text c",)),
+        call(("text a",)),
+        call(("text c",)),
+    ]
+    labels = [call.args[0] for call in state.meter.read.call_args_list]
+    windows = [
+        "klid 0",
+        "zátěž 1/3",
+        "klid 1/3",
+        "zátěž 2/3",
+        "klid 2/3",
+        "zátěž 3/3",
+        "klid 3/3",
+    ]
+    for start, window in enumerate(windows):
+        assert labels[start * 10 : (start + 1) * 10] == [
+            f"{window}, odečet {index}/10" for index in range(1, 11)
+        ]

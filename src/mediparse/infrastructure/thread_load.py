@@ -31,7 +31,6 @@ class ThreadLoad:
                 while not stopped.is_set():
                     step()
             except BaseException as error:  # ruff: ignore[blind-except] — chyba se znovu vyhodí ve volajícím
-                # Výjimka nesmí zaniknout ve vlákně a zanechat zdánlivě platné měření.
                 errors.append(error)
 
         thread = Thread(target=work)
