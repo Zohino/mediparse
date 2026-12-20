@@ -62,8 +62,7 @@ class FoldMeasurements:
     training_manifest: LoadedInput[RunManifest]
     training_costs: LoadedInput[TrainingCosts]
     training_benchmark: LoadedInput[StepBenchmark]
-    inference_costs: LoadedInput[InferenceCosts]
-    inference_manifest: LoadedInput[InferenceManifest]
+    inference: InferenceMeasurement
     inference_benchmark: LoadedInput[StepBenchmark]
     cpu_inference: InferenceMeasurement | None
 
@@ -239,7 +238,7 @@ def _verified_folds(
             subject=training_cost.source,
         )
         inference = _verified_inference(
-            InferenceMeasurement(fold.inference_costs, fold.inference_manifest),
+            fold.inference,
             training,
             rule,
         )

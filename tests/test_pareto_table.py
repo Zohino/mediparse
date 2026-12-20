@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import fields, replace
+from operator import attrgetter
 from typing import TYPE_CHECKING, cast, get_args, get_type_hints
 from unittest.mock import Mock
 
@@ -148,15 +149,17 @@ def pareto_row() -> ParetoRow:
                         max_rss_mb=(1000, 3000)[k],
                     )
                 ),
-                FixedInput(costs, source=f"inference-costs-{k}"),
-                FixedInput(
-                    inference_manifest().model_copy(
-                        update={
-                            "training_manifest_sha256": str(k + 1) * 64,
-                            "decision_rule_sha256": "d" * 64,
-                        }
+                InferenceMeasurement(
+                    FixedInput(costs, source=f"inference-costs-{k}"),
+                    FixedInput(
+                        inference_manifest().model_copy(
+                            update={
+                                "training_manifest_sha256": str(k + 1) * 64,
+                                "decision_rule_sha256": "d" * 64,
+                            }
+                        ),
+                        source=f"inference-manifest-{k}",
                     ),
-                    source=f"inference-manifest-{k}",
                 ),
                 FixedInput(
                     StepBenchmark(seconds=10, cpu_seconds=5, max_rss_mb=(200, 400)[k])
@@ -289,7 +292,7 @@ def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> Non
 @pytest.mark.parametrize(
     ("costs_field", "energy_field"),
     [
-        ("inference_costs", "inference_joules_per_note"),
+        ("inference.costs", "inference_joules_per_note"),
         ("training_costs", "training_gpu_energy_kwh"),
     ],
 )
@@ -304,10 +307,10 @@ def test_missing_energy_propagates(costs_field: str, energy_field: str) -> None:
 def test_foreign_cpu_is_not_reference_machine() -> None:
     """Odlišné CPU jediného foldu označí celý řádek jako nereferenční."""
     row = pareto_row()
-    hardware = row.folds[1].inference_costs.read().value.hardware
+    hardware = row.folds[1].inference.costs.read().value.hardware
     row = _changed_fold_input(
         row,
-        "inference_costs",
+        "inference.costs",
         index=1,
         hardware=hardware.model_copy(update={"cpu_model": "other"}),
     )
@@ -320,21 +323,26 @@ def _changed_fold_input(
     row: ParetoRow, name: str, *, index: int = 0, **changes: object
 ) -> ParetoRow:
     fold = row.folds[index]
-    loaded = getattr(fold, name).read()
+    loaded = attrgetter(name)(fold).read()
     changed = FixedInput(
         loaded.value.model_copy(update=changes),
         sha256=loaded.sha256,
         source=loaded.source,
     )
     folds = list(row.folds)
-    folds[index] = replace(fold, **{name: changed})
+    parent, _, field = name.rpartition(".")
+    folds[index] = (
+        replace(fold, inference=replace(fold.inference, **{field: changed}))
+        if parent
+        else replace(fold, **{field: changed})
+    )
     return replace(row, folds=tuple(folds))
 
 
 def _with_gpu_energy(
     row: ParetoRow, field: str, index: int, joules: float | None
 ) -> ParetoRow:
-    gpu = getattr(row.folds[index], field).read().value.gpu
+    gpu = attrgetter(field)(row.folds[index]).read().value.gpu
     return _changed_fold_input(
         row,
         field,
@@ -388,13 +396,13 @@ def _foreign_training_row(row: ParetoRow) -> ParetoRow:
         ),
         (
             lambda row: _changed_fold_input(
-                row, "inference_costs", training_manifest_sha256="0" * 64
+                row, "inference.costs", training_manifest_sha256="0" * 64
             ),
             "inference-costs-0: training_manifest_sha256",
         ),
         (
             lambda row: _changed_fold_input(
-                row, "inference_manifest", training_manifest_sha256="0" * 64
+                row, "inference.manifest", training_manifest_sha256="0" * 64
             ),
             "inference-manifest-0: training_manifest_sha256",
         ),
@@ -402,7 +410,7 @@ def _foreign_training_row(row: ParetoRow) -> ParetoRow:
         (_foreign_training_row, "training-0: row_id"),
         (
             lambda row: _changed_fold_input(
-                row, "inference_manifest", decision_rule_sha256="0" * 64
+                row, "inference.manifest", decision_rule_sha256="0" * 64
             ),
             "inference-manifest-0: decision_rule_sha256",
         ),
@@ -680,8 +688,8 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
         digest = file_sha256(training_path)
         for name, value in [
             ("training_costs", fold.training_costs.read().value),
-            ("inference_costs", fold.inference_costs.read().value),
-            ("inference_manifest", fold.inference_manifest.read().value),
+            ("inference_costs", fold.inference.costs.read().value),
+            ("inference_manifest", fold.inference.manifest.read().value),
         ]:
             changes = {"training_manifest_sha256": digest}
             if name == "inference_manifest":
@@ -885,7 +893,7 @@ def other_row() -> ParetoRow:
             index=index,
             gpu=GpuMeasurement(seconds=1, devices=(gpu_usage((3 + index) * 3.6e6),)),
         )
-        row = _with_gpu_energy(row, "inference_costs", index, 0.0)
+        row = _with_gpu_energy(row, "inference.costs", index, 0.0)
     return row
 
 
@@ -905,7 +913,7 @@ def test_reference_is_not_first() -> None:
 
 def test_missing_inference_preserves_training() -> None:
     """Chybějící čítač provozu zachová změřený trénink řádku."""
-    row = _with_gpu_energy(pareto_row(), "inference_costs", 1, None)
+    row = _with_gpu_energy(pareto_row(), "inference.costs", 1, None)
     step, _ = pareto_step(row)
     (result,) = step.run()
     assert result.training_energy_kwh == pytest.approx(1.52)
@@ -918,7 +926,7 @@ def test_missing_inference_preserves_training() -> None:
 
 def test_missing_reference_preserves_measured_row() -> None:
     """Nezměřená reference ponechá řádku vlastní ceny a objem provozu."""
-    reference = _with_gpu_energy(pareto_row(), "inference_costs", 1, None)
+    reference = _with_gpu_energy(pareto_row(), "inference.costs", 1, None)
     step, _ = pareto_step(reference)
     step = replace(step, rows=(reference, other_row()))
     _, result = step.run()
@@ -1018,7 +1026,7 @@ def test_incremental_cost_independent_of_training(unknown_cpu: str | None) -> No
 
 def test_missing_fold_preserves_latency_and_throughput() -> None:
     """Nezměřené GPU smaže jen energii a ceny konkrétního foldu."""
-    step, _ = pareto_step(_with_gpu_energy(pareto_row(), "inference_costs", 1, None))
+    step, _ = pareto_step(_with_gpu_energy(pareto_row(), "inference.costs", 1, None))
     (result,) = step.run()
     first, missing = fold_write(step).call_args.args[0]
     assert first.inference_joules_per_note == pytest.approx(0.33125)
@@ -1035,7 +1043,7 @@ def test_missing_fold_preserves_latency_and_throughput() -> None:
 
 def test_incremental_cost_requires_measured_reference() -> None:
     """Reference bez provozu zachová neshody a odstraní všechny poměry."""
-    step, _ = pareto_step(_with_gpu_energy(pareto_row(), "inference_costs", 0, None))
+    step, _ = pareto_step(_with_gpu_energy(pareto_row(), "inference.costs", 0, None))
     step = replace(step, rows=(*step.rows, other_row()))
     for result in step.run():
         assert result.false_negatives_per_note > 0
@@ -1061,7 +1069,7 @@ def cpu_inference(fold: FoldMeasurements) -> InferenceMeasurement:
     Returns:
         Náklady a manifest navázané na původní trénink.
     """
-    costs = fold.inference_costs.read().value
+    costs = fold.inference.costs.read().value
     costs = costs.model_copy(
         update={
             "device": "cpu",
@@ -1074,7 +1082,7 @@ def cpu_inference(fold: FoldMeasurements) -> InferenceMeasurement:
     )
     return InferenceMeasurement(
         FixedInput(costs, source="cpu-costs"),
-        FixedInput(fold.inference_manifest.read().value, source="cpu-manifest"),
+        FixedInput(fold.inference.manifest.read().value, source="cpu-manifest"),
     )
 
 
@@ -1114,17 +1122,17 @@ def test_cpu_inference_on_main_device_is_refused(
     row = pareto_row()
     for index in range(2):
         row = _changed_fold_input(
-            row, "inference_costs", index=index, device=main_device
+            row, "inference.costs", index=index, device=main_device
         )
     first = row.folds[0]
     extra = InferenceMeasurement(
         FixedInput(
-            first.inference_costs.read().value.model_copy(
+            first.inference.costs.read().value.model_copy(
                 update={"device": extra_device}
             ),
             source="extra-costs",
         ),
-        first.inference_manifest,
+        first.inference.manifest,
     )
     step, sink = pareto_step(
         replace(row, folds=(replace(first, cpu_inference=extra), row.folds[1]))
@@ -1137,7 +1145,7 @@ def test_cpu_inference_on_main_device_is_refused(
 
 def test_main_inference_devices_must_match_across_folds() -> None:
     """Medián hlavního měření nesmí sloučit CUDA a CPU různých foldů."""
-    row = _changed_fold_input(pareto_row(), "inference_costs", index=1, device="cpu")
+    row = _changed_fold_input(pareto_row(), "inference.costs", index=1, device="cpu")
     step, sink = pareto_step(row)
     with pytest.raises(InvalidInputError, match="inference-costs-1"):
         step.run()

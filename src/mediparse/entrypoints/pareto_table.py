@@ -122,8 +122,10 @@ def _fold_measurements(paths: Mapping[str, Path], *, cpu: bool) -> FoldMeasureme
         LoadedFile(paths["training_manifest"], load_run_manifest),
         LoadedFile(paths["training_costs"], load_training_costs),
         LoadedFile(paths["training_benchmark"], load_step_benchmark),
-        LoadedFile(paths["inference_costs"], load_inference_costs),
-        LoadedFile(paths["inference_manifest"], load_inference_manifest),
+        InferenceMeasurement(
+            LoadedFile(paths["inference_costs"], load_inference_costs),
+            LoadedFile(paths["inference_manifest"], load_inference_manifest),
+        ),
         LoadedFile(paths["inference_benchmark"], load_step_benchmark),
         InferenceMeasurement(
             LoadedFile(paths["cpu_inference_costs"], load_inference_costs),
