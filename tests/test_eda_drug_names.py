@@ -12,6 +12,7 @@ import pytest
 from mediparse.domain.data_access import DataAccessError
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.entrypoints.eda_drug_names import run
+from mediparse.infrastructure.synthetic_marker import SyntheticMarker, write_marker
 from tests.support import REPOSITORY
 
 if TYPE_CHECKING:
@@ -27,7 +28,7 @@ def prescriptions(tmp_path: Path) -> Path:
     """
     path = tmp_path / "tables"
     path.mkdir()
-    (path / "synthetic.json").write_text('{"prefix":"t","rows":9}', encoding="utf-8")
+    write_marker(path, SyntheticMarker(prefix="t", rows=9))
     pq.write_table(
         pa.table({
             "drug": [
