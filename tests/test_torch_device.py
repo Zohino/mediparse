@@ -95,3 +95,13 @@ def test_device_pool_returns_lease_after_error() -> None:
     with pytest.raises(RuntimeError):
         fail()
     assert pool.free.qsize() == 2
+
+
+def test_unavailable_cuda_has_no_training_config_advice(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Společná chyba CUDA nesmí radit změnu konfigurace natrénovaného modelu."""
+    torch = pytest.importorskip("torch")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    with pytest.raises(InvalidInputError, match=r"^CUDA není dostupná\.$"):
+        torch_device.require_device("cuda")
