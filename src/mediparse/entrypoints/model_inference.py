@@ -122,6 +122,7 @@ def run(  # ruff: ignore[too-many-arguments]
     check_inputs_access(
         environ, (paths.cohort, paths.lemmas, paths.model, paths.predictions)
     )
+    # Výchozí prostředí torch nemá a klasika na CPU ho nepotřebuje.
     if device == "cuda":
         require_device(device)
     ModelInferenceRun(
