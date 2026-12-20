@@ -90,7 +90,8 @@ pareto_hardware_table <- function(pareto) {
 ROW_SHAPES <- c(1, 2, 0, 3, 4, 5, 6)
 
 row_shapes <- function(row_ids) {
-  rows <- sort(unique(row_ids))
+  rows <- unique(row_ids)
+  rows <- rows[order(endsWith(rows, " (CPU)"), rows)]
   if (length(rows) > length(ROW_SHAPES)) {
     stop(sprintf("Graf má %d tvarů, řádků je %d.", length(ROW_SHAPES), length(rows)))
   }
