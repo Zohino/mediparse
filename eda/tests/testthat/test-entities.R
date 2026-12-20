@@ -24,12 +24,14 @@ test_that("ICD-9 kód pod předponou poolu se odečte", {
 })
 
 test_that("lék má kód z kteréhokoli názvu a počítá se jednou", {
-  con <- corpus_con(c("a", "b", "c"), prescriptions = data.frame(
-    hadm_id = c("h1", "h1", "h2", "h3"),
-    drug = c("Heparin", "heparin  sodium", "Lasix 40 mg", "Unknownium"), drug_type = "MAIN"))
-  use_drug_names(c(Heparin = "heparin", `heparin  sodium` = "heparin", `Lasix 40 mg` = "furosemide"))
+  con <- corpus_con(c("a", "b", "c", "d"), prescriptions = data.frame(
+    hadm_id = c("h1", "h1", "h2", "h3", "h4"),
+    drug = c("Heparin", "heparin  sodium", "Lasix 40 mg", "Unknownium", "ACETAMINOPHEN "), drug_type = "MAIN"))
+  use_drug_names(c(Heparin = "heparin", `heparin  sodium` = "heparin", `Lasix 40 mg` = "furosemide",
+    `ACETAMINOPHEN ` = "acetaminophen"))
   out <- DBI::dbGetQuery(con, paste("SELECT * FROM", drug_entity_pairs(con), "ORDER BY note_id"))
-  expect_equal(out, data.frame(note_id = c("n1", "n2"), kandidat = c("heparin", "furosemide")))
+  expect_equal(out, data.frame(note_id = c("n1", "n2", "n4"),
+    kandidat = c("heparin", "furosemide", "acetaminophen")))
 })
 
 entity_fixture <- function() {
