@@ -89,5 +89,10 @@ def test_invalid_input_before_output(
         DataAccessError if failure == "private" else InvalidInputError
     ) as error:
         run(prescriptions, REPOSITORY, tmp_path / "out", {"CLAUDECODE": "1"})
+    if failure == "missing":
+        assert str(error.value) == "V adresáři tabulek chybí prescriptions.parquet."
+    elif failure == "column":
+        assert str(error.value) == "Tabulku prescriptions nelze číst: BinderException."
+        assert error.value.__cause__ is None
     assert "SYNTHETIC_CELL_CANARY" not in str(error.value)
     assert not (tmp_path / "out").exists()
