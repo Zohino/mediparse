@@ -25,6 +25,7 @@ from mediparse.domain.model_inference import (
     VerificationSample,
 )
 from mediparse.domain.scoring_model import ScorePrecision
+from tests.inference_support import HELD_OUT, NOTES
 from tests.manifest_support import training_manifest
 from tests.model_support import prediction
 
@@ -34,15 +35,6 @@ if TYPE_CHECKING:
     from mediparse.application.ports.experiment import TextClassifier
 
 
-NOTES = (
-    InputNote("1-DS-1", 1, Language.EN, "text a", frozenset()),
-    InputNote("2-DS-1", 2, Language.EN, "text b", frozenset()),
-    InputNote("3-DS-1", 3, Language.EN, "text c", frozenset()),
-)
-HELD_OUT = (
-    prediction("3-DS-1", score=1.5, diagnosis=Diagnosis.CKD),
-    prediction("1-DS-1", score=-0.5, diagnosis=Diagnosis.CKD),
-)
 ANSWER = (
     Classification(predicted=True, score=1.5),
     Classification(predicted=False, score=-0.5),

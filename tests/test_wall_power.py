@@ -32,9 +32,9 @@ from mediparse.domain.wall_power import (
 from mediparse.infrastructure.console_power_meter import ConsolePowerMeter
 from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.thread_load import ThreadLoad
+from tests.inference_support import HELD_OUT, NOTES
 from tests.manifest_support import inference_manifest, training_manifest
 from tests.support import REPOSITORY_DECISION_RULE
-from tests.test_model_inference_use_case import HELD_OUT, NOTES
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator

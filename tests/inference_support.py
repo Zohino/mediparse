@@ -7,6 +7,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.input_note import InputNote
+from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.entrypoints import model_inference, model_training
@@ -15,6 +17,7 @@ from mediparse.infrastructure.note_table import ParquetNoteTable
 from tests.model_support import (
     SEPARABLE_VOCABULARY,
     SPELLING_VOCABULARY,
+    prediction,
     sectioned_notes,
     separable_notes,
     with_negative_controls,
@@ -32,6 +35,16 @@ if TYPE_CHECKING:
 
     from mediparse.domain.representation import Device
 
+
+NOTES = (
+    InputNote("1-DS-1", 1, Language.EN, "text a", frozenset()),
+    InputNote("2-DS-1", 2, Language.EN, "text b", frozenset()),
+    InputNote("3-DS-1", 3, Language.EN, "text c", frozenset()),
+)
+HELD_OUT = (
+    prediction("3-DS-1", score=1.5, diagnosis=Diagnosis.CKD),
+    prediction("1-DS-1", score=-0.5, diagnosis=Diagnosis.CKD),
+)
 
 PATIENTS: Final = 48
 
