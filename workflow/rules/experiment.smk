@@ -117,7 +117,6 @@ use rule infer_model as infer_model_cpu with:
         row="|".join(GPU_ROWS),
     params:
         device="cpu",
-        code=code_fingerprint("workflow/scripts/infer_model.py"),
 
 
 rule run_table:
