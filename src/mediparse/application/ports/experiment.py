@@ -237,3 +237,10 @@ class MeasurementThreads(Protocol):
 
     def limit(self, threads: int) -> AbstractContextManager[None]:
         """Nastaví počet vláken a po výstupu obnoví původní hodnoty."""
+
+
+class InputTables(Protocol):
+    """Vstupní tabulky podle lemmatizace a odstranění sekcí."""
+
+    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> NoteCorpus:
+        """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""

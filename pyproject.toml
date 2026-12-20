@@ -36,6 +36,7 @@ dependencies = [
 ]
 
 [project.scripts]
+mediparse-wall-power = "mediparse.entrypoints.wall_power:main"
 mediparse-morphodita-model = "mediparse.entrypoints.morphodita_model:main"
 mediparse-translation-pilot = "mediparse.entrypoints.translation_pilot:main"
 mediparse-translation-sample = "mediparse.entrypoints.translation_sample:main"
@@ -399,6 +400,10 @@ ignore = [
 
 "src/mediparse/entrypoints/model_inference.py" = [
     "suspicious-non-cryptographic-random-usage", # seedovaný vzorek latence, ne kryptografie
+]
+
+"src/mediparse/entrypoints/wall_power.py" = [
+    "suspicious-non-cryptographic-random-usage", # seedované pořadí dávek, ne kryptografie
 ]
 
 "src/mediparse/synthetic/entrypoints/synthetic_plans.py" = [

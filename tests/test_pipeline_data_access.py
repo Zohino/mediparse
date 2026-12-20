@@ -11,6 +11,7 @@ import json
 from dataclasses import dataclass, replace
 from functools import partial
 from typing import TYPE_CHECKING, Final
+from unittest.mock import Mock
 
 import pytest
 
@@ -25,6 +26,7 @@ from mediparse.entrypoints import (
     split_materialization,
     stage_refinement,
     stage_tuning,
+    wall_power,
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.stage_composition import StageProcess
@@ -211,6 +213,24 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             revision=fixed_revision,
             environ=environ,
         ),
+        "wall_power": partial(
+            wall_power.run,
+            paths=replace(
+                wall_power.WallPowerPaths.by_convention(
+                    row="row", fold=0, device="cpu", data=root, results=root / "results"
+                ),
+                model=model,
+                predictions=predictions,
+            ),
+            device="cpu",
+            row="row",
+            fold=0,
+            threads=2,
+            revision=fixed_revision,
+            meter=Mock(),
+            pause=Mock(),
+            environ=environ,
+        ),
         "model_inference": partial(
             model_inference.run,
             revision=fixed_revision,
@@ -285,6 +305,9 @@ GUARD_CASES: Final = {
     ),
     "model_evaluation": _GuardCase(("predictions", "cohort", "split")),
     "model_inference": _GuardCase(("cohort", "lemmas", "model", "predictions")),
+    "wall_power": _GuardCase(
+        ("cohort", "lemmas", "model", "predictions"), native=False
+    ),
 }
 
 
