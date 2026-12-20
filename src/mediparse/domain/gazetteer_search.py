@@ -1,4 +1,4 @@
-"""Hledání všech zmínek s nejdelší shodou ve dvou skupinách tříd."""
+"""Hledání nejdelších zmínek ve dvou skupinách tříd."""
 
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def _search_pattern(phrases: list[str], acronyms: list[str]) -> re.Pattern[str]:
         alternatives.append("(?i:" + "|".join(phrase_groups) + ")")
     if acronyms:
         alternatives.append(alternation(acronyms))
-    # Lookahead najde i začátky uvnitř jiného výskytu pro výběr nejdelší shody.
+    # Lookahead najde i začátky uvnitř jiného výskytu pro výběr nejdelšího výrazu.
     return re.compile(
         r"(?<![A-Za-z0-9])(?=((?:" + "|".join(alternatives) + r")(?![A-Za-z0-9])))",
         re.ASCII,
