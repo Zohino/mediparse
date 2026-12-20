@@ -52,11 +52,12 @@ emar_coverage <- function(con) {
 emar_pair_flags <- function(con) {
   target <- "emar_pair_flags"
   pairs <- drug_entity_pairs(con)
+  entity_names <- drug_entity_names(con)
   DBI::dbExecute(con, sprintf("
     CREATE OR REPLACE TEMP TABLE %s AS
     WITH entity_links AS (
       SELECT l.note_id, n.kandidat, bool_or(l.zaznam) AS zaznam, bool_or(l.podani) AS podani
-      FROM %s l JOIN drug_entity_names n ON l.raw_name = n.name
+      FROM %s l JOIN %s n ON l.raw_name = n.name
       GROUP BY l.note_id, n.kandidat
     )
     SELECT ep.note_id, ep.kandidat, %s AS obdobi,
@@ -67,7 +68,7 @@ emar_pair_flags <- function(con) {
     LEFT JOIN patients p USING (subject_id)
     LEFT JOIN %s h USING (hadm_id)
     LEFT JOIN entity_links l ON l.note_id = ep.note_id AND l.kandidat = ep.kandidat
-  ", target, emar_order_links(con), period_sql(con), pairs,
+  ", target, emar_order_links(con), entity_names, period_sql(con), pairs,
     input_corpus_sql(con), emar_covered_hadm(con)))
   target
 }
