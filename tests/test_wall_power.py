@@ -2,11 +2,23 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager, nullcontext
+from dataclasses import dataclass, field, replace
+from random import Random
+from threading import Event, current_thread
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
+from unittest.mock import Mock, call
 
 import pytest
 from pydantic import ValidationError
 
+from mediparse.application.ports.experiment import NoteCorpus
+from mediparse.application.wall_power import WallPowerRun
+from mediparse.domain.costs import GpuMeasurement, GpuUsage
+from mediparse.domain.digest import Loaded
+from mediparse.domain.environment import GpuDevice
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.wall_power import (
     POWER_PLAN,
     NetPower,
@@ -15,11 +27,16 @@ from mediparse.domain.wall_power import (
     deviation_ratio,
     net_power,
 )
+from mediparse.infrastructure.console_power_meter import ConsolePowerMeter
 from mediparse.infrastructure.decision_rule_file import load_decision_rule
-from tests.manifest_support import training_manifest
+from mediparse.infrastructure.thread_load import ThreadLoad
+from tests.manifest_support import inference_manifest, training_manifest
 from tests.support import REPOSITORY_DECISION_RULE
+from tests.test_model_inference_use_case import HELD_OUT, NOTES
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Generator
+
     from mediparse.domain.representation import Device
 
 BEFORE = PowerWindow(seconds=10.0, cpu_seconds=1.0, gpu_joules=20.0, watts=(30.0, 32.0))
@@ -71,3 +88,248 @@ def test_rejects_inconsistent_counts(idles: int, loads: int, nets: int) -> None:
             lemmas_sha256=None,
             decision_rule_sha256="e" * 64,
         )
+
+
+@pytest.mark.parametrize("value", ["45,3", "45.3"])
+def test_console_reading(value: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Konzole přijme oba desetinné oddělovače po všech neplatných vstupech."""
+    answers = iter(["", "text", "nan", "-1", "0", value])
+    prompts = []
+
+    def read(prompt: str) -> str:
+        prompts.append(prompt)
+        return next(answers)
+
+    monkeypatch.setattr("builtins.input", read)
+    assert ConsolePowerMeter().read("odečet") == pytest.approx(45.3)
+    assert len(prompts) == 6
+    assert all("\a" in prompt and "odečet" in prompt for prompt in prompts)
+
+
+def test_console_eof(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Konec vstupu se přeloží na doménovou chybu."""
+    monkeypatch.setattr("builtins.input", Mock(side_effect=EOFError))
+    with pytest.raises(InvalidInputError, match="Vstup wattmetru"):
+        ConsolePowerMeter().read("odečet")
+
+
+def test_thread_propagates_failure() -> None:
+    """Výjimka z kroku se po uzavření okna vyhodí ve volajícím vlákně."""
+    attempted = Event()
+
+    def fail() -> None:
+        attempted.set()
+        msg = "zátěž selhala"
+        raise InvalidInputError(msg)
+
+    with (
+        pytest.raises(InvalidInputError, match="zátěž selhala"),
+        ThreadLoad().running(fail),
+    ):
+        assert attempted.wait(timeout=2)
+
+
+def test_thread_stops_on_main_failure() -> None:
+    """Výjimka odečtu zastaví zátěž a počká na dokončení vlákna."""
+    started = Event()
+    workers = []
+
+    def step() -> None:
+        workers.append(current_thread())
+        started.set()
+
+    def interrupted() -> None:
+        with ThreadLoad().running(step):
+            assert started.wait(timeout=2)
+            msg = "odečet"
+            raise ValueError(msg)
+
+    with pytest.raises(ValueError, match="odečet"):
+        interrupted()
+    assert workers
+    assert all(not worker.is_alive() for worker in workers)
+
+
+@dataclass
+class _Time:
+    seconds: float = 0.0
+
+    def now(self) -> float:
+        return self.seconds
+
+    def sleep(self, seconds: float) -> None:
+        assert seconds >= 0
+        self.seconds += seconds
+
+
+@dataclass
+class _Load:
+    active: bool = False
+    states: list[bool] = field(default_factory=list)
+
+    @contextmanager
+    def running(self, step: Callable[[], None]) -> Generator[None]:
+        self.active = True
+        try:
+            step()
+            yield
+        finally:
+            self.active = False
+
+
+def _wall_run(
+    *, devices: tuple[GpuUsage, ...] = ()
+) -> tuple[WallPowerRun, SimpleNamespace]:
+    training = training_manifest()
+    timing, load = _Time(), _Load()
+    meter = Mock()
+
+    def read(_label: str) -> float:
+        load.states.append(load.active)
+        return 90.0 if load.active else 30.0
+
+    meter.read.side_effect = read
+    gpu = GpuMeasurement(seconds=60.0, devices=devices)
+    hardware = Mock()
+
+    @contextmanager
+    def observe() -> Generator[SimpleNamespace]:
+        assert timing.seconds % 120 == pytest.approx(60.0)
+        yield SimpleNamespace(hardware=training.hardware, measurement=lambda: gpu)
+
+    hardware.observe.side_effect = observe
+    run = WallPowerRun(
+        training=Mock(read=Mock(return_value=Loaded(training, "a" * 64, "training"))),
+        inference=Mock(
+            read=Mock(
+                return_value=Loaded(
+                    inference_manifest().model_copy(
+                        update={
+                            "training_manifest_sha256": "a" * 64,
+                            "model_files_sha256": "b" * 64,
+                            "predictions_sha256": training.predictions_sha256,
+                        }
+                    ),
+                    "c" * 64,
+                    "inference",
+                )
+            )
+        ),
+        rule=Mock(
+            read=Mock(
+                return_value=Loaded(
+                    load_decision_rule(REPOSITORY_DECISION_RULE), "d" * 64, "rule"
+                )
+            )
+        ),
+        predictions_file=Mock(sha256=Mock(return_value=training.predictions_sha256)),
+        predictions=Mock(read=Mock(return_value=HELD_OUT)),
+        tables=Mock(
+            load=Mock(
+                return_value=NoteCorpus(
+                    Mock(read=Mock(return_value=NOTES)),
+                    None,
+                    training.dataset_sha256,
+                    None,
+                )
+            )
+        ),
+        model=Mock(),
+        model_file=Mock(sha256=Mock(return_value="b" * 64)),
+        environment=Mock(prepare=Mock(return_value=training.environment)),
+        hardware=hardware,
+        clock=timing,
+        cpu_clock=Mock(now=lambda: timing.seconds / 60),
+        threads=Mock(limit=Mock(return_value=nullcontext())),
+        thread_count=12,
+        random_source=Random,
+        meter=meter,
+        pause=timing,
+        load=load,
+        plan=POWER_PLAN,
+        device="cpu",
+        output=Mock(),
+    )
+    return run, SimpleNamespace(
+        clock=timing,
+        load=load,
+        meter=meter,
+        output=run.output,
+        model=run.model,
+        threads=run.threads,
+        inference=run.inference,
+        hardware=hardware,
+    )
+
+
+def test_windows_and_settling() -> None:
+    """Sedm oken má 70 odečtů, ustálení je mimo měření CPU i GPU."""
+    run, state = _wall_run()
+    run.run()
+    result = state.output.write.call_args.args[0]
+    assert state.load.states == [False] * 10 + ([True] * 10 + [False] * 10) * 3
+    assert len(result.idle) == 4
+    assert len(result.load) == len(result.net) == 3
+    assert result.threads == 6
+    assert all(
+        window.seconds == pytest.approx(60.0)
+        and window.cpu_seconds == pytest.approx(1.0)
+        and window.gpu_joules is None
+        for window in (*result.idle, *result.load)
+    )
+    assert state.clock.seconds == pytest.approx(840.0)
+    assert state.model.load.return_value.classify.call_count == 3
+    assert state.threads.limit.call_args_list == [call(6)] * 3
+
+
+@pytest.mark.parametrize(
+    "field", ["training_manifest_sha256", "model_files_sha256", "predictions_sha256"]
+)
+def test_lineage_before_reading(field: str) -> None:
+    """Cizí vstup se odmítne ještě před prvním odečtem a zápisem."""
+    run, state = _wall_run()
+    hashed = state.inference.read()
+    state.inference.read.return_value = Loaded(
+        hashed.value.model_copy(update={field: "f" * 64}), hashed.sha256, "inference"
+    )
+    with pytest.raises(InvalidInputError, match=field):
+        run.run()
+    state.meter.read.assert_not_called()
+    state.output.write.assert_not_called()
+
+
+@pytest.mark.parametrize("missing", ["device", "energy"])
+def test_cuda_requires_energy(missing: str) -> None:
+    """CUDA odmítne chybějící kartu i nezměřenou energii bez zápisu výsledku."""
+    gpu = GpuUsage(
+        device=GpuDevice(name="synthetic", memory_total_bytes=1024),
+        energy_joules=None,
+        memory_used_start_bytes=0,
+        memory_used_peak_bytes=0,
+    )
+    run, state = _wall_run(devices=() if missing == "device" else (gpu,))
+    run = replace(run, device="cuda")
+    with pytest.raises(InvalidInputError, match="NVML"):
+        run.run()
+    state.output.write.assert_not_called()
+
+
+def test_late_reading_never_sleeps_negative() -> None:
+    """Odečet opožděný za další termín vyvolá nulovou pauzu."""
+    run, state = _wall_run()
+    read = state.meter.read.side_effect
+
+    def late(label: str) -> float:
+        state.clock.seconds += 8.0
+        return read(label)
+
+    state.meter.read.side_effect = late
+    # Zpoždění rozbije pravidelnou fázi hodin, kontrolu ustálení ověřuje jiný test.
+    state.hardware.observe.side_effect = lambda: nullcontext(
+        SimpleNamespace(
+            hardware=training_manifest().hardware,
+            measurement=lambda: GpuMeasurement(seconds=86.0, devices=()),
+        )
+    )
+    run.run()
+    assert state.output.write.called
