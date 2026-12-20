@@ -240,14 +240,13 @@ def _rule_sections(rule: Path) -> list[tuple[str, str, str, str]]:
         Sekce pravidel včetně přejmenovaných dědiců.
     """
     blocks = re.findall(
-        r"^([ \t]*)(?:rule (\w+):|use rule (\w+)(?: as (\w+))? with:)\n"
-        r"((?:\1[ \t]+[^\n]*(?:\n|$)|\n)*)",
+        r"^(?:rule (\w+):|use rule (\w+)(?: as (\w+))? with:)\n"
+        r"((?:[ \t]+[^\n]*(?:\n|$)|\n)*)",
         rule.read_text(encoding="utf-8"),
         re.MULTILINE,
     )
     sections = []
-    for indent, name, parent, alias, raw_body in blocks:
-        body = "\n".join(line[len(indent) :] for line in raw_body.split("\n"))
+    for name, parent, alias, body in blocks:
         params = re.search(
             r"^    params:[ \t]*\n((?:        [^\n]*(?:\n|$)|\n)*)",
             body,
@@ -369,13 +368,12 @@ def test_rule_code_check_finds_missing_and_mismatched_fingerprints(
         f'        code=code_fingerprint("{script}"),\n'
         "    script:\n"
         '        "run.py"\n'
-        "if True:\n"
-        "    use rule matching as nested_missing with:\n"
-        "        params:\n"
-        '            device="cpu",\n'
-        "    use rule matching as nested_matching with:\n"
-        "        params:\n"
-        f'            code=code_fingerprint("{script}"),\n',
+        "use rule matching as params_missing with:\n"
+        "    params:\n"
+        '        device="cpu",\n'
+        "use rule matching as params_matching with:\n"
+        "    params:\n"
+        f'        code=code_fingerprint("{script}"),\n',
         encoding="utf-8",
     )
 
@@ -387,7 +385,7 @@ def test_rule_code_check_finds_missing_and_mismatched_fingerprints(
         "bad.smk: shell_mismatched",
         "bad.smk: custom_missing",
         "bad.smk: custom_mismatched",
-        "bad.smk: nested_missing",
+        "bad.smk: params_missing",
     ]
 
 

@@ -104,22 +104,20 @@ rule infer_model:
         "../scripts/infer_model.py"
 
 
-if GPU_ROWS:
-
-    use rule infer_model as infer_model_cpu with:
-        output:
-            inference="<resources>/inference-cpu-{row}-fold-{fold}.parquet",
-            costs=EXPERIMENT_OUTPUTS["cpu_inference_costs"],
-            manifest=EXPERIMENT_OUTPUTS["cpu_inference_manifest"],
-        log:
-            "<logs>/experiment/{row}/fold-{fold}/infer_model_cpu.log",
-        benchmark:
-            EXPERIMENT_OUTPUTS["cpu_inference_benchmark"]
-        wildcard_constraints:
-            row="|".join(GPU_ROWS),
-        params:
-            device="cpu",
-            code=code_fingerprint("workflow/scripts/infer_model.py"),
+use rule infer_model as infer_model_cpu with:
+    output:
+        inference="<resources>/inference-cpu-{row}-fold-{fold}.parquet",
+        costs=EXPERIMENT_OUTPUTS["cpu_inference_costs"],
+        manifest=EXPERIMENT_OUTPUTS["cpu_inference_manifest"],
+    log:
+        "<logs>/experiment/{row}/fold-{fold}/infer_model_cpu.log",
+    benchmark:
+        EXPERIMENT_OUTPUTS["cpu_inference_benchmark"]
+    wildcard_constraints:
+        row="|".join(GPU_ROWS),
+    params:
+        device="cpu",
+        code=code_fingerprint("workflow/scripts/infer_model.py"),
 
 
 rule run_table:
