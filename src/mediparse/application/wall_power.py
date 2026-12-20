@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from itertools import batched, cycle
+from itertools import batched, cycle, pairwise
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.trained_corpus import (
@@ -124,8 +124,8 @@ class WallPowerRun:
         step = self._load_step(texts, thread_count)
         idle, loads, hardware = self._measure(step)
         net = tuple(
-            net_power(idle[i], window, idle[i + 1], device=self.device, rule=rule.value)
-            for i, window in enumerate(loads)
+            net_power(before, window, after, device=self.device, rule=rule.value)
+            for (before, after), window in zip(pairwise(idle), loads, strict=True)
         )
         result = WallPower(
             row_id=training.value.row_id,
