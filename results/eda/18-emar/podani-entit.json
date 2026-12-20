@@ -8,59 +8,59 @@
   },
   {
     "klic": "acetaminophen-caffeine-butalbital",
-    "predpis": 6786,
-    "pokryte": 3195,
-    "zaznam": 2567,
-    "podani": 2513
+    "predpis": 6792,
+    "pokryte": 3198,
+    "zaznam": 2568,
+    "podani": 2514
   },
   {
     "klic": "acetylcysteine",
-    "predpis": 5600,
-    "pokryte": 1507,
-    "zaznam": 1200,
-    "podani": 1176
+    "predpis": 6459,
+    "pokryte": 1889,
+    "zaznam": 1523,
+    "podani": 1491
   },
   {
     "klic": "acyclovir",
-    "predpis": 14109,
-    "pokryte": 7125,
-    "zaznam": 6394,
-    "podani": 6352
+    "predpis": 14294,
+    "pokryte": 7157,
+    "zaznam": 6412,
+    "podani": 6368
   },
   {
     "klic": "albumin",
-    "predpis": 17769,
-    "pokryte": 10338,
-    "zaznam": 8739,
-    "podani": 8025
+    "predpis": 18106,
+    "pokryte": 10537,
+    "zaznam": 8892,
+    "podani": 8156
   },
   {
     "klic": "albuterol",
-    "predpis": 69557,
-    "pokryte": 33732,
-    "zaznam": 16837,
-    "podani": 16644
+    "predpis": 71156,
+    "pokryte": 33955,
+    "zaznam": 16927,
+    "podani": 16729
   },
   {
     "klic": "allopurinol",
     "predpis": 17119,
     "pokryte": 8919,
     "zaznam": 8282,
-    "podani": 8197
+    "podani": 8198
   },
   {
     "klic": "alprazolam",
-    "predpis": 7194,
+    "predpis": 7196,
     "pokryte": 3421,
     "zaznam": 2662,
     "podani": 2625
   },
   {
     "klic": "aluminum hydroxide-magnesium hydroxide-simethicone",
-    "predpis": 20578,
-    "pokryte": 8122,
-    "zaznam": 3343,
-    "podani": 3294
+    "predpis": 20580,
+    "pokryte": 8123,
+    "zaznam": 3344,
+    "podani": 3295
   },
   {
     "klic": "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine",
@@ -71,38 +71,38 @@
   },
   {
     "klic": "amiodarone",
-    "predpis": 13657,
+    "predpis": 13660,
     "pokryte": 6718,
     "zaznam": 6190,
     "podani": 6151
   },
   {
     "klic": "amitriptyline",
-    "predpis": 5283,
-    "pokryte": 2526,
+    "predpis": 5505,
+    "pokryte": 2527,
     "zaznam": 2221,
     "podani": 2152
   },
   {
     "klic": "amlodipine",
-    "predpis": 42662,
+    "predpis": 42663,
     "pokryte": 23257,
     "zaznam": 21587,
-    "podani": 21165
+    "podani": 21166
   },
   {
     "klic": "amoxicillin-clavulanic acid",
-    "predpis": 8102,
-    "pokryte": 4695,
-    "zaznam": 3894,
-    "podani": 3854
+    "predpis": 8387,
+    "pokryte": 4863,
+    "zaznam": 4048,
+    "podani": 4006
   },
   {
     "klic": "ampicillin-sulbactam",
-    "predpis": 10243,
-    "pokryte": 4585,
-    "zaznam": 4078,
-    "podani": 4057
+    "predpis": 10245,
+    "pokryte": 4587,
+    "zaznam": 4080,
+    "podani": 4059
   },
   {
     "klic": "apixaban",
@@ -113,45 +113,45 @@
   },
   {
     "klic": "aripiprazole",
-    "predpis": 4190,
-    "pokryte": 2001,
-    "zaznam": 1677,
-    "podani": 1653
+    "predpis": 4197,
+    "pokryte": 2007,
+    "zaznam": 1683,
+    "podani": 1659
   },
   {
     "klic": "artificial tears",
-    "predpis": 9038,
-    "pokryte": 5088,
-    "zaznam": 3073,
-    "podani": 3040
+    "predpis": 11490,
+    "pokryte": 6420,
+    "zaznam": 4079,
+    "podani": 4029
   },
   {
     "klic": "ascorbic acid",
-    "predpis": 8274,
-    "pokryte": 4201,
-    "zaznam": 3977,
-    "podani": 3915
+    "predpis": 8439,
+    "pokryte": 4240,
+    "zaznam": 4010,
+    "podani": 3948
   },
   {
     "klic": "aspirin",
-    "predpis": 118766,
-    "pokryte": 57789,
-    "zaznam": 54020,
-    "podani": 53526
+    "predpis": 118804,
+    "pokryte": 57793,
+    "zaznam": 54022,
+    "podani": 53528
   },
   {
     "klic": "atenolol",
-    "predpis": 17354,
+    "predpis": 17355,
     "pokryte": 6239,
     "zaznam": 5416,
-    "podani": 5190
+    "podani": 5191
   },
   {
     "klic": "atorvastatin",
-    "predpis": 65277,
-    "pokryte": 40096,
-    "zaznam": 36415,
-    "podani": 35926
+    "predpis": 65304,
+    "pokryte": 40119,
+    "zaznam": 36436,
+    "podani": 35943
   },
   {
     "klic": "atovaquone",
@@ -162,10 +162,10 @@
   },
   {
     "klic": "atropine",
-    "predpis": 4950,
-    "pokryte": 679,
-    "zaznam": 129,
-    "podani": 99
+    "predpis": 5659,
+    "pokryte": 1091,
+    "zaznam": 407,
+    "podani": 364
   },
   {
     "klic": "azithromycin",
@@ -176,52 +176,52 @@
   },
   {
     "klic": "baclofen",
-    "predpis": 4482,
-    "pokryte": 2682,
-    "zaznam": 2331,
-    "podani": 2304
+    "predpis": 4484,
+    "pokryte": 2683,
+    "zaznam": 2332,
+    "podani": 2305
   },
   {
     "klic": "barium sulfate",
-    "predpis": 12238,
+    "predpis": 12239,
     "pokryte": 7302,
     "zaznam": 6072,
     "podani": 4576
   },
   {
     "klic": "benzocaine-menthol",
-    "predpis": 4963,
-    "pokryte": 4928,
+    "predpis": 4964,
+    "pokryte": 4929,
     "zaznam": 3819,
     "podani": 3712
   },
   {
     "klic": "benzonatate",
-    "predpis": 10273,
-    "pokryte": 6195,
-    "zaznam": 5014,
-    "podani": 4947
+    "predpis": 10284,
+    "pokryte": 6205,
+    "zaznam": 5022,
+    "podani": 4955
   },
   {
     "klic": "bisacodyl",
-    "predpis": 86693,
-    "pokryte": 44884,
-    "zaznam": 21580,
-    "podani": 20413
+    "predpis": 86694,
+    "pokryte": 44885,
+    "zaznam": 21582,
+    "podani": 20415
   },
   {
     "klic": "brimonidine",
-    "predpis": 4235,
-    "pokryte": 2212,
-    "zaznam": 2093,
-    "podani": 2057
+    "predpis": 4306,
+    "pokryte": 2252,
+    "zaznam": 2135,
+    "podani": 2098
   },
   {
     "klic": "bupropion",
-    "predpis": 7157,
-    "pokryte": 3317,
-    "zaznam": 2939,
-    "podani": 2862
+    "predpis": 11211,
+    "pokryte": 5977,
+    "zaznam": 5440,
+    "podani": 5337
   },
   {
     "klic": "calcitriol",
@@ -232,17 +232,17 @@
   },
   {
     "klic": "calcium acetate",
-    "predpis": 4147,
-    "pokryte": 1688,
-    "zaznam": 1535,
-    "podani": 1478
+    "predpis": 4151,
+    "pokryte": 1691,
+    "zaznam": 1539,
+    "podani": 1482
   },
   {
     "klic": "calcium carbonate",
-    "predpis": 49011,
-    "pokryte": 20547,
-    "zaznam": 16359,
-    "podani": 16104
+    "predpis": 49280,
+    "pokryte": 20672,
+    "zaznam": 16479,
+    "podani": 16225
   },
   {
     "klic": "calcium gluconate",
@@ -253,31 +253,31 @@
   },
   {
     "klic": "camphor-menthol",
-    "predpis": 14016,
+    "predpis": 14020,
     "pokryte": 7264,
     "zaznam": 3991,
     "podani": 3956
   },
   {
     "klic": "captopril",
-    "predpis": 4677,
+    "predpis": 4678,
     "pokryte": 2294,
     "zaznam": 2010,
     "podani": 1975
   },
   {
     "klic": "carvedilol",
-    "predpis": 15098,
-    "pokryte": 8384,
-    "zaznam": 7909,
-    "podani": 7831
+    "predpis": 15100,
+    "pokryte": 8385,
+    "zaznam": 7910,
+    "podani": 7833
   },
   {
     "klic": "cefazolin",
-    "predpis": 39578,
-    "pokryte": 21632,
-    "zaznam": 19811,
-    "podani": 19696
+    "predpis": 39579,
+    "pokryte": 21633,
+    "zaznam": 19812,
+    "podani": 19697
   },
   {
     "klic": "cefepime",
@@ -288,8 +288,8 @@
   },
   {
     "klic": "cefpodoxime",
-    "predpis": 4326,
-    "pokryte": 2299,
+    "predpis": 4330,
+    "pokryte": 2300,
     "zaznam": 1858,
     "podani": 1841
   },
@@ -309,73 +309,73 @@
   },
   {
     "klic": "cephalexin",
-    "predpis": 7030,
+    "predpis": 7031,
     "pokryte": 3058,
     "zaznam": 2629,
     "podani": 2601
   },
   {
     "klic": "cetirizine",
-    "predpis": 3967,
-    "pokryte": 3624,
-    "zaznam": 3207,
-    "podani": 3055
+    "predpis": 4078,
+    "pokryte": 3628,
+    "zaznam": 3210,
+    "podani": 3058
   },
   {
     "klic": "chlorhexidine",
-    "predpis": 23175,
-    "pokryte": 10396,
-    "zaznam": 7383,
-    "podani": 6751
+    "predpis": 23225,
+    "pokryte": 10414,
+    "zaznam": 7400,
+    "podani": 6768
   },
   {
     "klic": "ciprofloxacin",
-    "predpis": 40125,
-    "pokryte": 17050,
-    "zaznam": 14698,
-    "podani": 14592
+    "predpis": 40900,
+    "pokryte": 17382,
+    "zaznam": 15011,
+    "podani": 14897
   },
   {
     "klic": "citalopram",
-    "predpis": 20162,
+    "predpis": 20163,
     "pokryte": 7762,
     "zaznam": 7096,
     "podani": 6993
   },
   {
     "klic": "clindamycin",
-    "predpis": 7476,
-    "pokryte": 3506,
-    "zaznam": 3067,
-    "podani": 3042
+    "predpis": 7743,
+    "pokryte": 3747,
+    "zaznam": 3271,
+    "podani": 3219
   },
   {
     "klic": "clonazepam",
-    "predpis": 16116,
-    "pokryte": 7370,
-    "zaznam": 5957,
-    "podani": 5881
+    "predpis": 16118,
+    "pokryte": 7371,
+    "zaznam": 5960,
+    "podani": 5885
   },
   {
     "klic": "clonidine",
-    "predpis": 6328,
-    "pokryte": 3129,
-    "zaznam": 2637,
-    "podani": 2609
+    "predpis": 7997,
+    "pokryte": 3681,
+    "zaznam": 3090,
+    "podani": 3032
   },
   {
     "klic": "clopidogrel",
-    "predpis": 27137,
-    "pokryte": 12356,
-    "zaznam": 11401,
-    "podani": 11313
+    "predpis": 27141,
+    "pokryte": 12360,
+    "zaznam": 11406,
+    "podani": 11318
   },
   {
     "klic": "colchicine",
-    "predpis": 4560,
-    "pokryte": 2214,
-    "zaznam": 1989,
-    "podani": 1960
+    "predpis": 4561,
+    "pokryte": 2215,
+    "zaznam": 1990,
+    "podani": 1961
   },
   {
     "klic": "cyanocobalamin",
@@ -393,10 +393,10 @@
   },
   {
     "klic": "dexamethasone",
-    "predpis": 14108,
-    "pokryte": 6603,
-    "zaznam": 5717,
-    "podani": 5691
+    "predpis": 15174,
+    "pokryte": 7391,
+    "zaznam": 6482,
+    "podani": 6456
   },
   {
     "klic": "dexmedetomidine",
@@ -414,43 +414,43 @@
   },
   {
     "klic": "diazepam",
-    "predpis": 18795,
-    "pokryte": 8097,
-    "zaznam": 5398,
-    "podani": 5337
+    "predpis": 18799,
+    "pokryte": 8099,
+    "zaznam": 5401,
+    "podani": 5340
   },
   {
     "klic": "digoxin",
-    "predpis": 8206,
+    "predpis": 8207,
     "pokryte": 3335,
     "zaznam": 3012,
     "podani": 2979
   },
   {
     "klic": "diltiazem",
-    "predpis": 15273,
-    "pokryte": 6757,
+    "predpis": 15275,
+    "pokryte": 6758,
     "zaznam": 5982,
     "podani": 5862
   },
   {
     "klic": "diphenhydramine",
-    "predpis": 34285,
-    "pokryte": 15069,
-    "zaznam": 10663,
-    "podani": 10482
+    "predpis": 34292,
+    "pokryte": 15071,
+    "zaznam": 10664,
+    "podani": 10483
   },
   {
     "klic": "docusate",
-    "predpis": 200764,
-    "pokryte": 93860,
-    "zaznam": 80223,
-    "podani": 75667
+    "predpis": 200927,
+    "pokryte": 93866,
+    "zaznam": 80230,
+    "podani": 75672
   },
   {
     "klic": "donepezil",
-    "predpis": 4953,
-    "pokryte": 2106,
+    "predpis": 4957,
+    "pokryte": 2107,
     "zaznam": 1900,
     "podani": 1859
   },
@@ -463,66 +463,66 @@
   },
   {
     "klic": "doxycycline",
-    "predpis": 5516,
-    "pokryte": 3381,
-    "zaznam": 2971,
-    "podani": 2943
+    "predpis": 5521,
+    "pokryte": 3383,
+    "zaznam": 2973,
+    "podani": 2945
   },
   {
     "klic": "duloxetine",
-    "predpis": 7980,
-    "pokryte": 4219,
-    "zaznam": 3866,
-    "podani": 3794
+    "predpis": 8659,
+    "pokryte": 4893,
+    "zaznam": 4522,
+    "podani": 4436
   },
   {
     "klic": "enoxaparin",
-    "predpis": 32814,
-    "pokryte": 18292,
-    "zaznam": 16582,
-    "podani": 16332
+    "predpis": 32831,
+    "pokryte": 18309,
+    "zaznam": 16600,
+    "podani": 16350
   },
   {
     "klic": "epinephrine",
-    "predpis": 3334,
-    "pokryte": 1916,
-    "zaznam": 1511,
-    "podani": 1396
+    "predpis": 4499,
+    "pokryte": 2886,
+    "zaznam": 1581,
+    "podani": 1430
   },
   {
     "klic": "epoetin alfa",
-    "predpis": 5589,
-    "pokryte": 2917,
-    "zaznam": 1179,
-    "podani": 1122
+    "predpis": 5593,
+    "pokryte": 2918,
+    "zaznam": 1180,
+    "podani": 1123
   },
   {
     "klic": "escitalopram",
-    "predpis": 6127,
-    "pokryte": 3542,
-    "zaznam": 3316,
-    "podani": 3267
+    "predpis": 6133,
+    "pokryte": 3545,
+    "zaznam": 3319,
+    "podani": 3270
   },
   {
     "klic": "ezetimibe",
-    "predpis": 3771,
-    "pokryte": 1388,
-    "zaznam": 1294,
-    "podani": 1271
+    "predpis": 3772,
+    "pokryte": 1389,
+    "zaznam": 1295,
+    "podani": 1272
   },
   {
     "klic": "famotidine",
-    "predpis": 34213,
-    "pokryte": 17497,
-    "zaznam": 14817,
-    "podani": 14655
+    "predpis": 34219,
+    "pokryte": 17498,
+    "zaznam": 14818,
+    "podani": 14656
   },
   {
     "klic": "fentanyl",
-    "predpis": 28574,
-    "pokryte": 14550,
-    "zaznam": 11155,
-    "podani": 10790
+    "predpis": 28584,
+    "pokryte": 14553,
+    "zaznam": 11158,
+    "podani": 10793
   },
   {
     "klic": "ferric gluconate",
@@ -533,52 +533,52 @@
   },
   {
     "klic": "ferrous sulfate",
-    "predpis": 21977,
-    "pokryte": 8895,
-    "zaznam": 8076,
-    "podani": 7941
+    "predpis": 22405,
+    "pokryte": 9055,
+    "zaznam": 8223,
+    "podani": 8086
   },
   {
     "klic": "fexofenadine",
-    "predpis": 5921,
-    "pokryte": 1493,
-    "zaznam": 1174,
-    "podani": 1139
+    "predpis": 5922,
+    "pokryte": 1494,
+    "zaznam": 1175,
+    "podani": 1140
   },
   {
     "klic": "finasteride",
-    "predpis": 8950,
+    "predpis": 8956,
     "pokryte": 5049,
     "zaznam": 4792,
     "podani": 4713
   },
   {
     "klic": "fluconazole",
-    "predpis": 8965,
+    "predpis": 8967,
     "pokryte": 3839,
     "zaznam": 3306,
     "podani": 3281
   },
   {
     "klic": "fluoxetine",
-    "predpis": 11528,
+    "predpis": 11532,
     "pokryte": 5805,
-    "zaznam": 5327,
-    "podani": 5237
+    "zaznam": 5330,
+    "podani": 5240
   },
   {
     "klic": "fluticasone",
-    "predpis": 26501,
-    "pokryte": 13986,
-    "zaznam": 12179,
-    "podani": 11031
+    "predpis": 26546,
+    "pokryte": 14002,
+    "zaznam": 12190,
+    "podani": 11040
   },
   {
     "klic": "fluticasone-salmeterol",
-    "predpis": 15992,
-    "pokryte": 8412,
-    "zaznam": 7781,
-    "podani": 7442
+    "predpis": 20128,
+    "pokryte": 9831,
+    "zaznam": 9064,
+    "podani": 8659
   },
   {
     "klic": "folic acid",
@@ -596,17 +596,17 @@
   },
   {
     "klic": "gabapentin",
-    "predpis": 46183,
-    "pokryte": 26800,
-    "zaznam": 24875,
-    "podani": 24477
+    "predpis": 46202,
+    "pokryte": 26804,
+    "zaznam": 24882,
+    "podani": 24486
   },
   {
     "klic": "glipizide",
-    "predpis": 3423,
-    "pokryte": 1404,
-    "zaznam": 1138,
-    "podani": 1100
+    "predpis": 4927,
+    "pokryte": 2156,
+    "zaznam": 1781,
+    "podani": 1726
   },
   {
     "klic": "glucagon",
@@ -617,17 +617,17 @@
   },
   {
     "klic": "glycopyrrolate",
-    "predpis": 9067,
-    "pokryte": 3895,
-    "zaznam": 1847,
-    "podani": 1770
+    "predpis": 9588,
+    "pokryte": 4416,
+    "zaznam": 2361,
+    "podani": 2276
   },
   {
     "klic": "guaifenesin",
-    "predpis": 14907,
-    "pokryte": 9275,
-    "zaznam": 7324,
-    "podani": 7231
+    "predpis": 15206,
+    "pokryte": 9281,
+    "zaznam": 7325,
+    "podani": 7232
   },
   {
     "klic": "guaifenesin-codeine",
@@ -638,17 +638,17 @@
   },
   {
     "klic": "guaifenesin-dextromethorphan",
-    "predpis": 4810,
-    "pokryte": 2658,
-    "zaznam": 1895,
-    "podani": 1886
+    "predpis": 4814,
+    "pokryte": 2659,
+    "zaznam": 1896,
+    "podani": 1887
   },
   {
     "klic": "haloperidol",
-    "predpis": 14114,
-    "pokryte": 6804,
-    "zaznam": 4095,
-    "podani": 4003
+    "predpis": 14137,
+    "pokryte": 6809,
+    "zaznam": 4096,
+    "podani": 4004
   },
   {
     "klic": "heparin",
@@ -673,38 +673,38 @@
   },
   {
     "klic": "hydrocodone-acetaminophen",
-    "predpis": 4132,
-    "pokryte": 99,
-    "zaznam": 8,
-    "podani": 8
+    "predpis": 6828,
+    "pokryte": 1870,
+    "zaznam": 1278,
+    "podani": 1264
   },
   {
     "klic": "hydrocortisone",
-    "predpis": 5588,
-    "pokryte": 2882,
-    "zaznam": 1819,
-    "podani": 1754
+    "predpis": 11787,
+    "pokryte": 6006,
+    "zaznam": 4008,
+    "podani": 3816
   },
   {
     "klic": "hydromorphone",
-    "predpis": 85606,
-    "pokryte": 44002,
-    "zaznam": 34852,
-    "podani": 34446
+    "predpis": 85630,
+    "pokryte": 44024,
+    "zaznam": 34874,
+    "podani": 34468
   },
   {
     "klic": "hydroxyzine",
-    "predpis": 8952,
-    "pokryte": 4872,
-    "zaznam": 2854,
-    "podani": 2821
+    "predpis": 8958,
+    "pokryte": 4874,
+    "zaznam": 2855,
+    "podani": 2822
   },
   {
     "klic": "ibuprofen",
-    "predpis": 26474,
-    "pokryte": 11979,
-    "zaznam": 8493,
-    "podani": 8385
+    "predpis": 26932,
+    "pokryte": 12152,
+    "zaznam": 8632,
+    "podani": 8526
   },
   {
     "klic": "influenza vaccine",
@@ -722,52 +722,52 @@
   },
   {
     "klic": "insulin glargine",
-    "predpis": 3412,
-    "pokryte": 3406,
-    "zaznam": 3312,
-    "podani": 2195
+    "predpis": 3616,
+    "pokryte": 3501,
+    "zaznam": 3374,
+    "podani": 2255
   },
   {
     "klic": "insulin human regular",
-    "predpis": 12896,
-    "pokryte": 6381,
-    "zaznam": 4887,
-    "podani": 4683
+    "predpis": 12909,
+    "pokryte": 6389,
+    "zaznam": 4895,
+    "podani": 4691
   },
   {
     "klic": "ipratropium",
-    "predpis": 29283,
-    "pokryte": 9065,
-    "zaznam": 6900,
-    "podani": 6773
+    "predpis": 29335,
+    "pokryte": 9099,
+    "zaznam": 6924,
+    "podani": 6796
   },
   {
     "klic": "ipratropium-albuterol",
-    "predpis": 15182,
-    "pokryte": 14868,
-    "zaznam": 12226,
-    "podani": 12021
+    "predpis": 15758,
+    "pokryte": 15419,
+    "zaznam": 12511,
+    "podani": 12290
   },
   {
     "klic": "isosorbide dinitrate",
-    "predpis": 3958,
-    "pokryte": 2647,
-    "zaznam": 2483,
-    "podani": 2458
+    "predpis": 4036,
+    "pokryte": 2676,
+    "zaznam": 2508,
+    "podani": 2480
   },
   {
     "klic": "isosorbide mononitrate",
-    "predpis": 12376,
-    "pokryte": 6028,
-    "zaznam": 5413,
-    "podani": 5288
+    "predpis": 12998,
+    "pokryte": 6335,
+    "zaznam": 5717,
+    "podani": 5592
   },
   {
     "klic": "ketorolac",
-    "predpis": 25760,
-    "pokryte": 14229,
-    "zaznam": 12467,
-    "podani": 12325
+    "predpis": 25966,
+    "pokryte": 14429,
+    "zaznam": 12656,
+    "podani": 12505
   },
   {
     "klic": "labetalol",
@@ -778,94 +778,94 @@
   },
   {
     "klic": "lactulose",
-    "predpis": 24447,
-    "pokryte": 11935,
-    "zaznam": 9779,
-    "podani": 9342
+    "predpis": 24765,
+    "pokryte": 12045,
+    "zaznam": 9849,
+    "podani": 9407
   },
   {
     "klic": "lamotrigine",
-    "predpis": 6559,
-    "pokryte": 3250,
-    "zaznam": 2887,
-    "podani": 2854
+    "predpis": 6711,
+    "pokryte": 3328,
+    "zaznam": 2968,
+    "podani": 2938
   },
   {
     "klic": "lansoprazole",
-    "predpis": 8152,
-    "pokryte": 3753,
-    "zaznam": 3314,
-    "podani": 3250
+    "predpis": 8190,
+    "pokryte": 3766,
+    "zaznam": 3327,
+    "podani": 3263
   },
   {
     "klic": "latanoprost",
-    "predpis": 9208,
-    "pokryte": 4998,
-    "zaznam": 4573,
-    "podani": 4376
+    "predpis": 9234,
+    "pokryte": 5007,
+    "zaznam": 4586,
+    "podani": 4389
   },
   {
     "klic": "levetiracetam",
-    "predpis": 16805,
-    "pokryte": 9108,
-    "zaznam": 8481,
-    "podani": 8449
+    "predpis": 17227,
+    "pokryte": 9328,
+    "zaznam": 8729,
+    "podani": 8700
   },
   {
     "klic": "levofloxacin",
-    "predpis": 19682,
-    "pokryte": 7356,
-    "zaznam": 6189,
-    "podani": 6129
+    "predpis": 19683,
+    "pokryte": 7357,
+    "zaznam": 6190,
+    "podani": 6130
   },
   {
     "klic": "levothyroxine",
-    "predpis": 46170,
-    "pokryte": 23596,
-    "zaznam": 22257,
-    "podani": 22109
+    "predpis": 46222,
+    "pokryte": 23629,
+    "zaznam": 22301,
+    "podani": 22162
   },
   {
     "klic": "lidocaine",
-    "predpis": 65329,
-    "pokryte": 42773,
-    "zaznam": 30575,
-    "podani": 25263
+    "predpis": 68540,
+    "pokryte": 44296,
+    "zaznam": 31674,
+    "podani": 26296
   },
   {
     "klic": "lisinopril",
-    "predpis": 58520,
-    "pokryte": 25757,
-    "zaznam": 23132,
-    "podani": 22488
+    "predpis": 58522,
+    "pokryte": 25758,
+    "zaznam": 23133,
+    "podani": 22489
   },
   {
     "klic": "loperamide",
-    "predpis": 9810,
+    "predpis": 9814,
     "pokryte": 5425,
     "zaznam": 3820,
     "podani": 3780
   },
   {
     "klic": "loratadine",
-    "predpis": 4817,
-    "pokryte": 3914,
+    "predpis": 4907,
+    "pokryte": 3919,
     "zaznam": 3358,
     "podani": 3258
   },
   {
     "klic": "lorazepam",
-    "predpis": 87093,
-    "pokryte": 41571,
+    "predpis": 87097,
+    "pokryte": 41575,
     "zaznam": 29760,
     "podani": 29316
   },
   {
     "klic": "losartan",
-    "predpis": 15601,
-    "pokryte": 10077,
-    "zaznam": 9261,
-    "podani": 9041
+    "predpis": 15608,
+    "pokryte": 10081,
+    "zaznam": 9263,
+    "podani": 9043
   },
   {
     "klic": "magnesium citrate",
@@ -876,7 +876,7 @@
   },
   {
     "klic": "magnesium hydroxide",
-    "predpis": 33482,
+    "predpis": 33483,
     "pokryte": 13012,
     "zaznam": 5989,
     "podani": 5696
@@ -892,12 +892,12 @@
     "klic": "magnesium sulfate",
     "predpis": 109012,
     "pokryte": 58374,
-    "zaznam": 46232,
-    "podani": 42546
+    "zaznam": 46233,
+    "podani": 42547
   },
   {
     "klic": "menthol",
-    "predpis": 5322,
+    "predpis": 5324,
     "pokryte": 125,
     "zaznam": 4,
     "podani": 4
@@ -918,28 +918,28 @@
   },
   {
     "klic": "metformin",
-    "predpis": 10274,
-    "pokryte": 4750,
-    "zaznam": 3891,
-    "podani": 3762
+    "predpis": 11854,
+    "pokryte": 5761,
+    "zaznam": 4749,
+    "podani": 4574
   },
   {
     "klic": "methadone",
-    "predpis": 5290,
-    "pokryte": 2494,
-    "zaznam": 2300,
-    "podani": 2285
+    "predpis": 5387,
+    "pokryte": 2590,
+    "zaznam": 2394,
+    "podani": 2381
   },
   {
     "klic": "methylprednisolone",
-    "predpis": 9927,
-    "pokryte": 4681,
-    "zaznam": 3916,
-    "podani": 3877
+    "predpis": 10754,
+    "pokryte": 5147,
+    "zaznam": 4347,
+    "podani": 4302
   },
   {
     "klic": "metoclopramide",
-    "predpis": 23257,
+    "predpis": 23258,
     "pokryte": 9583,
     "zaznam": 7354,
     "podani": 7280
@@ -953,24 +953,24 @@
   },
   {
     "klic": "metoprolol",
-    "predpis": 98844,
-    "pokryte": 47062,
-    "zaznam": 43776,
-    "podani": 43105
+    "predpis": 101029,
+    "pokryte": 47099,
+    "zaznam": 43783,
+    "podani": 43113
   },
   {
     "klic": "metronidazole",
-    "predpis": 35011,
-    "pokryte": 17627,
-    "zaznam": 15831,
-    "podani": 15738
+    "predpis": 35289,
+    "pokryte": 17756,
+    "zaznam": 15918,
+    "podani": 15806
   },
   {
     "klic": "miconazole",
-    "predpis": 9013,
-    "pokryte": 4039,
-    "zaznam": 2768,
-    "podani": 2715
+    "predpis": 10612,
+    "pokryte": 4803,
+    "zaznam": 3430,
+    "podani": 3339
   },
   {
     "klic": "midazolam",
@@ -981,52 +981,52 @@
   },
   {
     "klic": "midodrine",
-    "predpis": 4949,
-    "pokryte": 3074,
-    "zaznam": 2836,
-    "podani": 2785
+    "predpis": 4953,
+    "pokryte": 3078,
+    "zaznam": 2840,
+    "podani": 2789
   },
   {
     "klic": "mirtazapine",
-    "predpis": 12804,
+    "predpis": 12805,
     "pokryte": 6734,
     "zaznam": 5799,
     "podani": 5642
   },
   {
     "klic": "montelukast",
-    "predpis": 7979,
+    "predpis": 7980,
     "pokryte": 4298,
     "zaznam": 3998,
     "podani": 3940
   },
   {
     "klic": "morphine",
-    "predpis": 76300,
-    "pokryte": 30797,
-    "zaznam": 20055,
-    "podani": 19513
+    "predpis": 76964,
+    "pokryte": 31106,
+    "zaznam": 20300,
+    "podani": 19748
   },
   {
     "klic": "multivitamins",
-    "predpis": 65433,
-    "pokryte": 32393,
-    "zaznam": 30199,
-    "podani": 29628
+    "predpis": 67778,
+    "pokryte": 33307,
+    "zaznam": 31067,
+    "podani": 30501
   },
   {
     "klic": "mupirocin",
-    "predpis": 4472,
-    "pokryte": 4244,
-    "zaznam": 3982,
-    "podani": 3899
+    "predpis": 6938,
+    "pokryte": 4393,
+    "zaznam": 4053,
+    "podani": 3970
   },
   {
     "klic": "mycophenolic acid",
-    "predpis": 6736,
-    "pokryte": 3263,
-    "zaznam": 3068,
-    "podani": 3055
+    "predpis": 7764,
+    "pokryte": 4004,
+    "zaznam": 3812,
+    "podani": 3799
   },
   {
     "klic": "nadolol",
@@ -1037,38 +1037,38 @@
   },
   {
     "klic": "naloxone",
-    "predpis": 4432,
-    "pokryte": 2734,
-    "zaznam": 818,
-    "podani": 639
+    "predpis": 4579,
+    "pokryte": 2744,
+    "zaznam": 821,
+    "podani": 641
   },
   {
     "klic": "naproxen",
-    "predpis": 3665,
-    "pokryte": 1425,
-    "zaznam": 1053,
-    "podani": 1034
+    "predpis": 3667,
+    "pokryte": 1426,
+    "zaznam": 1054,
+    "podani": 1035
   },
   {
     "klic": "neomycin-polymyxin b-bacitracin",
-    "predpis": 4135,
-    "pokryte": 2751,
-    "zaznam": 888,
-    "podani": 679
+    "predpis": 4149,
+    "pokryte": 2754,
+    "zaznam": 891,
+    "podani": 682
   },
   {
     "klic": "neostigmine",
-    "predpis": 5710,
-    "pokryte": 1379,
-    "zaznam": 390,
-    "podani": 354
+    "predpis": 6242,
+    "pokryte": 1911,
+    "zaznam": 912,
+    "podani": 867
   },
   {
     "klic": "nicardipine",
-    "predpis": 4950,
-    "pokryte": 3081,
-    "zaznam": 2353,
-    "podani": 1846
+    "predpis": 5017,
+    "pokryte": 3095,
+    "zaznam": 2365,
+    "podani": 1858
   },
   {
     "klic": "nicotine",
@@ -1079,31 +1079,31 @@
   },
   {
     "klic": "nifedipine",
-    "predpis": 4972,
-    "pokryte": 1432,
-    "zaznam": 1249,
-    "podani": 1216
+    "predpis": 6544,
+    "pokryte": 2562,
+    "zaznam": 2330,
+    "podani": 2266
   },
   {
     "klic": "nitroglycerin",
-    "predpis": 24975,
-    "pokryte": 11352,
-    "zaznam": 6890,
-    "podani": 5331
+    "predpis": 25924,
+    "pokryte": 11678,
+    "zaznam": 7173,
+    "podani": 5605
   },
   {
     "klic": "norepinephrine",
-    "predpis": 12476,
-    "pokryte": 7352,
-    "zaznam": 5804,
-    "podani": 5415
+    "predpis": 12478,
+    "pokryte": 7354,
+    "zaznam": 5806,
+    "podani": 5418
   },
   {
     "klic": "nystatin",
-    "predpis": 9190,
-    "pokryte": 4161,
-    "zaznam": 3373,
-    "podani": 3329
+    "predpis": 12250,
+    "pokryte": 5979,
+    "zaznam": 4843,
+    "podani": 4733
   },
   {
     "klic": "octreotide",
@@ -1121,87 +1121,87 @@
   },
   {
     "klic": "omega-3 fatty acids",
-    "predpis": 5080,
-    "pokryte": 1968,
-    "zaznam": 1765,
-    "podani": 1660
+    "predpis": 5095,
+    "pokryte": 1970,
+    "zaznam": 1767,
+    "podani": 1662
   },
   {
     "klic": "omeprazole",
-    "predpis": 73400,
+    "predpis": 73419,
     "pokryte": 37852,
     "zaznam": 34351,
     "podani": 33577
   },
   {
     "klic": "ondansetron",
-    "predpis": 138848,
-    "pokryte": 71927,
-    "zaznam": 39581,
-    "podani": 39148
+    "predpis": 138859,
+    "pokryte": 71928,
+    "zaznam": 39585,
+    "podani": 39152
   },
   {
     "klic": "oxybutynin",
-    "predpis": 4388,
-    "pokryte": 2239,
+    "predpis": 4391,
+    "pokryte": 2240,
     "zaznam": 1931,
     "podani": 1903
   },
   {
     "klic": "oxycodone",
-    "predpis": 116016,
-    "pokryte": 68291,
-    "zaznam": 54565,
-    "podani": 54133
+    "predpis": 116024,
+    "pokryte": 68296,
+    "zaznam": 54568,
+    "podani": 54136
   },
   {
     "klic": "oxycodone-acetaminophen",
-    "predpis": 25764,
-    "pokryte": 3532,
-    "zaznam": 1544,
-    "podani": 1537
+    "predpis": 27602,
+    "pokryte": 3695,
+    "zaznam": 1631,
+    "podani": 1624
   },
   {
     "klic": "pancrelipase",
-    "predpis": 3557,
-    "pokryte": 2500,
-    "zaznam": 2307,
-    "podani": 2192
+    "predpis": 3631,
+    "pokryte": 2540,
+    "zaznam": 2348,
+    "podani": 2236
   },
   {
     "klic": "pantoprazole",
-    "predpis": 75769,
-    "pokryte": 33260,
-    "zaznam": 30406,
-    "podani": 30083
+    "predpis": 75770,
+    "pokryte": 33261,
+    "zaznam": 30407,
+    "podani": 30084
   },
   {
     "klic": "paroxetine",
-    "predpis": 5560,
-    "pokryte": 2351,
-    "zaznam": 2162,
-    "podani": 2141
+    "predpis": 5576,
+    "pokryte": 2352,
+    "zaznam": 2163,
+    "podani": 2142
   },
   {
     "klic": "phenol",
-    "predpis": 6054,
+    "predpis": 6055,
     "pokryte": 3890,
     "zaznam": 2384,
     "podani": 2378
   },
   {
     "klic": "phenylephrine",
-    "predpis": 18683,
-    "pokryte": 9501,
-    "zaznam": 7093,
-    "podani": 5532
+    "predpis": 18850,
+    "pokryte": 9574,
+    "zaznam": 7141,
+    "podani": 5575
   },
   {
     "klic": "phytonadione",
-    "predpis": 14013,
-    "pokryte": 7262,
-    "zaznam": 6331,
-    "podani": 6305
+    "predpis": 14018,
+    "pokryte": 7265,
+    "zaznam": 6334,
+    "podani": 6308
   },
   {
     "klic": "piperacillin-tazobactam",
@@ -1219,10 +1219,10 @@
   },
   {
     "klic": "polyethylene glycol",
-    "predpis": 64431,
-    "pokryte": 42682,
-    "zaznam": 30155,
-    "podani": 27868
+    "predpis": 64656,
+    "pokryte": 42691,
+    "zaznam": 30157,
+    "podani": 27870
   },
   {
     "klic": "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid",
@@ -1233,7 +1233,7 @@
   },
   {
     "klic": "potassium chloride",
-    "predpis": 118966,
+    "predpis": 118969,
     "pokryte": 60064,
     "zaznam": 49128,
     "podani": 45035
@@ -1261,31 +1261,31 @@
   },
   {
     "klic": "prednisone",
-    "predpis": 34416,
-    "pokryte": 17144,
-    "zaznam": 15850,
-    "podani": 15745
+    "predpis": 34417,
+    "pokryte": 17145,
+    "zaznam": 15851,
+    "podani": 15746
   },
   {
     "klic": "pregabalin",
-    "predpis": 6887,
-    "pokryte": 4741,
-    "zaznam": 4520,
-    "podani": 4353
+    "predpis": 7130,
+    "pokryte": 4744,
+    "zaznam": 4522,
+    "podani": 4355
   },
   {
     "klic": "prochlorperazine",
-    "predpis": 24763,
-    "pokryte": 9700,
+    "predpis": 24765,
+    "pokryte": 9701,
     "zaznam": 5023,
     "podani": 4974
   },
   {
     "klic": "promethazine",
-    "predpis": 7142,
-    "pokryte": 2903,
-    "zaznam": 1815,
-    "podani": 1783
+    "predpis": 7962,
+    "pokryte": 2915,
+    "zaznam": 1816,
+    "podani": 1784
   },
   {
     "klic": "propofol",
@@ -1296,57 +1296,57 @@
   },
   {
     "klic": "quetiapine",
-    "predpis": 16890,
-    "pokryte": 8910,
-    "zaznam": 7247,
-    "podani": 7094
+    "predpis": 17434,
+    "pokryte": 9097,
+    "zaznam": 7425,
+    "podani": 7269
   },
   {
     "klic": "ramelteon",
-    "predpis": 12450,
-    "pokryte": 12383,
-    "zaznam": 9499,
-    "podani": 9352
+    "predpis": 12460,
+    "pokryte": 12385,
+    "zaznam": 9501,
+    "podani": 9354
   },
   {
     "klic": "ranitidine",
-    "predpis": 28591,
-    "pokryte": 13952,
-    "zaznam": 12351,
-    "podani": 12161
+    "predpis": 29735,
+    "pokryte": 14469,
+    "zaznam": 12770,
+    "podani": 12573
   },
   {
     "klic": "rifaximin",
-    "predpis": 7429,
-    "pokryte": 4275,
-    "zaznam": 4112,
-    "podani": 4085
+    "predpis": 7430,
+    "pokryte": 4276,
+    "zaznam": 4113,
+    "podani": 4086
   },
   {
     "klic": "risperidone",
-    "predpis": 4835,
-    "pokryte": 2119,
-    "zaznam": 1608,
-    "podani": 1554
+    "predpis": 5085,
+    "pokryte": 2232,
+    "zaznam": 1697,
+    "podani": 1639
   },
   {
     "klic": "rivaroxaban",
-    "predpis": 4173,
-    "pokryte": 3768,
-    "zaznam": 3382,
-    "podani": 3349
+    "predpis": 4180,
+    "pokryte": 3772,
+    "zaznam": 3385,
+    "podani": 3352
   },
   {
     "klic": "rosuvastatin",
-    "predpis": 10533,
-    "pokryte": 5976,
-    "zaznam": 5336,
-    "podani": 5246
+    "predpis": 10541,
+    "pokryte": 5979,
+    "zaznam": 5340,
+    "podani": 5250
   },
   {
     "klic": "scopolamine",
-    "predpis": 6215,
-    "pokryte": 3833,
+    "predpis": 6257,
+    "pokryte": 3834,
     "zaznam": 3204,
     "podani": 3069
   },
@@ -1361,36 +1361,36 @@
     "klic": "sertraline",
     "predpis": 15934,
     "pokryte": 9029,
-    "zaznam": 8293,
-    "podani": 8172
+    "zaznam": 8295,
+    "podani": 8174
   },
   {
     "klic": "sevelamer",
-    "predpis": 7466,
-    "pokryte": 4675,
-    "zaznam": 4424,
-    "podani": 4269
+    "predpis": 8912,
+    "pokryte": 4691,
+    "zaznam": 4429,
+    "podani": 4274
   },
   {
     "klic": "simethicone",
-    "predpis": 19661,
-    "pokryte": 11527,
-    "zaznam": 7883,
-    "podani": 7836
+    "predpis": 19663,
+    "pokryte": 11529,
+    "zaznam": 7885,
+    "podani": 7838
   },
   {
     "klic": "simvastatin",
-    "predpis": 40414,
+    "predpis": 40415,
     "pokryte": 13194,
     "zaznam": 11105,
     "podani": 10920
   },
   {
     "klic": "sodium bicarbonate",
-    "predpis": 15674,
-    "pokryte": 6073,
-    "zaznam": 5254,
-    "podani": 5163
+    "predpis": 15690,
+    "pokryte": 6074,
+    "zaznam": 5255,
+    "podani": 5164
   },
   {
     "klic": "sodium chloride",
@@ -1408,10 +1408,10 @@
   },
   {
     "klic": "sodium polystyrene sulfonate",
-    "predpis": 6139,
-    "pokryte": 2091,
-    "zaznam": 1702,
-    "podani": 1577
+    "predpis": 6141,
+    "pokryte": 2092,
+    "zaznam": 1703,
+    "podani": 1579
   },
   {
     "klic": "spironolactone",
@@ -1422,45 +1422,45 @@
   },
   {
     "klic": "sucralfate",
-    "predpis": 7919,
-    "pokryte": 3918,
-    "zaznam": 3580,
-    "podani": 3501
+    "predpis": 7973,
+    "pokryte": 3956,
+    "zaznam": 3615,
+    "podani": 3534
   },
   {
     "klic": "sulfamethoxazole-trimethoprim",
-    "predpis": 21998,
-    "pokryte": 10005,
-    "zaznam": 8638,
-    "podani": 8550
+    "predpis": 22223,
+    "pokryte": 10160,
+    "zaznam": 8774,
+    "podani": 8686
   },
   {
     "klic": "tacrolimus",
-    "predpis": 8017,
-    "pokryte": 4334,
-    "zaznam": 4134,
-    "podani": 4121
+    "predpis": 8169,
+    "pokryte": 4407,
+    "zaznam": 4211,
+    "podani": 4200
   },
   {
     "klic": "tamsulosin",
-    "predpis": 23877,
-    "pokryte": 15018,
-    "zaznam": 13769,
-    "podani": 13487
+    "predpis": 23880,
+    "pokryte": 15019,
+    "zaznam": 13770,
+    "podani": 13489
   },
   {
     "klic": "thiamine",
-    "predpis": 23132,
+    "predpis": 23133,
     "pokryte": 13009,
     "zaznam": 11970,
     "podani": 11868
   },
   {
     "klic": "timolol",
-    "predpis": 3517,
-    "pokryte": 1819,
-    "zaznam": 1710,
-    "podani": 1673
+    "predpis": 4419,
+    "pokryte": 2188,
+    "zaznam": 2056,
+    "podani": 2011
   },
   {
     "klic": "tiotropium",
@@ -1471,17 +1471,17 @@
   },
   {
     "klic": "tizanidine",
-    "predpis": 4465,
-    "pokryte": 2328,
+    "predpis": 4662,
+    "pokryte": 2334,
     "zaznam": 1926,
     "podani": 1896
   },
   {
     "klic": "topiramate",
-    "predpis": 4417,
-    "pokryte": 2283,
-    "zaznam": 2050,
-    "podani": 2010
+    "predpis": 4431,
+    "pokryte": 2286,
+    "zaznam": 2054,
+    "podani": 2014
   },
   {
     "klic": "torsemide",
@@ -1515,8 +1515,8 @@
     "klic": "ursodiol",
     "predpis": 5771,
     "pokryte": 2649,
-    "zaznam": 2483,
-    "podani": 2466
+    "zaznam": 2485,
+    "podani": 2469
   },
   {
     "klic": "valsartan",
@@ -1527,10 +1527,10 @@
   },
   {
     "klic": "vancomycin",
-    "predpis": 70207,
-    "pokryte": 35680,
-    "zaznam": 31282,
-    "podani": 30965
+    "predpis": 70232,
+    "pokryte": 35698,
+    "zaznam": 31300,
+    "podani": 30985
   },
   {
     "klic": "vasopressin",
@@ -1541,10 +1541,10 @@
   },
   {
     "klic": "venlafaxine",
-    "predpis": 6182,
-    "pokryte": 3147,
-    "zaznam": 2827,
-    "podani": 2777
+    "predpis": 7700,
+    "pokryte": 3832,
+    "zaznam": 3485,
+    "podani": 3439
   },
   {
     "klic": "vitamin b complex-vitamin c-folic acid",
@@ -1555,23 +1555,23 @@
   },
   {
     "klic": "vitamin d",
-    "predpis": 52422,
-    "pokryte": 27319,
-    "zaznam": 25247,
-    "podani": 24852
+    "predpis": 52478,
+    "pokryte": 27362,
+    "zaznam": 25287,
+    "podani": 24895
   },
   {
     "klic": "warfarin",
-    "predpis": 36937,
-    "pokryte": 16166,
-    "zaznam": 14645,
-    "podani": 14563
+    "predpis": 36941,
+    "pokryte": 16168,
+    "zaznam": 14646,
+    "podani": 14564
   },
   {
     "klic": "zolpidem",
-    "predpis": 17973,
-    "pokryte": 4681,
-    "zaznam": 3449,
-    "podani": 3372
+    "predpis": 17988,
+    "pokryte": 4684,
+    "zaznam": 3455,
+    "podani": 3378
   }
 ]
