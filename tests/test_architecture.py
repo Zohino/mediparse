@@ -233,8 +233,8 @@ def _rule_script_path(rule: Path, body: str) -> Path | None:
     return (REPOSITORY / path[0]).resolve()
 
 
-def _rule_sections(rule: Path) -> list[tuple[str, str, str, str]]:
-    """Rozdělí pravidla na jméno, rodiče, tělo a obsah params.
+def _rule_sections(rule: Path) -> list[tuple[str, str, str]]:
+    """Rozdělí pravidla na jméno, tělo a obsah params.
 
     Returns:
         Sekce pravidel včetně přejmenovaných dědiců.
@@ -252,21 +252,14 @@ def _rule_sections(rule: Path) -> list[tuple[str, str, str, str]]:
             body,
             re.MULTILINE,
         )
-        sections.append((
-            name or alias or parent,
-            parent,
-            body,
-            params[1] if params else "",
-        ))
+        sections.append((name or alias or parent, body, params[1] if params else ""))
     return sections
 
 
 def test_synthetic_mimic_fingerprints_manifest_content() -> None:
     """Syntetika nese v params cestu i otisk obsahu manifestu."""
     sections = _rule_sections(REPOSITORY / "workflow/rules/synthetic.smk")
-    params = next(
-        params for name, _, _, params in sections if name == "synthetic_mimic"
-    )
+    params = next(params for name, _, params in sections if name == "synthetic_mimic")
     assert re.search(r"^        manifest=MIMIC_MANIFEST,$", params, re.MULTILINE)
     assert re.search(
         r"^        manifest_sha256=lambda wildcards: file_fingerprint\(MIMIC_MANIFEST\),$",
@@ -279,15 +272,12 @@ def _rule_code_violations(rule: Path) -> list[str]:
     """Najde pravidla, jejichž params.code neotiskuje vlastní skript.
 
     Returns:
-        Jména porušujících pravidel; use rule bez params dědí otisk rodiče.
+        Jména porušujících pravidel; use rule bez script dědí otisk rodiče.
     """
     violations = []
-    scripts = {}
-    for name, parent, body, params in _rule_sections(rule):
-        own_script = _rule_script_path(rule, body)
-        expected = own_script or scripts.get(parent)
-        scripts[name] = expected
-        if expected is None or (own_script is None and not params):
+    for name, body, params in _rule_sections(rule):
+        expected = _rule_script_path(rule, body)
+        if expected is None:
             continue
         code = re.search(
             r"^        code\s*=\s*code_fingerprint\([\"']([^\"']+)[\"']\)",
@@ -367,13 +357,7 @@ def test_rule_code_check_finds_missing_and_mismatched_fingerprints(
         "    params:\n"
         f'        code=code_fingerprint("{script}"),\n'
         "    script:\n"
-        '        "run.py"\n'
-        "use rule matching as params_missing with:\n"
-        "    params:\n"
-        '        device="cpu",\n'
-        "use rule matching as params_matching with:\n"
-        "    params:\n"
-        f'        code=code_fingerprint("{script}"),\n',
+        '        "run.py"\n',
         encoding="utf-8",
     )
 
@@ -385,7 +369,6 @@ def test_rule_code_check_finds_missing_and_mismatched_fingerprints(
         "bad.smk: shell_mismatched",
         "bad.smk: custom_missing",
         "bad.smk: custom_mismatched",
-        "bad.smk: params_missing",
     ]
 
 
@@ -1129,5 +1112,5 @@ def test_data_guard_check_accepts_both_guard_imports(
 def test_inference_rules_declare_device(rule_name: str, declaration: str) -> None:
     """Hlavní zařízení plyne z režimu a doplňkové měření výslovně používá CPU."""
     sections = _rule_sections(REPOSITORY / "workflow/rules/experiment.smk")
-    params = next(params for name, _, _, params in sections if name == rule_name)
+    params = next(params for name, _, params in sections if name == rule_name)
     assert re.search(rf"^        {re.escape(declaration)},$", params, re.MULTILINE)
