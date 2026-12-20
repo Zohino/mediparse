@@ -10,6 +10,7 @@ raise SystemExit(
             experiment=Path(snakemake.output.pareto).parent,
             results=Path("results"),
             rows=dict(snakemake.params.rows),
+            cpu_rows=frozenset(snakemake.params.cpu_rows),
             folds=tuple(snakemake.params.folds),
             cost_model=Path(snakemake.input.cost_model),
             rule=Path(snakemake.input.rule),

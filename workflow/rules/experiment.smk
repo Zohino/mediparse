@@ -166,6 +166,7 @@ rule pareto_table:
         "<logs>/experiment/pareto_table.log",
     params:
         rows=RUNS,
+        cpu_rows=GPU_ROWS,
         folds=FOLDS,
         code=code_fingerprint("workflow/scripts/pareto_table.py"),
     script:

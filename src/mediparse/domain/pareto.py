@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 
     from mediparse.domain.identity import Fold, RowId, StageName
     from mediparse.domain.matrix import Ablation
+    from mediparse.domain.representation import Device
     from mediparse.domain.total_cost import BreakEven
 
 
@@ -71,6 +72,7 @@ class CostFold:
     row_id: RowId
     ablation: Ablation | None
     fold: Fold
+    device: Device
     evaluation_manifest_sha256: str
     metrics_sha256: str
     dataset_sha256: str

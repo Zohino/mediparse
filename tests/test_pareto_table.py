@@ -10,7 +10,12 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from mediparse.application.pareto_table import FoldMeasurements, ParetoRow, ParetoTable
+from mediparse.application.pareto_table import (
+    FoldMeasurements,
+    InferenceMeasurement,
+    ParetoRow,
+    ParetoTable,
+)
 from mediparse.application.run_table import EvaluatedRow
 from mediparse.domain.costs import (
     BatchThroughput,
@@ -26,6 +31,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.measurement import StepBenchmark
 from mediparse.domain.pareto import CostFold, ParetoRecord
+from mediparse.domain.representation import Device
 from mediparse.domain.total_cost import BreakEven, CostModel
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.pareto_table import ParetoTablePaths, run
@@ -33,7 +39,10 @@ from mediparse.infrastructure.cost_folds import COST_FOLDS_SCHEMA, ParquetCostFo
 from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.json_file import write_model
-from mediparse.infrastructure.measurement_files import load_inference_costs
+from mediparse.infrastructure.measurement_files import (
+    load_inference_costs,
+    load_inference_manifest,
+)
 from mediparse.infrastructure.metrics_table import ParquetMetricsTable
 from mediparse.infrastructure.pareto_table import PARETO_SCHEMA, ParquetParetoTable
 from mediparse.infrastructure.run_manifest_file import load_stage_tuning_manifest
@@ -152,6 +161,7 @@ def pareto_row() -> ParetoRow:
                 FixedInput(
                     StepBenchmark(seconds=10, cpu_seconds=5, max_rss_mb=(200, 400)[k])
                 ),
+                None,
             )
         )
     evaluation = evaluation_manifest()
@@ -547,6 +557,7 @@ COST_FOLDS_FIXTURE_ROWS = tuple(
         row_id="smoketest",
         ablation=None,
         fold=k,
+        device="cuda",
         evaluation_manifest_sha256="a" * 64,
         metrics_sha256="c" * 64,
         dataset_sha256="b" * 64,
@@ -567,6 +578,7 @@ COST_FOLDS_FIXTURE_ROWS += (
     replace(
         COST_FOLDS_FIXTURE_ROWS[0],
         row_id="other",
+        device="cpu",
         ablation=Ablation.STRIP,
         inference_notes_per_second=None,
         inference_joules_per_note=None,
@@ -574,6 +586,21 @@ COST_FOLDS_FIXTURE_ROWS += (
         inference_cost_czk_per_note_max_cpu_power=None,
         inference_cost_czk_per_note_min_price=None,
         inference_cost_czk_per_note_max_price=None,
+    ),
+)
+
+COST_FOLDS_FIXTURE_ROWS += (
+    replace(
+        COST_FOLDS_FIXTURE_ROWS[0],
+        device="cpu",
+        inference_latency_p50_seconds=0.005,
+        inference_latency_p95_seconds=0.008,
+        inference_notes_per_second=500.0,
+        inference_joules_per_note=0.1225,
+        inference_cost_czk_per_note=2.381944e-7,
+        inference_cost_czk_per_note_max_cpu_power=4.083333e-7,
+        inference_cost_czk_per_note_min_price=1.225e-7,
+        inference_cost_czk_per_note_max_price=3.675e-7,
     ),
 )
 
@@ -610,6 +637,7 @@ def test_pareto_schema_nullability_matches_record(
             "StageName": StageName,
             "BreakEven": BreakEven,
             "Ablation": Ablation,
+            "Device": Device,
         },
     )
     assert {f.name for f in schema if f.nullable} == {
@@ -684,6 +712,7 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
         experiment=experiment,
         results=root,
         rows={"smoketest": "classical"},
+        cpu_rows=frozenset(),
         folds=(0, 1),
         rule=rule,
         cost_model=cost_model,
@@ -1024,3 +1053,145 @@ def test_empty_metrics_refuse_both_writes() -> None:
         step.run()
     sink.write.assert_not_called()
     fold_write(step).assert_not_called()
+
+
+def cpu_inference(fold: FoldMeasurements) -> InferenceMeasurement:
+    """Sestaví měření CPU s hodnotami ručního orákula briefu.
+
+    Returns:
+        Náklady a manifest navázané na původní trénink.
+    """
+    costs = fold.inference_costs.read().value
+    costs = costs.model_copy(
+        update={
+            "device": "cpu",
+            "batch": BatchThroughput(notes=1000, seconds=2.0, cpu_seconds=40.0),
+            "latency": Latency(samples=1000, p50_seconds=0.005, p95_seconds=0.008),
+            "gpu": costs.gpu.model_copy(
+                update={"devices": (gpu_usage(10.0, device=costs.hardware.gpus[0]),)}
+            ),
+        }
+    )
+    return InferenceMeasurement(
+        FixedInput(costs, source="cpu-costs"),
+        FixedInput(fold.inference_manifest.read().value, source="cpu-manifest"),
+    )
+
+
+def test_cpu_inference_adds_cost_folds_only() -> None:
+    """Doplňkové CPU má vlastní cenu a zachová hlavní Pareto záznam."""
+    row = pareto_row()
+    original, _ = pareto_step(row)
+    expected = original.run()
+    first = replace(row.folds[0], cpu_inference=cpu_inference(row.folds[0]))
+    step, _ = pareto_step(replace(row, folds=(first, row.folds[1])))
+
+    assert step.run() == expected
+    assert expected[0].inference_joules_per_note == pytest.approx(0.265)
+    records = fold_write(step).call_args.args[0]
+    assert [(r.row_id, r.fold, r.device) for r in records] == [
+        ("smoketest", 0, "cuda"),
+        ("smoketest", 0, "cpu"),
+        ("smoketest", 1, "cuda"),
+    ]
+    cpu = records[1]
+    assert cpu.inference_joules_per_note == pytest.approx(0.1225)
+    assert cpu.inference_cost_czk_per_note == pytest.approx(2.381944e-7)
+    assert cpu.inference_cost_czk_per_note_max_cpu_power == pytest.approx(4.083333e-7)
+    assert cpu.inference_cost_czk_per_note_min_price == pytest.approx(1.225e-7)
+    assert cpu.inference_cost_czk_per_note_max_price == pytest.approx(3.675e-7)
+    assert cpu.inference_notes_per_second == 500
+
+
+def test_cpu_inference_on_main_device_is_refused() -> None:
+    """Dvě měření stejného zařízení by porušila klíč foldů."""
+    row = pareto_row()
+    first = row.folds[0]
+    duplicate = InferenceMeasurement(first.inference_costs, first.inference_manifest)
+    step, sink = pareto_step(
+        replace(row, folds=(replace(first, cpu_inference=duplicate), row.folds[1]))
+    )
+    with pytest.raises(InvalidInputError, match="inference-costs-0"):
+        step.run()
+    sink.write.assert_not_called()
+    fold_write(step).assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("target", "field", "source"),
+    [
+        ("costs", "training_manifest_sha256", "cpu-costs"),
+        ("manifest", "training_manifest_sha256", "cpu-manifest"),
+        ("manifest", "decision_rule_sha256", "cpu-manifest"),
+    ],
+)
+def test_cpu_inference_refuses_foreign_lineage(
+    target: str, field: str, source: str
+) -> None:
+    """Cizí trénink či pravidlo měření CPU odmítne před oběma zápisy."""
+    row = pareto_row()
+    first = row.folds[0]
+    cpu = cpu_inference(first)
+    loaded = getattr(cpu, target).read()
+    cpu = replace(
+        cpu,
+        **{
+            target: FixedInput(
+                loaded.value.model_copy(update={field: "0" * 64}), source=source
+            )
+        },
+    )
+    step, sink = pareto_step(
+        replace(row, folds=(replace(first, cpu_inference=cpu), row.folds[1]))
+    )
+    with pytest.raises(InvalidInputError, match=source):
+        step.run()
+    sink.write.assert_not_called()
+    fold_write(step).assert_not_called()
+
+
+@pytest.mark.parametrize("include_cpu", [True, False])
+def test_entrypoint_reads_cpu_inference_of_listed_rows(
+    tmp_path: Path, *, include_cpu: bool
+) -> None:
+    """Jen vyjmenované řádky přidají měření CPU; Pareto zůstane jediný."""
+    paths = write_pareto_inputs(tmp_path)
+    for k, fold in enumerate(pareto_row().folds):
+        cpu = cpu_inference(fold)
+        root = paths.experiment / f"smoketest/fold-{k}"
+        costs = load_inference_costs(root / "inference_costs.json")
+        write_model(
+            root / "inference_costs_cpu.json",
+            cpu.costs.read().value.model_copy(
+                update={"training_manifest_sha256": costs.training_manifest_sha256}
+            ),
+        )
+        write_model(
+            root / "inference_manifest_cpu.json",
+            load_inference_manifest(root / "inference_manifest.json"),
+        )
+    paths = replace(
+        paths, cpu_rows=frozenset({"smoketest"}) if include_cpu else frozenset()
+    )
+    assert run(paths=paths) is ExitCode.OK
+    assert pq.read_table(paths.output).num_rows == 1
+    folds = pq.read_table(paths.cost_folds).to_pylist()
+    assert [(f["fold"], f["device"]) for f in folds] == (
+        [(0, "cuda"), (0, "cpu"), (1, "cuda"), (1, "cpu")]
+        if include_cpu
+        else [(0, "cuda"), (1, "cuda")]
+    )
+    if include_cpu:
+        assert [
+            f["inference_joules_per_note"] for f in folds if f["device"] == "cpu"
+        ] == pytest.approx([0.1225, 0.1225])
+    (paths.experiment / "smoketest/fold-0/inference_costs_cpu.json").unlink()
+    refused = replace(
+        paths,
+        cpu_rows=frozenset({"smoketest"}),
+        output=tmp_path / "refused.parquet",
+        cost_folds=tmp_path / "refused-folds.parquet",
+    )
+    assert run(paths=refused) is ExitCode.REFUSED
+    assert not refused.output.exists()
+    assert not refused.cost_folds.exists()

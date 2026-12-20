@@ -19,6 +19,7 @@ COST_FOLDS_SCHEMA: Final = pa.schema([
     pa.field("row_id", pa.string(), nullable=False),
     pa.field("ablation", pa.string(), nullable=True),
     pa.field("fold", pa.int64(), nullable=False),
+    pa.field("device", pa.string(), nullable=False),
     pa.field("evaluation_manifest_sha256", pa.string(), nullable=False),
     pa.field("metrics_sha256", pa.string(), nullable=False),
     pa.field("dataset_sha256", pa.string(), nullable=False),

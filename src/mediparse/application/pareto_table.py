@@ -48,6 +48,14 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
+class InferenceMeasurement:
+    """Náklady a manifest jednoho měření inference."""
+
+    costs: LoadedInput[InferenceCosts]
+    manifest: LoadedInput[InferenceManifest]
+
+
+@dataclass(frozen=True)
 class FoldMeasurements:
     """Manifesty, náklady a benchmarky jednoho foldu."""
 
@@ -57,6 +65,7 @@ class FoldMeasurements:
     inference_costs: LoadedInput[InferenceCosts]
     inference_manifest: LoadedInput[InferenceManifest]
     inference_benchmark: LoadedInput[StepBenchmark]
+    cpu_inference: InferenceMeasurement | None
 
 
 @dataclass(frozen=True)
@@ -78,6 +87,7 @@ class _RowMeasurements:
     training_costs: tuple[TrainingCosts, ...]
     training_benchmarks: tuple[StepBenchmark, ...]
     inference_costs: tuple[InferenceCosts, ...]
+    cpu_inference_costs: tuple[InferenceCosts | None, ...]
     inference_benchmarks: tuple[StepBenchmark, ...]
     refinement: StageRefinementManifest
     screening: StageTuningManifest
@@ -173,12 +183,14 @@ class ParetoTable:
         )
         folds = []
         for row in measurements:
-            folds.extend(
-                _cost_fold(row, training.fold, costs, rule.value, cost_model)
-                for training, costs in zip(
-                    row.trainings, row.inference_costs, strict=True
+            for training, main, cpu in zip(
+                row.trainings, row.inference_costs, row.cpu_inference_costs, strict=True
+            ):
+                folds.extend(
+                    _cost_fold(row, training.fold, costs, rule.value, cost_model)
+                    for costs in (main, cpu)
+                    if costs is not None
                 )
-            )
         self.sink.write(records)
         self.fold_sink.write(folds)
         logger.info("Zapsána tabulka kvality a nákladů: %d řádků.", len(records))
@@ -206,6 +218,7 @@ def _verified_folds(
     )
     training_costs = []
     inference_costs = []
+    cpu_inference_costs = []
     for fold, training, evaluated in zip(
         row.folds, trainings, evaluation.folds, strict=True
     ):
@@ -220,31 +233,57 @@ def _verified_folds(
             subject=verified.manifest.source,
         )
         training_cost = fold.training_costs.read()
-        inference = fold.inference_costs.read()
-        manifest = fold.inference_manifest.read()
-        for loaded in (training_cost, inference, manifest):
-            ensure_lineage(
-                loaded.value,
-                {"training_manifest_sha256": training.sha256},
-                subject=loaded.source,
-            )
         ensure_lineage(
-            manifest.value,
-            {"decision_rule_sha256": rule.sha256},
-            subject=manifest.source,
+            training_cost.value,
+            {"training_manifest_sha256": training.sha256},
+            subject=training_cost.source,
         )
+        inference = _verified_inference(
+            InferenceMeasurement(fold.inference_costs, fold.inference_manifest),
+            training,
+            rule,
+        )
+        cpu = None
+        if fold.cpu_inference is not None:
+            cpu = _verified_inference(fold.cpu_inference, training, rule)
+            if cpu.value.device == inference.value.device:
+                msg = f"{cpu.source}: Duplicitní zařízení měření foldu {training.value.fold}: {cpu.value.device}."
+                raise InvalidInputError(msg)
         training_costs.append(training_cost.value)
         inference_costs.append(inference.value)
+        cpu_inference_costs.append(None if cpu is None else cpu.value)
     return _RowMeasurements(
         verified,
         tuple(training.value for training in trainings),
         tuple(training_costs),
         tuple(fold.training_benchmark.read().value for fold in row.folds),
         tuple(inference_costs),
+        tuple(cpu_inference_costs),
         tuple(fold.inference_benchmark.read().value for fold in row.folds),
         refinement.value,
         screening.value,
     )
+
+
+def _verified_inference(
+    measurement: InferenceMeasurement,
+    training: Loaded[RunManifest],
+    rule: Loaded[DecisionRule],
+) -> Loaded[InferenceCosts]:
+    costs = measurement.costs.read()
+    manifest = measurement.manifest.read()
+    for loaded in (costs, manifest):
+        ensure_lineage(
+            loaded.value,
+            {"training_manifest_sha256": training.sha256},
+            subject=loaded.source,
+        )
+    ensure_lineage(
+        manifest.value,
+        {"decision_rule_sha256": rule.sha256},
+        subject=manifest.source,
+    )
+    return costs
 
 
 def _inference_joules_per_note(
@@ -454,6 +493,7 @@ def _cost_fold(
         row_id=row.row_id,
         ablation=row.trainings[0].ablation,
         fold=fold,
+        device=costs.device,
         evaluation_manifest_sha256=row.verified.manifest.sha256,
         metrics_sha256=evaluation.metrics_sha256,
         dataset_sha256=evaluation.dataset_sha256,
