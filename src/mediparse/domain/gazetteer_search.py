@@ -77,6 +77,7 @@ def _search_pattern(phrases: list[str], acronyms: list[str]) -> re.Pattern[str]:
     if acronyms:
         alternatives.append(alternation(acronyms))
     # Lookahead najde i začátky uvnitř jiného výskytu pro výběr nejdelšího výrazu.
+    # Bez ASCII by dlouhé s (U+017F) zastoupilo s a entities_of by úsek nepoznalo.
     return re.compile(
         r"(?<![A-Za-z0-9])(?=((?:" + "|".join(alternatives) + r")(?![A-Za-z0-9])))",
         re.ASCII,

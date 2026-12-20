@@ -125,6 +125,7 @@ if TYPE_CHECKING:
         ("___COPD", [("COPD", {("diagnoses", "copd")})]),
         ("diabetes___", [("diabetes", {("diagnoses", "diabetes")})]),
         ("SOB", [("SOB", {("symptoms", "R06")})]),
+        ("\u017fepsis", []),
         ("sob", []),
         ("SOBER", []),
         ("diabetes2", []),
