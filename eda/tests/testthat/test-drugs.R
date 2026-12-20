@@ -109,5 +109,5 @@ test_that("převod vyžaduje soubor a adresář z prostředí", {
   withr::local_envvar(MEDIPARSE_EDA_CACHE = "")
   expect_error(drug_entity_names(con), "Chybí MEDIPARSE_EDA_CACHE")
   withr::local_envvar(MEDIPARSE_EDA_CACHE = withr::local_tempdir())
-  expect_error(drug_entity_names(con), "neexistuje")
+  expect_error(drug_entity_names(con), "spusťte nástroj mediparse-eda-drug-names", fixed = TRUE)
 })

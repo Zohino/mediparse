@@ -86,7 +86,11 @@ drug_table <- function(rows) {
 DRUG_NAME_COLUMNS <- c(name = "VARCHAR", entity = "VARCHAR")
 
 drug_entity_names <- function(con) {
-  mapping <- read_contract_table(file.path(eda_cache_dir(), "drug_names.parquet"), DRUG_NAME_COLUMNS)
+  path <- file.path(eda_cache_dir(), "drug_names.parquet")
+  if (!file.exists(path)) {
+    stop(sprintf("Soubor %s neexistuje; spusťte nástroj mediparse-eda-drug-names.", path))
+  }
+  mapping <- read_contract_table(path, DRUG_NAME_COLUMNS)
   names(mapping) <- c("name", "kandidat")
   DBI::dbWriteTable(con, "drug_entity_names", mapping, temporary = TRUE, overwrite = TRUE)
   "drug_entity_names"
