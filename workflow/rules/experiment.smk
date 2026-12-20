@@ -2,6 +2,9 @@
 # jsou odhady. Skutečné nároky změří benchmark každého jobu.
 TRAINING_MEMORY_MB = {"classical": 96000, "embeddings": 40000, "networks": 48000}
 EVALUATION_MEMORY_MB = 32000
+GPU_ROWS = [
+    row for row, stage in RUNS.items() if row_device(stage, TRAINING[MODE]) == "cuda"
+]
 
 
 rule make_splits:
@@ -92,12 +95,28 @@ rule infer_model:
         "<logs>/experiment/{row}/fold-{fold}/infer_model.log",
     benchmark:
         EXPERIMENT_OUTPUTS["inference_benchmark"]
-    # Měření využije všechna jádra a vyloučí souběžnou inferenci.
+    # Rezervace všech jader vyloučí souběžnou inferenci; měření omezí pravidlo.
     threads: workflow.cores
     params:
+        device=lambda w: row_device(RUNS[w.row], TRAINING[MODE]),
         code=code_fingerprint("workflow/scripts/infer_model.py"),
     script:
         "../scripts/infer_model.py"
+
+
+use rule infer_model as infer_model_cpu with:
+    output:
+        inference="<resources>/inference-cpu-{row}-fold-{fold}.parquet",
+        costs=EXPERIMENT_OUTPUTS["cpu_inference_costs"],
+        manifest=EXPERIMENT_OUTPUTS["cpu_inference_manifest"],
+    log:
+        "<logs>/experiment/{row}/fold-{fold}/infer_model_cpu.log",
+    benchmark:
+        EXPERIMENT_OUTPUTS["cpu_inference_benchmark"]
+    wildcard_constraints:
+        row="|".join(GPU_ROWS),
+    params:
+        device="cpu",
 
 
 rule run_table:
@@ -127,6 +146,12 @@ rule pareto_table:
         inference_manifests=expand(
             rules.infer_model.output.manifest, row=RUNS, fold=FOLDS
         ),
+        cpu_inference_costs=expand(
+            EXPERIMENT_OUTPUTS["cpu_inference_costs"], row=GPU_ROWS, fold=FOLDS
+        ),
+        cpu_inference_manifests=expand(
+            EXPERIMENT_OUTPUTS["cpu_inference_manifest"], row=GPU_ROWS, fold=FOLDS
+        ),
         training_benchmarks=expand(rules.train_model.benchmark, row=RUNS, fold=FOLDS),
         inference_benchmarks=expand(rules.infer_model.benchmark, row=RUNS, fold=FOLDS),
         rule="config/decision_rule.json",
@@ -138,6 +163,7 @@ rule pareto_table:
         "<logs>/experiment/pareto_table.log",
     params:
         rows=RUNS,
+        cpu_rows=GPU_ROWS,
         folds=FOLDS,
         code=code_fingerprint("workflow/scripts/pareto_table.py"),
     script:

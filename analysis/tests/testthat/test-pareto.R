@@ -198,3 +198,11 @@ test_that("přírůstková cena převádí neshody i poměry na tisíc a zachov�
     }
   }
 })
+
+
+test_that("doplňkové CPU zachová tvary všech hlavních řádků", {
+  main <- c("d", "b", "a", "c")
+  shapes <- row_shapes(c(main, "b (CPU)"))
+  expect_identical(shapes[main], row_shapes(main)[main])
+  expect_identical(names(shapes), c("a", "b", "c", "d", "b (CPU)"))
+})

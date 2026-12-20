@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import os
+from contextlib import contextmanager
 from itertools import batched
 from typing import TYPE_CHECKING, Final, Self, cast
 
@@ -16,7 +17,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.word2vec import trained_vectors
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Generator, Mapping, Sequence
 
     from mediparse.domain.tuning import ParamValue
 
@@ -26,6 +27,23 @@ TORCH_THREADS: Final = 1
 KERNEL_SIZES: Final = (3, 5, 9, 15, 19, 25)
 # Řazení v kusech zkrátí výplň a zachová náhodné pořadí, sonda 1.
 BUCKET_BATCHES: Final = 50
+
+
+@contextmanager
+def _device_memory() -> Generator[None]:
+    """Přeloží nedostatek paměti zařízení na doménovou chybu.
+
+    Yields:
+        Okno operace s pamětí zařízení.
+
+    Raises:
+        InvalidInputError: Zařízení nemá dostatek paměti.
+    """
+    try:
+        yield
+    except torch.OutOfMemoryError as error:
+        msg = "MultiResCNN nemá dostatek paměti zařízení."
+        raise InvalidInputError(msg) from error
 
 
 class _ResidualBranch(nn.Module):
@@ -131,11 +149,8 @@ class MultiResCnnClassifier(BaseEstimator):
         torch.set_num_threads(TORCH_THREADS)
         torch.use_deterministic_algorithms(mode=True)
         torch.manual_seed(self.random_state)
-        try:
+        with _device_memory():
             return self._fit(documents, labels, stop_documents, stop_labels)
-        except torch.OutOfMemoryError:
-            msg = "MultiResCNN nemá dostatek paměti zařízení."
-            raise InvalidInputError(msg) from None
 
     def _fit(
         self,
@@ -238,7 +253,7 @@ class MultiResCnnClassifier(BaseEstimator):
             Estimator s obnoveným slovníkem a vahami.
 
         Raises:
-            InvalidInputError: Stav neodpovídá síti.
+            InvalidInputError: Stav neodpovídá síti nebo zařízení nemá dostatek paměti.
         """
         try:
             # Jedno vlákno drží CPU skóre bitově stejná jako při tréninku před volbou prahů (K1).
@@ -250,7 +265,7 @@ class MultiResCnnClassifier(BaseEstimator):
                 len(state["output.bias"]),
                 restored.filter_maps,
                 restored.dropout,
-            ).to(device)
+            )
             restored.model_.load_state_dict(
                 {name: torch.from_numpy(value.copy()) for name, value in state.items()},
                 strict=True,
@@ -258,6 +273,8 @@ class MultiResCnnClassifier(BaseEstimator):
         except (KeyError, ValueError, RuntimeError, TypeError) as error:
             msg = "Uložený stav MultiResCNN neodpovídá síti."
             raise InvalidInputError(msg) from error
+        with _device_memory():
+            restored.model_.to(device)
         return restored
 
     def _epoch_batches(
@@ -320,9 +337,12 @@ class MultiResCnnClassifier(BaseEstimator):
 
         Returns:
             Konečná skóre zpráv v pořadí sloupců labelů fitu.
+
+        Raises:
+            InvalidInputError: Zařízení nemá dostatek paměti.
         """
-        self.model_.eval()
-        with torch.inference_mode():
+        with _device_memory(), torch.inference_mode():
+            self.model_.eval()
             scores = (
                 self._logits(self._encode(documents)).cpu().numpy().astype(np.float64)
             )

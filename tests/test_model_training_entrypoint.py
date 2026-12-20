@@ -984,6 +984,7 @@ def test_train_then_infer_embedding_and_network(
         model_inference.run(
             revision=fixed_revision,
             threads=2,
+            device="cpu",
             paths=InferencePaths(
                 cohort=paths.corpus.cohort,
                 lemmas=paths.corpus.lemmas,

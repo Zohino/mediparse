@@ -5,7 +5,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from mediparse.application.pareto_table import FoldMeasurements, ParetoRow, ParetoTable
+from mediparse.application.pareto_table import (
+    FoldMeasurements,
+    InferenceMeasurement,
+    ParetoRow,
+    ParetoTable,
+)
 from mediparse.application.run_table import EvaluatedRow
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
@@ -47,6 +52,7 @@ class ParetoTablePaths:
     experiment: Path
     results: Path
     rows: Mapping[RowId, StageName]
+    cpu_rows: frozenset[RowId]
     folds: tuple[Fold, ...]
     cost_model: Path
     rule: Path
@@ -86,7 +92,8 @@ def run(*, paths: ParetoTablePaths) -> ExitCode:
                 ),
                 tuple(
                     _fold_measurements(
-                        experiment_row_paths(paths.experiment, row_id, fold)
+                        experiment_row_paths(paths.experiment, row_id, fold),
+                        cpu=row_id in paths.cpu_rows,
                     )
                     for fold in paths.folds
                 ),
@@ -110,12 +117,20 @@ def run(*, paths: ParetoTablePaths) -> ExitCode:
     return ExitCode.OK
 
 
-def _fold_measurements(paths: Mapping[str, Path]) -> FoldMeasurements:
+def _fold_measurements(paths: Mapping[str, Path], *, cpu: bool) -> FoldMeasurements:
     return FoldMeasurements(
         LoadedFile(paths["training_manifest"], load_run_manifest),
         LoadedFile(paths["training_costs"], load_training_costs),
         LoadedFile(paths["training_benchmark"], load_step_benchmark),
-        LoadedFile(paths["inference_costs"], load_inference_costs),
-        LoadedFile(paths["inference_manifest"], load_inference_manifest),
+        InferenceMeasurement(
+            LoadedFile(paths["inference_costs"], load_inference_costs),
+            LoadedFile(paths["inference_manifest"], load_inference_manifest),
+        ),
         LoadedFile(paths["inference_benchmark"], load_step_benchmark),
+        InferenceMeasurement(
+            LoadedFile(paths["cpu_inference_costs"], load_inference_costs),
+            LoadedFile(paths["cpu_inference_manifest"], load_inference_manifest),
+        )
+        if cpu
+        else None,
     )

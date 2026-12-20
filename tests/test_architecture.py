@@ -1100,3 +1100,17 @@ def test_data_guard_check_accepts_both_guard_imports(
 
     assert violations == []
     assert inspected == {"guarded.py"}
+
+
+@pytest.mark.parametrize(
+    ("rule_name", "declaration"),
+    [
+        ("infer_model", "device=lambda w: row_device(RUNS[w.row], TRAINING[MODE])"),
+        ("infer_model_cpu", 'device="cpu"'),
+    ],
+)
+def test_inference_rules_declare_device(rule_name: str, declaration: str) -> None:
+    """Hlavní zařízení plyne z režimu a doplňkové měření výslovně používá CPU."""
+    sections = _rule_sections(REPOSITORY / "workflow/rules/experiment.smk")
+    params = next(params for name, _, params in sections if name == rule_name)
+    assert re.search(rf"^        {re.escape(declaration)},$", params, re.MULTILINE)

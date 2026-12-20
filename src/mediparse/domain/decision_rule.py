@@ -69,8 +69,11 @@ class DecisionRule(BaseModel):
     Levnější znamená alespoň ``min_latency_ratio`` krát vyšší latenci p95
     nebo ``min_inference_energy_ratio`` krát vyšší energii inference
     transformeru na referenčním notebooku ``reference_cpu`` a ``reference_gpu``.
-    Klasika běží na CPU, transformer na GPU, dávka je 1 a měření po zahřátí
-    řídí ``latency``. Latence zahrnuje předzpracování, tokenizaci a všechna
+    Klasika a embeddingy běží na CPU, sítě a transformer na GPU.
+    Model měřený na GPU se vedle toho změří i na CPU; toto doplňkové měření
+    vstupuje jen do nákladů foldů, do verdiktu nevstupuje.
+    Dávka je 1 a měření po zahřátí řídí ``latency``.
+    Latence zahrnuje předzpracování, tokenizaci a všechna
     okna zprávy; vedle p95 se reportuje medián. Hranice 10krát bude podle
     odhadu nejspíš splněna: vymezuje levnější model, není silným testem.
 
@@ -81,8 +84,9 @@ class DecisionRule(BaseModel):
     plus energie GPU z NVML. Obě ramena měří totéž okno dávkové klasifikace
     týchž testových zpráv foldu 0 po warmupu, mezi started a finished
     v ModelInference. Benchmark celého kroku Snakemake se nepoužije.
-    Měřená fáze běží s vlákny všech jader přidělených kroku
-    (``InferenceCosts.threads``), ověření souladu s tréninkem na nastavení tréninku.
+    Měřená fáze běží s nejvýš ``max_threads`` vlákny, stejně pro všechna ramena
+    (šest výkonných jader, více logických vláken přetěžuje CPU); ověření
+    souladu s tréninkem na nastavení tréninku.
     Běh mimo referenční stroj se neodmítá, výstup jen nese jeho hardware.
     CPU-sekundy zahrnují všechna vlákna. NVML měří celé zařízení včetně
     klidového odběru u obou ramen a klid se ani jednomu neodečítá.
@@ -99,6 +103,7 @@ class DecisionRule(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
+    max_threads: PositiveInt
     margin: Annotated[float, Field(gt=0, lt=1)]
     min_latency_ratio: Annotated[float, Field(ge=1)]
     min_inference_energy_ratio: Annotated[float, Field(ge=1)]

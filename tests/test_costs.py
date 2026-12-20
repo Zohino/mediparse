@@ -186,3 +186,13 @@ def test_inference_requires_valid_size_and_cold_start(
     costs[section][field] = value
     with pytest.raises(ValidationError, match=field):
         InferenceCosts.model_validate(costs)
+
+
+@pytest.mark.parametrize("device", [None, "gpu"])
+def test_inference_requires_valid_device(device: str | None) -> None:
+    """Zařízení je povinné a připouští jen CPU nebo CUDA."""
+    costs = inference_costs((), ()).model_dump(exclude={"device"})
+    if device is not None:
+        costs["device"] = device
+    with pytest.raises(ValidationError, match="device"):
+        InferenceCosts.model_validate(costs)

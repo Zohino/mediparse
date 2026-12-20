@@ -10,7 +10,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from random import Random
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from mediparse.application.model_inference_run import ModelInferenceRun
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
@@ -32,11 +32,13 @@ from mediparse.infrastructure.perf_clock import PerfCounterClock, ProcessTimeClo
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.run_manifest_file import load_run_manifest
 from mediparse.infrastructure.source_revision import revision_source
+from mediparse.infrastructure.torch_device import require_device
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from mediparse.domain.environment import SourceRevision
+    from mediparse.domain.representation import Device
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -54,8 +56,33 @@ class InferencePaths:
     inference: Path
     costs: Path
 
+    @classmethod
+    def of(cls, inputs: Mapping[str, str], outputs: Mapping[str, str]) -> Self:
+        """Složí cesty ze vstupů a výstupů pravidla.
 
-def main(*, paths: InferencePaths, threads: int, log: Path) -> ExitCode:
+        Returns:
+            Úplné cesty inference podle pojmenovaných artefaktů.
+        """
+        return cls(
+            **{
+                name: Path(inputs[name])
+                for name in (
+                    "cohort",
+                    "lemmas",
+                    "training_manifest",
+                    "rule",
+                    "lexicon",
+                    "model",
+                    "predictions",
+                )
+            },
+            **{
+                name: Path(outputs[name]) for name in ("manifest", "inference", "costs")
+            },
+        )
+
+
+def main(*, paths: InferencePaths, threads: int, device: Device, log: Path) -> ExitCode:
     """Krok pravidla: diagnostika do souboru logu pravidla.
 
     Returns:
@@ -66,6 +93,7 @@ def main(*, paths: InferencePaths, threads: int, log: Path) -> ExitCode:
         environ=os.environ,
         paths=paths,
         threads=threads,
+        device=device,
         revision=revision_source(os.environ, Path.cwd()),
         cuda_visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES"),
         cuda_device_order=os.environ.get("CUDA_DEVICE_ORDER"),
@@ -79,6 +107,7 @@ def run(  # ruff: ignore[too-many-arguments]
     environ: Mapping[str, str],
     paths: InferencePaths,
     threads: int,
+    device: Device,
     revision: Callable[[], SourceRevision],
     cuda_visible_devices: str | None,
     cuda_device_order: str | None,
@@ -93,6 +122,9 @@ def run(  # ruff: ignore[too-many-arguments]
     check_inputs_access(
         environ, (paths.cohort, paths.lemmas, paths.model, paths.predictions)
     )
+    # Výchozí prostředí torch nemá a klasika na CPU ho nepotřebuje.
+    if device == "cuda":
+        require_device(device)
     ModelInferenceRun(
         training=LoadedFile(paths.training_manifest, load_run_manifest),
         rule=LoadedFile(paths.rule, load_decision_rule),
@@ -102,12 +134,13 @@ def run(  # ruff: ignore[too-many-arguments]
         predictions_file=FileArtifact(paths.predictions),
         tables=FileInputTables(paths.cohort, paths.lemmas, paths.lexicon),
         predictions=ParquetPredictionTable(paths.predictions),
-        model=BranchModelDirectory(paths.model),
+        model=BranchModelDirectory(paths.model, device=device),
         inference=ParquetPredictionTable(paths.inference),
         clock=PerfCounterClock(),
         cpu_clock=ProcessTimeClock(),
         threads=ProcessThreads(),
         thread_count=threads,
+        device=device,
         random_source=Random,
         hardware=MonitoredHardware(cuda_visible_devices, cuda_device_order),
         model_file=DirectoryArtifact(paths.model),

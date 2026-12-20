@@ -28,6 +28,7 @@ def rule() -> DecisionRule:
 def test_repository_config_matches_protocol(rule: DecisionRule) -> None:
     """Soubor obsahuje přesně hodnoty schválené před evaluací."""
     assert rule.model_dump() == {
+        "max_threads": 6,
         "margin": 0.02,
         "min_latency_ratio": 10.0,
         "min_inference_energy_ratio": 10.0,
@@ -143,6 +144,7 @@ def test_config_boundary_is_accepted(
 @pytest.mark.parametrize(
     ("field", "value"),
     [
+        ("max_threads", 0),
         ("margin", 0),
         ("margin", 1),
         ("min_latency_ratio", 0.5),
@@ -323,3 +325,9 @@ def test_is_reference_machine(
         gpus=tuple(GpuDevice(name=name, memory_total_bytes=1024) for name in gpus),
     )
     assert rule.is_reference_machine(hardware) is expected
+
+
+def test_max_threads_is_required(rule: DecisionRule) -> None:
+    """Bez stropu vláken není protokol měření úplný."""
+    with pytest.raises(ValidationError, match="max_threads"):
+        DecisionRule.model_validate(rule.model_dump(exclude={"max_threads"}))

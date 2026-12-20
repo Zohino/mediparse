@@ -9,6 +9,7 @@ from mediparse.entrypoints.workflow_code import (
     stage_manifests,
     row_threads,
     row_gpus,
+    row_device,
     row_declaration,
     file_fingerprint,
     lemmatizer_files,

@@ -31,7 +31,7 @@ def require_device(device: Device) -> None:
         msg = "Chybí torch; spusť příkaz v prostředí pixi -e gpu."
         raise InvalidInputError(msg) from None
     if device == "cuda" and not torch.cuda.is_available():
-        msg = "CUDA není dostupná; změň device v configu (změní se i klíč cache)."
+        msg = "CUDA není dostupná."
         raise InvalidInputError(msg)
 
 

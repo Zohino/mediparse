@@ -26,6 +26,7 @@ from mediparse.infrastructure.training_config import load_training_settings
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from mediparse.domain.representation import Device
     from mediparse.domain.stage_tuning import Branch, StageTuningConfig
 
 
@@ -126,18 +127,27 @@ def row_threads(stage: str) -> int:
     return branch_threads(branch)
 
 
-def row_gpus(stage: str, settings: str) -> int:
-    """Určí počet GPU vítěze v režimu tréninku.
+def row_device(stage: str, settings: str) -> Device:
+    """Určí zařízení vítěze podle nastavení režimu.
 
     Returns:
-        Jedna pro CUDA větev, jinak nula.
+        CUDA pro větev se sítí na GPU, jinak CPU.
     """
     config, branch = _winner_branch(stage)
     # Zařízení sítě určuje nastavení režimu, ne config stupně (S40c).
     config = config.with_network_device(
         load_training_settings(Path(settings)).network_device
     )
-    return int("cuda" in config.branch_devices(branch))
+    return "cuda" if "cuda" in config.branch_devices(branch) else "cpu"
+
+
+def row_gpus(stage: str, settings: str) -> int:
+    """Určí počet GPU vítěze v režimu tréninku.
+
+    Returns:
+        Jedna pro CUDA větev, jinak nula.
+    """
+    return int(row_device(stage, settings) == "cuda")
 
 
 def stage_manifests(runs: Mapping[str, str]) -> dict[str, list[str]]:
