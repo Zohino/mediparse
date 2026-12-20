@@ -61,6 +61,11 @@ def test_mimic_training_resources(tmp_path: Path) -> None:
     jobs = planned_jobs(tmp_path, ["experiment", "--cores", "40"], "mimic")
     training = [job for job in jobs if job["rule"] == "train_model"]
     inferences = [job for job in jobs if job["rule"] == "infer_model"]
+    cpu = [job for job in jobs if job["rule"] == "infer_model_cpu"]
+    assert len(cpu) == 5
+    assert {job["row"] for job in cpu} == {"en-networks"}
+    assert {job["fold"] for job in cpu} == set(range(5))
+    assert all(job["threads"] == 40 for job in cpu)
     assert len(inferences) == 30
     assert all(job["threads"] == 40 for job in inferences)
     evaluations = [job for job in jobs if job["rule"] == "evaluate_model"]
@@ -165,7 +170,9 @@ def test_synthetic_mode_writes_only_its_paths(
 
 def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
     """MIMIC plánuje všech třicet běhů pod chráněnými a veřejnými kořeny."""
-    jobs, _ = _planned_paths(tmp_path, ["download_mimic", "experiment"], mode="mimic")
+    jobs, inputs = _planned_paths(
+        tmp_path, ["download_mimic", "experiment"], mode="mimic"
+    )
     actual = set().union(
         *(
             jobs[name]
@@ -179,6 +186,23 @@ def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
         )
     )
     assert actual == _experiment_paths("resources/mimic", "results", "logs")
+    cpu_paths = {
+        f"{root}/en-networks/fold-{fold}/{name}"
+        for fold in range(5)
+        for root, name in (
+            ("results/experiment", "inference_costs_cpu.json"),
+            ("results/experiment", "inference_manifest_cpu.json"),
+            ("results/experiment", "benchmarks/infer_model_cpu.tsv"),
+            ("logs/experiment", "infer_model_cpu.log"),
+        )
+    } | {
+        f"resources/mimic/inference-cpu-en-networks-fold-{fold}.parquet"
+        for fold in range(5)
+    }
+    assert jobs["infer_model_cpu"] == cpu_paths
+    assert {path for path in cpu_paths if path.endswith(".json")} <= inputs[
+        "pareto_table"
+    ]
     assert all(
         not path.startswith(("build/", "logs/smoketest/"))
         for path in set().union(*jobs.values())

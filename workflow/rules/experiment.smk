@@ -2,6 +2,9 @@
 # jsou odhady. Skutečné nároky změří benchmark každého jobu.
 TRAINING_MEMORY_MB = {"classical": 96000, "embeddings": 40000, "networks": 48000}
 EVALUATION_MEMORY_MB = 32000
+GPU_ROWS = [
+    row for row, stage in RUNS.items() if row_device(stage, TRAINING[MODE]) == "cuda"
+]
 
 
 rule make_splits:
@@ -101,6 +104,24 @@ rule infer_model:
         "../scripts/infer_model.py"
 
 
+if GPU_ROWS:
+
+    use rule infer_model as infer_model_cpu with:
+        output:
+            inference="<resources>/inference-cpu-{row}-fold-{fold}.parquet",
+            costs=EXPERIMENT_OUTPUTS["cpu_inference_costs"],
+            manifest=EXPERIMENT_OUTPUTS["cpu_inference_manifest"],
+        log:
+            "<logs>/experiment/{row}/fold-{fold}/infer_model_cpu.log",
+        benchmark:
+            EXPERIMENT_OUTPUTS["cpu_inference_benchmark"]
+        wildcard_constraints:
+            row="|".join(GPU_ROWS),
+        params:
+            device="cpu",
+            code=code_fingerprint("workflow/scripts/infer_model.py"),
+
+
 rule run_table:
     input:
         metrics=expand(rules.evaluate_model.output.metrics, row=RUNS),
@@ -127,6 +148,12 @@ rule pareto_table:
         inference_costs=expand(rules.infer_model.output.costs, row=RUNS, fold=FOLDS),
         inference_manifests=expand(
             rules.infer_model.output.manifest, row=RUNS, fold=FOLDS
+        ),
+        cpu_inference_costs=expand(
+            EXPERIMENT_OUTPUTS["cpu_inference_costs"], row=GPU_ROWS, fold=FOLDS
+        ),
+        cpu_inference_manifests=expand(
+            EXPERIMENT_OUTPUTS["cpu_inference_manifest"], row=GPU_ROWS, fold=FOLDS
         ),
         training_benchmarks=expand(rules.train_model.benchmark, row=RUNS, fold=FOLDS),
         inference_benchmarks=expand(rules.infer_model.benchmark, row=RUNS, fold=FOLDS),
