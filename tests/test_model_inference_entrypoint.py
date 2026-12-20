@@ -696,6 +696,6 @@ def test_cuda_device_is_passed_to_model(
     require.assert_called_once_with("cuda")
     source.assert_called_once_with(trained.model, device="cuda")
     costs = InferenceCosts.model_validate_json(
-        (tmp_path / "inference.costs.json").read_text()
+        (tmp_path / "inference.costs.json").read_text(encoding="utf-8")
     )
     assert costs.device == "cuda"

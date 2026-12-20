@@ -10,7 +10,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from random import Random
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from mediparse.application.model_inference_run import ModelInferenceRun
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
@@ -55,6 +55,31 @@ class InferencePaths:
     predictions: Path
     inference: Path
     costs: Path
+
+    @classmethod
+    def of(cls, inputs: Mapping[str, str], outputs: Mapping[str, str]) -> Self:
+        """Složí cesty ze vstupů a výstupů pravidla.
+
+        Returns:
+            Úplné cesty inference podle pojmenovaných artefaktů.
+        """
+        return cls(
+            **{
+                name: Path(inputs[name])
+                for name in (
+                    "cohort",
+                    "lemmas",
+                    "training_manifest",
+                    "rule",
+                    "lexicon",
+                    "model",
+                    "predictions",
+                )
+            },
+            **{
+                name: Path(outputs[name]) for name in ("manifest", "inference", "costs")
+            },
+        )
 
 
 def main(*, paths: InferencePaths, threads: int, device: Device, log: Path) -> ExitCode:
