@@ -4,6 +4,7 @@ from mediparse.entrypoints.workflow_code import (
     experiment_folds,
     experiment_runs,
     row_declaration,
+    row_device,
     row_gpus,
     row_stage_inputs,
 )
@@ -42,3 +43,11 @@ def test_row_declaration() -> None:
 def test_row_gpus() -> None:
     """Syntetický režim spouští vítěznou síť na CPU."""
     assert row_gpus("networks", "config/training_synthetic.json") == 0
+
+
+def test_row_device() -> None:
+    """Zařízení sítě určuje režim, klasika zůstává na CPU."""
+    assert row_device("networks", "config/training.json") == "cuda"
+    assert row_device("networks", "config/training_synthetic.json") == "cpu"
+    assert row_device("classical", "config/training.json") == "cpu"
+    assert row_gpus("networks", "config/training.json") == 1

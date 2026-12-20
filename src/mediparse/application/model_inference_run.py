@@ -32,6 +32,7 @@ if TYPE_CHECKING:
         SizedArtifact,
     )
     from mediparse.domain.decision_rule import DecisionRule
+    from mediparse.domain.representation import Device
     from mediparse.domain.run_manifest import RunManifest
 
 logger = logging.getLogger(__name__)
@@ -62,6 +63,7 @@ class ModelInferenceRun:
     hardware: HardwareObserver
     cpu_clock: Clock
     threads: MeasurementThreads
+    device: Device
     thread_count: int
     random_source: Callable[[int], Random]
     model_file: SizedArtifact
@@ -93,6 +95,7 @@ class ModelInferenceRun:
             subject="Vstupy inference neodpovídají tréninku",
         )
         environment = self.environment.prepare(training.value)
+        thread_count = min(self.thread_count, rule.value.max_threads)
         step = ModelInference(
             table=corpus.table,
             predictions=self.predictions,
@@ -103,7 +106,7 @@ class ModelInferenceRun:
             hardware=self.hardware,
             cpu_clock=self.cpu_clock,
             threads=self.threads,
-            thread_count=self.thread_count,
+            thread_count=thread_count,
             random_source=self.random_source,
             thresholds=training.value.thresholds,
             verification=VERIFICATION_SAMPLE,
@@ -118,7 +121,8 @@ class ModelInferenceRun:
                 cold_start=inferred.cold_start,
                 plan=rule.value.latency,
                 training_manifest_sha256=training.sha256,
-                threads=self.thread_count,
+                threads=thread_count,
+                device=self.device,
                 latency=inferred.latency,
                 batch=inferred.batch,
                 hardware=inferred.hardware,

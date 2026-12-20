@@ -92,9 +92,10 @@ rule infer_model:
         "<logs>/experiment/{row}/fold-{fold}/infer_model.log",
     benchmark:
         EXPERIMENT_OUTPUTS["inference_benchmark"]
-    # Měření využije všechna jádra a vyloučí souběžnou inferenci.
+    # Rezervace všech jader vyloučí souběžnou inferenci; měření omezí pravidlo.
     threads: workflow.cores
     params:
+        device=lambda w: row_device(RUNS[w.row], TRAINING[MODE]),
         code=code_fingerprint("workflow/scripts/infer_model.py"),
     script:
         "../scripts/infer_model.py"

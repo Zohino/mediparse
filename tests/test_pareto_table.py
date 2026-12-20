@@ -74,6 +74,7 @@ def pareto_row() -> ParetoRow:
         training = training_manifest(row_id="smoketest").model_copy(update={"fold": k})
         costs = inference_costs((usage.device,), (usage,)).model_copy(
             update={
+                "device": "cuda",
                 "training_manifest_sha256": str(k + 1) * 64,
                 "hardware": hardware,
                 "size": ModelSize(file_bytes=(1000, 3000)[k], parameters=(10, 30)[k]),

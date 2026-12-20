@@ -18,5 +18,10 @@ paths = InferencePaths(
 )
 
 raise SystemExit(
-    main(paths=paths, threads=snakemake.threads, log=Path(snakemake.log[0]))
+    main(
+        paths=paths,
+        threads=snakemake.threads,
+        device=snakemake.params.device,
+        log=Path(snakemake.log[0]),
+    )
 )

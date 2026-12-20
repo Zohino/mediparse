@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import GpuDevice, Hardware
+from mediparse.domain.representation import Device
 from mediparse.domain.seed import Seed
 
 if TYPE_CHECKING:
@@ -108,6 +109,7 @@ class InferenceCosts(BaseModel):
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
     training_manifest_sha256: Sha256
+    device: Device
     threads: Annotated[
         int,
         Field(

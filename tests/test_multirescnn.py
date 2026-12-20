@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from typing import cast
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import numpy as np
 import pytest
@@ -353,3 +353,25 @@ def test_parameter_count_matches_architecture(trained: MultiResCnnClassifier) ->
     2·(6·4)·5 + 5 = 245. Celkem 9285.
     """
     assert MultiResCnnModel("x", trained, None).parameter_count == 9285
+
+
+def test_restore_out_of_memory_becomes_domain_error(
+    trained: MultiResCnnClassifier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nedostatek paměti při obnově není chybný formát vah."""
+    monkeypatch.setattr(
+        multirescnn._MultiResCnn, "to", Mock(side_effect=torch.OutOfMemoryError())
+    )
+    with pytest.raises(InvalidInputError, match="nemá dostatek paměti zařízení"):
+        MultiResCnnClassifier.restore(
+            {}, trained.vocabulary_, trained.export_state(), "cpu"
+        )
+
+
+def test_scoring_out_of_memory_becomes_domain_error(
+    trained: MultiResCnnClassifier, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nedostatek paměti při skórování dostane provozní vysvětlení."""
+    monkeypatch.setattr(trained, "_logits", Mock(side_effect=torch.OutOfMemoryError()))
+    with pytest.raises(InvalidInputError, match="nemá dostatek paměti zařízení"):
+        trained.decision_function(["syntetická zpráva"])

@@ -81,8 +81,8 @@ class DecisionRule(BaseModel):
     plus energie GPU z NVML. Obě ramena měří totéž okno dávkové klasifikace
     týchž testových zpráv foldu 0 po warmupu, mezi started a finished
     v ModelInference. Benchmark celého kroku Snakemake se nepoužije.
-    Měřená fáze běží s vlákny všech jader přidělených kroku
-    (``InferenceCosts.threads``), ověření souladu s tréninkem na nastavení tréninku.
+    Měřená fáze běží s nejvýš ``max_threads`` vlákny, stejně pro všechna ramena
+    (šest výkonných jader, více logických vláken přetěžuje CPU); ověření souladu s tréninkem na nastavení tréninku.
     Běh mimo referenční stroj se neodmítá, výstup jen nese jeho hardware.
     CPU-sekundy zahrnují všechna vlákna. NVML měří celé zařízení včetně
     klidového odběru u obou ramen a klid se ani jednomu neodečítá.
@@ -99,6 +99,7 @@ class DecisionRule(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
+    max_threads: PositiveInt
     margin: Annotated[float, Field(gt=0, lt=1)]
     min_latency_ratio: Annotated[float, Field(ge=1)]
     min_inference_energy_ratio: Annotated[float, Field(ge=1)]

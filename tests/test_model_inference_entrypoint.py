@@ -53,6 +53,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Generator
     from pathlib import Path
 
+    from mediparse.domain.representation import Device
+
 
 PATIENTS: Final = 48
 
@@ -134,6 +136,8 @@ def _infer(
     tmp_path: Path,
     *,
     cuda_visible_devices: str | None = "",
+    threads: int = 2,
+    device: Device = "cpu",
     **changes: Path,
 ) -> ExitCode:
     inference = changes.get("inference", tmp_path / "inference.parquet")
@@ -151,7 +155,8 @@ def _infer(
     )
     return model_inference.run(
         environ={},
-        threads=2,
+        threads=threads,
+        device=device,
         paths=replace(paths, **changes),
         revision=fixed_revision,
         cuda_visible_devices=cuda_visible_devices,
@@ -331,8 +336,9 @@ def test_writes_aggregate_costs_with_measurement_plan(tmp_path: Path) -> None:
     assert written.gpu.devices == ()
 
 
+@pytest.mark.parametrize(("threads", "expected"), [(22, 6), (4, 4)])
 def test_inference_records_visible_gpu_and_measurement(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, threads: int, expected: int
 ) -> None:
     """Soubor nákladů inference propojí HW s měřením stejného zařízení."""
     trained = _train(tmp_path)
@@ -392,7 +398,7 @@ def test_inference_records_visible_gpu_and_measurement(
         assert (tmp_path / "inference.parquet").exists() == (window is measurement)
 
     monkeypatch.setattr(nvml_gpu, "gpu_monitor", monitor)
-    code = _infer(trained, tmp_path)
+    code = _infer(trained, tmp_path, threads=threads)
 
     assert code is ExitCode.OK
     costs = InferenceCosts.model_validate_json(
@@ -401,8 +407,9 @@ def test_inference_records_visible_gpu_and_measurement(
     assert costs.hardware.gpus == (device,)
     assert costs.gpu == measurement
     assert costs.cold_start.gpu == cold
-    assert limits == [2, 2]
-    assert costs.threads == 2
+    assert limits == [expected, expected]
+    assert costs.threads == expected
+    assert costs.device == "cpu"
 
 
 def test_nvml_error_refuses_inference(
@@ -448,6 +455,7 @@ def test_inference_main_forwards_cuda_environment(
             costs=tmp_path / "costs.json",
         ),
         threads=2,
+        device="cpu",
         log=tmp_path / "infer.log",
     )
     assert code is ExitCode.OK
@@ -659,3 +667,35 @@ def test_manifest_records_nonzero_prediction_agreement(tmp_path: Path) -> None:
     )
     assert agreement.borderline_labels == 1
     assert agreement.max_score_difference == pytest.approx(5e-10, rel=1e-3, abs=0)
+
+
+def test_cuda_unavailable_refuses_inference(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nedostupná CUDA odmítne měření před vytvořením výstupů."""
+    torch = pytest.importorskip("torch")
+    trained = _train(tmp_path)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+
+    assert _infer(trained, tmp_path, device="cuda") is ExitCode.REFUSED
+    assert not (tmp_path / "inference.parquet").exists()
+    assert not (tmp_path / "inference.costs.json").exists()
+
+
+def test_cuda_device_is_passed_to_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Composition root předá požadované zařízení zdroji modelu i nákladům."""
+    trained = _train(tmp_path)
+    require = Mock()
+    monkeypatch.setattr(model_inference, "require_device", require)
+    source = Mock(side_effect=lambda path, **_kwargs: BranchModelDirectory(path, "cpu"))
+    monkeypatch.setattr(model_inference, "BranchModelDirectory", source)
+
+    assert _infer(trained, tmp_path, device="cuda") is ExitCode.OK
+    require.assert_called_once_with("cuda")
+    source.assert_called_once_with(trained.model, device="cuda")
+    costs = InferenceCosts.model_validate_json(
+        (tmp_path / "inference.costs.json").read_text()
+    )
+    assert costs.device == "cuda"

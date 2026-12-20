@@ -148,7 +148,7 @@ class Word2VecModel:
 
 @dataclass(frozen=True)
 class MultiResCnnModel:
-    """Síť učící pět diagnóz společně, pro inferenci na CPU."""
+    """Síť učící pět diagnóz společně."""
 
     precision: ClassVar[ScorePrecision] = ScorePrecision.SINGLE
 

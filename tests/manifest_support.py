@@ -225,6 +225,7 @@ def inference_costs(
         Měření s pevnými hodnotami a dodanými zařízeními.
     """
     return InferenceCosts(
+        device="cpu",
         size=ModelSize(file_bytes=1, parameters=1),
         cold_start=ColdStart(
             load_seconds=0.0,

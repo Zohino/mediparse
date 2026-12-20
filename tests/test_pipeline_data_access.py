@@ -215,6 +215,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             model_inference.run,
             revision=fixed_revision,
             threads=2,
+            device="cpu",
             paths=model_inference.InferencePaths(
                 lemmas=root / "lemmas-en.parquet",
                 cohort=notes,

@@ -238,7 +238,7 @@ class MultiResCnnClassifier(BaseEstimator):
             Estimator s obnoveným slovníkem a vahami.
 
         Raises:
-            InvalidInputError: Stav neodpovídá síti.
+            InvalidInputError: Stav neodpovídá síti nebo zařízení nemá dostatek paměti.
         """
         try:
             # Jedno vlákno drží CPU skóre bitově stejná jako při tréninku před volbou prahů (K1).
@@ -255,6 +255,9 @@ class MultiResCnnClassifier(BaseEstimator):
                 {name: torch.from_numpy(value.copy()) for name, value in state.items()},
                 strict=True,
             )
+        except torch.OutOfMemoryError as error:
+            msg = "MultiResCNN nemá dostatek paměti zařízení."
+            raise InvalidInputError(msg) from error
         except (KeyError, ValueError, RuntimeError, TypeError) as error:
             msg = "Uložený stav MultiResCNN neodpovídá síti."
             raise InvalidInputError(msg) from error
@@ -320,11 +323,22 @@ class MultiResCnnClassifier(BaseEstimator):
 
         Returns:
             Konečná skóre zpráv v pořadí sloupců labelů fitu.
+
+        Raises:
+            InvalidInputError: Zařízení nemá dostatek paměti.
         """
-        self.model_.eval()
-        with torch.inference_mode():
-            scores = (
-                self._logits(self._encode(documents)).cpu().numpy().astype(np.float64)
-            )
+        try:
+            self.model_.eval()
+            with torch.inference_mode():
+                scores = (
+                    self
+                    ._logits(self._encode(documents))
+                    .cpu()
+                    .numpy()
+                    .astype(np.float64)
+                )
+        except torch.OutOfMemoryError as error:
+            msg = "MultiResCNN nemá dostatek paměti zařízení."
+            raise InvalidInputError(msg) from error
         # Max-F1 odmítá nekonečná skóre; divergovaný pokus nesmí zastavit ladění.
         return np.nan_to_num(scores, nan=0.0)
