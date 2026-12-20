@@ -64,8 +64,7 @@ def test_mapping_oracle_and_contract(
         pq.read_table(REPOSITORY / "tests/fixtures/contracts/drug_names.parquet")
     )
     assert all(not field.nullable for field in actual.schema)
-    assert "7" in caplog.text
-    assert "4" in caplog.text
+    assert caplog.messages == ["Názvy předpisů: 7; s entitou: 4."]
     assert "Unknownium" not in caplog.text
     assert "Lasix" not in caplog.text
 
