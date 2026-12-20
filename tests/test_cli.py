@@ -13,6 +13,7 @@ import typer
 
 from mediparse.domain.digest import commit_sha
 from mediparse.entrypoints import (
+    eda_drug_names,
     eda_note_features,
     eda_note_tokens,
     stage_refinement,
@@ -212,7 +213,7 @@ def test_corpus_help_keeps_runtime_annotations(module: ModuleType) -> None:
 
 
 @pytest.mark.parametrize(
-    "module", [translation_sample, eda_note_features, eda_note_tokens]
+    "module", [translation_sample, eda_note_features, eda_note_tokens, eda_drug_names]
 )
 def test_private_output_is_refused_before_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, module: ModuleType
