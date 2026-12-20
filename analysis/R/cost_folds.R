@@ -1,5 +1,5 @@
 COST_FOLDS_COLUMNS <- c(
-  row_id = "VARCHAR", ablation = "VARCHAR", fold = "BIGINT",
+  row_id = "VARCHAR", ablation = "VARCHAR", fold = "BIGINT", device = "VARCHAR",
   evaluation_manifest_sha256 = "VARCHAR", metrics_sha256 = "VARCHAR",
   dataset_sha256 = "VARCHAR", split_sha256 = "VARCHAR",
   inference_latency_p50_seconds = "DOUBLE", inference_latency_p95_seconds = "DOUBLE",
@@ -16,6 +16,11 @@ COST_FOLDS_NULLABLE <- c(
 )
 
 read_cost_folds <- function(path) read_contract_table(path, COST_FOLDS_COLUMNS, COST_FOLDS_NULLABLE)
+
+measured_row <- function(row_id, device) {
+  ifelse(device == "cpu" & row_id %in% row_id[device == "cuda"],
+         paste0(row_id, " (CPU)"), row_id)
+}
 
 fold_range <- function(x) {
   if (anyNA(x)) return(rep(NA_real_, 3))
@@ -80,6 +85,7 @@ write_cost_folds_report <- function(experiment_dir, out_dir) {
   folds <- read_cost_folds(path)
   evaluations <- ensure_runs_lineage(folds, experiment_dir)
   folds <- folds[is.na(folds$ablation), ]
+  folds$row_id <- measured_row(folds$row_id, folds$device)
   outputs <- file.path(out_dir, c("cost-folds.tex", "cost-sensitivity.tex", "cost-sensitivity.pdf"))
   ranges <- cost_folds_table(folds)
   sensitivity <- cost_sensitivity_table(folds)
