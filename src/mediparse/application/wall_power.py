@@ -180,6 +180,7 @@ class WallPowerRun:
     def _measure(
         self, step: Callable[[], None]
     ) -> tuple[list[PowerWindow], list[PowerWindow], Hardware]:
+        step()
         first, hardware = self._window("klid 0")
         idle = [first]
         loads = []
@@ -194,6 +195,9 @@ class WallPowerRun:
     def _window(self, label: str) -> tuple[PowerWindow, Hardware]:
         self.pause.sleep(self.plan.settle_seconds)
         with self.hardware.observe() as observed:
+            if self.device == "cuda" and not observed.hardware.gpus:
+                msg = "Pro CUDA je nutné viditelné GPU pro měření NVML."
+                raise InvalidInputError(msg)
             cpu_started = self.cpu_clock.now()
             started = self.clock.now()
             watts = []

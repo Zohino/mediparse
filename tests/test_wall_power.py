@@ -195,7 +195,10 @@ def _wall_run(
     @contextmanager
     def observe() -> Generator[SimpleNamespace]:
         assert timing.seconds % 120 == pytest.approx(60.0)
-        yield SimpleNamespace(hardware=training.hardware, measurement=lambda: gpu)
+        machine = training.hardware.model_copy(
+            update={"gpus": tuple(usage.device for usage in devices)}
+        )
+        yield SimpleNamespace(hardware=machine, measurement=lambda: gpu)
 
     hardware.observe.side_effect = observe
     run = WallPowerRun(
@@ -278,8 +281,8 @@ def test_windows_and_settling() -> None:
         for window in (*result.idle, *result.load)
     )
     assert state.clock.seconds == pytest.approx(840.0)
-    assert state.model.load.return_value.classify.call_count == 3
-    assert state.threads.limit.call_args_list == [call(6)] * 3
+    assert state.model.load.return_value.classify.call_count == 4
+    assert state.threads.limit.call_args_list == [call(6)] * 4
 
 
 @pytest.mark.parametrize(
@@ -312,6 +315,7 @@ def test_cuda_requires_energy(missing: str) -> None:
     with pytest.raises(InvalidInputError, match="NVML"):
         run.run()
     state.output.write.assert_not_called()
+    assert state.meter.read.call_count == (0 if missing == "device" else 10)
 
 
 def test_late_reading_never_sleeps_negative() -> None:
@@ -348,9 +352,11 @@ def test_batches_cycle_and_limit_inside_load() -> None:
     run, state = _wall_run()
     run = replace(run, plan=POWER_PLAN.model_copy(update={"batch_notes": 1}))
 
+    phases = []
+
     @contextmanager
     def limit(count: int) -> Generator[None]:
-        assert state.load.active
+        phases.append(state.load.active)
         assert count == 6
         yield
 
@@ -360,7 +366,9 @@ def test_batches_cycle_and_limit_inside_load() -> None:
         call(("text c",)),
         call(("text a",)),
         call(("text c",)),
+        call(("text a",)),
     ]
+    assert phases == [False, True, True, True]
     labels = [call.args[0] for call in state.meter.read.call_args_list]
     windows = [
         "klid 0",
@@ -422,3 +430,15 @@ def test_net_power_rejects_missing_cuda_energy(missing: str) -> None:
         net_power(
             **windows, device="cuda", rule=load_decision_rule(REPOSITORY_DECISION_RULE)
         )
+
+
+def test_first_batch_failure_precedes_readings() -> None:
+    """Chyba první dávky se odhalí před prvním ručním odečtem."""
+    run, state = _wall_run()
+    state.model.load.return_value.classify.side_effect = InvalidInputError(
+        "první dávka"
+    )
+    with pytest.raises(InvalidInputError, match="první dávka"):
+        run.run()
+    state.meter.read.assert_not_called()
+    state.output.write.assert_not_called()
