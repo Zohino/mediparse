@@ -1,14 +1,16 @@
-"""Přesné přiřazení frází a zkratek k entitám extrakce."""
+"""Přiřazení frází a zkratek k entitám extrakce."""
 
 from __future__ import annotations
 
 import re
 from collections import defaultdict
 from dataclasses import dataclass
+from functools import cached_property
 from typing import TYPE_CHECKING
 
 from mediparse.domain.extraction_entity import normalized_name
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.term_spelling import canonical_spelling
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -45,22 +47,29 @@ class Gazetteer:
         owners: dict[str, set[Entity]] = defaultdict(set)
         for terms in (self.phrases, self.acronyms):
             for term, entities in terms.items():
-                owners[term.lower()].update(entities)
-                term_owners = owners[term.lower()]
+                term_owners = owners[canonical_spelling(term)]
+                term_owners.update(entities)
                 if len(term_owners) != len({
                     entity.entity_class.reference for entity in term_owners
                 }):
                     msg = f"Výraz {term!r} patří více entitám téže referenční tabulky: {_entity_names(term_owners)}."
                     raise InvalidInputError(msg)
 
+    @cached_property
+    def _canonical_phrases(self) -> dict[str, frozenset[Entity]]:
+        owners: dict[str, set[Entity]] = defaultdict(set)
+        for term, entities in self.phrases.items():
+            owners[canonical_spelling(term)].update(entities)
+        return {term: frozenset(entities) for term, entities in owners.items()}
+
     def entities_of(self, mention: str) -> frozenset[Entity]:
-        """Přiřadí přesnou frázi bez ohledu na velikost a přesnou zkratku.
+        """Přiřadí frázi s variantami mezer, spojovníků a apostrofů či přesnou zkratku.
 
         Returns:
             Všechny entity odpovídající výrazu.
         """
-        return self.phrases.get(
-            normalized_name(mention), frozenset()
+        return self._canonical_phrases.get(
+            canonical_spelling(mention), frozenset()
         ) | self.acronyms.get(mention, frozenset())
 
     @property

@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING, Final, NamedTuple
 
 if TYPE_CHECKING:
     from mediparse.domain.extraction_scope import EntityClass
+
+
+# RE2 slučuje uvnitř jen tyto znaky; split by sloučil i nedělitelné mezery.
+BLANKS: Final = r"[\t\n\f\r ]+"
 
 
 class Entity(NamedTuple):
@@ -22,5 +26,4 @@ def normalized_name(name: str) -> str:
     Returns:
         Název s malými písmeny a sjednocenými mezerami.
     """
-    # RE2 slučuje uvnitř jen tyto znaky; split by sloučil i nedělitelné mezery.
-    return re.sub(r"[\t\n\f\r ]+", " ", name).strip().lower()
+    return re.sub(BLANKS, " ", name).strip().lower()
