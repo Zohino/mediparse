@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
@@ -186,15 +187,17 @@ def test_monitor_measures_energy_and_middle_memory_peak(
     nvml.nvmlShutdown.assert_called_once_with()
 
 
+@pytest.mark.usefixtures("device_nodes")
 @pytest.mark.parametrize(
     "error",
     [
         pynvml.NVMLError(pynvml.NVML_ERROR_LIBRARY_NOT_FOUND),
         pynvml.NVMLError(pynvml.NVML_ERROR_DRIVER_NOT_LOADED),
+        pynvml.NVMLError(pynvml.NVML_ERROR_OPERATING_SYSTEM),
     ],
 )
 def test_missing_driver_has_no_devices(nvml: SimpleNamespace, error: Exception) -> None:
-    """Chybějící knihovna i nenačtený ovladač dovolí běh bez GPU."""
+    """Chybějící knihovna, ovladač i chyba systému bez zařízení dovolí běh bez GPU."""
     nvml.nvmlInit.side_effect = error
     with gpu_monitor(None, None) as monitor:
         assert monitor.devices == ()
@@ -231,6 +234,35 @@ def test_unsupported_energy_preserves_memory(nvml: SimpleNamespace) -> None:
     assert usage.memory_used_peak_bytes == expected_memory
 
 
+@pytest.fixture
+def device_nodes(monkeypatch: pytest.MonkeyPatch) -> set[str]:
+    """Existující uzly zařízení; výchozí stroj nemá žádný.
+
+    Returns:
+        Množina cest, které se při kontrole existence jeví jako přítomné.
+    """
+    nodes: set[str] = set()
+    monkeypatch.setattr(Path, "exists", lambda self: str(self) in nodes)
+    return nodes
+
+
+@pytest.mark.parametrize("node", ["/dev/dxg", "/dev/nvidiactl"])
+def test_operating_system_error_with_device_is_refused(
+    device_nodes: set[str],
+    nvml: SimpleNamespace,
+    node: str,
+) -> None:
+    """Existence kteréhokoli uzlu zachová odmítnutí systémové chyby před tělem."""
+    device_nodes.add(node)
+    nvml.nvmlInit.side_effect = pynvml.NVMLError(pynvml.NVML_ERROR_OPERATING_SYSTEM)
+    with (
+        pytest.raises(InvalidInputError, match=r"^Měření GPU přes NVML selhalo:"),
+        gpu_monitor(None, None),
+    ):
+        pytest.fail("Tělo po chybě startu nesmí běžet.")
+
+
+@pytest.mark.usefixtures("device_nodes")
 def test_other_init_error_is_refused(nvml: SimpleNamespace) -> None:
     """Chyba oprávnění není neexistující GPU a nesmí se tiše přeskočit."""
     nvml.nvmlInit.side_effect = pynvml.NVMLError(pynvml.NVML_ERROR_NO_PERMISSION)
