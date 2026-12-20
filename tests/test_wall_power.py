@@ -411,3 +411,14 @@ def test_measured_gpu_energy_and_net_power(device: Device, estimated: float) -> 
     assert result.deviation_ratio == pytest.approx(60 / estimated)
     assert [window.gpu_joules for window in result.idle] == [120.0] * 4
     assert [window.gpu_joules for window in result.load] == [1920.0] * 3
+
+
+@pytest.mark.parametrize("missing", ["before", "load", "after"])
+def test_net_power_rejects_missing_cuda_energy(missing: str) -> None:
+    """Chybějící energie v kterémkoliv okně znemožní odhad na CUDA."""
+    windows = {"before": BEFORE, "load": LOAD, "after": AFTER}
+    windows[missing] = windows[missing].model_copy(update={"gpu_joules": None})
+    with pytest.raises(InvalidInputError, match="měření energie GPU"):
+        net_power(
+            **windows, device="cuda", rule=load_decision_rule(REPOSITORY_DECISION_RULE)
+        )

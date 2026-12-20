@@ -88,23 +88,25 @@ def net_power(
     Raises:
         InvalidInputError: Na CUDA chybí měření energie GPU.
     """
+    gpu_joules = 0.0
     gpu_watts = 0.0
     if device == "cuda":
-        if any(window.gpu_joules is None for window in (before, load, after)):
-            msg = "Pro CUDA je nutné měření energie GPU ve všech oknech."
-            raise InvalidInputError(msg)
+        gpu_joules = _measured_gpu_joules(load)
         gpu_watts = mean(
-            window.gpu_joules / window.seconds
-            for window in (before, after)
-            if window.gpu_joules is not None
+            _measured_gpu_joules(window) / window.seconds for window in (before, after)
         )
-    energy = rule.inference_energy_joules(
-        load.cpu_seconds, (load.gpu_joules or 0.0) if device == "cuda" else 0.0
-    )
+    energy = rule.inference_energy_joules(load.cpu_seconds, gpu_joules)
     return NetPower(
         wall_watts=mean(load.watts) - mean((mean(before.watts), mean(after.watts))),
         estimated_watts=energy / load.seconds - gpu_watts,
     )
+
+
+def _measured_gpu_joules(window: PowerWindow) -> float:
+    if window.gpu_joules is None:
+        msg = "Pro CUDA je nutné měření energie GPU ve všech oknech."
+        raise InvalidInputError(msg)
+    return window.gpu_joules
 
 
 def deviation_ratio(net: Sequence[NetPower]) -> float:
