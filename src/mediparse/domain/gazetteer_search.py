@@ -31,6 +31,8 @@ class GazetteerSearch:
     @cached_property
     def _patterns(self) -> tuple[re.Pattern[str], ...]:
         patterns = []
+        # Faktor „long-term aspirin“ nesmí vytlačit lék aspirin; ostatní třídy
+        # soutěží spolu, aby „Robitussin DM“ nedalo přes DM také diabetes.
         for health_factors in (False, True):
             phrases, acronyms = (
                 _group_terms(terms, health_factors=health_factors)
