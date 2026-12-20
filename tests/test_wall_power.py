@@ -375,3 +375,39 @@ def test_batches_cycle_and_limit_inside_load() -> None:
         assert labels[start * 10 : (start + 1) * 10] == [
             f"{window}, odečet {index}/10" for index in range(1, 11)
         ]
+
+
+@pytest.mark.parametrize(
+    ("device", "estimated"), [("cuda", 30.046875), ("cpu", 0.046875)]
+)
+def test_measured_gpu_energy_and_net_power(device: Device, estimated: float) -> None:
+    """Ruční orákulum ověřuje energii GPU i její příspěvek jen při běhu na CUDA."""
+    run, state = _wall_run()
+    run = replace(run, device=device)
+    gpu = GpuDevice(name="synthetic", memory_total_bytes=1024)
+    hardware = training_manifest().hardware.model_copy(update={"gpus": (gpu,)})
+
+    @contextmanager
+    def observe() -> Generator[SimpleNamespace]:
+        energy = 1920.0 if state.load.active else 120.0
+        measurement = GpuMeasurement(
+            seconds=60.0,
+            devices=(
+                GpuUsage(
+                    device=gpu,
+                    energy_joules=energy,
+                    memory_used_start_bytes=0,
+                    memory_used_peak_bytes=0,
+                ),
+            ),
+        )
+        yield SimpleNamespace(hardware=hardware, measurement=lambda: measurement)
+
+    state.hardware.observe.side_effect = observe
+    run.run()
+    result = state.output.write.call_args.args[0]
+    assert result.device == device
+    assert result.net == (NetPower(wall_watts=60.0, estimated_watts=estimated),) * 3
+    assert result.deviation_ratio == pytest.approx(60 / estimated)
+    assert [window.gpu_joules for window in result.idle] == [120.0] * 4
+    assert [window.gpu_joules for window in result.load] == [1920.0] * 3
