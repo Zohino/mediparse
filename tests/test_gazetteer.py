@@ -34,6 +34,8 @@ if TYPE_CHECKING:
         ("PNA", {("diagnoses", "pneumonia")}),
         ("chronic obstructive lung disease", {("diagnoses", "copd")}),
         ("Chronic  Kidney\nDisease", {("diagnoses", "ckd")}),
+        ("end stage renal disease", {("diagnoses", "ckd")}),
+        ("Crohns disease", {("diagnoses", "144")}),
         ("CRI", {("diagnoses", "ckd")}),
         ("HTN", {("diagnoses", "98")}),
         ("hypertension", {("diagnoses", "98")}),
@@ -108,6 +110,7 @@ def test_invalid_term(kind: str, term: str) -> None:
     ("first_kind", "first_term", "second_kind", "second_term", "second_class"),
     [
         ("phrases", "abc", "phrases", "abc", EntityClass.DIAGNOSES),
+        ("phrases", "a-b", "phrases", "a b", EntityClass.DIAGNOSES),
         ("phrases", "abc", "acronyms", "ABC", EntityClass.SYMPTOMS),
         ("acronyms", "Abc", "acronyms", "ABC", EntityClass.DIAGNOSES),
     ],
