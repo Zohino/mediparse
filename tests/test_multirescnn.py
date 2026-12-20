@@ -364,7 +364,10 @@ def test_restore_out_of_memory_becomes_domain_error(
     )
     with pytest.raises(InvalidInputError, match="nemá dostatek paměti zařízení"):
         MultiResCnnClassifier.restore(
-            {}, trained.vocabulary_, trained.export_state(), "cpu"
+            {"filter_maps": trained.filter_maps},
+            trained.vocabulary_,
+            trained.export_state(),
+            "cpu",
         )
 
 
