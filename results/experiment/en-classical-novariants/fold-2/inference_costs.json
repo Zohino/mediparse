@@ -1,6 +1,7 @@
 {
   "training_manifest_sha256": "6e27c05fb71b19de7fc077d8d154ddead03da4af36889b6de276a45476a46ec9",
-  "threads": 22,
+  "device": "cpu",
+  "threads": 6,
   "plan": {
     "warmup": 10,
     "samples": 1000,
@@ -11,32 +12,32 @@
     "parameters": 38097394
   },
   "cold_start": {
-    "load_seconds": 35.67563971801428,
-    "first_call_seconds": 0.04171549703460187,
+    "load_seconds": 32.837452851003036,
+    "first_call_seconds": 0.042596361017785966,
     "gpu": {
-      "seconds": 36.283600984024815,
+      "seconds": 33.63118020701222,
       "devices": [
         {
           "device": {
             "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
             "memory_total_bytes": 6439305216
           },
-          "energy_joules": 256.325,
-          "memory_used_start_bytes": 231735296,
-          "memory_used_peak_bytes": 231735296
+          "energy_joules": 103.418,
+          "memory_used_start_bytes": 1163493376,
+          "memory_used_peak_bytes": 1163493376
         }
       ]
     }
   },
   "latency": {
     "samples": 1000,
-    "p50_seconds": 0.021106126019731164,
-    "p95_seconds": 0.02517198701389134
+    "p50_seconds": 0.02690546598751098,
+    "p95_seconds": 0.0337223990354687
   },
   "batch": {
     "notes": 55268,
-    "seconds": 163.2326603399706,
-    "cpu_seconds": 163.269222534
+    "seconds": 229.36807257507462,
+    "cpu_seconds": 229.47724511
   },
   "hardware": {
     "cpu_model": "Intel(R) Core(TM) Ultra 9 185H",
@@ -51,16 +52,16 @@
     ]
   },
   "gpu": {
-    "seconds": 164.8848062690231,
+    "seconds": 229.37177914509084,
     "devices": [
       {
         "device": {
           "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
           "memory_total_bytes": 6439305216
         },
-        "energy_joules": 116.078,
-        "memory_used_start_bytes": 231735296,
-        "memory_used_peak_bytes": 231735296
+        "energy_joules": 401.341,
+        "memory_used_start_bytes": 1163493376,
+        "memory_used_peak_bytes": 1210810368
       }
     ]
   }

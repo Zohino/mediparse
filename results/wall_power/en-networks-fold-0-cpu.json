@@ -1,0 +1,193 @@
+{
+  "row_id": "en-networks",
+  "fold": 0,
+  "device": "cpu",
+  "threads": 6,
+  "meter": "Solight DT26, ±2 %",
+  "plan": {
+    "settle_seconds": 60.0,
+    "readings": 10,
+    "interval_seconds": 6.0,
+    "repeats": 3,
+    "batch_notes": 512,
+    "seed": 0
+  },
+  "cpu_watts_per_core": 2.8125,
+  "idle": [
+    {
+      "seconds": 62.46578473801492,
+      "cpu_seconds": 0.17534872299999904,
+      "gpu_joules": 119.287,
+      "watts": [
+        31.6,
+        29.2,
+        29.3,
+        29.3,
+        29.2,
+        29.9,
+        29.0,
+        29.4,
+        30.8,
+        30.2
+      ]
+    },
+    {
+      "seconds": 62.8255122230039,
+      "cpu_seconds": 0.17451584100001583,
+      "gpu_joules": 98.5,
+      "watts": [
+        32.7,
+        31.8,
+        31.8,
+        30.8,
+        30.6,
+        31.0,
+        30.5,
+        31.2,
+        30.9,
+        40.6
+      ]
+    },
+    {
+      "seconds": 62.32740021898644,
+      "cpu_seconds": 0.17430085899991354,
+      "gpu_joules": 126.895,
+      "watts": [
+        29.2,
+        30.5,
+        30.1,
+        28.9,
+        31.5,
+        29.2,
+        30.5,
+        29.8,
+        30.0,
+        29.6
+      ]
+    },
+    {
+      "seconds": 61.96596660499927,
+      "cpu_seconds": 0.17498714900011691,
+      "gpu_joules": 107.694,
+      "watts": [
+        31.2,
+        30.8,
+        30.2,
+        31.3,
+        29.7,
+        29.7,
+        30.4,
+        30.9,
+        30.9,
+        29.7
+      ]
+    }
+  ],
+  "load": [
+    {
+      "seconds": 63.26874969602795,
+      "cpu_seconds": 338.373902875,
+      "gpu_joules": 167.705,
+      "watts": [
+        125.5,
+        124.4,
+        85.6,
+        125.7,
+        95.5,
+        125.5,
+        126.0,
+        108.4,
+        124.5,
+        124.4
+      ]
+    },
+    {
+      "seconds": 62.96049008698901,
+      "cpu_seconds": 337.2076624020001,
+      "gpu_joules": 135.125,
+      "watts": [
+        125.5,
+        103.9,
+        124.0,
+        124.4,
+        123.4,
+        124.7,
+        118.7,
+        121.5,
+        123.0,
+        121.3
+      ]
+    },
+    {
+      "seconds": 62.73027576401364,
+      "cpu_seconds": 335.68022999000004,
+      "gpu_joules": 153.327,
+      "watts": [
+        124.7,
+        106.8,
+        125.1,
+        122.2,
+        123.1,
+        123.3,
+        108.4,
+        122.8,
+        123.8,
+        92.7
+      ]
+    }
+  ],
+  "net": [
+    {
+      "wall_watts": 85.56,
+      "estimated_watts": 15.041811422040544
+    },
+    {
+      "wall_watts": 89.98,
+      "estimated_watts": 15.063360358143314
+    },
+    {
+      "wall_watts": 87.085,
+      "estimated_watts": 15.050159358433358
+    }
+  ],
+  "deviation_ratio": 5.816035302538196,
+  "hardware": {
+    "cpu_model": "Intel(R) Core(TM) Ultra 9 185H",
+    "logical_cores": 22,
+    "available_cores": 22,
+    "memory_bytes": 25198751744,
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "memory_total_bytes": 6439305216
+      }
+    ]
+  },
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "threadpoolctl": "3.8.0",
+      "skops": "0.16.0",
+      "safetensors": "0.8.0",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.18.0",
+      "gensim": "4.4.0"
+    },
+    "source": {
+      "commit": "b8fc55e925c7d9fcbde8bf0b41c7b1a6091e7491",
+      "dirty": false
+    }
+  },
+  "training_manifest_sha256": "0edd5065691d364705e2fbfd155ce6f0fdc8520491a6fc4475484107c40c004b",
+  "model_files_sha256": "05916d7414ba247bbde484a2b3ab85d64c7ae8b16119f6ef6a6ffe4eb4ce6e78",
+  "predictions_sha256": "4f4cdf29ff0de04648d3fbd800b8b98df63cb5b4d338b27513cd1a22b9911dee",
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "lemmas_sha256": null,
+  "decision_rule_sha256": "2c23a9f02fd723cce554a4eed424e451c4bb9ce0d821c5e5ce0291eb2e7bd094"
+}
