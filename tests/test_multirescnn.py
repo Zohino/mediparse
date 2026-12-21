@@ -75,6 +75,20 @@ def trained(corpus: tuple[list[str], np.ndarray]) -> MultiResCnnClassifier:
     )
 
 
+def restore_trained_model(trained: MultiResCnnClassifier) -> MultiResCnnClassifier:
+    """Obnoví naučenou síť na CPU bez dalšího tréninku.
+
+    Returns:
+        Estimator se stejnými parametry, slovníkem a vahami.
+    """
+    return MultiResCnnClassifier.restore(
+        {k: v for k, v in trained.get_params().items() if k != "device"},
+        trained.vocabulary_,
+        trained.export_state(),
+        "cpu",
+    )
+
+
 def test_other_seed_differs_beyond_single_tolerance_on_every_note(
     trained: MultiResCnnClassifier, corpus: tuple[list[str], np.ndarray]
 ) -> None:
@@ -190,6 +204,16 @@ def test_divergence_has_finite_scores(corpus: tuple[list[str], np.ndarray]) -> N
         )
     assert not model.converged_
     assert np.isfinite(model.decision_function(documents[80:])).all()
+
+
+def test_fit_keeps_tf32_convolutions(corpus: tuple[list[str], np.ndarray]) -> None:
+    """Trénink výslovně povolí TF32 i po inferenci v plné přesnosti."""
+    documents, labels = corpus
+    torch.backends.cudnn.conv.fp32_precision = "ieee"
+    small_model(epochs=1).fit(
+        documents[:10], labels[:10], documents[60:80], labels[60:80]
+    )
+    assert torch.backends.cudnn.conv.fp32_precision == "tf32"
 
 
 def test_scheduler_and_deterministic_mode(corpus: tuple[list[str], np.ndarray]) -> None:
@@ -330,16 +354,20 @@ def test_out_of_memory_becomes_domain_error(
         )
 
 
+def test_restore_scores_convolutions_in_full_float32(
+    trained: MultiResCnnClassifier,
+) -> None:
+    """Obnova pro inferenci vynutí plnou float32 i po tréninku s TF32."""
+    torch.backends.cudnn.conv.fp32_precision = "tf32"
+    restore_trained_model(trained)
+    assert torch.backends.cudnn.conv.fp32_precision == "ieee"
+
+
 def test_restored_state_gives_same_decision_function(
     trained: MultiResCnnClassifier, corpus: tuple[list[str], np.ndarray]
 ) -> None:
     """Obnova numpy vah zachová logity bitově bez dalšího fitu."""
-    restored = MultiResCnnClassifier.restore(
-        {k: v for k, v in trained.get_params().items() if k != "device"},
-        trained.vocabulary_,
-        trained.export_state(),
-        "cpu",
-    )
+    restored = restore_trained_model(trained)
     assert np.array_equal(
         trained.decision_function(corpus[0][80:]),
         restored.decision_function(corpus[0][80:]),

@@ -430,7 +430,7 @@ def loky_executor() -> Iterator[None]:
 
 @pytest.fixture
 def torch_runtime(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """Izoluje vlákna, determinismus a nastavení cuBLAS mezi testy sítě.
+    """Izoluje vlákna, determinismus, přesnost konvolucí a cuBLAS mezi testy sítě.
 
     Yields:
         Jednovláknové prostředí bez přednastaveného cuBLAS.
@@ -439,6 +439,7 @@ def torch_runtime(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     threads = torch.get_num_threads()
     deterministic = torch.are_deterministic_algorithms_enabled()
     warn_only = torch.is_deterministic_algorithms_warn_only_enabled()
+    precision = torch.backends.cudnn.conv.fp32_precision
     monkeypatch.delenv("CUBLAS_WORKSPACE_CONFIG", raising=False)
     torch.set_num_threads(1)
     try:
@@ -446,6 +447,7 @@ def torch_runtime(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     finally:
         torch.set_num_threads(threads)
         torch.use_deterministic_algorithms(mode=deterministic, warn_only=warn_only)
+        torch.backends.cudnn.conv.fp32_precision = precision
         # Fit může proměnnou vytvořit, i když ji monkeypatch při vstupu nenašel.
         os.environ.pop("CUBLAS_WORKSPACE_CONFIG", None)
 
