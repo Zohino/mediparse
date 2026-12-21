@@ -51,6 +51,7 @@ from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.split_table import ParquetSplitTable
 from mediparse.infrastructure.stage_config import load_stage_config
+from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 from mediparse.synthetic.domain.synthetic_mimic import input_notes
 from tests.model_support import (
     ACRONYM_VOCABULARY,
@@ -997,6 +998,7 @@ def test_train_then_infer_embedding_and_network(
                 inference=inference,
                 costs=costs,
             ),
+            package_energy=WindowsPackageEnergy(powershell=tmp_path / "missing"),
             environ={},
             cuda_visible_devices="",
             cuda_device_order=None,

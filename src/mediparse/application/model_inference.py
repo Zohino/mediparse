@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
 from mediparse.application.trained_corpus import held_out_texts
 from mediparse.domain.costs import BatchThroughput, ColdStart, latency
 from mediparse.domain.evaluation import ensure_unique_keys
+from mediparse.domain.measurement import package_energy_joules
 from mediparse.domain.model_inference import (
     ensure_predictions_present,
     ensure_same_predictions,
@@ -19,6 +21,7 @@ if TYPE_CHECKING:
 
     from mediparse.application.ports.experiment import (
         Clock,
+        CpuPackageEnergy,
         HardwareObservation,
         HardwareObserver,
         InputTable,
@@ -33,6 +36,9 @@ if TYPE_CHECKING:
     from mediparse.domain.environment import Hardware
     from mediparse.domain.evaluation import Prediction
     from mediparse.domain.model_inference import PredictionAgreement, VerificationSample
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -61,6 +67,7 @@ class ModelInference:
     plan: LatencyPlan
     hardware: HardwareObserver
     cpu_clock: Clock
+    package_energy: CpuPackageEnergy
     threads: MeasurementThreads
     thread_count: int
     random_source: Callable[[int], Random]
@@ -162,19 +169,28 @@ class ModelInference:
             # Dávka i jednotlivé zprávy měří ustálený provoz bez prvních alokací a cache.
             for index in range(self.plan.warmup):
                 classifier.classify([texts[index % len(texts)]])
-            # Pravidlo počítá energii jen za dávku; CPU čas zahrnuje i vzorkovač NVML.
+            # Čítač pouzdra uvnitř okna NVML sdílí hranice CPU a GPU;
+            # vně hodin dávky jeho čtení nezvětšuje čas dávky.
             with self.hardware.observe() as observed:
+                energy_started = self.package_energy.read_joules()
                 cpu_started = self.cpu_clock.now()
                 started = self.clock.now()
                 classifier.classify(texts)
                 finished = self.clock.now()
                 cpu_finished = self.cpu_clock.now()
+                energy_finished = self.package_energy.read_joules()
             batch = BatchThroughput(
                 notes=len(texts),
                 seconds=finished - started,
                 cpu_seconds=cpu_finished - cpu_started,
-                cpu_package_joules=None,
+                cpu_package_joules=package_energy_joules(
+                    energy_started, energy_finished
+                ),
             )
+            if batch.cpu_package_joules is None:
+                logger.warning(
+                    "Energie pouzdra CPU nezměřena: čítač RAPL na tomto stroji není."
+                )
             measured_latency = self._measure_latency(classifier, texts)
         return measured_latency, batch, observed
 

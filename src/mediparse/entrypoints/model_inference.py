@@ -33,10 +33,12 @@ from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.run_manifest_file import load_run_manifest
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.torch_device import require_device
+from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
+    from mediparse.application.ports.experiment import CpuPackageEnergy
     from mediparse.domain.environment import SourceRevision
     from mediparse.domain.representation import Device
 
@@ -95,6 +97,7 @@ def main(*, paths: InferencePaths, threads: int, device: Device, log: Path) -> E
         threads=threads,
         device=device,
         revision=revision_source(os.environ, Path.cwd()),
+        package_energy=WindowsPackageEnergy(),
         cuda_visible_devices=os.environ.get("CUDA_VISIBLE_DEVICES"),
         cuda_device_order=os.environ.get("CUDA_DEVICE_ORDER"),
     )
@@ -109,6 +112,7 @@ def run(  # ruff: ignore[too-many-arguments]
     threads: int,
     device: Device,
     revision: Callable[[], SourceRevision],
+    package_energy: CpuPackageEnergy,
     cuda_visible_devices: str | None,
     cuda_device_order: str | None,
 ) -> ExitCode:
@@ -116,7 +120,7 @@ def run(  # ruff: ignore[too-many-arguments]
 
     Returns:
         OK po zápisu predikcí, nákladů a manifestu; REFUSED pro neplatný vstup, nesoulad
-        predikcí uloženého modelu s tréninkem, nezjistitelný HW, selhání měření GPU
+        predikcí uloženého modelu s tréninkem, nezjistitelný HW, selhání měření GPU, selhání čítače energie CPU
         a pro neoznačená data v prostředí, které nesmí číst MIMIC.
     """
     check_inputs_access(
@@ -138,6 +142,7 @@ def run(  # ruff: ignore[too-many-arguments]
         inference=ParquetPredictionTable(paths.inference),
         clock=PerfCounterClock(),
         cpu_clock=ProcessTimeClock(),
+        package_energy=package_energy,
         threads=ProcessThreads(),
         thread_count=threads,
         device=device,
