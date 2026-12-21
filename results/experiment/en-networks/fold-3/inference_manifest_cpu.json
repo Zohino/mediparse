@@ -1,0 +1,33 @@
+{
+  "training_manifest_sha256": "481c820ff45d368b4e57202dacb0d03864a30e7da4e8041c6412aed3482c2928",
+  "model_files_sha256": "bfd5967e6318c789c9f58fd53fad38e04b54e3a301aa3963310bfd06ed8f5907",
+  "predictions_sha256": "7d8d37da8c91191ad376d891840c91b669559f7563ced0e101af3d2c47bd88e5",
+  "inference_sha256": "7f0e4a9e3d1cfed9e858c1afaf07db0881cf46e8a6820e52ac4738c9c2cbf234",
+  "borderline_labels": 0,
+  "max_score_difference": 0.000026226043701171875,
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "lemmas_sha256": null,
+  "diagnostic_strip": null,
+  "decision_rule_sha256": "2c23a9f02fd723cce554a4eed424e451c4bb9ce0d821c5e5ce0291eb2e7bd094",
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "threadpoolctl": "3.8.0",
+      "skops": "0.16.0",
+      "safetensors": "0.8.0",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.18.0",
+      "gensim": "4.4.0"
+    },
+    "source": {
+      "commit": "ae0d0c814e0dedfb21959122906554f7d693ee3e",
+      "dirty": false
+    }
+  }
+}

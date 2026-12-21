@@ -1,6 +1,7 @@
 {
   "training_manifest_sha256": "f26a516461c27a944df936276475979da3df074cea950e24139c44dc0fe41bb4",
-  "threads": 22,
+  "device": "cpu",
+  "threads": 6,
   "plan": {
     "warmup": 10,
     "samples": 1000,
@@ -11,32 +12,32 @@
     "parameters": 38065516
   },
   "cold_start": {
-    "load_seconds": 33.91281794698443,
-    "first_call_seconds": 0.029600775975268334,
+    "load_seconds": 34.94986812607385,
+    "first_call_seconds": 0.042026657960377634,
     "gpu": {
-      "seconds": 35.63628214102937,
+      "seconds": 35.042764932033606,
       "devices": [
         {
           "device": {
             "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
             "memory_total_bytes": 6439305216
           },
-          "energy_joules": 171.285,
-          "memory_used_start_bytes": 231735296,
-          "memory_used_peak_bytes": 231735296
+          "energy_joules": 145.475,
+          "memory_used_start_bytes": 1210617856,
+          "memory_used_peak_bytes": 1210617856
         }
       ]
     }
   },
   "latency": {
     "samples": 1000,
-    "p50_seconds": 0.021704640006646514,
-    "p95_seconds": 0.026980905036907643
+    "p50_seconds": 0.028393254964612424,
+    "p95_seconds": 0.035813609953038394
   },
   "batch": {
     "notes": 55268,
-    "seconds": 234.59814680001,
-    "cpu_seconds": 234.65321958200002
+    "seconds": 317.26372076396365,
+    "cpu_seconds": 317.515062573
   },
   "hardware": {
     "cpu_model": "Intel(R) Core(TM) Ultra 9 185H",
@@ -51,16 +52,16 @@
     ]
   },
   "gpu": {
-    "seconds": 236.21661239897367,
+    "seconds": 317.26723789505195,
     "devices": [
       {
         "device": {
           "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
           "memory_total_bytes": 6439305216
         },
-        "energy_joules": 101.708,
-        "memory_used_start_bytes": 231735296,
-        "memory_used_peak_bytes": 231735296
+        "energy_joules": 644.782,
+        "memory_used_start_bytes": 1210617856,
+        "memory_used_peak_bytes": 1210617856
       }
     ]
   }
