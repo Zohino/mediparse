@@ -8,7 +8,7 @@
   "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
   "lemmas_sha256": null,
   "diagnostic_strip": null,
-  "decision_rule_sha256": "2c23a9f02fd723cce554a4eed424e451c4bb9ce0d821c5e5ce0291eb2e7bd094",
+  "decision_rule_sha256": "5c056bf5a0f9d3c24b6ae6907ea06487142cd56304ad152e7b571b4f2f3e0f7e",
   "environment": {
     "packages": {
       "python": "3.13.18",
@@ -26,7 +26,7 @@
       "gensim": "4.4.0"
     },
     "source": {
-      "commit": "ae0d0c814e0dedfb21959122906554f7d693ee3e",
+      "commit": "bb498fa020c7abee863efa20cd4bc51cac862e89",
       "dirty": false
     }
   }
