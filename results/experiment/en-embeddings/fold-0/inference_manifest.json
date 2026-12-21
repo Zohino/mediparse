@@ -2,13 +2,13 @@
   "training_manifest_sha256": "4129ed9bf37de4899ee8948919721b95b963224d223c70a28d9a7ff5022d91a8",
   "model_files_sha256": "6cabfde5d8fe251e6936b1a5222fd249036f3a9f4f9fd78c30c58d19e4ad6806",
   "predictions_sha256": "087a54849d3135055c50cab104fcd576a50ad2a2e0b8f2ab5104e965f8e53f4a",
-  "inference_sha256": "961aac7acbe565d6575c1da8e8c854b17b594d03d1b330fdf73c4c04ad9bbecb",
+  "inference_sha256": "cddaa1c6a5249b4d07a7384390749ddc109d5439ff439307d278d85fd8ddafa3",
   "borderline_labels": 0,
-  "max_score_difference": 1.7319479184152442e-14,
+  "max_score_difference": 2.842170943040401e-14,
   "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
   "lemmas_sha256": null,
   "diagnostic_strip": null,
-  "decision_rule_sha256": "2c23a9f02fd723cce554a4eed424e451c4bb9ce0d821c5e5ce0291eb2e7bd094",
+  "decision_rule_sha256": "5c056bf5a0f9d3c24b6ae6907ea06487142cd56304ad152e7b571b4f2f3e0f7e",
   "environment": {
     "packages": {
       "python": "3.13.18",
@@ -24,7 +24,7 @@
       "gensim": "4.4.0"
     },
     "source": {
-      "commit": "ae0d0c814e0dedfb21959122906554f7d693ee3e",
+      "commit": "bb498fa020c7abee863efa20cd4bc51cac862e89",
       "dirty": false
     }
   }
