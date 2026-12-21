@@ -33,6 +33,7 @@ from mediparse.entrypoints.stage_composition import StageProcess
 from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.table_provenance import write_table_provenance
+from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 from mediparse.synthetic.entrypoints import czech_cohort
 from tests.model_support import split_config_json
 from tests.support import (
@@ -233,6 +234,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         ),
         "model_inference": partial(
             model_inference.run,
+            package_energy=WindowsPackageEnergy(powershell=root / "missing"),
             revision=fixed_revision,
             threads=2,
             device="cpu",
