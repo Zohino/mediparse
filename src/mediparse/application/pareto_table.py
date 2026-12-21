@@ -294,8 +294,8 @@ def _inference_joules_per_note(
     joules = gpu_energy_joules(costs.gpu)
     return (
         None
-        if joules is None
-        else rule.inference_energy_joules(costs.batch.cpu_seconds, joules)
+        if joules is None or costs.batch.cpu_package_joules is None
+        else rule.inference_energy_joules(costs.batch.cpu_package_joules, joules)
         / costs.batch.notes
     )
 

@@ -173,6 +173,7 @@ class ModelInference:
                 notes=len(texts),
                 seconds=finished - started,
                 cpu_seconds=cpu_finished - cpu_started,
+                cpu_package_joules=None,
             )
             measured_latency = self._measure_latency(classifier, texts)
         return measured_latency, batch, observed

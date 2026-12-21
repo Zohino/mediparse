@@ -151,7 +151,7 @@ def test_latency_plan_requires_seed() -> None:
 def test_negative_batch_cpu_seconds_is_refused() -> None:
     """CPU čas dávky nesmí být záporný."""
     with pytest.raises(ValidationError, match="cpu_seconds"):
-        BatchThroughput(notes=1, seconds=0.1, cpu_seconds=-1.0)
+        BatchThroughput(notes=1, seconds=0.1, cpu_seconds=-1.0, cpu_package_joules=None)
 
 
 def test_inference_requires_positive_threads() -> None:

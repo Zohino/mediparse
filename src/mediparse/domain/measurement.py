@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter
+from math import isfinite
 from typing import TYPE_CHECKING, Annotated, Final
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from mediparse.domain.inputs import InvalidInputError
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -137,3 +140,25 @@ def gpu_memory_with_model_bytes(costs: InferenceCosts) -> int | None:
         ),
         default=None,
     )
+
+
+def package_energy_joules(
+    started: float | None, finished: float | None
+) -> float | None:
+    """Určí energii pouzdra CPU z rozdílu kumulativního čítače.
+
+    Returns:
+        Energie okna v joulech, při dvou chybějících odečtech None.
+
+    Raises:
+        InvalidInputError: Čítač zmizel, klesl nebo nemá konečnou hodnotu.
+    """
+    if started is None and finished is None:
+        return None
+    if started is None or finished is None:
+        msg = "Čítač RAPL zmizel během okna."
+        raise InvalidInputError(msg)
+    if not (isfinite(started) and isfinite(finished) and finished >= started):
+        msg = "Čítač RAPL musí být konečný a nesmí klesat."
+        raise InvalidInputError(msg)
+    return finished - started

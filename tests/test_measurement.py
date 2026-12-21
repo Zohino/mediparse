@@ -1,9 +1,12 @@
 """Odvozené veličiny měření podle ručního výpočtu."""
 
+import math
+
 import pytest
 
 from mediparse.domain.costs import BatchThroughput, ColdStart, GpuMeasurement
 from mediparse.domain.environment import GpuDevice
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import (
     cold_start_seconds,
     gpu_energy_joules,
@@ -11,6 +14,7 @@ from mediparse.domain.measurement import (
     gpu_hours,
     gpu_memory_added_bytes,
     gpu_memory_with_model_bytes,
+    package_energy_joules,
     throughput,
 )
 from tests.manifest_support import gpu_usage, inference_costs
@@ -52,7 +56,11 @@ def test_gpu_memory_subtracts_idle_and_takes_largest_device() -> None:
 def test_throughput(seconds: float, expected: float | None) -> None:
     """Nulové okno neumožňuje spočítat propustnost."""
     assert (
-        throughput(BatchThroughput(notes=1000, seconds=seconds, cpu_seconds=1.0))
+        throughput(
+            BatchThroughput(
+                notes=1000, seconds=seconds, cpu_seconds=1.0, cpu_package_joules=None
+            )
+        )
         == expected
     )
 
@@ -111,3 +119,32 @@ def test_cold_start_is_load_plus_first_call() -> None:
             gpu=GpuMeasurement(seconds=0.0, devices=()),
         )
     ) == pytest.approx(2.25, abs=0.0, rel=0.0)
+
+
+@pytest.mark.parametrize(
+    ("started", "finished", "expected"),
+    [(2000.0, 2300.0, 300.0), (None, None, None)],
+)
+def test_package_energy_joules(
+    started: float | None, finished: float | None, expected: float | None
+) -> None:
+    """Rozdíl čítače je energie okna; dva chybějící odečty znamenají nezměřeno."""
+    assert package_energy_joules(started, finished) == expected
+
+
+@pytest.mark.parametrize(
+    ("started", "finished"),
+    [
+        (2000.0, None),
+        (None, 2300.0),
+        (2300.0, 2000.0),
+        (math.nan, 1.0),
+        (1.0, math.inf),
+    ],
+)
+def test_package_energy_rejects_invalid_window(
+    started: float | None, finished: float | None
+) -> None:
+    """Zmizení, pokles ani nekonečná hodnota čítače nejsou platným měřením."""
+    with pytest.raises(InvalidInputError):
+        package_energy_joules(started, finished)

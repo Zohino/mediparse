@@ -41,7 +41,6 @@ def test_repository_config_matches_protocol(rule: DecisionRule) -> None:
         "latency": {"warmup": 10, "samples": 1000, "seed": 0},
         "reference_cpu": "Intel(R) Core(TM) Ultra 9 185H",
         "reference_gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
-        "cpu_watts_per_core": 2.8125,
     }
 
 
@@ -159,7 +158,6 @@ def test_config_boundary_is_accepted(
         ("margin", "0.02"),
         ("seed_runs", 1),
         ("seed_sensitivity_sd_multiple", 0),
-        ("cpu_watts_per_core", 0),
         ("reference_cpu", ""),
         ("reference_gpu", ""),
         ("latency", {"warmup": 10, "samples": 0}),
@@ -211,26 +209,26 @@ def test_seed_sensitivity_rejects_invalid_inputs(
 
 
 @pytest.mark.parametrize(
-    ("cpu_seconds", "gpu_joules", "expected"),
-    [(100.0, 0.0, 281.25), (100.0, 500.0, 781.25), (0.0, 0.0, 0.0)],
+    ("package_joules", "gpu_joules", "expected"),
+    [(300.0, 50.0, 350.0), (0.0, 0.0, 0.0)],
 )
 def test_inference_energy_joules(
-    rule: DecisionRule, cpu_seconds: float, gpu_joules: float, expected: float
+    rule: DecisionRule, package_joules: float, gpu_joules: float, expected: float
 ) -> None:
-    """CPU-sekundy krát výkon na jádro a NVML dávají ručně spočtenou energii."""
-    assert rule.inference_energy_joules(cpu_seconds, gpu_joules) == expected
+    """Energie pouzdra CPU a NVML dávají ručně spočtený součet."""
+    assert rule.inference_energy_joules(package_joules, gpu_joules) == expected
 
 
 @pytest.mark.parametrize(
-    ("cpu_seconds", "gpu_joules"),
+    ("package_joules", "gpu_joules"),
     [(-1.0, 0.0), (math.inf, 0.0), (0.0, -1.0), (0.0, math.nan)],
 )
 def test_inference_energy_rejects_invalid_inputs(
-    rule: DecisionRule, cpu_seconds: float, gpu_joules: float
+    rule: DecisionRule, package_joules: float, gpu_joules: float
 ) -> None:
     """Energie inference odmítá záporné a nekonečné vstupy i NaN."""
     with pytest.raises(InvalidInputError):
-        rule.inference_energy_joules(cpu_seconds, gpu_joules)
+        rule.inference_energy_joules(package_joules, gpu_joules)
 
 
 @pytest.mark.parametrize(

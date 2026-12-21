@@ -106,7 +106,10 @@ def pareto_row() -> ParetoRow:
                     samples=1000, p50_seconds=0.01, p95_seconds=(0.02, 0.04)[k]
                 ),
                 "batch": BatchThroughput(
-                    notes=1000, seconds=(4.0, 6.0)[k], cpu_seconds=(100.0, 60.0)[k]
+                    notes=1000,
+                    seconds=(4.0, 6.0)[k],
+                    cpu_seconds=(100.0, 60.0)[k],
+                    cpu_package_joules=(281.25, 168.75)[k],
                 ),
                 "gpu": GpuMeasurement(
                     seconds=1,
@@ -1073,7 +1076,9 @@ def cpu_inference(fold: FoldMeasurements) -> InferenceMeasurement:
     costs = costs.model_copy(
         update={
             "device": "cpu",
-            "batch": BatchThroughput(notes=1000, seconds=2.0, cpu_seconds=40.0),
+            "batch": BatchThroughput(
+                notes=1000, seconds=2.0, cpu_seconds=40.0, cpu_package_joules=112.5
+            ),
             "latency": Latency(samples=1000, p50_seconds=0.005, p95_seconds=0.008),
             "gpu": costs.gpu.model_copy(
                 update={"devices": (gpu_usage(10.0, device=costs.hardware.gpus[0]),)}
@@ -1231,3 +1236,24 @@ def test_entrypoint_reads_cpu_inference_of_listed_rows(
     assert run(paths=refused) is ExitCode.REFUSED
     assert not refused.output.exists()
     assert not refused.cost_folds.exists()
+
+
+@pytest.mark.parametrize(("package", "expected"), [(300.0, 35.0), (None, None)])
+def test_package_energy_per_note(package: float | None, expected: float | None) -> None:
+    """Dávka deseti zpráv s 300 J z CPU a 50 J z GPU stojí 35 J na zprávu."""
+    row = pareto_row()
+    for index in range(len(row.folds)):
+        row = _changed_fold_input(
+            row,
+            "inference.costs",
+            index=index,
+            batch=BatchThroughput(
+                notes=10, seconds=4.0, cpu_seconds=100.0, cpu_package_joules=package
+            ),
+        )
+        row = _with_gpu_energy(row, "inference.costs", index, 50.0)
+    step, _ = pareto_step(row)
+    (result,) = step.run()
+    assert result.inference_joules_per_note == pytest.approx(expected)
+    if package is None:
+        assert result.inference_cost_czk_per_note is None
