@@ -46,15 +46,16 @@ BEFORE = PowerWindow(seconds=10.0, cpu_seconds=1.0, gpu_joules=20.0, watts=(30.0
 AFTER = PowerWindow(seconds=20.0, cpu_seconds=4.0, gpu_joules=80.0, watts=(34.0, 36.0))
 LOAD = PowerWindow(seconds=10.0, cpu_seconds=15.0, gpu_joules=330.0, watts=(90.0, 96.0))
 
+COST_MODEL = load_cost_model(REPOSITORY_COST_MODEL).model_copy(
+    update={"cpu_watts_per_core": {"CPU X": 2.0}}
+)
+
 
 @pytest.mark.parametrize(("device", "expected"), [("cuda", 33.0), ("cpu", 3.0)])
 def test_manual_net_power(device: Device, expected: float) -> None:
     """Nestejně dlouhé klidy dávají 60 W ze zásuvky a 33 či 3 W odhadem."""
-    cost_model = load_cost_model(REPOSITORY_COST_MODEL).model_copy(
-        update={"cpu_watts_per_core": {"CPU X": 2.0}}
-    )
     assert net_power(
-        BEFORE, LOAD, AFTER, device=device, cost_model=cost_model, cpu_model="CPU X"
+        BEFORE, LOAD, AFTER, device=device, cost_model=COST_MODEL, cpu_model="CPU X"
     ) == NetPower(wall_watts=60.0, estimated_watts=expected)
 
 
@@ -435,8 +436,8 @@ def test_net_power_rejects_missing_cuda_energy(missing: str) -> None:
         net_power(
             **windows,
             device="cuda",
-            cost_model=load_cost_model(REPOSITORY_COST_MODEL),
-            cpu_model="Intel(R) Core(TM) Ultra 9 185H",
+            cost_model=COST_MODEL,
+            cpu_model="CPU X",
         )
 
 
@@ -500,3 +501,13 @@ def test_refuses_reference_cpu_missing_in_cost_model_before_measuring() -> None:
         replace(run, cost_model=FixedInput(model)).run()
     state.meter.read.assert_not_called()
     state.model.load.assert_not_called()
+
+
+def test_net_power_rejects_unknown_cpu() -> None:
+    """Neznámý procesor nemá odhad a chyba pojmenuje chybějící CPU."""
+    with pytest.raises(
+        InvalidInputError, match="Model nákladů neobsahuje odhad pro procesor jiné"
+    ):
+        net_power(
+            BEFORE, LOAD, AFTER, device="cpu", cost_model=COST_MODEL, cpu_model="jiné"
+        )

@@ -98,7 +98,7 @@ def net_power(  # ruff: ignore[too-many-arguments]
         )
     cpu_joules = cost_model.estimated_cpu_joules(cpu_model, load.cpu_seconds)
     if cpu_joules is None:
-        msg = "Model nákladů neobsahuje odhad pro procesor."
+        msg = f"Model nákladů neobsahuje odhad pro procesor {cpu_model}."
         raise InvalidInputError(msg)
     return NetPower(
         wall_watts=mean(load.watts) - mean((mean(before.watts), mean(after.watts))),
