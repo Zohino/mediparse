@@ -133,7 +133,6 @@ def _use_case(  # ruff: ignore[too-many-arguments]
                 )
             )
         ),
-        cpu_clock=_FakeClock(),
         package_energy=Mock(read_joules=Mock(return_value=None)),
         threads=Mock(limit=Mock(return_value=nullcontext())),
         thread_count=2,
@@ -454,7 +453,6 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
         return next(values)
 
     classifier.classify = Mock(side_effect=recorded_classify)
-    cpu_times = iter([10.0, 12.5])
     energies = iter([1000.0, 1450.0])
     result = replace(
         use_case,
@@ -462,7 +460,6 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
         threads=SimpleNamespace(limit=thread_limit),
         hardware=SimpleNamespace(observe=observe),
         clock=SimpleNamespace(now=lambda: now("perf", repeat(0.0))),
-        cpu_clock=SimpleNamespace(now=lambda: now("cpu", cpu_times)),
         package_energy=SimpleNamespace(read_joules=lambda: now("energy", energies)),
     )
     return events, result.run()
@@ -499,11 +496,9 @@ def test_hardware_window_covers_only_the_measured_batch() -> None:
     start, end = events.index("hardware"), events.index("hardware-end")
     assert events[start + 1 : end] == [
         "energy",
-        "cpu",
         "perf",
         ("classify", 5),
         "perf",
-        "cpu",
         "energy",
     ]
     assert events[2:start] == [("classify", 1)] * 2
@@ -516,12 +511,6 @@ def test_result_carries_hardware_and_batch_gpu_measurement() -> None:
     assert result.hardware == training_manifest().hardware
     assert result.cold_start.gpu.seconds == pytest.approx(0.5, abs=0.0, rel=0.0)
     assert result.gpu.seconds == pytest.approx(1.0, abs=0.0, rel=0.0)
-
-
-def test_batch_cpu_seconds_from_cpu_clock() -> None:
-    """CPU hodiny 10,0 a 12,5 dávají 2,5 CPU-sekundy."""
-    _, result = _recorded_run()
-    assert result.batch.cpu_seconds == pytest.approx(2.5)
 
 
 def test_batch_package_energy_from_counter() -> None:

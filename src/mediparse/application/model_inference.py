@@ -66,7 +66,6 @@ class ModelInference:
     clock: Clock
     plan: LatencyPlan
     hardware: HardwareObserver
-    cpu_clock: Clock
     package_energy: CpuPackageEnergy
     threads: MeasurementThreads
     thread_count: int
@@ -173,16 +172,13 @@ class ModelInference:
             # vně hodin dávky jeho čtení nezvětšuje čas dávky.
             with self.hardware.observe() as observed:
                 energy_started = self.package_energy.read_joules()
-                cpu_started = self.cpu_clock.now()
                 started = self.clock.now()
                 classifier.classify(texts)
                 finished = self.clock.now()
-                cpu_finished = self.cpu_clock.now()
                 energy_finished = self.package_energy.read_joules()
             batch = BatchThroughput(
                 notes=len(texts),
                 seconds=finished - started,
-                cpu_seconds=cpu_finished - cpu_started,
                 cpu_package_joules=package_energy_joules(
                     energy_started, energy_finished
                 ),

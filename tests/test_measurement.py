@@ -57,9 +57,7 @@ def test_throughput(seconds: float, expected: float | None) -> None:
     """Nulové okno neumožňuje spočítat propustnost."""
     assert (
         throughput(
-            BatchThroughput(
-                notes=1000, seconds=seconds, cpu_seconds=1.0, cpu_package_joules=None
-            )
+            BatchThroughput(notes=1000, seconds=seconds, cpu_package_joules=None)
         )
         == expected
     )

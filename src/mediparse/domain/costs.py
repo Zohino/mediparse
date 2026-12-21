@@ -39,13 +39,12 @@ class Latency(BaseModel):
 
 
 class BatchThroughput(BaseModel):
-    """Počet zpráv dávky, její čas, CPU čas a energie pouzdra CPU za okno."""
+    """Počet zpráv dávky, její čas a energie pouzdra CPU za okno."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
     notes: Annotated[int, Field(ge=1)]
     seconds: Annotated[float, Field(ge=0)]
-    cpu_seconds: Annotated[float, Field(ge=0)]
     cpu_package_joules: Annotated[float, Field(ge=0)] | None
 
 

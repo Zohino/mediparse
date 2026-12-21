@@ -28,7 +28,7 @@ from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.measurement_threads import ProcessThreads
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
 from mediparse.infrastructure.package_versions import TrainedModelEnvironment
-from mediparse.infrastructure.perf_clock import PerfCounterClock, ProcessTimeClock
+from mediparse.infrastructure.perf_clock import PerfCounterClock
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.run_manifest_file import load_run_manifest
 from mediparse.infrastructure.source_revision import revision_source
@@ -141,7 +141,6 @@ def run(  # ruff: ignore[too-many-arguments]
         model=BranchModelDirectory(paths.model, device=device),
         inference=ParquetPredictionTable(paths.inference),
         clock=PerfCounterClock(),
-        cpu_clock=ProcessTimeClock(),
         package_energy=package_energy,
         threads=ProcessThreads(),
         thread_count=threads,

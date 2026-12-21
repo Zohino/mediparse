@@ -108,7 +108,6 @@ def pareto_row() -> ParetoRow:
                 "batch": BatchThroughput(
                     notes=1000,
                     seconds=(4.0, 6.0)[k],
-                    cpu_seconds=(100.0, 60.0)[k],
                     cpu_package_joules=(281.25, 168.75)[k],
                 ),
                 "gpu": GpuMeasurement(
@@ -1071,9 +1070,7 @@ def cpu_inference(fold: FoldMeasurements) -> InferenceMeasurement:
     costs = costs.model_copy(
         update={
             "device": "cpu",
-            "batch": BatchThroughput(
-                notes=1000, seconds=2.0, cpu_seconds=40.0, cpu_package_joules=112.5
-            ),
+            "batch": BatchThroughput(notes=1000, seconds=2.0, cpu_package_joules=112.5),
             "latency": Latency(samples=1000, p50_seconds=0.005, p95_seconds=0.008),
             "gpu": costs.gpu.model_copy(
                 update={"devices": (gpu_usage(10.0, device=costs.hardware.gpus[0]),)}
@@ -1241,9 +1238,7 @@ def test_package_energy_per_note(package: float | None, expected: float | None) 
             row,
             "inference.costs",
             index=index,
-            batch=BatchThroughput(
-                notes=10, seconds=4.0, cpu_seconds=100.0, cpu_package_joules=package
-            ),
+            batch=BatchThroughput(notes=10, seconds=4.0, cpu_package_joules=package),
         )
         row = _with_gpu_energy(row, "inference.costs", index, 50.0)
     step, _ = pareto_step(row)

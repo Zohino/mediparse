@@ -149,9 +149,9 @@ def test_latency_plan_requires_seed() -> None:
 
 
 def test_negative_batch_package_energy_is_refused() -> None:
-    """CPU čas dávky nesmí být záporný."""
+    """Energie pouzdra CPU za dávku nesmí být záporná."""
     with pytest.raises(ValidationError, match="cpu_package_joules"):
-        BatchThroughput(notes=1, seconds=0.1, cpu_seconds=0.0, cpu_package_joules=-1.0)
+        BatchThroughput(notes=1, seconds=0.1, cpu_package_joules=-1.0)
 
 
 def test_inference_requires_positive_threads() -> None:

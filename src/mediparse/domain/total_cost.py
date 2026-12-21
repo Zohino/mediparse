@@ -13,18 +13,19 @@ from mediparse.domain.measurement import JOULES_PER_KWH
 
 
 class CostModel(BaseModel):
-    """Odhadne CPU energii jako součin CPU-sekund a W/jádro a přičte GPU.
+    """Odhad energie CPU tréninku a wattmetru z TDP na jádro, převod energie na cenu elektřiny.
 
-    W/jádro je odhad z TDP: AMD EPYC 7543, 225 W / 32 jader
+    Metoda Green Algorithms (Lannelongue a kol., 2021, arXiv:2007.07610)
+    odhaduje energii CPU z TDP na jádro a CPU-sekund. AMD EPYC 7543, 225 W / 32 jader
     (AMD, https://www.amd.com/en/products/processors/server/epyc/7003-series/amd-epyc-7543.html,
-    zdroj k 2026-12-19). Cena 7,0108 Kč/kWh pochází z Eurostatu
-    nrg_pc_204, ČR, domácnosti 2 500 až 4 999 kWh, všechny daně, 2026-S1
-    (aktualizace 2026-10-19). Nejde o plné TCO ani měřený příkon CPU.
-    Core Ultra 9 185H: Processor Base Power 45 W / 16 jader (6P + 8E + 2LP)
-    = 2,8125 W; Intel, specifikace SKU 236849, ověřeno 2026-11-15.
+    zdroj k 2026-12-19). Core Ultra 9 185H: Processor Base Power 45 W / 16 jader
+    (6P + 8E + 2LP) = 2,8125 W; Intel, specifikace SKU 236849, ověřeno 2026-11-15.
     Směr odchylky odhadu není znám: jednovláknová zátěž v turbu bere víc,
     souběh dvou vláken jednoho jádra méně.
 
+    Cena 7,0108 Kč/kWh pochází z Eurostatu
+    nrg_pc_204, ČR, domácnosti 2 500 až 4 999 kWh, všechny daně, 2026-S1
+    (aktualizace 2026-10-19). Nejde o plné TCO; energie inference je změřená (D32).
     Rozsah cen 4,2886 až 7,5199 Kč/kWh pochází z Eurostatu nrg_pc_205,
     ČR, firemní pásma 2 000 až 19 999 MWh a pod 20 MWh, všechny daně,
     2026-S1 (aktualizace 2026-10-19); základ je cena domácností.
