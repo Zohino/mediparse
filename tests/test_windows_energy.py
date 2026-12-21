@@ -51,19 +51,28 @@ def test_missing_executable(powershell: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "body", ["exit 3", "echo abc", "echo -5", "echo 1.5", "sleep 5"]
+    ("body", "timeout", "match"),
+    [
+        ("exit 3", 60.0, "kód 3"),
+        ("echo abc", 60.0, "Čítač RAPL nevrátil nezáporné celé číslo"),
+        ("echo -5", 60.0, "Čítač RAPL nevrátil nezáporné celé číslo"),
+        ("echo 1.5", 60.0, "Čítač RAPL nevrátil nezáporné celé číslo"),
+        ("sleep 5", 0.1, "selhalo"),
+    ],
 )
-def test_failed_measurement(powershell: Path, body: str) -> None:
+def test_failed_measurement(
+    powershell: Path, body: str, timeout: float, match: str
+) -> None:
     """Chybný výstup, návratový kód i timeout jsou selháním měření."""
     _script(powershell, body)
-    with pytest.raises(InvalidInputError):
-        WindowsPackageEnergy(powershell, timeout_seconds=0.1).read_joules()
+    with pytest.raises(InvalidInputError, match=match):
+        WindowsPackageEnergy(powershell, timeout_seconds=timeout).read_joules()
 
 
 def test_unexecutable_file(powershell: Path) -> None:
     """Existující nespustitelný soubor nesmí předstírat chybějící čítač."""
     powershell.touch()
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match="Čtení čítače RAPL selhalo"):
         WindowsPackageEnergy(powershell).read_joules()
 
 
