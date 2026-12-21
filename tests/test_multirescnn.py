@@ -192,6 +192,16 @@ def test_divergence_has_finite_scores(corpus: tuple[list[str], np.ndarray]) -> N
     assert np.isfinite(model.decision_function(documents[80:])).all()
 
 
+def test_fit_keeps_tf32_convolutions(corpus: tuple[list[str], np.ndarray]) -> None:
+    """Trénink výslovně povolí TF32 i po inferenci v plné přesnosti."""
+    documents, labels = corpus
+    torch.backends.cudnn.conv.fp32_precision = "ieee"
+    small_model(epochs=1).fit(
+        documents[:10], labels[:10], documents[60:80], labels[60:80]
+    )
+    assert torch.backends.cudnn.conv.fp32_precision == "tf32"
+
+
 def test_scheduler_and_deterministic_mode(corpus: tuple[list[str], np.ndarray]) -> None:
     """Deset zpráv v dávce čtyř po dvě epochy dává šest kroků rozvrhu."""
     schedules = []
@@ -328,6 +338,20 @@ def test_out_of_memory_becomes_domain_error(
         small_model(epochs=1).fit(
             documents[:60], labels[:60], documents[60:80], labels[60:80]
         )
+
+
+def test_restore_scores_convolutions_in_full_float32(
+    trained: MultiResCnnClassifier,
+) -> None:
+    """Obnova pro inferenci vynutí plnou float32 i po tréninku s TF32."""
+    torch.backends.cudnn.conv.fp32_precision = "tf32"
+    MultiResCnnClassifier.restore(
+        {k: v for k, v in trained.get_params().items() if k != "device"},
+        trained.vocabulary_,
+        trained.export_state(),
+        "cpu",
+    )
+    assert torch.backends.cudnn.conv.fp32_precision == "ieee"
 
 
 def test_restored_state_gives_same_decision_function(

@@ -148,6 +148,9 @@ class MultiResCnnClassifier(BaseEstimator):
         os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
         torch.set_num_threads(TORCH_THREADS)
         torch.use_deterministic_algorithms(mode=True)
+        # TF32 zrychluje trénink asi o 17 %; prahy počítá CPU. Výslovné nastavení
+        # zachová tento záměr nezávisle na stavu procesu i výchozí hodnotě torch.
+        torch.backends.cudnn.conv.fp32_precision = "tf32"
         torch.manual_seed(self.random_state)
         with _device_memory():
             return self._fit(documents, labels, stop_documents, stop_labels)
@@ -255,6 +258,11 @@ class MultiResCnnClassifier(BaseEstimator):
         Raises:
             InvalidInputError: Stav neodpovídá síti nebo zařízení nemá dostatek paměti.
         """
+        # Reference vzniká v plné float32 na CPU; TF32 na GPU posouvá skóre
+        # nad toleranci shody (S88c3: 1,9e-2 proti 5e-4).
+        # Starý setter cudnn.allow_tf32 (např. transformers.enable_tf32) by TF32
+        # potichu vrátil; čtení allow_tf32 po novém API vyhazuje RuntimeError.
+        torch.backends.cudnn.conv.fp32_precision = "ieee"
         try:
             # Jedno vlákno drží CPU skóre bitově stejná jako při tréninku před volbou prahů (K1).
             torch.set_num_threads(TORCH_THREADS)
