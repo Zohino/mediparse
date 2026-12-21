@@ -1229,9 +1229,17 @@ def test_entrypoint_reads_cpu_inference_of_listed_rows(
     assert not refused.cost_folds.exists()
 
 
-@pytest.mark.parametrize(("package", "expected"), [(300.0, 35.0), (None, None)])
-def test_package_energy_per_note(package: float | None, expected: float | None) -> None:
-    """Dávka deseti zpráv s 300 J z CPU a 50 J z GPU stojí 35 J na zprávu."""
+@pytest.mark.parametrize(
+    ("package", "expected", "expected_price"),
+    [(300.0, 35.0, 35 / 3.6e6 * 7.0), (None, None, None)],
+)
+def test_package_energy_per_note(
+    package: float | None, expected: float | None, expected_price: float | None
+) -> None:
+    """Dávka deseti zpráv s 300 J z CPU a 50 J z GPU stojí 35 J na zprávu.
+
+    Při chybějícím čítači pouzdra zůstávají energie i cena nezměřené.
+    """
     row = pareto_row()
     for index in range(len(row.folds)):
         row = _changed_fold_input(
@@ -1244,5 +1252,4 @@ def test_package_energy_per_note(package: float | None, expected: float | None) 
     step, _ = pareto_step(row)
     (result,) = step.run()
     assert result.inference_joules_per_note == pytest.approx(expected)
-    if package is None:
-        assert result.inference_cost_czk_per_note is None
+    assert result.inference_cost_czk_per_note == pytest.approx(expected_price)
