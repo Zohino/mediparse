@@ -74,8 +74,7 @@ class DecisionRule(BaseModel):
     vstupuje jen do nákladů foldů, do verdiktu nevstupuje.
     Dávka je 1 a měření po zahřátí řídí ``latency``.
     Latence zahrnuje předzpracování, tokenizaci a všechna
-    okna zprávy; vedle p95 se reportuje medián. Hranice 10krát bude podle
-    odhadu nejspíš splněna: vymezuje levnější model, není silným testem.
+    okna zprávy; vedle p95 se reportuje medián.
 
     Latence se měří na náhodném vzorku ``latency.samples`` zpráv testové části
     bez opakování (``random.Random(latency.seed)``); ``seed`` pravidla je jen seed bootstrapu.
