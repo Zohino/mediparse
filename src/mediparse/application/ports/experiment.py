@@ -187,6 +187,13 @@ class HardwareObservation(Protocol):
         """Vrátí měření po zavření okna."""
 
 
+class CpuPackageEnergy(Protocol):
+    """Kumulativní čítač energie pouzdra CPU."""
+
+    def read_joules(self) -> float | None:
+        """Kumulativní energie pouzdra CPU v J, None bez čítače."""
+
+
 class HardwareObserver(Protocol):
     """Pozorování hardwaru po dobu výpočtu."""
 

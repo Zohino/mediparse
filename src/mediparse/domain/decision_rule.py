@@ -74,30 +74,24 @@ class DecisionRule(BaseModel):
     vstupuje jen do nákladů foldů, do verdiktu nevstupuje.
     Dávka je 1 a měření po zahřátí řídí ``latency``.
     Latence zahrnuje předzpracování, tokenizaci a všechna
-    okna zprávy; vedle p95 se reportuje medián. Hranice 10krát bude podle
-    odhadu nejspíš splněna: vymezuje levnější model, není silným testem.
+    okna zprávy; vedle p95 se reportuje medián.
 
     Latence se měří na náhodném vzorku ``latency.samples`` zpráv testové části
     bez opakování (``random.Random(latency.seed)``); ``seed`` pravidla je jen seed bootstrapu.
 
-    Energie inference v J = CPU-sekundy procesu krát ``cpu_watts_per_core``
-    plus energie GPU z NVML. Obě ramena měří totéž okno dávkové klasifikace
-    týchž testových zpráv foldu 0 po warmupu, mezi started a finished
-    v ModelInference. Benchmark celého kroku Snakemake se nepoužije.
+    Energie inference v J = energie pouzdra CPU z čítače RAPL
+    (``RAPL_Package0_PKG``) plus energie GPU z NVML. Obě ramena měří okno
+    dávkové klasifikace týchž testových zpráv foldu 0 po warmupu
+    v ModelInference. Energetické okno zahrnuje i dvě čtení čítače RAPL
+    vně hodin dávky; benchmark celého kroku Snakemake se nepoužije.
     Měřená fáze běží s nejvýš ``max_threads`` vlákny, stejně pro všechna ramena
     (šest výkonných jader, více logických vláken přetěžuje CPU); ověření
     souladu s tréninkem na nastavení tréninku.
     Běh mimo referenční stroj se neodmítá, výstup jen nese jeho hardware.
-    CPU-sekundy zahrnují všechna vlákna. NVML měří celé zařízení včetně
-    klidového odběru u obou ramen a klid se ani jednomu neodečítá.
+    RAPL i NVML měří celé zařízení včetně klidového odběru u obou ramen
+    a klid se ani jednomu neodečítá; na stroji bez čítače je energie nezměřená.
 
-    Výkon na fyzické jádro 2,8125 W = Processor Base Power 45 W / 16 jader
-    (6P + 8E + 2LP) Core Ultra 9 185H; Intel, specifikace SKU 236849,
-    ověřeno 2026-11-15. Maximum Turbo Power 115 W se nepoužije. Metoda
-    per-core TDP vychází z Green Algorithms (Lannelongue a kol., 2021,
-    arXiv:2007.07610). Směr odchylky odhadu vůči skutečné spotřebě není znám:
-    jednovláknová zátěž v turbu bere víc než 45/16 W, souběh dvou vláken
-    jednoho P-jádra méně. Trénink na rozdílném HW se hodnotí jen popisně: GPU-h, CPU-h
+    Trénink na rozdílném HW se hodnotí jen popisně: GPU-h, CPU-h
     a kWh včetně ladění do cenového verdiktu nevstupují.
     """
 
@@ -116,7 +110,6 @@ class DecisionRule(BaseModel):
     latency: LatencyPlan
     reference_cpu: Annotated[str, Field(min_length=1)]
     reference_gpu: Annotated[str, Field(min_length=1)]
-    cpu_watts_per_core: Annotated[float, Field(gt=0)]
 
     def is_reference_machine(self, hardware: Hardware) -> bool:
         """Ověří CPU a přesně jedno viditelné referenční GPU.
@@ -198,21 +191,22 @@ class DecisionRule(BaseModel):
             abs(difference + self.margin) < self.seed_sensitivity_sd_multiple * seed_sd
         )
 
-    def inference_energy_joules(self, cpu_seconds: float, gpu_joules: float) -> float:
-        """Sečte odhad energie CPU a měření GPU ve společném okně inference.
+    @staticmethod
+    def inference_energy_joules(package_joules: float, gpu_joules: float) -> float:
+        """Sečte měření energie pouzdra CPU a GPU za okno inference.
 
         Args:
-            cpu_seconds: CPU-sekundy procesu za okno přes všechna vlákna.
+            package_joules: Energie pouzdra CPU včetně klidového odběru.
             gpu_joules: Energie celého zařízení z NVML včetně klidového odběru.
 
         Returns:
-            Odhad energie inference v joulech na referenčním notebooku.
+            Energie inference v joulech.
 
         Raises:
             InvalidInputError: Některý vstup není konečný nebo je záporný.
         """
-        _validate_nonnegative_finite(cpu_seconds, gpu_joules)
-        return cpu_seconds * self.cpu_watts_per_core + gpu_joules
+        _validate_nonnegative_finite(package_joules, gpu_joules)
+        return package_joules + gpu_joules
 
     @staticmethod
     def is_credible(transformer_f1: float, baseline_f1: float) -> bool:

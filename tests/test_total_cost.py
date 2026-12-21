@@ -14,8 +14,9 @@ from mediparse.domain.total_cost import (
     czk_per_avoided,
 )
 from mediparse.infrastructure.cost_model_file import load_cost_model
+from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.matrix_manifest import load_matrix
-from tests.support import REPOSITORY
+from tests.support import REPOSITORY, REPOSITORY_COST_MODEL, REPOSITORY_DECISION_RULE
 
 
 @pytest.fixture
@@ -29,7 +30,6 @@ def model() -> CostModel:
         cpu_watts_per_core={"CPU": 7.2},
         electricity_czk_per_kwh=7.0,
         reference_row="smoketest",
-        inference_cpu_max_watts=100.0,
         electricity_czk_per_kwh_min=3.6,
         electricity_czk_per_kwh_max=10.8,
     )
@@ -118,7 +118,6 @@ def test_cost(model: CostModel, energy: float | None, expected: float | None) ->
         {"electricity_czk_per_kwh": "7.0"},
         {"cpu_watts_per_core": {"CPU": 0.0}},
         {"foreign": 1},
-        {"inference_cpu_max_watts": 0.0},
         {"electricity_czk_per_kwh_min": 0.0},
         {"electricity_czk_per_kwh_max": 0.0},
         {"electricity_czk_per_kwh_min": 10.8, "electricity_czk_per_kwh_max": 3.6},
@@ -134,15 +133,10 @@ def test_invalid_config(model: CostModel, change: dict[str, object]) -> None:
 
 def test_repository_reference_exists() -> None:
     """Referenční řádek musí být součástí matice experimentu."""
-    model = load_cost_model(REPOSITORY / "config/cost_model.json")
+    model = load_cost_model(REPOSITORY_COST_MODEL)
     assert model.reference_row in {
         row.id for row in load_matrix(REPOSITORY / "config/matrix.json").rows
     }
-
-
-def test_max_inference_energy(model: CostModel) -> None:
-    """Celý procesor po čtyři sekundy a GPU spotřebují 450 J."""
-    assert model.max_inference_energy_joules(4.0, 50.0) == pytest.approx(450.0)
 
 
 @pytest.mark.parametrize(
@@ -167,3 +161,19 @@ def test_cost_range(model: CostModel, energy: float | None, expected: tuple) -> 
 def test_czk_per_avoided(extra: float, avoided: float, expected: float | None) -> None:
     """Poměr existuje jen při dražším provozu s méně neshodami."""
     assert czk_per_avoided(extra, avoided) == expected
+
+
+@pytest.mark.parametrize(("cpu", "expected"), [("CPU", 28.8), ("unknown", None)])
+def test_estimated_cpu_joules(
+    model: CostModel, cpu: str, expected: float | None
+) -> None:
+    """Čtyři CPU-sekundy při 7,2 W znamenají 28,8 J, neznámý CPU nemá odhad."""
+    assert model.estimated_cpu_joules(cpu, 4.0) == pytest.approx(expected)
+
+
+def test_repository_reference_cpu_exists() -> None:
+    """Wattmetr musí mít odhad pro referenční procesor pravidla."""
+    assert (
+        load_decision_rule(REPOSITORY_DECISION_RULE).reference_cpu
+        in load_cost_model(REPOSITORY_COST_MODEL).cpu_watts_per_core
+    )

@@ -17,7 +17,7 @@ from mediparse.domain.seed import Seed
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from mediparse.domain.decision_rule import DecisionRule
+    from mediparse.domain.total_cost import CostModel
 
 
 class PowerPlan(BaseModel):
@@ -69,24 +69,25 @@ class NetPower(BaseModel):
     estimated_watts: float
 
 
-def net_power(
+def net_power(  # ruff: ignore[too-many-arguments]
     before: PowerWindow,
     load: PowerWindow,
     after: PowerWindow,
     *,
     device: Device,
-    rule: DecisionRule,
+    cost_model: CostModel,
+    cpu_model: str,
 ) -> NetPower:
     """Srovná přírůstky nad průměrem sousedních klidů.
 
     U CPU se NVML nepřičítá: kolísání klidu karty převyšuje odhad klasiky.
-    CPU čas klidu se neodečítá, protože D32 počítá celý proces.
+    CPU čas klidu se neodečítá, odhad počítá celý proces.
 
     Returns:
         Přírůstky ve wattech.
 
     Raises:
-        InvalidInputError: Na CUDA chybí měření energie GPU.
+        InvalidInputError: Chybí odhad CPU nebo na CUDA měření energie GPU.
     """
     gpu_joules = 0.0
     gpu_watts = 0.0
@@ -95,10 +96,13 @@ def net_power(
         gpu_watts = mean(
             _measured_gpu_joules(window) / window.seconds for window in (before, after)
         )
-    energy = rule.inference_energy_joules(load.cpu_seconds, gpu_joules)
+    cpu_joules = cost_model.estimated_cpu_joules(cpu_model, load.cpu_seconds)
+    if cpu_joules is None:
+        msg = f"Model nákladů neobsahuje odhad pro procesor {cpu_model}."
+        raise InvalidInputError(msg)
     return NetPower(
         wall_watts=mean(load.watts) - mean((mean(before.watts), mean(after.watts))),
-        estimated_watts=energy / load.seconds - gpu_watts,
+        estimated_watts=(cpu_joules + gpu_joules) / load.seconds - gpu_watts,
     )
 
 
@@ -152,6 +156,7 @@ class WallPower(BaseModel):
     dataset_sha256: Sha256
     lemmas_sha256: Sha256 | None
     decision_rule_sha256: Sha256
+    cost_model_sha256: Sha256
 
     @model_validator(mode="after")
     def _window_counts(self) -> Self:

@@ -420,6 +420,11 @@ ignore = [
     "start-process-with-partial-path",        # git se hledá v PATH hostitele, cestu k binárce nezná nikdo předem
 ]
 
+"src/mediparse/infrastructure/windows_energy.py" = [
+    "suspicious-subprocess-import",         # pevný dotaz WMI přes PowerShell bez shellu
+    "subprocess-without-shell-equals-true", # argumenty jdou jako seznam, shell se nepoužívá
+]
+
 "tests/model_support.py" = [
     "too-many-arguments", # builder nese pole Prediction; ta, na kterých test nestojí, mají výchozí hodnotu
 ]

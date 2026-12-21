@@ -133,7 +133,7 @@ def _use_case(  # ruff: ignore[too-many-arguments]
                 )
             )
         ),
-        cpu_clock=_FakeClock(),
+        package_energy=Mock(read_joules=Mock(return_value=None)),
         threads=Mock(limit=Mock(return_value=nullcontext())),
         thread_count=2,
         random_source=Random,
@@ -453,14 +453,14 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
         return next(values)
 
     classifier.classify = Mock(side_effect=recorded_classify)
-    cpu_times = iter([10.0, 12.5])
+    energies = iter([1000.0, 1450.0])
     result = replace(
         use_case,
         model=SimpleNamespace(load=recorded_load),
         threads=SimpleNamespace(limit=thread_limit),
         hardware=SimpleNamespace(observe=observe),
         clock=SimpleNamespace(now=lambda: now("perf", repeat(0.0))),
-        cpu_clock=SimpleNamespace(now=lambda: now("cpu", cpu_times)),
+        package_energy=SimpleNamespace(read_joules=lambda: now("energy", energies)),
     )
     return events, result.run()
 
@@ -490,11 +490,17 @@ def test_cold_start_precedes_verification_and_measurement() -> None:
 
 
 def test_hardware_window_covers_only_the_measured_batch() -> None:
-    """Okno energie obaluje právě dávku a obě čtení obou hodin."""
+    """Okno energie obaluje právě dávku, obě čtení hodin a obě čtení čítače pouzdra."""
     events, _ = _recorded_run()
     events = events[10:]
     start, end = events.index("hardware"), events.index("hardware-end")
-    assert events[start + 1 : end] == ["cpu", "perf", ("classify", 5), "perf", "cpu"]
+    assert events[start + 1 : end] == [
+        "energy",
+        "perf",
+        ("classify", 5),
+        "perf",
+        "energy",
+    ]
     assert events[2:start] == [("classify", 1)] * 2
     assert events[end + 1 : -1] == ["perf", ("classify", 1), "perf"] * 3
 
@@ -507,10 +513,19 @@ def test_result_carries_hardware_and_batch_gpu_measurement() -> None:
     assert result.gpu.seconds == pytest.approx(1.0, abs=0.0, rel=0.0)
 
 
-def test_batch_cpu_seconds_from_cpu_clock() -> None:
-    """CPU hodiny 10,0 a 12,5 dávají 2,5 CPU-sekundy."""
+def test_batch_package_energy_from_counter() -> None:
+    """Odečty 1000 a 1450 J dávají energii pouzdra 450 J."""
     _, result = _recorded_run()
-    assert result.batch.cpu_seconds == pytest.approx(2.5)
+    assert result.batch.cpu_package_joules == pytest.approx(450.0)
+
+
+def test_missing_package_counter_logs_warning(caplog: pytest.LogCaptureFixture) -> None:
+    """Chybějící čítač zůstane nezměřený a use case vydá varování."""
+    use_case, _, _ = _use_case()
+    assert use_case.run().batch.cpu_package_joules is None
+    assert (
+        "Energie pouzdra CPU nezměřena: čítač RAPL na tomto stroji není." in caplog.text
+    )
 
 
 def test_borderline_label_is_written_for_single_precision() -> None:

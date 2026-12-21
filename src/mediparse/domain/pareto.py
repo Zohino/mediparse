@@ -82,7 +82,6 @@ class CostFold:
     inference_notes_per_second: float | None
     inference_joules_per_note: float | None
     inference_cost_czk_per_note: float | None
-    inference_cost_czk_per_note_max_cpu_power: float | None
     inference_cost_czk_per_note_min_price: float | None
     inference_cost_czk_per_note_max_price: float | None
     cost_model_sha256: str

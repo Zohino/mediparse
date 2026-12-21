@@ -13,20 +13,19 @@ from mediparse.domain.measurement import JOULES_PER_KWH
 
 
 class CostModel(BaseModel):
-    """Odhadne CPU energii jako součin CPU-sekund a W/jádro a přičte GPU.
+    """Odhad energie CPU tréninku a wattmetru z TDP na jádro, převod energie na cenu elektřiny.
 
-    W/jádro je odhad z TDP: AMD EPYC 7543, 225 W / 32 jader
+    Metoda Green Algorithms (Lannelongue a kol., 2021, arXiv:2007.07610)
+    odhaduje energii CPU z TDP na jádro a CPU-sekund. AMD EPYC 7543, 225 W / 32 jader
     (AMD, https://www.amd.com/en/products/processors/server/epyc/7003-series/amd-epyc-7543.html,
-    zdroj k 2026-12-19). Cena 7,0108 Kč/kWh pochází z Eurostatu
-    nrg_pc_204, ČR, domácnosti 2 500 až 4 999 kWh, všechny daně, 2026-S1
-    (aktualizace 2026-10-19). Nejde o plné TCO ani měřený příkon CPU.
-    CPU-sekundy počítají logická vlákna, směr odchylky od skutečné spotřeby
-    proto není znám (viz DecisionRule).
+    zdroj k 2026-12-19). Core Ultra 9 185H: Processor Base Power 45 W / 16 jader
+    (6P + 8E + 2LP) = 2,8125 W; Intel, specifikace SKU 236849, ověřeno 2026-11-15.
+    Směr odchylky odhadu není znám: jednovláknová zátěž v turbu bere víc,
+    souběh dvou vláken jednoho jádra méně.
 
-    Horní mez provozu používá celý CPU po dobu dávky: Maximum Turbo Power
-    115 W podle Intel SKU 236849 (https://www.intel.com/content/www/us/en/products/sku/236849/x/specifications.html).
-    Násobení CPU-sekund příkonem na jádro by kvůli logickým vláknům mohlo
-    překročit maximum celého CPU. Základní odhad D32 se tím nemění.
+    Cena 7,0108 Kč/kWh pochází z Eurostatu
+    nrg_pc_204, ČR, domácnosti 2 500 až 4 999 kWh, všechny daně, 2026-S1
+    (aktualizace 2026-10-19). Nejde o plné TCO; energie inference je změřená (D32).
     Rozsah cen 4,2886 až 7,5199 Kč/kWh pochází z Eurostatu nrg_pc_205,
     ČR, firemní pásma 2 000 až 19 999 MWh a pod 20 MWh, všechny daně,
     2026-S1 (aktualizace 2026-10-19); základ je cena domácností.
@@ -37,7 +36,6 @@ class CostModel(BaseModel):
     cpu_watts_per_core: dict[str, Annotated[float, Field(gt=0)]]
     electricity_czk_per_kwh: Annotated[float, Field(gt=0)]
     reference_row: RowId
-    inference_cpu_max_watts: Annotated[float, Field(gt=0)]
     electricity_czk_per_kwh_min: Annotated[float, Field(gt=0)]
     electricity_czk_per_kwh_max: Annotated[float, Field(gt=0)]
 
@@ -60,14 +58,6 @@ class CostModel(BaseModel):
             raise ValueError(msg)
         return self
 
-    def max_inference_energy_joules(self, seconds: float, gpu_joules: float) -> float:
-        """Odhadne horní mez energie celého CPU a přičte GPU.
-
-        Returns:
-            Energie v joulech.
-        """
-        return seconds * self.inference_cpu_max_watts + gpu_joules
-
     def cost_range_czk(
         self, energy_kwh: float | None
     ) -> tuple[float | None, float | None]:
@@ -83,6 +73,15 @@ class CostModel(BaseModel):
             energy_kwh * self.electricity_czk_per_kwh_max,
         )
 
+    def estimated_cpu_joules(self, cpu_model: str, cpu_seconds: float) -> float | None:
+        """Odhadne energii CPU ze známého příkonu na jádro.
+
+        Returns:
+            Energie v joulech, při neznámém CPU None.
+        """
+        watts = self.cpu_watts_per_core.get(cpu_model)
+        return None if watts is None else cpu_seconds * watts
+
     def training_energy_kwh(
         self, cpu_model: str, cpu_seconds: float | None, gpu_kwh: float | None
     ) -> float | None:
@@ -91,10 +90,10 @@ class CostModel(BaseModel):
         Returns:
             Energie v kWh, při neznámém CPU či chybějícím měření None.
         """
-        watts = self.cpu_watts_per_core.get(cpu_model)
-        if watts is None or cpu_seconds is None or gpu_kwh is None:
+        if cpu_seconds is None or gpu_kwh is None:
             return None
-        return cpu_seconds * watts / JOULES_PER_KWH + gpu_kwh
+        joules = self.estimated_cpu_joules(cpu_model, cpu_seconds)
+        return None if joules is None else joules / JOULES_PER_KWH + gpu_kwh
 
     def cost_czk(self, energy_kwh: float | None) -> float | None:
         """Převede energii na cenu elektřiny.

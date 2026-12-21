@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
     from mediparse.application.ports.experiment import (
         Clock,
+        CpuPackageEnergy,
         HardwareObserver,
         InputTables,
         MeasurementThreads,
@@ -55,7 +56,7 @@ class ModelInferenceRun:
     inference: PredictionSink
     clock: Clock
     hardware: HardwareObserver
-    cpu_clock: Clock
+    package_energy: CpuPackageEnergy
     threads: MeasurementThreads
     device: Device
     thread_count: int
@@ -86,7 +87,7 @@ class ModelInferenceRun:
             clock=self.clock,
             plan=rule.value.latency,
             hardware=self.hardware,
-            cpu_clock=self.cpu_clock,
+            package_energy=self.package_energy,
             threads=self.threads,
             thread_count=thread_count,
             random_source=self.random_source,

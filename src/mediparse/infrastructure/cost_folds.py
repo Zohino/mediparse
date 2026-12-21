@@ -29,7 +29,6 @@ COST_FOLDS_SCHEMA: Final = pa.schema([
     pa.field("inference_notes_per_second", pa.float64(), nullable=True),
     pa.field("inference_joules_per_note", pa.float64(), nullable=True),
     pa.field("inference_cost_czk_per_note", pa.float64(), nullable=True),
-    pa.field("inference_cost_czk_per_note_max_cpu_power", pa.float64(), nullable=True),
     pa.field("inference_cost_czk_per_note_min_price", pa.float64(), nullable=True),
     pa.field("inference_cost_czk_per_note_max_price", pa.float64(), nullable=True),
     pa.field("cost_model_sha256", pa.string(), nullable=False),

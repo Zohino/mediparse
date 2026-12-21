@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.run_table import EvaluatedRow, VerifiedRow, verified_rows
+from mediparse.domain.decision_rule import DecisionRule
 from mediparse.domain.evaluation import macro_f1
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import (
@@ -31,7 +32,6 @@ if TYPE_CHECKING:
 
     from mediparse.application.ports.provenance import LoadedInput
     from mediparse.domain.costs import InferenceCosts, TrainingCosts
-    from mediparse.domain.decision_rule import DecisionRule
     from mediparse.domain.digest import Loaded
     from mediparse.domain.evaluation import DiagnosisMetrics
     from mediparse.domain.identity import Fold, RowId
@@ -158,9 +158,7 @@ class ParetoTable:
             _verified_folds(row, verified, rule)
             for row, verified in zip(self.rows, evaluated, strict=True)
         )
-        energies = {
-            row.row_id: _row_energy(row, cost_model, rule.value) for row in measurements
-        }
+        energies = {row.row_id: _row_energy(row, cost_model) for row in measurements}
         reference_id = cost_model.value.reference_row
         if reference_id not in energies:
             msg = f"Referenční řádek {reference_id} není v matici."
@@ -186,7 +184,7 @@ class ParetoTable:
                 row.trainings, row.inference_costs, row.cpu_inference_costs, strict=True
             ):
                 folds.extend(
-                    _cost_fold(row, training.fold, costs, rule.value, cost_model)
+                    _cost_fold(row, training.fold, costs, cost_model)
                     for costs in (main, cpu)
                     if costs is not None
                 )
@@ -288,14 +286,14 @@ def _verified_inference(
     return costs
 
 
-def _inference_joules_per_note(
-    costs: InferenceCosts, rule: DecisionRule
-) -> float | None:
+def _inference_joules_per_note(costs: InferenceCosts) -> float | None:
     joules = gpu_energy_joules(costs.gpu)
     return (
         None
-        if joules is None
-        else rule.inference_energy_joules(costs.batch.cpu_seconds, joules)
+        if joules is None or costs.batch.cpu_package_joules is None
+        else DecisionRule.inference_energy_joules(
+            costs.batch.cpu_package_joules, joules
+        )
         / costs.batch.notes
     )
 
@@ -318,9 +316,7 @@ class _RowEnergy:
         return EnergyCost(self.training_kwh, self.inference_joules)
 
 
-def _row_energy(
-    row: _RowMeasurements, model: Loaded[CostModel], rule: DecisionRule
-) -> _RowEnergy:
+def _row_energy(row: _RowMeasurements, model: Loaded[CostModel]) -> _RowEnergy:
     unknown_cpus = {
         training.hardware.cpu_model for training in row.trainings
     } - model.value.cpu_watts_per_core.keys()
@@ -343,7 +339,7 @@ def _row_energy(
             )
         ]),
         fold_median([
-            _inference_joules_per_note(costs, rule) for costs in row.inference_costs
+            _inference_joules_per_note(costs) for costs in row.inference_costs
         ]),
     )
 
@@ -476,20 +472,11 @@ def _cost_fold(
     row: _RowMeasurements,
     fold: Fold,
     costs: InferenceCosts,
-    rule: DecisionRule,
     model: Loaded[CostModel],
 ) -> CostFold:
     evaluation = row.verified.manifest.value
-    joules = _inference_joules_per_note(costs, rule)
+    joules = _inference_joules_per_note(costs)
     kwh = joules_to_kwh(joules)
-    gpu = gpu_energy_joules(costs.gpu)
-    max_kwh = (
-        None
-        if gpu is None
-        else model.value.max_inference_energy_joules(costs.batch.seconds, gpu)
-        / costs.batch.notes
-        / JOULES_PER_KWH
-    )
     min_price, max_price = model.value.cost_range_czk(kwh)
     return CostFold(
         row_id=row.row_id,
@@ -505,7 +492,6 @@ def _cost_fold(
         inference_notes_per_second=throughput(costs.batch),
         inference_joules_per_note=joules,
         inference_cost_czk_per_note=model.value.cost_czk(kwh),
-        inference_cost_czk_per_note_max_cpu_power=model.value.cost_czk(max_kwh),
         inference_cost_czk_per_note_min_price=min_price,
         inference_cost_czk_per_note_max_price=max_price,
         cost_model_sha256=model.sha256,

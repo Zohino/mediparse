@@ -239,7 +239,7 @@ def inference_costs(
         threads=2,
         plan=LatencyPlan(warmup=0, samples=1, seed=0),
         latency=latency([0.1]),
-        batch=BatchThroughput(notes=1, seconds=0.1, cpu_seconds=0.0),
+        batch=BatchThroughput(notes=1, seconds=0.1, cpu_package_joules=None),
         hardware=Hardware(
             cpu_model="Synthetic CPU",
             logical_cores=2,

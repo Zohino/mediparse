@@ -1,8 +1,7 @@
 {
-  "cpu_watts_per_core": {"AMD EPYC 7543 32-Core Processor": 7.03125},
+  "cpu_watts_per_core": {"AMD EPYC 7543 32-Core Processor": 7.03125, "Intel(R) Core(TM) Ultra 9 185H": 2.8125},
   "electricity_czk_per_kwh": 7.0108,
   "reference_row": "en-classical",
-  "inference_cpu_max_watts": 115.0,
   "electricity_czk_per_kwh_min": 4.2886,
   "electricity_czk_per_kwh_max": 7.5199
 }

@@ -14,6 +14,7 @@ from mediparse.domain.model_input import TextPreprocessing
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.note_table import ParquetNoteTable
+from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 from tests.model_support import (
     SEPARABLE_VOCABULARY,
     SPELLING_VOCABULARY,
@@ -155,6 +156,7 @@ def infer_model(
     return model_inference.run(
         environ={},
         threads=threads,
+        package_energy=WindowsPackageEnergy(powershell=tmp_path / "missing"),
         device=device,
         paths=replace(paths, **changes),
         revision=fixed_revision,
