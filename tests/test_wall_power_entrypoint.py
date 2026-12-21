@@ -16,6 +16,7 @@ from mediparse.infrastructure.file_digest import DirectoryArtifact, file_sha256
 from mediparse.infrastructure.run_manifest_file import load_run_manifest
 from tests.inference_support import infer_model, train_model
 from tests.support import (
+    REPOSITORY_COST_MODEL,
     REPOSITORY_DECISION_RULE,
     REPOSITORY_SECTION_HEADERS,
     fixed_revision,
@@ -49,6 +50,7 @@ def _paths(tmp_path: Path) -> wall_power.WallPowerPaths:
         training_manifest=trained.manifest,
         inference_manifest=tmp_path / "inference.manifest.json",
         rule=REPOSITORY_DECISION_RULE,
+        cost_model=REPOSITORY_COST_MODEL,
         lexicon=REPOSITORY_SECTION_HEADERS,
     )
 
@@ -87,6 +89,7 @@ def test_writes_synthetic_measurement(
     assert result.model_files_sha256 == DirectoryArtifact(paths.model).sha256()
     assert result.predictions_sha256 == file_sha256(paths.predictions)
     assert result.decision_rule_sha256 == file_sha256(paths.rule)
+    assert result.cost_model_sha256 == file_sha256(paths.cost_model)
     assert len(result.idle) == 2
     assert len(result.load) == len(result.net) == 1
     assert all(

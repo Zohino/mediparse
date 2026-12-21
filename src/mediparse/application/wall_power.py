@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from mediparse.domain.environment import Hardware
     from mediparse.domain.representation import Device
     from mediparse.domain.run_manifest import InferenceManifest, RunManifest
+    from mediparse.domain.total_cost import CostModel
     from mediparse.domain.wall_power import PowerPlan
 
 logger = logging.getLogger(__name__)
@@ -79,6 +80,7 @@ class WallPowerRun:
     training: LoadedInput[RunManifest]
     inference: LoadedInput[InferenceManifest]
     rule: LoadedInput[DecisionRule]
+    cost_model: LoadedInput[CostModel]
     predictions_file: Artifact
     predictions: PredictionSource
     tables: InputTables
@@ -102,6 +104,8 @@ class WallPowerRun:
         """Ověří původ, změří sousední okna a zapíše veřejné srovnání."""
         training = self.training.read()
         rule = self.rule.read()
+        cost_model = self.cost_model.read()
+        self._reference_watts(cost_model.value, rule.value)
         corpus, predictions_digest = trained_corpus(
             training.value, self.tables, self.predictions_file
         )
@@ -121,10 +125,16 @@ class WallPowerRun:
         ensure_unique_keys(predictions)
         texts = list(held_out_texts(corpus.table, predictions).values())
         thread_count = min(self.thread_count, rule.value.max_threads)
-        step = self._load_step(texts, thread_count)
-        idle, loads, hardware = self._measure(step)
+        idle, loads, hardware = self._measure(self._load_step(texts, thread_count))
         net = tuple(
-            net_power(before, window, after, device=self.device, rule=rule.value)
+            net_power(
+                before,
+                window,
+                after,
+                device=self.device,
+                cost_model=cost_model.value,
+                cpu_model=rule.value.reference_cpu,
+            )
             for (before, after), window in zip(pairwise(idle), loads, strict=True)
         )
         result = WallPower(
@@ -133,7 +143,7 @@ class WallPowerRun:
             device=self.device,
             threads=thread_count,
             plan=self.plan,
-            cpu_watts_per_core=rule.value.cpu_watts_per_core,
+            cpu_watts_per_core=self._reference_watts(cost_model.value, rule.value),
             idle=tuple(idle),
             load=tuple(loads),
             net=net,
@@ -146,11 +156,20 @@ class WallPowerRun:
             dataset_sha256=corpus.dataset_sha256,
             lemmas_sha256=corpus.lemmas_sha256,
             decision_rule_sha256=rule.sha256,
+            cost_model_sha256=cost_model.sha256,
         )
         self.output.write(result)
         if not rule.value.is_reference_machine(hardware):
             logger.warning("Kontrola wattmetrem neběží na referenčním stroji pravidla.")
         self._log_result(result)
+
+    @staticmethod
+    def _reference_watts(cost_model: CostModel, rule: DecisionRule) -> float:
+        watts = cost_model.cpu_watts_per_core.get(rule.reference_cpu)
+        if watts is None:
+            msg = "Model nákladů neobsahuje referenční procesor pravidla."
+            raise InvalidInputError(msg)
+        return watts
 
     @staticmethod
     def _log_result(result: WallPower) -> None:

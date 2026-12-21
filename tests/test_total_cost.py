@@ -14,8 +14,9 @@ from mediparse.domain.total_cost import (
     czk_per_avoided,
 )
 from mediparse.infrastructure.cost_model_file import load_cost_model
+from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.matrix_manifest import load_matrix
-from tests.support import REPOSITORY
+from tests.support import REPOSITORY, REPOSITORY_COST_MODEL, REPOSITORY_DECISION_RULE
 
 
 @pytest.fixture
@@ -167,3 +168,19 @@ def test_cost_range(model: CostModel, energy: float | None, expected: tuple) -> 
 def test_czk_per_avoided(extra: float, avoided: float, expected: float | None) -> None:
     """Poměr existuje jen při dražším provozu s méně neshodami."""
     assert czk_per_avoided(extra, avoided) == expected
+
+
+@pytest.mark.parametrize(("cpu", "expected"), [("CPU", 28.8), ("unknown", None)])
+def test_estimated_cpu_joules(
+    model: CostModel, cpu: str, expected: float | None
+) -> None:
+    """Čtyři CPU-sekundy při 7,2 W znamenají 28,8 J, neznámý CPU nemá odhad."""
+    assert model.estimated_cpu_joules(cpu, 4.0) == pytest.approx(expected)
+
+
+def test_repository_reference_cpu_exists() -> None:
+    """Wattmetr musí mít odhad pro referenční procesor pravidla."""
+    assert (
+        load_decision_rule(REPOSITORY_DECISION_RULE).reference_cpu
+        in load_cost_model(REPOSITORY_COST_MODEL).cpu_watts_per_core
+    )

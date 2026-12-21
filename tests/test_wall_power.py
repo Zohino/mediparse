@@ -30,11 +30,12 @@ from mediparse.domain.wall_power import (
     net_power,
 )
 from mediparse.infrastructure.console_power_meter import ConsolePowerMeter
+from mediparse.infrastructure.cost_model_file import load_cost_model
 from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.thread_load import ThreadLoad
 from tests.inference_support import HELD_OUT, NOTES
 from tests.manifest_support import inference_manifest, training_manifest
-from tests.support import REPOSITORY_DECISION_RULE
+from tests.support import REPOSITORY_COST_MODEL, REPOSITORY_DECISION_RULE, FixedInput
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -49,12 +50,12 @@ LOAD = PowerWindow(seconds=10.0, cpu_seconds=15.0, gpu_joules=330.0, watts=(90.0
 @pytest.mark.parametrize(("device", "expected"), [("cuda", 33.0), ("cpu", 3.0)])
 def test_manual_net_power(device: Device, expected: float) -> None:
     """Nestejně dlouhé klidy dávají 60 W ze zásuvky a 33 či 3 W odhadem."""
-    rule = load_decision_rule(REPOSITORY_DECISION_RULE).model_copy(
-        update={"cpu_watts_per_core": 2.0}
+    cost_model = load_cost_model(REPOSITORY_COST_MODEL).model_copy(
+        update={"cpu_watts_per_core": {"CPU X": 2.0}}
     )
-    assert net_power(BEFORE, LOAD, AFTER, device=device, rule=rule) == NetPower(
-        wall_watts=60.0, estimated_watts=expected
-    )
+    assert net_power(
+        BEFORE, LOAD, AFTER, device=device, cost_model=cost_model, cpu_model="CPU X"
+    ) == NetPower(wall_watts=60.0, estimated_watts=expected)
 
 
 def test_ratio_of_means() -> None:
@@ -89,6 +90,7 @@ def test_rejects_inconsistent_counts(idles: int, loads: int, nets: int) -> None:
             dataset_sha256="d" * 64,
             lemmas_sha256=None,
             decision_rule_sha256="e" * 64,
+            cost_model_sha256="f" * 64,
         )
 
 
@@ -227,6 +229,7 @@ def _wall_run(
                 )
             )
         ),
+        cost_model=FixedInput(load_cost_model(REPOSITORY_COST_MODEL)),
         predictions_file=Mock(sha256=Mock(return_value=training.predictions_sha256)),
         predictions=Mock(read=Mock(return_value=HELD_OUT)),
         tables=Mock(
@@ -430,7 +433,10 @@ def test_net_power_rejects_missing_cuda_energy(missing: str) -> None:
     windows[missing] = windows[missing].model_copy(update={"gpu_joules": None})
     with pytest.raises(InvalidInputError, match="měření energie GPU"):
         net_power(
-            **windows, device="cuda", rule=load_decision_rule(REPOSITORY_DECISION_RULE)
+            **windows,
+            device="cuda",
+            cost_model=load_cost_model(REPOSITORY_COST_MODEL),
+            cpu_model="Intel(R) Core(TM) Ultra 9 185H",
         )
 
 
@@ -482,3 +488,15 @@ def test_window_announced_before_settling(caplog: pytest.LogCaptureFixture) -> N
     replace(run, pause=Mock(sleep=sleep)).run()
     assert len(announcements) == 7
     assert announcements[0] == "Okno klid 0: ustálení 60.0 s."
+
+
+def test_refuses_reference_cpu_missing_in_cost_model_before_measuring() -> None:
+    """Chybějící odhad reference se odmítne ještě před měřením."""
+    run, state = _wall_run()
+    model = load_cost_model(REPOSITORY_COST_MODEL).model_copy(
+        update={"cpu_watts_per_core": {}}
+    )
+    with pytest.raises(InvalidInputError, match="procesor"):
+        replace(run, cost_model=FixedInput(model)).run()
+    state.meter.read.assert_not_called()
+    state.model.load.assert_not_called()

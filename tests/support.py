@@ -78,6 +78,7 @@ REPOSITORY_TABLES: Final = REPOSITORY / TABLES_PATH
 REPOSITORY_TRAINING_SETTINGS: Final = REPOSITORY / "config" / "training_synthetic.json"
 REPOSITORY_INPUT_CORPUS: Final = REPOSITORY / "config" / "input_corpus.json"
 REPOSITORY_SPLIT_CONFIG: Final = REPOSITORY / "config" / "split.json"
+REPOSITORY_COST_MODEL: Final = REPOSITORY / "config" / "cost_model.json"
 REPOSITORY_DECISION_RULE: Final = REPOSITORY / "config" / "decision_rule.json"
 REPOSITORY_MIMIC_MANIFEST: Final = REPOSITORY / "results" / "mimic" / "manifest.json"
 REPOSITORY_SECTION_HEADERS: Final = REPOSITORY / "config" / "section_headers.json"
