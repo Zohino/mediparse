@@ -100,10 +100,9 @@ def net_power(  # ruff: ignore[too-many-arguments]
     if cpu_joules is None:
         msg = "Model nákladů neobsahuje odhad pro procesor."
         raise InvalidInputError(msg)
-    energy = cpu_joules + gpu_joules
     return NetPower(
         wall_watts=mean(load.watts) - mean((mean(before.watts), mean(after.watts))),
-        estimated_watts=energy / load.seconds - gpu_watts,
+        estimated_watts=(cpu_joules + gpu_joules) / load.seconds - gpu_watts,
     )
 
 

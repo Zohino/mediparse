@@ -120,8 +120,8 @@ def run(  # ruff: ignore[too-many-arguments]
 
     Returns:
         OK po zápisu predikcí, nákladů a manifestu; REFUSED pro neplatný vstup, nesoulad
-        predikcí uloženého modelu s tréninkem, nezjistitelný HW, selhání měření GPU, selhání čítače energie CPU
-        a pro neoznačená data v prostředí, které nesmí číst MIMIC.
+        predikcí uloženého modelu s tréninkem, nezjistitelný HW, selhání měření GPU
+        nebo čítače energie CPU a pro neoznačená data v prostředí, které nesmí číst MIMIC.
     """
     check_inputs_access(
         environ, (paths.cohort, paths.lemmas, paths.model, paths.predictions)

@@ -81,9 +81,10 @@ class DecisionRule(BaseModel):
     bez opakování (``random.Random(latency.seed)``); ``seed`` pravidla je jen seed bootstrapu.
 
     Energie inference v J = energie pouzdra CPU z čítače RAPL
-    (``RAPL_Package0_PKG``) plus energie GPU z NVML. Obě ramena měří totéž okno dávkové klasifikace
-    týchž testových zpráv foldu 0 po warmupu, mezi started a finished
-    v ModelInference. Benchmark celého kroku Snakemake se nepoužije.
+    (``RAPL_Package0_PKG``) plus energie GPU z NVML. Obě ramena měří okno
+    dávkové klasifikace týchž testových zpráv foldu 0 po warmupu
+    v ModelInference. Energetické okno zahrnuje i dvě čtení čítače RAPL
+    vně hodin dávky; benchmark celého kroku Snakemake se nepoužije.
     Měřená fáze běží s nejvýš ``max_threads`` vlákny, stejně pro všechna ramena
     (šest výkonných jader, více logických vláken přetěžuje CPU); ověření
     souladu s tréninkem na nastavení tréninku.
