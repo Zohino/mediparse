@@ -260,7 +260,7 @@ class MultiResCnnClassifier(BaseEstimator):
         """
         # Reference vzniká v plné float32 na CPU; TF32 na GPU posouvá skóre
         # nad povolenou odchylku (S88c3: 1,9e-2 proti 5e-4).
-        # Starý setter cudnn.allow_tf32 (např. transformers.enable_tf32) by TF32
+        # Starý setter cudnn.allow_tf32 by TF32
         # potichu vrátil; čtení allow_tf32 po novém API vyhazuje RuntimeError.
         torch.backends.cudnn.conv.fp32_precision = "ieee"
         try:
