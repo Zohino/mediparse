@@ -133,7 +133,7 @@ def test_invalid_config(model: CostModel, change: dict[str, object]) -> None:
 
 def test_repository_reference_exists() -> None:
     """Referenční řádek musí být součástí matice experimentu."""
-    model = load_cost_model(REPOSITORY / "config/cost_model.json")
+    model = load_cost_model(REPOSITORY_COST_MODEL)
     assert model.reference_row in {
         row.id for row in load_matrix(REPOSITORY / "config/matrix.json").rows
     }

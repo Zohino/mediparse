@@ -490,7 +490,7 @@ def test_cold_start_precedes_verification_and_measurement() -> None:
 
 
 def test_hardware_window_covers_only_the_measured_batch() -> None:
-    """Okno energie obaluje právě dávku a obě čtení obou hodin."""
+    """Okno energie obaluje právě dávku, obě čtení hodin a obě čtení čítače pouzdra."""
     events, _ = _recorded_run()
     events = events[10:]
     start, end = events.index("hardware"), events.index("hardware-end")
