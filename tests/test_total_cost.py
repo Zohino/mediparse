@@ -30,7 +30,6 @@ def model() -> CostModel:
         cpu_watts_per_core={"CPU": 7.2},
         electricity_czk_per_kwh=7.0,
         reference_row="smoketest",
-        inference_cpu_max_watts=100.0,
         electricity_czk_per_kwh_min=3.6,
         electricity_czk_per_kwh_max=10.8,
     )
@@ -119,7 +118,6 @@ def test_cost(model: CostModel, energy: float | None, expected: float | None) ->
         {"electricity_czk_per_kwh": "7.0"},
         {"cpu_watts_per_core": {"CPU": 0.0}},
         {"foreign": 1},
-        {"inference_cpu_max_watts": 0.0},
         {"electricity_czk_per_kwh_min": 0.0},
         {"electricity_czk_per_kwh_max": 0.0},
         {"electricity_czk_per_kwh_min": 10.8, "electricity_czk_per_kwh_max": 3.6},
@@ -139,11 +137,6 @@ def test_repository_reference_exists() -> None:
     assert model.reference_row in {
         row.id for row in load_matrix(REPOSITORY / "config/matrix.json").rows
     }
-
-
-def test_max_inference_energy(model: CostModel) -> None:
-    """Celý procesor po čtyři sekundy a GPU spotřebují 450 J."""
-    assert model.max_inference_energy_joules(4.0, 50.0) == pytest.approx(450.0)
 
 
 @pytest.mark.parametrize(

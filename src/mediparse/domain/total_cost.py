@@ -25,10 +25,6 @@ class CostModel(BaseModel):
     Směr odchylky odhadu není znám: jednovláknová zátěž v turbu bere víc,
     souběh dvou vláken jednoho jádra méně.
 
-    Horní mez provozu používá celý CPU po dobu dávky: Maximum Turbo Power
-    115 W podle Intel SKU 236849 (https://www.intel.com/content/www/us/en/products/sku/236849/x/specifications.html).
-    Násobení CPU-sekund příkonem na jádro by kvůli logickým vláknům mohlo
-    překročit maximum celého CPU. Základní odhad D32 se tím nemění.
     Rozsah cen 4,2886 až 7,5199 Kč/kWh pochází z Eurostatu nrg_pc_205,
     ČR, firemní pásma 2 000 až 19 999 MWh a pod 20 MWh, všechny daně,
     2026-S1 (aktualizace 2026-10-19); základ je cena domácností.
@@ -39,7 +35,6 @@ class CostModel(BaseModel):
     cpu_watts_per_core: dict[str, Annotated[float, Field(gt=0)]]
     electricity_czk_per_kwh: Annotated[float, Field(gt=0)]
     reference_row: RowId
-    inference_cpu_max_watts: Annotated[float, Field(gt=0)]
     electricity_czk_per_kwh_min: Annotated[float, Field(gt=0)]
     electricity_czk_per_kwh_max: Annotated[float, Field(gt=0)]
 
@@ -61,14 +56,6 @@ class CostModel(BaseModel):
             msg = "Cena elektřiny musí splnit nejnižší ≤ základ ≤ nejvyšší."
             raise ValueError(msg)
         return self
-
-    def max_inference_energy_joules(self, seconds: float, gpu_joules: float) -> float:
-        """Odhadne horní mez energie celého CPU a přičte GPU.
-
-        Returns:
-            Energie v joulech.
-        """
-        return seconds * self.inference_cpu_max_watts + gpu_joules
 
     def cost_range_czk(
         self, energy_kwh: float | None

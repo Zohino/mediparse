@@ -482,14 +482,6 @@ def _cost_fold(
     evaluation = row.verified.manifest.value
     joules = _inference_joules_per_note(costs, rule)
     kwh = joules_to_kwh(joules)
-    gpu = gpu_energy_joules(costs.gpu)
-    max_kwh = (
-        None
-        if gpu is None
-        else model.value.max_inference_energy_joules(costs.batch.seconds, gpu)
-        / costs.batch.notes
-        / JOULES_PER_KWH
-    )
     min_price, max_price = model.value.cost_range_czk(kwh)
     return CostFold(
         row_id=row.row_id,
@@ -505,7 +497,6 @@ def _cost_fold(
         inference_notes_per_second=throughput(costs.batch),
         inference_joules_per_note=joules,
         inference_cost_czk_per_note=model.value.cost_czk(kwh),
-        inference_cost_czk_per_note_max_cpu_power=model.value.cost_czk(max_kwh),
         inference_cost_czk_per_note_min_price=min_price,
         inference_cost_czk_per_note_max_price=max_price,
         cost_model_sha256=model.sha256,

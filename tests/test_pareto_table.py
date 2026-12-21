@@ -230,7 +230,6 @@ def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
                 cpu_watts_per_core={"Synthetic CPU": 3600.0},
                 electricity_czk_per_kwh=7.0,
                 reference_row="smoketest",
-                inference_cpu_max_watts=100.0,
                 electricity_czk_per_kwh_min=3.6,
                 electricity_czk_per_kwh_max=10.8,
             ),
@@ -578,7 +577,6 @@ COST_FOLDS_FIXTURE_ROWS = tuple(
         inference_notes_per_second=(250.0, 166.6667)[k],
         inference_joules_per_note=(0.33125, 0.19875)[k],
         inference_cost_czk_per_note=(6.440972e-7, 3.864583e-7)[k],
-        inference_cost_czk_per_note_max_cpu_power=(8.75e-7, 1.225e-6)[k],
         inference_cost_czk_per_note_min_price=(3.3125e-7, 1.9875e-7)[k],
         inference_cost_czk_per_note_max_price=(9.9375e-7, 5.9625e-7)[k],
         cost_model_sha256="e" * 64,
@@ -594,7 +592,6 @@ COST_FOLDS_FIXTURE_ROWS += (
         inference_notes_per_second=None,
         inference_joules_per_note=None,
         inference_cost_czk_per_note=None,
-        inference_cost_czk_per_note_max_cpu_power=None,
         inference_cost_czk_per_note_min_price=None,
         inference_cost_czk_per_note_max_price=None,
     ),
@@ -609,7 +606,6 @@ COST_FOLDS_FIXTURE_ROWS += (
         inference_notes_per_second=500.0,
         inference_joules_per_note=0.1225,
         inference_cost_czk_per_note=2.381944e-7,
-        inference_cost_czk_per_note_max_cpu_power=4.083333e-7,
         inference_cost_czk_per_note_min_price=1.225e-7,
         inference_cost_czk_per_note_max_price=3.675e-7,
     ),
@@ -978,7 +974,6 @@ def test_cost_folds_and_mismatches() -> None:
             "inference_latency_p95_seconds",
             "inference_joules_per_note",
             "inference_cost_czk_per_note",
-            "inference_cost_czk_per_note_max_cpu_power",
             "inference_cost_czk_per_note_min_price",
             "inference_cost_czk_per_note_max_price",
             "inference_notes_per_second",
@@ -1110,7 +1105,6 @@ def test_cpu_inference_adds_cost_folds_only() -> None:
     cpu = records[1]
     assert cpu.inference_joules_per_note == pytest.approx(0.1225)
     assert cpu.inference_cost_czk_per_note == pytest.approx(2.381944e-7)
-    assert cpu.inference_cost_czk_per_note_max_cpu_power == pytest.approx(4.083333e-7)
     assert cpu.inference_cost_czk_per_note_min_price == pytest.approx(1.225e-7)
     assert cpu.inference_cost_czk_per_note_max_price == pytest.approx(3.675e-7)
     assert cpu.inference_notes_per_second == 500

@@ -4,14 +4,14 @@ COST_FOLDS_COLUMNS <- c(
   dataset_sha256 = "VARCHAR", split_sha256 = "VARCHAR",
   inference_latency_p50_seconds = "DOUBLE", inference_latency_p95_seconds = "DOUBLE",
   inference_notes_per_second = "DOUBLE", inference_joules_per_note = "DOUBLE",
-  inference_cost_czk_per_note = "DOUBLE", inference_cost_czk_per_note_max_cpu_power = "DOUBLE",
+  inference_cost_czk_per_note = "DOUBLE",
   inference_cost_czk_per_note_min_price = "DOUBLE", inference_cost_czk_per_note_max_price = "DOUBLE",
   cost_model_sha256 = "VARCHAR"
 )
 
 COST_FOLDS_NULLABLE <- c(
   "ablation", "inference_notes_per_second", "inference_joules_per_note",
-  "inference_cost_czk_per_note", "inference_cost_czk_per_note_max_cpu_power",
+  "inference_cost_czk_per_note",
   "inference_cost_czk_per_note_min_price", "inference_cost_czk_per_note_max_price"
 )
 
@@ -48,7 +48,6 @@ cost_folds_table <- function(folds) {
 
 COST_SCENARIOS <- c(
   Základ = "inference_cost_czk_per_note",
-  `CPU nejvýše` = "inference_cost_czk_per_note_max_cpu_power",
   `Nejnižší cena` = "inference_cost_czk_per_note_min_price",
   `Nejvyšší cena` = "inference_cost_czk_per_note_max_price"
 )
@@ -92,8 +91,8 @@ write_cost_folds_report <- function(experiment_dir, out_dir) {
   export_with_sidecars(outputs, path, evaluations, function() {
     export_table(ranges, col.names = names(ranges), align = "llrrr",
                  label = "cost-folds", widths = c(22, 33, 15, 15, 15), dir = out_dir, indent = FALSE)
-    export_table(sensitivity, col.names = names(sensitivity), align = "lrrrr",
-                 label = "cost-sensitivity", widths = c(24, 19, 19, 19, 19), dir = out_dir, indent = FALSE)
+    export_table(sensitivity, col.names = names(sensitivity), align = "lrrr",
+                 label = "cost-sensitivity", widths = c(25, 25, 25, 25), dir = out_dir, indent = FALSE)
     export_figure(cost_sensitivity_figure(folds), height_cm = 8, label = "cost-sensitivity", dir = out_dir)
   })
 }
