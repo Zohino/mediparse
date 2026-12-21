@@ -105,7 +105,7 @@ class WallPowerRun:
         training = self.training.read()
         rule = self.rule.read()
         cost_model = self.cost_model.read()
-        self._reference_watts(cost_model.value, rule.value)
+        watts = self._reference_watts(cost_model.value, rule.value.reference_cpu)
         corpus, predictions_digest = trained_corpus(
             training.value, self.tables, self.predictions_file
         )
@@ -123,9 +123,12 @@ class WallPowerRun:
         predictions = self.predictions.read()
         ensure_predictions_present(predictions)
         ensure_unique_keys(predictions)
-        texts = list(held_out_texts(corpus.table, predictions).values())
         thread_count = min(self.thread_count, rule.value.max_threads)
-        idle, loads, hardware = self._measure(self._load_step(texts, thread_count))
+        idle, loads, hardware = self._measure(
+            self._load_step(
+                list(held_out_texts(corpus.table, predictions).values()), thread_count
+            )
+        )
         net = tuple(
             net_power(
                 before,
@@ -143,7 +146,7 @@ class WallPowerRun:
             device=self.device,
             threads=thread_count,
             plan=self.plan,
-            cpu_watts_per_core=self._reference_watts(cost_model.value, rule.value),
+            cpu_watts_per_core=watts,
             idle=tuple(idle),
             load=tuple(loads),
             net=net,
@@ -164,10 +167,10 @@ class WallPowerRun:
         self._log_result(result)
 
     @staticmethod
-    def _reference_watts(cost_model: CostModel, rule: DecisionRule) -> float:
-        watts = cost_model.cpu_watts_per_core.get(rule.reference_cpu)
+    def _reference_watts(cost_model: CostModel, reference_cpu: str) -> float:
+        watts = cost_model.cpu_watts_per_core.get(reference_cpu)
         if watts is None:
-            msg = "Model nákladů neobsahuje referenční procesor pravidla."
+            msg = f"Model nákladů neobsahuje referenční procesor {reference_cpu}."
             raise InvalidInputError(msg)
         return watts
 

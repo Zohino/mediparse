@@ -497,7 +497,7 @@ def test_refuses_reference_cpu_missing_in_cost_model_before_measuring() -> None:
     model = load_cost_model(REPOSITORY_COST_MODEL).model_copy(
         update={"cpu_watts_per_core": {}}
     )
-    with pytest.raises(InvalidInputError, match="procesor"):
+    with pytest.raises(InvalidInputError, match="referenční procesor Intel"):
         replace(run, cost_model=FixedInput(model)).run()
     state.meter.read.assert_not_called()
     state.model.load.assert_not_called()
