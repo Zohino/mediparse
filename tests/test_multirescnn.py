@@ -75,6 +75,20 @@ def trained(corpus: tuple[list[str], np.ndarray]) -> MultiResCnnClassifier:
     )
 
 
+def restore_trained_model(trained: MultiResCnnClassifier) -> MultiResCnnClassifier:
+    """Obnoví naučenou síť na CPU bez dalšího tréninku.
+
+    Returns:
+        Estimator se stejnými parametry, slovníkem a vahami.
+    """
+    return MultiResCnnClassifier.restore(
+        {k: v for k, v in trained.get_params().items() if k != "device"},
+        trained.vocabulary_,
+        trained.export_state(),
+        "cpu",
+    )
+
+
 def test_other_seed_differs_beyond_single_tolerance_on_every_note(
     trained: MultiResCnnClassifier, corpus: tuple[list[str], np.ndarray]
 ) -> None:
@@ -345,12 +359,7 @@ def test_restore_scores_convolutions_in_full_float32(
 ) -> None:
     """Obnova pro inferenci vynutí plnou float32 i po tréninku s TF32."""
     torch.backends.cudnn.conv.fp32_precision = "tf32"
-    MultiResCnnClassifier.restore(
-        {k: v for k, v in trained.get_params().items() if k != "device"},
-        trained.vocabulary_,
-        trained.export_state(),
-        "cpu",
-    )
+    restore_trained_model(trained)
     assert torch.backends.cudnn.conv.fp32_precision == "ieee"
 
 
@@ -358,12 +367,7 @@ def test_restored_state_gives_same_decision_function(
     trained: MultiResCnnClassifier, corpus: tuple[list[str], np.ndarray]
 ) -> None:
     """Obnova numpy vah zachová logity bitově bez dalšího fitu."""
-    restored = MultiResCnnClassifier.restore(
-        {k: v for k, v in trained.get_params().items() if k != "device"},
-        trained.vocabulary_,
-        trained.export_state(),
-        "cpu",
-    )
+    restored = restore_trained_model(trained)
     assert np.array_equal(
         trained.decision_function(corpus[0][80:]),
         restored.decision_function(corpus[0][80:]),
