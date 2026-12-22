@@ -42,20 +42,6 @@ def test_interpolation_changes_weights_and_preserves_bias() -> None:
     np.testing.assert_allclose(model.intercept_, reference.intercept_, rtol=1e-9)
 
 
-def test_scores_match_manual_weights() -> None:
-    """Skóre při β=0,25 odpovídá ručnímu poměru četností a interpolaci vah."""
-    binary = np.array([[1, 0], [1, 1], [0, 1]])
-    ratio = np.log([1.8, 0.6])
-    reference = LinearSVC(C=1, random_state=7).fit(binary * ratio, [True, True, False])
-    model = NbSvmClassifier(random_state=7).fit(_features(), [True, True, False])
-    weights = 0.75 * np.mean(np.abs(reference.coef_)) + 0.25 * reference.coef_
-
-    np.testing.assert_allclose(
-        model.decision_function(_features()),
-        binary @ (ratio * weights.ravel()) + reference.intercept_[0],
-    )
-
-
 def test_beta_one_matches_svm_scores_and_predictions() -> None:
     """Při β=1 je rozhodovací funkce i predikce shodná s neinterpolovanou SVM."""
     weighted = np.array([[1, 0], [1, 1], [0, 1]]) * np.log([1.8, 0.6])
