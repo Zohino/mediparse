@@ -15,6 +15,7 @@ from mediparse.infrastructure import hf_encoder
 from mediparse.infrastructure.hf_encoder import (
     HfMeanEncoder,
     load_encoder,
+    load_parts,
     token_windows,
 )
 from tests.hf_encoder_support import SPEC, encoder_parts
@@ -118,11 +119,16 @@ def test_cuda_unavailable_is_explicit(monkeypatch: pytest.MonkeyPatch) -> None:
         load_encoder(SPEC.model_copy(update={"device": "cuda", "dtype": "bfloat16"}))
 
 
-def test_load_preserves_revision_local_snapshot_and_dtype(
+@pytest.fixture
+def encoder_loaders(
     monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Model a tokenizér sdílejí připnutý snapshot a explicitní numerický režim."""
-    torch = pytest.importorskip("torch")
+) -> tuple[Mock, Mock, Mock, Mock]:
+    """Nahradí načítání snapshotu, modelu a tokenizéru syntetickými objekty.
+
+    Returns:
+        Mocky kontroly zařízení, snapshotu, načítání modelu a tokenizéru.
+    """
+    pytest.importorskip("torch")
     from transformers import AutoModel
 
     device_check = Mock(wraps=hf_encoder.require_device)
@@ -134,6 +140,15 @@ def test_load_preserves_revision_local_snapshot_and_dtype(
     monkeypatch.setattr("huggingface_hub.snapshot_download", snapshot)
     monkeypatch.setattr(AutoModel, "from_pretrained", model_loader)
     monkeypatch.setattr(hf_encoder, "load_tokenizer", tokenizer_loader)
+    return device_check, snapshot, model_loader, tokenizer_loader
+
+
+def test_load_preserves_revision_local_snapshot_and_dtype(
+    encoder_loaders: tuple[Mock, Mock, Mock, Mock],
+) -> None:
+    """Model a tokenizér sdílejí připnutý snapshot a explicitní numerický režim."""
+    torch = pytest.importorskip("torch")
+    device_check, snapshot, model_loader, tokenizer_loader = encoder_loaders
     spec = SPEC.model_copy(update={"window": 64, "dtype": "bfloat16"})
     load_encoder(spec)
     device_check.assert_called_once_with(spec.device)
@@ -144,6 +159,17 @@ def test_load_preserves_revision_local_snapshot_and_dtype(
         "/synthetic-model", dtype=torch.bfloat16, attn_implementation="sdpa"
     )
     tokenizer_loader.assert_called_once_with("/synthetic-model", spec.revision)
+
+
+def test_load_parts_dtype_overrides_spec(
+    encoder_loaders: tuple[Mock, Mock, Mock, Mock],
+) -> None:
+    """Předaná přesnost vah má přednost před přesností ve specifikaci encoderu."""
+    torch = pytest.importorskip("torch")
+    _, _, model_loader, _ = encoder_loaders
+    spec = SPEC.model_copy(update={"dtype": "bfloat16"})
+    load_parts(spec, dtype=torch.float32)
+    assert model_loader.call_args.kwargs["dtype"] is torch.float32
 
 
 def test_window_requires_space_for_content() -> None:
