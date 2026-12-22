@@ -13,6 +13,7 @@ from mediparse.infrastructure.torch_device import require_device
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
 
+    import torch
     from numpy import ndarray
     from transformers import PreTrainedModel, PreTrainedTokenizerBase
 
@@ -148,7 +149,10 @@ def pinned_snapshot(model: str, revision: str) -> str:
 
 
 def load_parts(
-    spec: EncoderSpec, **model_options: object
+    spec: EncoderSpec,
+    *,
+    dtype: torch.dtype | None = None,
+    attn_implementation: str | None = None,
 ) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
     """Načte připnutý model s tokenizérem a ověří kapacitu okna.
 
@@ -164,11 +168,14 @@ def load_parts(
     from transformers import AutoModel
 
     with _encoder_errors():
-        model_options.setdefault("dtype", getattr(torch, spec.dtype))
         directory = pinned_snapshot(spec.model, spec.revision)
         tokenizer = load_tokenizer(directory, spec.revision)
         # Lokální adresář zabrání auto-konverzi vah přes Space a nepřipnutý PR.
-        model = AutoModel.from_pretrained(directory, **model_options)
+        model = AutoModel.from_pretrained(
+            directory,
+            dtype=dtype or getattr(torch, spec.dtype),
+            attn_implementation=attn_implementation,
+        )
         capacity = model.config.max_position_embeddings
         if not special_tokens(tokenizer) < spec.window <= capacity:
             msg = "Okno encoderu musí přesáhnout obal a nepřekročit kapacitu modelu."
