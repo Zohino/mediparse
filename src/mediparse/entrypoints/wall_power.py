@@ -38,7 +38,6 @@ from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.console_power_meter import ConsolePowerMeter
 from mediparse.infrastructure.cost_model_file import load_cost_model
 from mediparse.infrastructure.data_access_guard import check_inputs_access
-from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.file_digest import (
     DirectoryArtifact,
     FileArtifact,
@@ -46,6 +45,7 @@ from mediparse.infrastructure.file_digest import (
 )
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.measurement_files import load_inference_manifest
+from mediparse.infrastructure.measurement_protocol_file import load_measurement_protocol
 from mediparse.infrastructure.measurement_threads import ProcessThreads
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
 from mediparse.infrastructure.package_versions import TrainedModelEnvironment
@@ -76,7 +76,7 @@ class WallPowerPaths:
     predictions: Path
     training_manifest: Path
     inference_manifest: Path
-    rule: Path
+    protocol: Path
     cost_model: Path
     out: Path
 
@@ -99,7 +99,7 @@ class WallPowerPaths:
             predictions=data / f"predictions-{row}-fold-{fold}.parquet",
             training_manifest=experiment["training_manifest"],
             inference_manifest=experiment["inference_manifest"],
-            rule=Path("config/decision_rule.json"),
+            protocol=Path("config/measurement_protocol.json"),
             cost_model=Path("config/cost_model.json"),
             out=results / f"wall_power/{row}-fold-{fold}-{device}.json",
         )
@@ -191,7 +191,7 @@ def run(  # ruff: ignore[too-many-arguments]
     WallPowerRun(
         training=training,
         inference=LoadedFile(paths.inference_manifest, load_inference_manifest),
-        rule=LoadedFile(paths.rule, load_decision_rule),
+        protocol=LoadedFile(paths.protocol, load_measurement_protocol),
         cost_model=LoadedFile(paths.cost_model, load_cost_model),
         predictions_file=FileArtifact(paths.predictions),
         predictions=ParquetPredictionTable(paths.predictions),

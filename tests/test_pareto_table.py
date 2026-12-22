@@ -37,13 +37,13 @@ from mediparse.domain.total_cost import BreakEven, CostModel
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.pareto_table import ParetoTablePaths, run
 from mediparse.infrastructure.cost_folds import COST_FOLDS_SCHEMA, ParquetCostFolds
-from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.json_file import write_model
 from mediparse.infrastructure.measurement_files import (
     load_inference_costs,
     load_inference_manifest,
 )
+from mediparse.infrastructure.measurement_protocol_file import load_measurement_protocol
 from mediparse.infrastructure.metrics_table import ParquetMetricsTable
 from mediparse.infrastructure.pareto_table import PARETO_SCHEMA, ParquetParetoTable
 from mediparse.infrastructure.run_manifest_file import load_stage_tuning_manifest
@@ -70,14 +70,18 @@ def pareto_row() -> ParetoRow:
     Returns:
         Řádek s úplným řetězem otisků a dvěma měřeními.
     """
-    rule = load_decision_rule(REPOSITORY / "config/decision_rule.json")
+    protocol = load_measurement_protocol(
+        REPOSITORY / "config/measurement_protocol.json"
+    )
     usage = gpu_usage().model_copy(
         update={
-            "device": gpu_usage().device.model_copy(update={"name": rule.reference_gpu})
+            "device": gpu_usage().device.model_copy(
+                update={"name": protocol.reference_gpu}
+            )
         }
     )
     hardware = inference_costs((usage.device,), (usage,)).hardware.model_copy(
-        update={"cpu_model": rule.reference_cpu}
+        update={"cpu_model": protocol.reference_cpu}
     )
     folds = []
     for k in range(2):
@@ -212,16 +216,16 @@ def pareto_row() -> ParetoRow:
 
 
 def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
-    """Složí use case s pravidlem referenčního stroje a dvojníkem zápisu.
+    """Složí use case s protokolem měření referenčního stroje a dvojníkem zápisu.
 
     Returns:
-        Use case s pevným otiskem pravidla a dvojníkem zapisovače.
+        Use case s pevným otiskem protokolu měření a dvojníkem zapisovače.
     """
     sink = Mock()
     return ParetoTable(
         (row,),
         FixedInput(
-            load_decision_rule(REPOSITORY / "config/decision_rule.json"),
+            load_measurement_protocol(REPOSITORY / "config/measurement_protocol.json"),
             sha256="d" * 64,
         ),
         FixedInput(
@@ -450,7 +454,7 @@ def _foreign_training_row(row: ParetoRow) -> ParetoRow:
         "inference-manifest",
         "evaluation",
         "row-id",
-        "rule",
+        "protocol",
         "refinement",
         "screening",
         "folds",
@@ -662,10 +666,10 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
     row_dir = experiment / "smoketest"
     screening = root / "screening/classical_trials_manifest.json"
     refinement = root / "refinement/classical_manifest.json"
-    rule = root / "rule.json"
+    protocol = root / "protocol.json"
     cost_model = root / "cost_model.json"
     write_model(cost_model, pareto_step(row)[0].cost_model.read().value)
-    write_model(rule, pareto_step(row)[0].rule.read().value)
+    write_model(protocol, pareto_step(row)[0].protocol.read().value)
     write_model(screening, row.screening.read().value)
     write_model(
         refinement,
@@ -691,7 +695,7 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
         ]:
             changes = {"training_manifest_sha256": digest}
             if name == "inference_manifest":
-                changes["decision_rule_sha256"] = file_sha256(rule)
+                changes["decision_rule_sha256"] = file_sha256(protocol)
             write_model(fold_dir / f"{name}.json", value.model_copy(update=changes))
         benchmarks = fold_dir / "benchmarks"
         benchmarks.mkdir()
@@ -720,7 +724,7 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
         rows={"smoketest": "classical"},
         cpu_rows=frozenset(),
         folds=(0, 1),
-        rule=rule,
+        protocol=protocol,
         cost_model=cost_model,
         output=experiment / "pareto.parquet",
         cost_folds=experiment / "cost_folds.parquet",
@@ -1160,7 +1164,7 @@ def test_main_inference_devices_must_match_across_folds() -> None:
 def test_cpu_inference_refuses_foreign_lineage(
     target: str, field: str, source: str
 ) -> None:
-    """Cizí trénink či pravidlo měření CPU odmítne před oběma zápisy."""
+    """Cizí trénink či protokol měření CPU odmítne před oběma zápisy."""
     row = pareto_row()
     first = row.folds[0]
     cpu = cpu_inference(first)

@@ -33,7 +33,7 @@ from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from tests.inference_support import Trained, infer_model, train_model
 from tests.model_support import ACRONYM_VOCABULARY
 from tests.support import (
-    REPOSITORY_DECISION_RULE,
+    REPOSITORY_MEASUREMENT_PROTOCOL,
     REPOSITORY_SECTION_HEADERS,
     fixed_revision,
     logged,
@@ -326,7 +326,7 @@ def test_inference_main_forwards_cuda_environment(
             lemmas=tmp_path / "lemmas-en.parquet",
             cohort=tmp_path / "notes.parquet",
             training_manifest=tmp_path / "manifest.json",
-            rule=REPOSITORY_DECISION_RULE,
+            protocol=REPOSITORY_MEASUREMENT_PROTOCOL,
             manifest=tmp_path / "inference_manifest.json",
             lexicon=tmp_path / "lexicon.json",
             model=tmp_path / "model",
@@ -466,7 +466,7 @@ def test_inference_writes_manifest_bound_to_training(
     )
     assert (
         manifest.decision_rule_sha256
-        == hashlib.sha256(REPOSITORY_DECISION_RULE.read_bytes()).hexdigest()
+        == hashlib.sha256(REPOSITORY_MEASUREMENT_PROTOCOL.read_bytes()).hexdigest()
     )
     listing = "".join(
         f"{hashlib.sha256(item.read_bytes()).hexdigest()}  {item.relative_to(trained.model).as_posix()}\n"

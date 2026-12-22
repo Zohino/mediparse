@@ -11,7 +11,6 @@ import pytest
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure import data_access_rules
 from mediparse.infrastructure.cost_model_file import load_cost_model
-from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.diagnosis_candidates_file import (
     load_candidate_prefixes,
     load_diagnosis_codes,
@@ -26,6 +25,7 @@ from mediparse.infrastructure.extraction_terms_file import load_extraction_terms
 from mediparse.infrastructure.gazetteer_file import load_gazetteer
 from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
 from mediparse.infrastructure.matrix_manifest import load_matrix
+from mediparse.infrastructure.measurement_protocol_file import load_measurement_protocol
 from mediparse.infrastructure.mimic_tables import load_mimic_tables
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.infrastructure.split_config import load_split_config
@@ -59,9 +59,9 @@ CONFIG_LOADERS = (
         "diagnosis_candidates.json", load_candidate_prefixes, id="candidate-prefixes"
     ),
     pytest.param(
-        "decision_rule.json",
-        load_decision_rule,
-        id="decision_rule.json-load_decision_rule",
+        "measurement_protocol.json",
+        load_measurement_protocol,
+        id="measurement_protocol.json-load_measurement_protocol",
     ),
     pytest.param(
         "diagnosis_candidates.json",

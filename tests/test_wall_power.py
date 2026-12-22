@@ -31,11 +31,15 @@ from mediparse.domain.wall_power import (
 )
 from mediparse.infrastructure.console_power_meter import ConsolePowerMeter
 from mediparse.infrastructure.cost_model_file import load_cost_model
-from mediparse.infrastructure.decision_rule_file import load_decision_rule
+from mediparse.infrastructure.measurement_protocol_file import load_measurement_protocol
 from mediparse.infrastructure.thread_load import ThreadLoad
 from tests.inference_support import HELD_OUT, NOTES
 from tests.manifest_support import inference_manifest, training_manifest
-from tests.support import REPOSITORY_COST_MODEL, REPOSITORY_DECISION_RULE, FixedInput
+from tests.support import (
+    REPOSITORY_COST_MODEL,
+    REPOSITORY_MEASUREMENT_PROTOCOL,
+    FixedInput,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
@@ -223,10 +227,12 @@ def _wall_run(
                 )
             )
         ),
-        rule=Mock(
+        protocol=Mock(
             read=Mock(
                 return_value=Loaded(
-                    load_decision_rule(REPOSITORY_DECISION_RULE), "d" * 64, "rule"
+                    load_measurement_protocol(REPOSITORY_MEASUREMENT_PROTOCOL),
+                    "d" * 64,
+                    "protocol",
                 )
             )
         ),
