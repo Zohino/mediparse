@@ -7,8 +7,9 @@
 # Logy jsou mimo repo, proto se stahují přímo:
 #   scp charon:mediparse-stage4-1gpu/logs/stage4.time charon:mediparse-stage4-1gpu/logs/stage4-gpus.csv /tmp/
 #PBS -N mediparse-stage4
-# bf16 potřebuje compute capability 8.0; pilot vytížil jedno jádro a 8 GB RAM, proto malé nároky.
-#PBS -l select=1:ncpus=2:mem=32gb:ngpus=1:gpu_mem=20gb:gpu_cap=compute_80:scratch_ssd=100gb
+# bf16 potřebuje compute capability 8.0; pokus drží modely všech foldů na GPU, proto 40 GB.
+# Pilot vytížil jedno jádro a 8 GB RAM, proto malé nároky na CPU a RAM.
+#PBS -l select=1:ncpus=2:mem=32gb:ngpus=1:gpu_mem=40gb:gpu_cap=compute_80:scratch_ssd=100gb
 #PBS -l walltime=336:00:00
 set -euo pipefail
 # shellcheck source=scripts/metacentrum-job-env.sh

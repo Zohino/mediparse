@@ -4,7 +4,7 @@
 # cesty v klonu, pak zavolá qsub a ID úlohy uloží do job.id. Úloha najde repo v $PBS_O_WORKDIR/repo
 # a pixi v $PBS_O_WORKDIR/bin. Spouští jen uživatel ve svém terminálu, protože nahrává data MIMIC:
 #   pixi run --frozen bash scripts/metacentrum-submit.sh <běh> <skript-úlohy> [cesta...]
-#   pixi run --frozen bash scripts/metacentrum-submit.sh stage4 scripts/metacentrum-stage4-job.sh \
+#   pixi run --frozen bash scripts/metacentrum-submit.sh stage4-1gpu scripts/metacentrum-stage4-job.sh \
 #       resources/mimic/cohort.parquet resources/mimic/splits.parquet
 #   REV=origin/<větev> pixi run --frozen bash scripts/metacentrum-submit.sh <běh> <skript-úlohy> [cesta...]
 #   SHARDS=<N> pixi run --frozen bash scripts/metacentrum-submit.sh translation-cohort translation/translate-job.sh resources/mimic/translation/cohort/requests.jsonl
