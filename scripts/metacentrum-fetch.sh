@@ -3,7 +3,7 @@
 # a nabídne smazání resources/mimic na charonu. Dokud kterákoli úloha čeká nebo běží, nic nestahuje.
 # Spouští jen uživatel ve svém terminálu, protože stahuje i data MIMIC:
 #   pixi run --frozen bash scripts/metacentrum-fetch.sh <běh> <cesta...>
-#   pixi run --frozen bash scripts/metacentrum-fetch.sh stage4 results/screening resources/mimic/screening
+#   pixi run --frozen bash scripts/metacentrum-fetch.sh stage4-1gpu results/screening resources/mimic/screening
 # Hostitel charon je alias z ~/.ssh/config s ControlMaster, takže se přihlašuje jen jednou.
 # Jméno běhu je ověřené regulárním výrazem, jeho rozvinutí na klientu v příkazech ssh je záměr.
 # shellcheck disable=SC2029
