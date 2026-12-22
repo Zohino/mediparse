@@ -1,4 +1,4 @@
-"""Úloha předkola transformerů používá dvě Hopper GPU a hlásí jejich stav."""
+"""Úloha předkola transformerů používá jednu GPU a hlásí její stav."""
 
 from __future__ import annotations
 
@@ -70,13 +70,13 @@ def test_job_runs_transformer_tuning(job_arguments: list[str]) -> None:
     ]
 
 
-def test_job_requests_two_hopper_gpus() -> None:
-    """PBS rezervuje dvě GPU architektury Hopper na nejvýše čtyři dny."""
+def test_job_requests_one_gpu() -> None:
+    """PBS rezervuje jednu GPU s nejméně 20 GB paměti na nejvýše čtrnáct dní."""
     lines = SCRIPT.read_text(encoding="utf-8").splitlines()
     assert (
-        "#PBS -l select=1:ncpus=16:mem=160gb:ngpus=2:gpu_cap=sm_90:scratch_ssd=100gb"
+        "#PBS -l select=1:ncpus=2:mem=32gb:ngpus=1:gpu_mem=20gb:gpu_cap=compute_80:scratch_ssd=100gb"
     ) in lines
-    assert "#PBS -l walltime=96:00:00" in lines
+    assert "#PBS -l walltime=336:00:00" in lines
 
 
 @pytest.mark.usefixtures("job_arguments")
