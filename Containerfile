@@ -25,7 +25,7 @@ COPY --from=builder /shell-hook /shell-hook
 COPY --from=builder /app/src/ src/
 COPY --from=builder /app/resources/morphodita/ resources/morphodita/
 COPY pyproject.toml ./
-COPY config/transformer_pilot.json config/refinement.json config/stage_classical.json config/stage_embeddings.json config/stage_networks.json config/stage_transformers.json config/matrix.json config/training.json config/training_synthetic.json config/split.json config/cost_model.json config/decision_rule.json config/extraction_entities.json config/extraction_terms.json config/extraction_categories.json config/section_headers.json config/synthetic_plan.json config/mimic_tables.json config/diagnosis_candidates.json config/input_corpus.json config/verbalization_template.md config/
+COPY config/transformer_pilot.json config/refinement.json config/stage_classical.json config/stage_embeddings.json config/stage_networks.json config/stage_transformers.json config/matrix.json config/training.json config/training_synthetic.json config/split.json config/cost_model.json config/measurement_protocol.json config/extraction_entities.json config/extraction_terms.json config/extraction_categories.json config/section_headers.json config/synthetic_plan.json config/mimic_tables.json config/diagnosis_candidates.json config/input_corpus.json config/verbalization_template.md config/
 COPY resources/synthetic/ resources/synthetic/
 COPY resources/icd/ resources/icd/
 COPY results/mimic/manifest.json results/mimic/

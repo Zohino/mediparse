@@ -42,8 +42,8 @@ if TYPE_CHECKING:
         LoadedInput,
         ManifestSink,
     )
-    from mediparse.domain.decision_rule import DecisionRule
     from mediparse.domain.environment import Hardware
+    from mediparse.domain.measurement_protocol import MeasurementProtocol
     from mediparse.domain.representation import Device
     from mediparse.domain.run_manifest import InferenceManifest, RunManifest
     from mediparse.domain.total_cost import CostModel
@@ -79,7 +79,7 @@ class WallPowerRun:
 
     training: LoadedInput[RunManifest]
     inference: LoadedInput[InferenceManifest]
-    rule: LoadedInput[DecisionRule]
+    protocol: LoadedInput[MeasurementProtocol]
     cost_model: LoadedInput[CostModel]
     predictions_file: Artifact
     predictions: PredictionSource
@@ -103,9 +103,9 @@ class WallPowerRun:
     def run(self) -> None:
         """Ověří původ, změří sousední okna a zapíše veřejné srovnání."""
         training = self.training.read()
-        rule = self.rule.read()
+        protocol = self.protocol.read()
         cost_model = self.cost_model.read()
-        watts = self._reference_watts(cost_model.value, rule.value.reference_cpu)
+        watts = self._reference_watts(cost_model.value, protocol.value.reference_cpu)
         corpus, predictions_digest = trained_corpus(
             training.value, self.tables, self.predictions_file
         )
@@ -123,7 +123,7 @@ class WallPowerRun:
         predictions = self.predictions.read()
         ensure_predictions_present(predictions)
         ensure_unique_keys(predictions)
-        thread_count = min(self.thread_count, rule.value.max_threads)
+        thread_count = min(self.thread_count, protocol.value.max_threads)
         idle, loads, hardware = self._measure(
             self._load_step(
                 list(held_out_texts(corpus.table, predictions).values()), thread_count
@@ -136,7 +136,7 @@ class WallPowerRun:
                 after,
                 device=self.device,
                 cost_model=cost_model.value,
-                cpu_model=rule.value.reference_cpu,
+                cpu_model=protocol.value.reference_cpu,
             )
             for (before, after), window in zip(pairwise(idle), loads, strict=True)
         )
@@ -158,12 +158,15 @@ class WallPowerRun:
             predictions_sha256=predictions_digest,
             dataset_sha256=corpus.dataset_sha256,
             lemmas_sha256=corpus.lemmas_sha256,
-            decision_rule_sha256=rule.sha256,
+            # Otisk protokolu měření; původní jméno zachovává otisk kódu tréninku.
+            decision_rule_sha256=protocol.sha256,
             cost_model_sha256=cost_model.sha256,
         )
         self.output.write(result)
-        if not rule.value.is_reference_machine(hardware):
-            logger.warning("Kontrola wattmetrem neběží na referenčním stroji pravidla.")
+        if not protocol.value.is_reference_machine(hardware):
+            logger.warning(
+                "Kontrola wattmetrem neběží na referenčním stroji protokolu měření."
+            )
         self._log_result(result)
 
     @staticmethod

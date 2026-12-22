@@ -24,8 +24,8 @@ from tests.model_support import (
     with_negative_controls,
 )
 from tests.support import (
-    REPOSITORY_DECISION_RULE,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
+    REPOSITORY_MEASUREMENT_PROTOCOL,
     REPOSITORY_SECTION_HEADERS,
     fixed_revision,
 )
@@ -145,7 +145,7 @@ def infer_model(
         lemmas=trained.lemmas,
         cohort=trained.notes,
         training_manifest=trained.manifest,
-        rule=REPOSITORY_DECISION_RULE,
+        protocol=REPOSITORY_MEASUREMENT_PROTOCOL,
         manifest=inference.with_suffix(".manifest.json"),
         lexicon=REPOSITORY_SECTION_HEADERS,
         model=trained.model,

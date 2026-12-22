@@ -18,13 +18,13 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus import FileInputTables
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.data_access_guard import check_inputs_access
-from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.file_digest import (
     DirectoryArtifact,
     FileArtifact,
     LoadedFile,
 )
 from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.measurement_protocol_file import load_measurement_protocol
 from mediparse.infrastructure.measurement_threads import ProcessThreads
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
 from mediparse.infrastructure.package_versions import TrainedModelEnvironment
@@ -50,7 +50,7 @@ class InferencePaths:
     cohort: Path
     lemmas: Path
     training_manifest: Path
-    rule: Path
+    protocol: Path
     manifest: Path
     lexicon: Path
     model: Path
@@ -72,7 +72,7 @@ class InferencePaths:
                     "cohort",
                     "lemmas",
                     "training_manifest",
-                    "rule",
+                    "protocol",
                     "lexicon",
                     "model",
                     "predictions",
@@ -131,7 +131,7 @@ def run(  # ruff: ignore[too-many-arguments]
         require_device(device)
     ModelInferenceRun(
         training=LoadedFile(paths.training_manifest, load_run_manifest),
-        rule=LoadedFile(paths.rule, load_decision_rule),
+        protocol=LoadedFile(paths.protocol, load_measurement_protocol),
         manifest=JsonModelFile(paths.manifest),
         inference_file=FileArtifact(paths.inference),
         environment=TrainedModelEnvironment(revision),

@@ -84,7 +84,7 @@ rule infer_model:
         cohort="<resources>/cohort.parquet",
         training_manifest=EXPERIMENT_OUTPUTS["training_manifest"],
         lexicon="config/section_headers.json",
-        rule="config/decision_rule.json",
+        protocol="config/measurement_protocol.json",
         model="<resources>/model-{row}-fold-{fold}",
         predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
     output:
@@ -154,7 +154,7 @@ rule pareto_table:
         ),
         training_benchmarks=expand(rules.train_model.benchmark, row=RUNS, fold=FOLDS),
         inference_benchmarks=expand(rules.infer_model.benchmark, row=RUNS, fold=FOLDS),
-        rule="config/decision_rule.json",
+        protocol="config/measurement_protocol.json",
         cost_model="config/cost_model.json",
     output:
         pareto="<results>/experiment/pareto.parquet",

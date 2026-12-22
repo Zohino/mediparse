@@ -13,7 +13,7 @@
 !config/stage_transformers.json
 !config/transformer_pilot.json
 !config/cost_model.json
-!config/decision_rule.json
+!config/measurement_protocol.json
 !config/extraction_categories.json
 !config/extraction_entities.json
 !config/extraction_terms.json

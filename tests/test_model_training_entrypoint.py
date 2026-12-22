@@ -69,8 +69,8 @@ from tests.model_support import (
 from tests.stage_support import network_stage_config, word2vec_stage_config
 from tests.support import (
     REPOSITORY,
-    REPOSITORY_DECISION_RULE,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
+    REPOSITORY_MEASUREMENT_PROTOCOL,
     REPOSITORY_SECTION_HEADERS,
     REVISION,
     fixed_revision,
@@ -990,7 +990,7 @@ def test_train_then_infer_embedding_and_network(
                 cohort=paths.corpus.cohort,
                 lemmas=paths.corpus.lemmas,
                 training_manifest=paths.manifest,
-                rule=REPOSITORY_DECISION_RULE,
+                protocol=REPOSITORY_MEASUREMENT_PROTOCOL,
                 manifest=tmp_path / "inference_manifest.json",
                 lexicon=paths.corpus.lexicon,
                 model=paths.model,

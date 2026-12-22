@@ -14,9 +14,13 @@ from mediparse.domain.total_cost import (
     czk_per_avoided,
 )
 from mediparse.infrastructure.cost_model_file import load_cost_model
-from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.matrix_manifest import load_matrix
-from tests.support import REPOSITORY, REPOSITORY_COST_MODEL, REPOSITORY_DECISION_RULE
+from mediparse.infrastructure.measurement_protocol_file import load_measurement_protocol
+from tests.support import (
+    REPOSITORY,
+    REPOSITORY_COST_MODEL,
+    REPOSITORY_MEASUREMENT_PROTOCOL,
+)
 
 
 @pytest.fixture
@@ -174,6 +178,6 @@ def test_estimated_cpu_joules(
 def test_repository_reference_cpu_exists() -> None:
     """Wattmetr musí mít odhad pro referenční procesor pravidla."""
     assert (
-        load_decision_rule(REPOSITORY_DECISION_RULE).reference_cpu
+        load_measurement_protocol(REPOSITORY_MEASUREMENT_PROTOCOL).reference_cpu
         in load_cost_model(REPOSITORY_COST_MODEL).cpu_watts_per_core
     )

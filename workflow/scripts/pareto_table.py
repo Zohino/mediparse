@@ -13,7 +13,7 @@ raise SystemExit(
             cpu_rows=frozenset(snakemake.params.cpu_rows),
             folds=tuple(snakemake.params.folds),
             cost_model=Path(snakemake.input.cost_model),
-            rule=Path(snakemake.input.rule),
+            protocol=Path(snakemake.input.protocol),
             output=Path(snakemake.output.pareto),
             cost_folds=Path(snakemake.output.cost_folds),
         ),

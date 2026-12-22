@@ -33,7 +33,7 @@ if TYPE_CHECKING:
         ManifestSink,
         SizedArtifact,
     )
-    from mediparse.domain.decision_rule import DecisionRule
+    from mediparse.domain.measurement_protocol import MeasurementProtocol
     from mediparse.domain.representation import Device
     from mediparse.domain.run_manifest import RunManifest
 
@@ -45,7 +45,7 @@ class ModelInferenceRun:
     """Příprava vstupů a ověření inference proti predikcím tréninku."""
 
     training: LoadedInput[RunManifest]
-    rule: LoadedInput[DecisionRule]
+    protocol: LoadedInput[MeasurementProtocol]
     inference_file: Artifact
     environment: EnvironmentPreparation[RunManifest]
     manifest: ManifestSink[InferenceManifest]
@@ -73,19 +73,19 @@ class ModelInferenceRun:
             InvalidInputError: Vstupy neodpovídají původu tréninku nebo chybí jeho knihovna.
         """
         training = self.training.read()
-        rule = self.rule.read()
+        protocol = self.protocol.read()
         corpus, predictions_digest = trained_corpus(
             training.value, self.tables, self.predictions_file
         )
         environment = self.environment.prepare(training.value)
-        thread_count = min(self.thread_count, rule.value.max_threads)
+        thread_count = min(self.thread_count, protocol.value.max_threads)
         step = ModelInference(
             table=corpus.table,
             predictions=self.predictions,
             model=self.model,
             inference=self.inference,
             clock=self.clock,
-            plan=rule.value.latency,
+            plan=protocol.value.latency,
             hardware=self.hardware,
             package_energy=self.package_energy,
             threads=self.threads,
@@ -102,7 +102,7 @@ class ModelInferenceRun:
                     parameters=inferred.parameters,
                 ),
                 cold_start=inferred.cold_start,
-                plan=rule.value.latency,
+                plan=protocol.value.latency,
                 training_manifest_sha256=training.sha256,
                 threads=thread_count,
                 device=self.device,
@@ -123,13 +123,14 @@ class ModelInferenceRun:
                 dataset_sha256=corpus.dataset_sha256,
                 lemmas_sha256=corpus.lemmas_sha256,
                 diagnostic_strip=corpus.strip,
-                decision_rule_sha256=rule.sha256,
+                # Otisk protokolu měření; původní jméno zachovává otisk kódu tréninku.
+                decision_rule_sha256=protocol.sha256,
                 environment=environment,
             )
         )
-        if not rule.value.is_reference_machine(inferred.hardware):
+        if not protocol.value.is_reference_machine(inferred.hardware):
             logger.warning(
-                "Inference neběží na referenčním stroji pravidla; latence a energie nejsou srovnatelné s rozhodovacím pravidlem."
+                "Inference neběží na referenčním stroji protokolu měření; latence a energie nejsou srovnatelné s protokolem měření."
             )
         logger.info(
             "Uložený model %s odpovídá tréninku, ověřených predikcí: %d, přehozených labelů u prahu: %d, největší rozdíl skóre: %.1e.",

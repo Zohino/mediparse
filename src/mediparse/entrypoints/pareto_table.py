@@ -21,7 +21,6 @@ from mediparse.entrypoints.stage_paths import (
 )
 from mediparse.infrastructure.cost_folds import ParquetCostFolds
 from mediparse.infrastructure.cost_model_file import load_cost_model
-from mediparse.infrastructure.decision_rule_file import load_decision_rule
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.measurement_files import (
     load_inference_costs,
@@ -29,6 +28,7 @@ from mediparse.infrastructure.measurement_files import (
     load_step_benchmark,
     load_training_costs,
 )
+from mediparse.infrastructure.measurement_protocol_file import load_measurement_protocol
 from mediparse.infrastructure.metrics_table import ParquetMetricsTable
 from mediparse.infrastructure.pareto_table import ParquetParetoTable
 from mediparse.infrastructure.run_manifest_file import (
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class ParetoTablePaths:
-    """Kořeny výsledků, matice, foldy, model ceny, pravidlo a výstup tabulky."""
+    """Kořeny výsledků, matice, foldy, model ceny, protokol a výstup tabulky."""
 
     experiment: Path
     results: Path
@@ -55,7 +55,7 @@ class ParetoTablePaths:
     cpu_rows: frozenset[RowId]
     folds: tuple[Fold, ...]
     cost_model: Path
-    rule: Path
+    protocol: Path
     output: Path
     cost_folds: Path
 
@@ -109,7 +109,7 @@ def run(*, paths: ParetoTablePaths) -> ExitCode:
         )
     ParetoTable(
         tuple(rows),
-        LoadedFile(paths.rule, load_decision_rule),
+        LoadedFile(paths.protocol, load_measurement_protocol),
         LoadedFile(paths.cost_model, load_cost_model),
         ParquetParetoTable(paths.output),
         ParquetCostFolds(paths.cost_folds),

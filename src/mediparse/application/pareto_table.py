@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.run_table import EvaluatedRow, VerifiedRow, verified_rows
-from mediparse.domain.decision_rule import DecisionRule
 from mediparse.domain.evaluation import macro_f1
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import (
@@ -22,6 +21,7 @@ from mediparse.domain.measurement import (
     joules_to_kwh,
     throughput,
 )
+from mediparse.domain.measurement_protocol import MeasurementProtocol
 from mediparse.domain.mismatches import Mismatches, count_mismatches
 from mediparse.domain.pareto import CostFold, ParetoRecord, fold_median
 from mediparse.domain.run_manifest import ensure_lineage, ensure_row_folds
@@ -137,7 +137,7 @@ class ParetoTable:
     """Ověření původu a agregace měření všech foldů řádků."""
 
     rows: Sequence[ParetoRow]
-    rule: LoadedInput[DecisionRule]
+    protocol: LoadedInput[MeasurementProtocol]
     cost_model: LoadedInput[CostModel]
     sink: ParetoSink
     fold_sink: CostFoldSink
@@ -152,10 +152,10 @@ class ParetoTable:
             InvalidInputError: V matici chybí referenční řádek.
         """
         evaluated = verified_rows(tuple(row.evaluated for row in self.rows))
-        rule = self.rule.read()
+        protocol = self.protocol.read()
         cost_model = self.cost_model.read()
         measurements = tuple(
-            _verified_folds(row, verified, rule)
+            _verified_folds(row, verified, protocol)
             for row, verified in zip(self.rows, evaluated, strict=True)
         )
         energies = {row.row_id: _row_energy(row, cost_model) for row in measurements}
@@ -171,7 +171,7 @@ class ParetoTable:
         records = tuple(
             _record(
                 row,
-                rule.value,
+                protocol.value,
                 cost_model=cost_model,
                 energy=energies[row.row_id],
                 reference=reference,
@@ -195,7 +195,7 @@ class ParetoTable:
 
 
 def _verified_folds(
-    row: ParetoRow, verified: VerifiedRow, rule: Loaded[DecisionRule]
+    row: ParetoRow, verified: VerifiedRow, protocol: Loaded[MeasurementProtocol]
 ) -> _RowMeasurements:
     evaluation = verified.manifest.value
     trainings = tuple(fold.training_manifest.read() for fold in row.folds)
@@ -238,14 +238,14 @@ def _verified_folds(
         inference = _verified_inference(
             fold.inference,
             training,
-            rule,
+            protocol,
         )
         if inference_costs and inference.value.device != inference_costs[0].device:
             msg = f"{inference.source}: Hlavní měření foldů řádku musí mít stejné zařízení."
             raise InvalidInputError(msg)
         cpu = None
         if fold.cpu_inference is not None:
-            cpu = _verified_inference(fold.cpu_inference, training, rule)
+            cpu = _verified_inference(fold.cpu_inference, training, protocol)
             if (inference.value.device, cpu.value.device) != ("cuda", "cpu"):
                 msg = f"{cpu.source}: Doplňkové měření vyžaduje hlavní CUDA a doplňkové CPU."
                 raise InvalidInputError(msg)
@@ -268,7 +268,7 @@ def _verified_folds(
 def _verified_inference(
     measurement: InferenceMeasurement,
     training: Loaded[RunManifest],
-    rule: Loaded[DecisionRule],
+    protocol: Loaded[MeasurementProtocol],
 ) -> Loaded[InferenceCosts]:
     costs = measurement.costs.read()
     manifest = measurement.manifest.read()
@@ -280,7 +280,8 @@ def _verified_inference(
         )
     ensure_lineage(
         manifest.value,
-        {"decision_rule_sha256": rule.sha256},
+        # Otisk protokolu měření; původní jméno zachovává otisk kódu tréninku.
+        {"decision_rule_sha256": protocol.sha256},
         subject=manifest.source,
     )
     return costs
@@ -291,7 +292,7 @@ def _inference_joules_per_note(costs: InferenceCosts) -> float | None:
     return (
         None
         if joules is None or costs.batch.cpu_package_joules is None
-        else DecisionRule.inference_energy_joules(
+        else MeasurementProtocol.inference_energy_joules(
             costs.batch.cpu_package_joules, joules
         )
         / costs.batch.notes
@@ -346,7 +347,7 @@ def _row_energy(row: _RowMeasurements, model: Loaded[CostModel]) -> _RowEnergy:
 
 def _record(
     row: _RowMeasurements,
-    rule: DecisionRule,
+    protocol: MeasurementProtocol,
     *,
     cost_model: Loaded[CostModel],
     energy: _RowEnergy,
@@ -421,7 +422,8 @@ def _record(
             costs.hardware for costs in row.inference_costs
         ]),
         inference_reference_machine=all(
-            rule.is_reference_machine(costs.hardware) for costs in row.inference_costs
+            protocol.is_reference_machine(costs.hardware)
+            for costs in row.inference_costs
         ),
         training_seconds=fold_median([
             benchmark.seconds for benchmark in row.training_benchmarks
