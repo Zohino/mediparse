@@ -262,8 +262,8 @@ class HfWindowClassifier(BaseEstimator):
         # Dekorátor transformers ztrácí v ty vazbu self metody to.
         self.model_.to(self.device)  # ty: ignore[invalid-argument-type]
         self.model_.train()
-        # Se zmraženými embeddingy teče gradient díky výchozímu use_reentrant=False v transformers 5.18.
-        self.model_.gradient_checkpointing_enable()
+        # Se zmraženými embeddingy teče gradient díky výchozímu use_reentrant=False v transformers 5.27.
+        self.model_.activation_checkpointing_enable()
         if self.freeze_embeddings:
             self.model_.get_input_embeddings().weight.requires_grad_(
                 requires_grad=False

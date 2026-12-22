@@ -168,7 +168,8 @@ def load_parts(
         directory = pinned_snapshot(spec.model, spec.revision)
         tokenizer = load_tokenizer(directory, spec.revision)
         # Lokální adresář zabrání auto-konverzi vah přes Space a nepřipnutý PR.
-        model = AutoModel.from_pretrained(directory, **model_options)
+        # ty přiřazuje object z **model_options všem pojmenovaným parametrům.
+        model = AutoModel.from_pretrained(directory, **model_options)  # ty: ignore[invalid-argument-type]
         capacity = model.config.max_position_embeddings
         if not special_tokens(tokenizer) < spec.window <= capacity:
             msg = "Okno encoderu musí přesáhnout obal a nepřekročit kapacitu modelu."
