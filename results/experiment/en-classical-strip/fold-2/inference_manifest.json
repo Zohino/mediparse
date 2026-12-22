@@ -13,7 +13,7 @@
     ],
     "lexicon_sha256": "f8ce7abcb4ee18a31069d713600ed247bbe00a14b148b267fc3a13bc8cae958c"
   },
-  "decision_rule_sha256": "5c056bf5a0f9d3c24b6ae6907ea06487142cd56304ad152e7b571b4f2f3e0f7e",
+  "decision_rule_sha256": "5aee8115c0765e1b7b26e705a338a9900f157de19b755b920b56b5508523d42f",
   "environment": {
     "packages": {
       "python": "3.13.18",
@@ -28,7 +28,7 @@
       "snakemake": "9.27.2"
     },
     "source": {
-      "commit": "bb498fa020c7abee863efa20cd4bc51cac862e89",
+      "commit": "c56f9148106ae8f40e88e5b8cb3d7620701c65a1",
       "dirty": false
     }
   }
