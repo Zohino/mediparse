@@ -176,7 +176,7 @@ def test_estimated_cpu_joules(
 
 
 def test_repository_reference_cpu_exists() -> None:
-    """Wattmetr musí mít odhad pro referenční procesor pravidla."""
+    """Wattmetr musí mít odhad pro referenční procesor protokolu měření."""
     assert (
         load_measurement_protocol(REPOSITORY_MEASUREMENT_PROTOCOL).reference_cpu
         in load_cost_model(REPOSITORY_COST_MODEL).cpu_watts_per_core

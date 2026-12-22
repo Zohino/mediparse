@@ -95,7 +95,7 @@ rule infer_model:
         "<logs>/experiment/{row}/fold-{fold}/infer_model.log",
     benchmark:
         EXPERIMENT_OUTPUTS["inference_benchmark"]
-    # Rezervace všech jader vyloučí souběžnou inferenci; měření omezí pravidlo.
+    # Rezervace všech jader vyloučí souběžnou inferenci; měření omezí protokol měření.
     threads: workflow.cores
     params:
         device=lambda w: row_device(RUNS[w.row], TRAINING[MODE]),

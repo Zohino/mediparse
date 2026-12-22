@@ -49,13 +49,13 @@ def test_protocol_is_frozen(protocol: MeasurementProtocol) -> None:
         ("reference_cpu", ""),
         ("reference_gpu", ""),
         ("latency", {"warmup": 10, "samples": 0}),
-        ("min_training_cost_ratio", 10.0),
+        ("max_threads", "6"),
     ],
 )
 def test_invalid_config_is_rejected(
     protocol: MeasurementProtocol, field: str, value: object
 ) -> None:
-    """Config odmítne neplatné meze a neznámé pole."""
+    """Config odmítne neplatné meze, neznámé pole i převod řetězce na číslo."""
     with pytest.raises(ValidationError):
         MeasurementProtocol.model_validate_json(
             json.dumps(protocol.model_dump() | {field: value})
@@ -84,7 +84,7 @@ def test_inference_energy_rejects_invalid_inputs(
     protocol: MeasurementProtocol, package_joules: float, gpu_joules: float
 ) -> None:
     """Energie inference odmítá záporné a nekonečné vstupy i NaN."""
-    with pytest.raises(InvalidInputError):
+    with pytest.raises(InvalidInputError, match="konečná a nezáporná"):
         protocol.inference_energy_joules(package_joules, gpu_joules)
 
 

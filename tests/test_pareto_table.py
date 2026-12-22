@@ -216,10 +216,10 @@ def pareto_row() -> ParetoRow:
 
 
 def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
-    """Složí use case s pravidlem referenčního stroje a dvojníkem zápisu.
+    """Složí use case s protokolem měření referenčního stroje a dvojníkem zápisu.
 
     Returns:
-        Use case s pevným otiskem pravidla a dvojníkem zapisovače.
+        Use case s pevným otiskem protokolu měření a dvojníkem zapisovače.
     """
     sink = Mock()
     return ParetoTable(
@@ -1164,7 +1164,7 @@ def test_main_inference_devices_must_match_across_folds() -> None:
 def test_cpu_inference_refuses_foreign_lineage(
     target: str, field: str, source: str
 ) -> None:
-    """Cizí trénink či pravidlo měření CPU odmítne před oběma zápisy."""
+    """Cizí trénink či protokol měření CPU odmítne před oběma zápisy."""
     row = pareto_row()
     first = row.folds[0]
     cpu = cpu_inference(first)

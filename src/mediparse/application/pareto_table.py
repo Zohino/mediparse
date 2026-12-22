@@ -280,7 +280,7 @@ def _verified_inference(
         )
     ensure_lineage(
         manifest.value,
-        # Otisk protokolu měření; původní jméno zachovává otisk kódu tréninku.
+        # Otisk protokolu měření; přejmenování pole by změnilo otisk kódu tréninku a vynutilo přetrénování.
         {"decision_rule_sha256": protocol.sha256},
         subject=manifest.source,
     )

@@ -158,7 +158,7 @@ class WallPowerRun:
             predictions_sha256=predictions_digest,
             dataset_sha256=corpus.dataset_sha256,
             lemmas_sha256=corpus.lemmas_sha256,
-            # Otisk protokolu měření; původní jméno zachovává otisk kódu tréninku.
+            # Otisk protokolu měření; jméno je shodné s manifestem inference.
             decision_rule_sha256=protocol.sha256,
             cost_model_sha256=cost_model.sha256,
         )

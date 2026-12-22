@@ -123,14 +123,14 @@ class ModelInferenceRun:
                 dataset_sha256=corpus.dataset_sha256,
                 lemmas_sha256=corpus.lemmas_sha256,
                 diagnostic_strip=corpus.strip,
-                # Otisk protokolu měření; původní jméno zachovává otisk kódu tréninku.
+                # Otisk protokolu měření; přejmenování pole by změnilo otisk kódu tréninku a vynutilo přetrénování.
                 decision_rule_sha256=protocol.sha256,
                 environment=environment,
             )
         )
         if not protocol.value.is_reference_machine(inferred.hardware):
             logger.warning(
-                "Inference neběží na referenčním stroji protokolu měření; latence a energie nejsou srovnatelné s protokolem měření."
+                "Inference neběží na referenčním stroji protokolu měření; latence a energie nejsou srovnatelné s měřeními na referenčním stroji."
             )
         logger.info(
             "Uložený model %s odpovídá tréninku, ověřených predikcí: %d, přehozených labelů u prahu: %d, největší rozdíl skóre: %.1e.",

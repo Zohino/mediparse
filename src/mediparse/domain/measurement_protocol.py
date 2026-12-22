@@ -28,16 +28,16 @@ class MeasurementProtocol(BaseModel):
     bez opakování (``random.Random(latency.seed)``).
 
     Energie inference v J = energie pouzdra CPU z čítače RAPL
-    (``RAPL_Package0_PKG``) plus energie GPU z NVML. Obě ramena měří okno
-    dávkové klasifikace týchž testových zpráv foldu 0 po warmupu
+    (``RAPL_Package0_PKG``) plus energie GPU z NVML. Všechny modely měří okno
+    dávkové klasifikace týchž testových zpráv daného foldu po warmupu
     v ModelInference. Energetické okno zahrnuje i dvě čtení čítače RAPL
     vně hodin dávky; benchmark celého kroku Snakemake se nepoužije.
-    Měřená fáze běží s nejvýš ``max_threads`` vlákny, stejně pro všechna ramena
+    Měřená fáze běží s nejvýš ``max_threads`` vlákny, stejně pro všechny modely
     (šest výkonných jader, více logických vláken přetěžuje CPU); ověření
     souladu s tréninkem na nastavení tréninku.
     Běh mimo referenční stroj se neodmítá, výstup jen nese jeho hardware.
-    RAPL i NVML měří celé zařízení včetně klidového odběru u obou ramen
-    a klid se ani jednomu neodečítá; na stroji bez čítače je energie nezměřená.
+    RAPL i NVML měří celé zařízení včetně klidového odběru u všech modelů
+    a klid se žádnému neodečítá; na stroji bez čítače je energie nezměřená.
     """
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
@@ -50,7 +50,7 @@ class MeasurementProtocol(BaseModel):
     def is_reference_machine(self, hardware: Hardware) -> bool:
         """Ověří CPU a přesně jedno viditelné referenční GPU.
 
-        Obě ramena musí vidět referenční GPU, aby energie NVML obsahovala
+        Všechny modely musí vidět referenční GPU, aby energie NVML obsahovala
         klidový odběr stejně; inference proto GPU neskrývá.
 
         Returns:
@@ -80,5 +80,5 @@ class MeasurementProtocol(BaseModel):
 
 def _validate_nonnegative_finite(*values: float) -> None:
     if not all(math.isfinite(value) and value >= 0 for value in values):
-        msg = "Naměřené hodnoty nebo poměry musí být konečné a nezáporné."
+        msg = "Naměřená energie musí být konečná a nezáporná."
         raise InvalidInputError(msg)
