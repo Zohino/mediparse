@@ -74,9 +74,10 @@ class NbSvmClassifier(ClassifierMixin, BaseEstimator):
         """
         check_is_fitted(self, ("r_", "coef_", "intercept_"))
         features = validate_data(self, features, accept_sparse="csr", reset=False)
-        return (
-            _binarized(features) @ (self.r_ * self.coef_.ravel()) + self.intercept_[0]
-        )
+        binary = _binarized(features)
+        # Součin přes celý slovník by u jediné zprávy převážil nad zbytkem inference.
+        binary.data *= self.r_[binary.indices]
+        return binary @ self.coef_.ravel() + self.intercept_[0]
 
     def predict(self, features: csr_matrix | ndarray) -> ndarray:
         """Přiřadí třídu podle znaménka rozhodovacího skóre.
