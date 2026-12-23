@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 from dataclasses import dataclass
+from operator import itemgetter
 from typing import TYPE_CHECKING, override
 
 import pyarrow.parquet as pq
@@ -310,18 +311,25 @@ def test_parts_are_disjoint_by_patient(
             if row["start"] == text.index("nausea"):
                 assert row["baseline_status"] == "negated"
                 assert row["status"] == "affirmed"
-        keys = [(row["row_id"], row["start"], row["end"]) for row in rows]
-        assert keys == sorted(keys)
+        assert rows == sorted(rows, key=itemgetter("row_id", "start", "end"))
         patients.append({row["subject_id"] for row in rows})
         actual.update(
             (row["row_id"], row["subject_id"], row["start"], row["end"], row["label"])
             for row in rows
         )
         content = paths.manifest.read_text(encoding="utf-8")
+        manifest = AssertionEvaluationManifest.model_validate_json(content)
         assert (
-            AssertionEvaluationManifest.model_validate_json(content).mentions_sha256
+            manifest.mentions_sha256
             == hashlib.sha256(paths.mentions.read_bytes()).hexdigest()
         )
+        assert set(manifest.environment.packages) == {
+            "python",
+            "pydantic",
+            "pyarrow",
+            "scikit-learn",
+            "numpy",
+        }
         for private in private_values:
             assert private not in content
             assert private not in caplog.text
