@@ -33,7 +33,6 @@ _NUMBER: Final = re.compile(
     r"[0-9](?<![A-Za-z0-9_][0-9])(?<![0-9][.,][0-9])[0-9]*(?:[.,][0-9]+)*"
     r"(?:(?i:st|nd|rd|th)(?![A-Za-z0-9_]))?"
 )
-_WORD: Final = re.compile(r"[A-Za-z0-9_]+")
 
 
 def normalize_clinical_text(text: str) -> str:
@@ -56,6 +55,7 @@ def normalize_clinical_text(text: str) -> str:
 # písmen, protože mi, af a hf malými písmeny jsou běžná slova.
 _WORD_START: Final = "(?<![A-Za-z0-9_])"
 _WORD_END: Final = "(?![A-Za-z0-9_])"
+_WORD: Final = re.compile(r"[A-Za-z0-9_]+")
 
 
 def _acronym_pattern(acronyms: Mapping[str, str]) -> re.Pattern[str]:
