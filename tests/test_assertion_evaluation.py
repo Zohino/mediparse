@@ -233,10 +233,12 @@ def test_parts_are_disjoint_by_patient(
     notes = []
     labels = []
     expected = set()
+    private_values = {"zebrafever"}
     for patient in range(20):
         subject_id = 90000117 + patient
         for number in range(2 if patient % 2 else 1):
             row_id = 90000017 + 2 * patient + number
+            private_values.update((str(row_id), str(subject_id)))
             text = "no zebrafever. cough"
             notes.append({"row_id": row_id, "subject_id": subject_id, "text": text})
             for word, label in (("zebrafever", "yes"), ("cough", "no")):
@@ -284,10 +286,7 @@ def test_parts_are_disjoint_by_patient(
             manifest.mentions_sha256
             == hashlib.sha256(paths.mentions.read_bytes()).hexdigest()
         )
-        for private in (
-            "zebrafever",
-            *(str(note[key]) for note in notes for key in ("row_id", "subject_id")),
-        ):
+        for private in private_values:
             assert private not in content
             assert private not in caplog.text
     assert patients[0].isdisjoint(patients[1])

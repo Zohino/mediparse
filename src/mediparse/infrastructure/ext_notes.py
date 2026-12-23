@@ -126,15 +126,15 @@ class ExtNotesFiles:
         if mismatched:
             msg = f"Pozice anotací nesouhlasí s textem: {mismatched} míst."
             raise InvalidInputError(msg)
-        return AnnotatedCorpus(
-            tuple(
+        annotated = []
+        for row_id, spans in labels.items():
+            note = notes[row_id]
+            annotated.append(
                 AnnotatedNote(
                     row_id,
-                    notes[row_id].subject_id,
-                    notes[row_id].text,
+                    note.subject_id,
+                    note.text,
                     {span: merged_label(values) for span, values in spans.items()},
                 )
-                for row_id, spans in labels.items()
-            ),
-            sources,
-        )
+            )
+        return AnnotatedCorpus(tuple(annotated), sources)
