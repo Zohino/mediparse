@@ -7,9 +7,9 @@ from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mediparse.domain.extraction_entity import normalized_name
 from mediparse.domain.extraction_scope import NonemptyString
@@ -49,9 +49,9 @@ class AssertionRules(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
     cues: dict[AssertionStatus, Cues]
-    negated_prefixes: tuple[NonemptyString, ...]
-    negated_suffixes: tuple[NonemptyString, ...]
-    negated_answers: tuple[NonemptyString, ...]
+    negated_prefixes: Annotated[tuple[NonemptyString, ...], Field(min_length=1)]
+    negated_suffixes: Annotated[tuple[NonemptyString, ...], Field(min_length=1)]
+    negated_answers: Annotated[tuple[NonemptyString, ...], Field(min_length=1)]
     pseudo: tuple[NonemptyString, ...]
     terminations: tuple[NonemptyString, ...]
     family_sections: tuple[NonemptyString, ...]

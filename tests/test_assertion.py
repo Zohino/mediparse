@@ -28,7 +28,16 @@ if TYPE_CHECKING:
 
 @pytest.mark.parametrize(
     "violation",
-    ["two-statuses", "two-roles", "uppercase", "affirmed", "spelling-roles"],
+    [
+        "two-statuses",
+        "two-roles",
+        "uppercase",
+        "affirmed",
+        "spelling-roles",
+        "negated_prefixes",
+        "negated_suffixes",
+        "negated_answers",
+    ],
 )
 def test_invalid_rules(tmp_path: Path, violation: str) -> None:
     """Loader odmítne nejednoznačné a nenormalizované fráze i tvrzený signál."""
@@ -42,6 +51,8 @@ def test_invalid_rules(tmp_path: Path, violation: str) -> None:
             rules["terminations"].append("non stemi")
         case "uppercase":
             rules["cues"]["negated"]["before"].append("NO")
+        case "negated_prefixes" | "negated_suffixes" | "negated_answers":
+            rules[violation] = []
         case "affirmed":
             rules["cues"]["affirmed"] = {"before": [], "after": []}
     path = tmp_path / "rules.json"
