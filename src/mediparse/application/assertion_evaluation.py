@@ -25,7 +25,8 @@ if TYPE_CHECKING:
         ManifestSink,
     )
     from mediparse.domain.assertion import AssertionRules
-    from mediparse.domain.assertion_evaluation import AnnotatedCorpus
+    from mediparse.domain.assertion_evaluation import AnnotatedCorpus, AnnotatedNote
+    from mediparse.domain.identity import SubjectId
     from mediparse.domain.seed import Seed
 
 logger = logging.getLogger(__name__)
@@ -65,28 +66,9 @@ class AssertionEvaluationRun:
         """Změří zvolenou část a zapíše agregáty s otisky vstupů."""
         rules = self.rules.read()
         corpus = self.corpus.read()
-        subjects = []
-        strata = []
-        for note in corpus.notes:
-            subjects.extend([note.subject_id] * len(note.labels))
-            strata.extend(
-                int(label is NegationLabel.YES) for label in note.labels.values()
-            )
-        partitions = self.partitioner.partition(subjects, strata, 2, self.seed)
-        patients = partitions[0 if self.part is EvaluationPart.DEVELOPMENT else 1]
-        classifier = AssertionClassifier(rules.value)
-        mentions = []
-        for note in corpus.notes:
-            if note.subject_id not in patients:
-                continue
-            # Zprávy nemají řádky, proto v nich nelze určit nadpisy oddílů.
-            statuses = classifier.statuses(note.text, tuple(note.labels), ())
-            mentions.extend(
-                AssessedMention(note.note_row_id, note.subject_id, span, label, status)
-                for (span, label), status in zip(
-                    note.labels.items(), statuses, strict=True
-                )
-            )
+        patients = self._patients(corpus.notes)
+        notes = tuple(note for note in corpus.notes if note.subject_id in patients)
+        mentions = self._assessed(notes, rules.value)
         counts = {label: dict.fromkeys(AssertionStatus, 0) for label in NegationLabel}
         truth = []
         predicted = []
@@ -118,3 +100,43 @@ class AssertionEvaluationRun:
             len(mentions),
             metrics.f1,
         )
+
+    def _patients(self, notes: Sequence[AnnotatedNote]) -> frozenset[SubjectId]:
+        """Vybere pacienty zvolené části podle stratifikace zmínek.
+
+        Returns:
+            Pacienti ladicí nebo měřicí části.
+        """
+        subjects = []
+        strata = []
+        for note in notes:
+            subjects.extend([note.subject_id] * len(note.labels))
+            strata.extend(
+                int(label is NegationLabel.YES) for label in note.labels.values()
+            )
+        parts = self.partitioner.partition(
+            subjects, strata, len(EvaluationPart), self.seed
+        )
+        return dict(zip(EvaluationPart, parts, strict=True))[self.part]
+
+    @staticmethod
+    def _assessed(
+        notes: Sequence[AnnotatedNote], rules: AssertionRules
+    ) -> list[AssessedMention]:
+        """Klasifikuje anotovaná místa vybraných zpráv.
+
+        Returns:
+            Klinické značky spojené s určenými stavy.
+        """
+        classifier = AssertionClassifier(rules)
+        mentions = []
+        for note in notes:
+            # Zprávy nemají řádky, proto v nich nelze určit nadpisy oddílů.
+            statuses = classifier.statuses(note.text, tuple(note.labels), ())
+            mentions.extend(
+                AssessedMention(note.note_row_id, note.subject_id, span, label, status)
+                for (span, label), status in zip(
+                    note.labels.items(), statuses, strict=True
+                )
+            )
+        return mentions
