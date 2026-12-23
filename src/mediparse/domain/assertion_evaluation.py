@@ -59,7 +59,7 @@ class AnnotatedCorpus:
 
 @dataclass(frozen=True)
 class AssessedMention:
-    """Anotace a určený stav místa bez textu zprávy."""
+    """Anotace místa a jeho stav podle výchozích (`baseline`) a laděných (`status`) pravidel, bez textu zprávy."""
 
     note_row_id: ExtNoteId
     subject_id: SubjectId

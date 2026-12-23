@@ -34,7 +34,7 @@ EXT_NOTES_PATH = Path("config/ext_notes.json")
 
 
 class ExtNotesConfig(BaseModel):
-    """Otisky a adresy externí sady se seedem dělení."""
+    """Otisky a adresy externí sady, seed dělení a plán bootstrapu."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
