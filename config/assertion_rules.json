@@ -1,0 +1,26 @@
+{
+  "cues": {
+    "negated": {
+      "before": ["no", "not", "without", "deny", "denies", "denied", "denying", "negative for", "absence of", "lack of", "lacked", "lacking", "free of", "clear of", "never had", "never developed", "inconsistent with", "ruled out", "ruled out for", "rules out", "rather than", "fails to reveal", "failed to reveal", "unremarkable for", "decline", "declines", "declined"],
+      "after": ["ruled out", "was negative", "were negative", "is negative", "are negative", "has been negative", "unlikely", "no longer present", "not present", "not evident", "now resolved", "has resolved"]
+    },
+    "family_history": {
+      "before": ["family", "fhx", "mother", "father", "parent", "parents", "brother", "brothers", "sister", "sisters", "sibling", "siblings", "son", "sons", "daughter", "daughters", "child", "children", "grandmother", "grandfather", "grandparent", "grandparents", "aunt", "aunts", "uncle", "uncles", "cousin", "cousins", "niece", "nephew"],
+      "after": []
+    },
+    "hypothetical": {
+      "before": ["if", "return for", "return to the hospital for", "come back for", "should you", "should he", "should she", "should they", "should the patient", "should there", "as needed", "prn", "risk of", "risks of", "risk for", "monitor for", "watch for"],
+      "after": []
+    },
+    "uncertain": {
+      "before": ["possible", "possibly", "probable", "probably", "likely", "suspected", "suspicion for", "suspicion of", "suspicious for", "concern for", "concerned for", "concerned about", "concerning for", "worrisome for", "worried about", "suggestive of", "may be", "might be", "may have", "might have", "r/o", "rule out", "to exclude", "evaluate for", "evaluation for", "test for", "checked for", "questionable", "question of", "presumed", "doubt", "cannot rule out", "can not rule out", "could not rule out", "did not rule out", "cannot exclude", "could not exclude"],
+      "after": ["not ruled out", "not been ruled out", "cannot be ruled out", "could not be ruled out", "cannot be excluded", "could not be excluded", "to be ruled out", "may be ruled out", "is possible", "is suspected", "was suspected", "suspected", "not confirmed", "not yet confirmed", "unconfirmed"]
+    }
+  },
+  "negated_prefixes": ["non", "pre"],
+  "negated_suffixes": ["free"],
+  "negated_answers": ["none", "no", "never", "denies", "denied", "negative", "absent"],
+  "pseudo": ["non-stemi", "no increase", "no change", "no further", "not only", "not necessarily", "do not intubate", "without difficulty", "if any"],
+  "terminations": ["but", "however", "nevertheless", "except", "though", "although", "yet", "still", "aside from", "apart from", "secondary to", "due to", "because", "because of", "cause of", "cause for", "source of", "source for", "reason for", "etiology of", "which", "who", "and is", "and was", "and has", "and had"],
+  "family_sections": ["family_history"]
+}

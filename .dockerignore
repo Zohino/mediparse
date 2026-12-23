@@ -16,6 +16,7 @@
 !config/measurement_protocol.json
 !config/extraction_categories.json
 !config/extraction_entities.json
+!config/assertion_rules.json
 !config/extraction_terms.json
 !config/section_headers.json
 !config/synthetic_plan.json
