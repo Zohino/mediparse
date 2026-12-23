@@ -213,6 +213,13 @@ class BranchModelDirectory:
             self.path / "model.json", SavedBranchModel.model_validate_json
         )
         try:
+            for file, kinds in {
+                "sklearn.skops": {"tfidf", "word2vec"},
+                "weights.safetensors": {"word_ngrams", "multirescnn", "word2vec"},
+            }.items():
+                if metadata.kind not in kinds and (self.path / file).exists():
+                    msg = f"Soubor {file} nepatří k modelu druhu {metadata.kind}."
+                    raise InvalidInputError(msg)
             model = self._load_model(metadata)
         except (
             OSError,

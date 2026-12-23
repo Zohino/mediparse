@@ -101,6 +101,26 @@ def test_load_refuses_missing_file(saved_branch: SavedBranch, file: str) -> None
         store.load()
 
 
+@pytest.mark.parametrize(
+    ("saved_branch", "file"),
+    [("word/nb_svm", "sklearn.skops"), ("char_wb/nb_svm", "weights.safetensors")],
+    indirect=["saved_branch"],
+)
+def test_load_refuses_foreign_model_file(saved_branch: SavedBranch, file: str) -> None:
+    """Pozůstatek jiného druhu modelu nesmí zkreslit měřenou velikost."""
+    store, _, _ = saved_branch
+    (store.path / file).touch()
+    with pytest.raises(InvalidInputError, match=file):
+        store.load()
+
+
+def test_load_accepts_snakemake_timestamp(saved_branch: SavedBranch) -> None:
+    """Pomocný soubor Snakemake nebrání načtení platného modelu."""
+    store, model, texts = saved_branch
+    (store.path / ".snakemake_timestamp").touch()
+    assert store.load().model.scores(texts) == model.scores(texts)
+
+
 def test_load_refuses_invalid_metadata(saved_branch: SavedBranch) -> None:
     """Neznámý druh ani chybějící pole metadata nepřijmou."""
     store, _, _ = saved_branch
