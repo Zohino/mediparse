@@ -68,7 +68,7 @@ class AssessedMention:
 
 
 def merged_label(labels: Collection[NegationLabel]) -> NegationLabel:
-    """Sloučí shodné značky, neshodu označí jako nejistou.
+    """Sloučí stejné značky, rozpor označí jako nejistý.
 
     Returns:
         Jediná různá značka, jinak UNSURE.
