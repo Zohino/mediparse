@@ -148,6 +148,10 @@ def test_load_refuses_invalid_metadata(saved_branch: SavedBranch) -> None:
         ("word/nb_svm", "rows"),
         ("word/nb_svm", "order"),
         ("word/nb_svm", "dtype"),
+        ("word/nb_svm", "word_keys"),
+        ("word/nb_svm", "duplicate_keys"),
+        ("word/nb_svm", "unknown_weights"),
+        ("word/nb_svm", "intercept_length"),
         ("char_wb/nb_svm", "rows"),
         ("w2v/linear_svm", "rows"),
         ("tok/multirescnn", "rows"),
@@ -159,15 +163,24 @@ def test_load_refuses_wrong_weights(saved_branch: SavedBranch, damage: str) -> N
     store, model, _ = saved_branch
     if isinstance(model, WordNgramModel):
         keys = model.ngrams.keys.copy()
-        weights = model.ngrams.weights
+        weights = model.ngrams.weights.copy()
+        intercepts = model.ngrams.intercepts
         if damage == "rows":
             weights = weights[:-1]
         elif damage == "order":
             keys[-2:] = keys[-2:][::-1]
-        else:
+        elif damage == "dtype":
             keys = keys.astype(np.float64)
+        elif damage == "word_keys":
+            keys += 1
+        elif damage == "duplicate_keys":
+            keys[-1] = keys[-2]
+        elif damage == "unknown_weights":
+            weights[0, 0] = 1
+        else:
+            intercepts = intercepts[:-1]
         save_file(
-            {"keys": keys, "weights": weights, "intercepts": model.ngrams.intercepts},
+            {"keys": keys, "weights": weights, "intercepts": intercepts},
             store.path / "weights.safetensors",
         )
     elif isinstance(model, TfidfModel):
