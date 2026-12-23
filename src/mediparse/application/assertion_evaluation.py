@@ -177,22 +177,27 @@ class AssertionEvaluationRun:
         Returns:
             Klinické značky spojené s určenými stavy.
         """
-        classifier = AssertionClassifier(rules)
+        tuned = AssertionClassifier(rules)
         baseline = AssertionClassifier(
             rules.model_copy(update={"negation_reach": None})
         )
         mentions = []
         for note in notes:
             # Zprávy nemají řádky, proto v nich nelze určit nadpisy oddílů.
-            statuses = classifier.statuses(note.text, tuple(note.labels), ())
+            spans = tuple(note.labels)
             mentions.extend(
                 AssessedMention(
-                    note.note_row_id, note.subject_id, span, label, original, status
+                    note.note_row_id,
+                    note.subject_id,
+                    span,
+                    label,
+                    baseline_status,
+                    status,
                 )
-                for (span, label), original, status in zip(
+                for (span, label), baseline_status, status in zip(
                     note.labels.items(),
-                    baseline.statuses(note.text, tuple(note.labels), ()),
-                    statuses,
+                    baseline.statuses(note.text, spans, ()),
+                    tuned.statuses(note.text, spans, ()),
                     strict=True,
                 )
             )
