@@ -1,14 +1,17 @@
-# Data MIMIC-IV
+# Data MIMIC
 
-Reálná data práce pocházejí ze tří projektů PhysioNetu: z MIMIC-IV-Note 2.2,
-který obsahuje text zpráv, z modulu `hosp` MIMIC-IV 3.1 a z MIMIC-IV-Ext-BHC 1.2.0.
+Reálná data práce pocházejí ze čtyř projektů PhysioNetu: z MIMIC-IV-Note 2.2,
+který obsahuje text zpráv, z modulu `hosp` MIMIC-IV 3.1,
+z MIMIC-IV-Ext-BHC 1.2.0 a z MIMIC-III-Ext-Notes 1.0.0.
 Z modulu `hosp` pocházejí diagnózy, procedury a kontext hospitalizace.
 MIMIC-IV-Ext-BHC obsahuje sekci Brief Hospital Course propouštěcích zpráv, kterou
 jeho autoři vytáhli vlastním regexem; práce ji používá jen jako referenci
-pro validaci parseru sekcí. Všechny tři projekty jsou pod DUA a každý má vlastní
+pro validaci parseru sekcí. MIMIC-III-Ext-Notes poskytuje anotované zmínky pro měření negace.
+Všechny čtyři projekty jsou pod DUA a každý má vlastní
 podpis smlouvy na PhysioNetu. Do repa proto smí jen agregáty a veřejné schéma,
 nikdy hodnoty z řádků. Seznam tabulek, URL a SHA-256 drží
-`config/mimic_tables.json` jako jediný zdroj očekávaných otisků CSV.
+`config/mimic_tables.json`; externí sada má vlastní `config/ext_notes.json`
+a její soubory se stahují společným pravidlem až jako vstupy měření asertace.
 
 ## Postup
 
@@ -63,6 +66,28 @@ Výchozí režim pipeline je `synthetic`; MIMIC se spouští výslovně přes `-
    doplnit jeho cestu do `.dockerignore`, `COPY` v `Containerfile` a `also_copy`
    v `pyproject.toml`, aby toto srovnání běželo i v kontejneru.
 
+7. **Měření asertace.** Po podpisu vlastní smlouvy MIMIC-III-Ext-Notes spusť:
+   `pixi run --frozen snakemake --cores 1 results/assertion/development.json --config mode=mimic`.
+   Krok stáhne `notes.csv` a `labels.csv` do `resources/mimic/ext-notes/`, ověří
+   otisky a anotované pozice a rozdělí pacienty na ladicí a měřicí část.
+   Veřejný `results/assertion/development.json` nese matici značek a stavů, F1
+   negace bez nejistých značek a provenanci. Soukromá tabulka
+   `resources/mimic/assertion/development.parquet` obsahuje pozice a stavy bez textů.
+   Část `test` se spouští až po uzavření pravidel v S75b.
+
+Rozbor chyb provádí jen uživatel mimo agenty. Následující dotaz vypisuje text
+zpráv; jeho výstup nesmí do chatu ani do repa:
+
+```bash
+pixi run --frozen python -c "
+import duckdb
+duckdb.sql('''SELECT m.label, m.status, substr(n.text, greatest(1, m.start - 100), 220) AS okoli
+FROM 'resources/mimic/assertion/development.parquet' m
+JOIN read_csv('resources/mimic/ext-notes/notes.csv') n USING (row_id)
+WHERE m.label <> 'unsure' AND (m.label = 'yes') <> (m.status = 'negated')
+ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
+```
+
 Validace selže, pokud otisk CSV nesouhlasí s configem, tabulka nejde rozbalit, nemá hlavičku ani záznam nebo
 končí neuzavřeným polem v uvozovkách. Takhle vypadá useknutý gzip nebo rozbitý
 CSV. Počet záznamů se nepočítá z fyzických řádků, protože text zpráv má
@@ -89,7 +114,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, splitu, tréninku, evaluace a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, měření asertace, splitu, tréninku, evaluace a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných

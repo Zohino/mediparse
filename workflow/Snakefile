@@ -92,6 +92,7 @@ rule experiment:
 if MODE == "mimic":
 
     include: "rules/download.smk"
+    include: "rules/assertion.smk"
     include: "rules/translation.smk"
 
 else:
