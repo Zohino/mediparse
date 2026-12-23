@@ -31,6 +31,7 @@ from mediparse.infrastructure.assertion_rules_file import (
     ASSERTION_RULES_PATH,
     load_assertion_rules,
 )
+from mediparse.infrastructure.assessed_mentions_table import SCHEMA
 from mediparse.infrastructure.file_digest import LoadedFile
 from mediparse.infrastructure.sklearn_metrics import SklearnScorer
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
@@ -242,17 +243,17 @@ def test_parts_are_disjoint_by_patient(
             text = "no zebrafever. cough"
             notes.append({"row_id": row_id, "subject_id": subject_id, "text": text})
             for word, label in (("zebrafever", "yes"), ("cough", "no")):
-                start = text.index(word)
-                end = start + len(word)
+                span = MentionSpan(text.index(word), text.index(word) + len(word))
                 labels.append({
                     "row_id": row_id,
                     "trigger_word": word,
-                    "start": start,
-                    "end": end,
+                    "start": span.start,
+                    "end": span.end,
                     "detection": "yes",
                     "negation": label,
                 })
-                expected.add((row_id, subject_id, start, end, label))
+                expected.add((row_id, subject_id, *span, label))
+    labels.reverse()
     write_ext_notes(tmp_path, notes, labels)
     patients = []
     actual = set()
@@ -274,16 +275,19 @@ def test_parts_are_disjoint_by_patient(
             )
             is ExitCode.OK
         )
-        rows = pq.read_table(paths.mentions).to_pylist()
+        table = pq.read_table(paths.mentions)
+        assert table.schema.equals(SCHEMA)
+        rows = table.to_pylist()
+        keys = [(row["row_id"], row["start"], row["end"]) for row in rows]
+        assert keys == sorted(keys)
         patients.append({row["subject_id"] for row in rows})
         actual.update(
             (row["row_id"], row["subject_id"], row["start"], row["end"], row["label"])
             for row in rows
         )
         content = paths.manifest.read_text(encoding="utf-8")
-        manifest = AssertionEvaluationManifest.model_validate_json(content)
         assert (
-            manifest.mentions_sha256
+            AssertionEvaluationManifest.model_validate_json(content).mentions_sha256
             == hashlib.sha256(paths.mentions.read_bytes()).hexdigest()
         )
         for private in private_values:
