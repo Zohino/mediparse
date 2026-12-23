@@ -90,6 +90,14 @@ def test_invalid_rules(tmp_path: Path, violation: str) -> None:
             "No still's disease, fever",
             [("still's disease", "negated"), ("fever", "negated")],
         ),
+        (
+            "NO FEVER OR PATIENT BEING TREATED TODAY FOR DIABETES",
+            [("FEVER", "negated"), ("DIABETES", "negated")],
+        ),
+        (
+            "no doctor visit scheduled this morning about diabetes",
+            [("diabetes", "affirmed")],
+        ),
         ("did not respond well to diabetes", [("diabetes", "affirmed")]),
         ("does not have any diabetes", [("diabetes", "negated")]),
         (
