@@ -64,8 +64,17 @@ def test_reads_annotations(tmp_path: Path) -> None:
     }
 
 
-@pytest.mark.parametrize("invalid", ["position", "hash", "missing-note", "negation"])
-def test_refuses_invalid_input(tmp_path: Path, invalid: str) -> None:
+@pytest.mark.parametrize(
+    ("invalid", "expected"),
+    [
+        ("position", "Pozice anotací nesouhlasí s textem: 2 míst."),
+        ("hash", "Otisk souboru notes.csv nesouhlasí s konfigurací."),
+        ("missing-note", "Soubor labels.csv nejde přečíst: KeyError."),
+        ("negation", "Soubor labels.csv nejde přečíst: ValidationError."),
+        ("end", "Soubor labels.csv nejde přečíst: ValidationError."),
+    ],
+)
+def test_refuses_invalid_input(tmp_path: Path, invalid: str, expected: str) -> None:
     """Neplatné vstupy odmítne bez zveřejnění textu nebo identifikátoru."""
     notes = [{"row_id": 90000017, "subject_id": 1, "text": "zebrafever"}]
     labels = [
@@ -73,16 +82,17 @@ def test_refuses_invalid_input(tmp_path: Path, invalid: str) -> None:
             "row_id": 90000018 if invalid == "missing-note" else 90000017,
             "trigger_word": "zebrafever",
             "start": 1 if invalid == "position" else 0,
-            "end": 10,
+            "end": "zebrafever" if invalid == "end" else 10,
             "detection": "yes",
             "negation": "-" if invalid == "negation" else "yes",
         }
     ]
+    if invalid == "position":
+        labels.append(dict(labels[0]))
     config = write_ext_notes(tmp_path, notes, labels)
     if invalid == "hash":
         with (tmp_path / "notes.csv").open("a", encoding="utf-8") as stream:
             stream.write("\n")
     with pytest.raises(InvalidInputError) as caught:
         ExtNotesFiles(config, tmp_path / "notes.csv", tmp_path / "labels.csv").read()
-    assert "zebrafever" not in str(caught.value)
-    assert "90000017" not in str(caught.value)
+    assert str(caught.value) == expected
