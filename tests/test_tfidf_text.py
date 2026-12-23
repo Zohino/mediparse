@@ -50,25 +50,23 @@ def _reference_preprocessor(
         " __num__ ",
         text,
     )
-    if acronyms:
-        alternatives = "|".join(map(re.escape, sorted(acronyms, key=len, reverse=True)))
+    alternatives = "|".join(map(re.escape, sorted(acronyms, key=len, reverse=True)))
+    text = re.sub(
+        rf"(?<![A-Za-z0-9_])(?:{alternatives})(?![A-Za-z0-9_])",
+        lambda match: acronyms[match[0]],
+        text,
+    )
+    canonical = {key.lower(): value for key, value in variants.items()}
+    alternatives = "|".join(
+        map(re.escape, sorted(canonical, key=len, reverse=True))
+    ).replace(r"\ ", r"\s+")
+    for _ in range(2):
         text = re.sub(
             rf"(?<![A-Za-z0-9_])(?:{alternatives})(?![A-Za-z0-9_])",
-            lambda match: acronyms[match[0]],
+            lambda match: canonical[" ".join(match[0].lower().split())],
             text,
+            flags=re.IGNORECASE | re.ASCII,
         )
-    if variants:
-        canonical = {key.lower(): value for key, value in variants.items()}
-        alternatives = "|".join(
-            map(re.escape, sorted(canonical, key=len, reverse=True))
-        ).replace(r"\ ", r"\s+")
-        for _ in range(2):
-            text = re.sub(
-                rf"(?<![A-Za-z0-9_])(?:{alternatives})(?![A-Za-z0-9_])",
-                lambda match: canonical[" ".join(match[0].lower().split())],
-                text,
-                flags=re.IGNORECASE | re.ASCII,
-            )
     return text.lower()
 
 
@@ -78,7 +76,6 @@ _FORMS: Final = [
     *REPOSITORY_NORMALIZATION.variants,
     *REPOSITORY_NORMALIZATION.variants.values(),
 ]
-_FORMS.extend(form.upper() for form in tuple(_FORMS))
 _SPECIAL: Final = [
     "___",
     "__",
@@ -109,6 +106,7 @@ _SPECIAL: Final = [
 ]
 _PIECES: Final = (
     st.sampled_from(_FORMS)
+    | st.sampled_from(_FORMS).map(str.upper)
     | st.sampled_from(_SPECIAL)
     | st.sampled_from(["", " ", "\n"])
 )
@@ -121,9 +119,12 @@ _PIECES: Final = (
 @example("afib\u212a")
 def test_preprocessor_matches_reference_patterns(text: str) -> None:
     """Předzpracování zachová dosavadní vzory včetně okrajů mimo ASCII."""
-    normalization = REPOSITORY_NORMALIZATION
-    assert tfidf_preprocessor(text, normalization.acronyms, normalization.variants) == (
-        _reference_preprocessor(text, normalization.acronyms, normalization.variants)
+    assert tfidf_preprocessor(
+        text, REPOSITORY_NORMALIZATION.acronyms, REPOSITORY_NORMALIZATION.variants
+    ) == (
+        _reference_preprocessor(
+            text, REPOSITORY_NORMALIZATION.acronyms, REPOSITORY_NORMALIZATION.variants
+        )
     )
 
 
