@@ -34,6 +34,7 @@ if TYPE_CHECKING:
         "uppercase",
         "affirmed",
         "spelling-roles",
+        "phrase-end",
         "negated_prefixes",
         "negated_suffixes",
         "negated_answers",
@@ -49,6 +50,8 @@ def test_invalid_rules(tmp_path: Path, violation: str) -> None:
             rules["pseudo"].append("but")
         case "spelling-roles":
             rules["terminations"].append("non stemi")
+        case "phrase-end":
+            rules["cues"]["negated"]["before"].append("no,")
         case "uppercase":
             rules["cues"]["negated"]["before"].append("NO")
         case "negated_prefixes" | "negated_suffixes" | "negated_answers":
@@ -64,6 +67,17 @@ def test_invalid_rules(tmp_path: Path, violation: str) -> None:
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
+        (
+            "Denies fever,\nChest pain",
+            [("fever", "negated"), ("Chest pain", "negated")],
+        ),
+        ("no fever,\n1. diabetes", [("fever", "negated"), ("diabetes", "affirmed")]),
+        ("pneumonia was ruled\nout", [("pneumonia", "negated")]),
+        ("acute non-STEMI", [("STEMI", "affirmed")]),
+        (
+            "No still's disease, fever",
+            [("still's disease", "negated"), ("fever", "negated")],
+        ),
         ("no evidence of diabetes", [("diabetes", "negated")]),
         ("no  evidence\nof diabetes", [("diabetes", "negated")]),
         ("DENIES DIABETES", [("DIABETES", "negated")]),
@@ -192,9 +206,20 @@ def test_planned_statuses(
     assert count == 411
 
 
-def test_family_section(gazetteer: Gazetteer) -> None:
-    """Rodinný oddíl přidá rodinný stav, ale nepřebije negaci."""
-    text = "Social History:\nsmoking\nFamily History:\nDiabetes in father. No COPD.\nPhysical Exam:\nfever"
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "Social History:\nsmoking\nFamily History:\nDiabetes in father. No COPD.\nPhysical Exam:\nfever",
+            {"Diabetes": "family_history", "COPD": "negated", "fever": "affirmed"},
+        ),
+        ("Family History:Diabetes", {"Diabetes": "family_history"}),
+    ],
+)
+def test_family_section(
+    gazetteer: Gazetteer, text: str, expected: dict[str, str]
+) -> None:
+    """Rodinný oddíl zahrnuje začátek těla a nepřebije negaci."""
     mentions = GazetteerSearch(gazetteer).mentions(text)
     statuses = AssertionClassifier(
         load_assertion_rules(REPOSITORY_ASSERTION_RULES)
@@ -203,8 +228,4 @@ def test_family_section(gazetteer: Gazetteer) -> None:
         text[span.start : span.end]: status
         for span, status in zip(mentions, statuses, strict=True)
     }
-    assert {term: by_mention[term] for term in ("Diabetes", "COPD", "fever")} == {
-        "Diabetes": "family_history",
-        "COPD": "negated",
-        "fever": "affirmed",
-    }
+    assert {term: by_mention[term] for term in expected} == expected
