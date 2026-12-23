@@ -155,7 +155,8 @@ class BranchModelDirectory:
                 save_file(
                     {
                         "keys": model.ngrams.keys,
-                        # Pořadí součtu musí zůstat stejné i po načtení vah.
+                        # Safetensors zapisuje paměť bez ohledu na uspořádání;
+                        # sloupcové pole by po načtení mělo přeházené hodnoty.
                         "weights": np.ascontiguousarray(model.ngrams.weights),
                         "intercepts": model.ngrams.intercepts,
                     },

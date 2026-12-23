@@ -78,17 +78,16 @@ class WordNgramWeights:
         """
         grams = {tuple(gram.split(" ")): column for gram, column in vocabulary.items()}
         words = sorted({word for gram in grams for word in gram})
-        word_ids = {word: index for index, word in enumerate(words, 1)}
         base = len(words) + 1
         nodes: dict[tuple[str, ...], int] = {
-            (word,): index for word, index in word_ids.items()
+            (word,): index for index, word in enumerate(words, 1)
         }
         keys = list(range(base))
         # max_df může odstranit prefix, jehož delší n-gram zůstává příznakem.
         prefixes = {gram[:size] for gram in grams for size in range(2, len(gram) + 1)}
         for size in range(2, ngram_max + 1):
             level = sorted(
-                (nodes[gram[:-1]] * base + word_ids[gram[-1]], gram)
+                (nodes[gram[:-1]] * base + nodes[gram[-1:]], gram)
                 for gram in prefixes
                 if len(gram) == size
             )
@@ -104,7 +103,7 @@ class WordNgramWeights:
             words,
             ngram_max,
             np.array(keys, dtype=np.int64),
-            np.ascontiguousarray(weights),
+            weights,
             np.array([classifier.intercept_[0] for classifier in classifiers]),
         )
 
@@ -128,7 +127,8 @@ class WordNgramWeights:
             positions = np.searchsorted(self.keys, queries)
             positions[positions == len(self.keys)] = 0
             found = np.where(self.keys[positions] == queries, positions, 0)[inverse]
-            nodes = np.where((prefixes > 0) & (suffixes > 0), found, 0)
+            # Prefix 0 by vytvořil klíč samotného slova a přemostil chybějící n-gram.
+            nodes = np.where(prefixes > 0, found, 0)
             features.append(nodes)
         return (
             self.weights[np.unique(np.concatenate(features))].sum(axis=0)
