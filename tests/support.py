@@ -20,6 +20,7 @@ from mediparse.domain.note import subject_of
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.domain.translation_plan import Decoding, PlanHeader
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
+from mediparse.infrastructure.assertion_rules_file import ASSERTION_RULES_PATH
 from mediparse.infrastructure.data_access_rules import load_data_access_rules
 from mediparse.infrastructure.extraction_config import (
     ENTITY_SELECTION_PATH,
@@ -58,7 +59,7 @@ if TYPE_CHECKING:
 REPOSITORY: Final = Path(__file__).parents[1]
 REPOSITORY_EXTRACTION_CATEGORIES: Final = REPOSITORY / EXTRACTION_CATEGORIES_PATH
 REPOSITORY_ENTITY_SELECTION: Final = REPOSITORY / ENTITY_SELECTION_PATH
-REPOSITORY_ASSERTION_RULES: Final = REPOSITORY / "config/assertion_rules.json"
+REPOSITORY_ASSERTION_RULES: Final = REPOSITORY / ASSERTION_RULES_PATH
 REPOSITORY_EXTRACTION_TERMS: Final = REPOSITORY / "config/extraction_terms.json"
 REPOSITORY_ENTITY_AGREEMENT: Final = (
     REPOSITORY / "results/eda/17-entity-mentions/shoda-entit.json"

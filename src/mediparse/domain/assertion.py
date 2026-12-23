@@ -17,7 +17,7 @@ from mediparse.domain.note_text import alternation
 from mediparse.domain.term_spelling import canonical_spelling, spelling_pattern
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+    from collections.abc import Iterable, Mapping, Sequence
 
     from mediparse.domain.mention_span import MentionSpan
     from mediparse.domain.note_sections import SectionSpan
@@ -44,7 +44,11 @@ class Cues(BaseModel):
 
 
 class AssertionRules(BaseModel):
-    """Pravidla ConText (Harkema 2009), z medspaCy context_rules.json (MIT)."""
+    """Pravidla ConText (Harkema 2009) vycházející z medspaCy context_rules.json (MIT).
+
+    Vyšetření jako „evaluate for“ značí nejistotu. Chybí partneři, „resolved“
+    před zmínkou a „prophylaxis“; přibyla ukončení jako „and was“.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
@@ -81,6 +85,7 @@ class AssertionRules(BaseModel):
         return self
 
 
+# Zalomená věta pokračuje, seznam diagnóz ne; tečka v „98.4“ není konec věty.
 _SEGMENT_END = re.compile(
     r"[.!?](?=\s|$)|;|\n[ \t]*(?=\n)|(?<![,\s])[ \t]*\n(?![ \t]*[a-z])"
     r"|\n(?=[ \t]*(?:[-*•#]|\d+[.)]))"
@@ -94,16 +99,16 @@ class AssertionClassifier:
     rules: AssertionRules
 
     @cached_property
-    def _phrase_roles(self) -> dict[str, dict[str, AssertionStatus]]:
-        roles: dict[str, dict[str, AssertionStatus]] = {"before": {}, "after": {}}
-        for status, cues in self.rules.cues.items():
-            roles["before"].update(
-                dict.fromkeys(map(canonical_spelling, cues.before), status)
-            )
-            roles["after"].update(
-                dict.fromkeys(map(canonical_spelling, cues.after), status)
-            )
-        return roles
+    def _before(self) -> dict[str, AssertionStatus]:
+        return _cue_roles(
+            (status, cues.before) for status, cues in self.rules.cues.items()
+        )
+
+    @cached_property
+    def _after(self) -> dict[str, AssertionStatus]:
+        return _cue_roles(
+            (status, cues.after) for status, cues in self.rules.cues.items()
+        )
 
     @cached_property
     def _pseudo(self) -> frozenset[str]:
@@ -137,6 +142,7 @@ class AssertionClassifier:
 
     @cached_property
     def _ending(self) -> re.Pattern[str]:
+        # Konec odpovědi brání tomu, aby „Diabetes: no fever“ negovalo diabetes.
         return re.compile(
             r"[-\s](?:"
             + alternation(self.rules.negated_suffixes)
@@ -157,6 +163,7 @@ class AssertionClassifier:
         Returns:
             Jeden stav pro každou vstupní zmínku.
         """
+        # „Do Not Resuscitate“ nesmí negovat samo sebe ani následující zmínky.
         signals = [
             match
             for match in self._signals.finditer(text)
@@ -182,23 +189,11 @@ class AssertionClassifier:
             after = signals[
                 bisect_left(starts, mention.end) : bisect_right(ends, right)
             ]
-            found = self._cue_statuses(reversed(before), "before")
-            found.update(self._cue_statuses(after, "after"))
-            prefix = self._prefix.search(text, 0, mention.start)
-            if prefix is not None:
-                signal = self._signals.match(text, prefix.start())
-                if (
-                    signal is None
-                    or canonical_spelling(signal.group()) not in self._pseudo
-                ):
-                    found.add(AssertionStatus.NEGATED)
-            if self._ending.match(text, mention.end):
+            found = self._cue_statuses(reversed(before), self._before)
+            found.update(self._cue_statuses(after, self._after))
+            if self._negated_by_affix(text, mention, left):
                 found.add(AssertionStatus.NEGATED)
-            if any(
-                section.section in self.rules.family_sections
-                and section.body_start <= mention.start < section.body_end
-                for section in sections
-            ):
+            if self._in_family_section(mention, sections):
                 found.add(AssertionStatus.FAMILY_HISTORY)
             result.append(
                 next(
@@ -209,13 +204,41 @@ class AssertionClassifier:
         return tuple(result)
 
     def _cue_statuses(
-        self, signals: Iterable[re.Match[str]], direction: str
+        self, signals: Iterable[re.Match[str]], roles: Mapping[str, AssertionStatus]
     ) -> set[AssertionStatus]:
         found = set()
         for signal in signals:
             phrase = canonical_spelling(signal.group())
             if phrase in self._terminations:
                 break
-            if phrase in self._phrase_roles[direction]:
-                found.add(self._phrase_roles[direction][phrase])
+            if phrase in roles:
+                found.add(roles[phrase])
         return found
+
+    def _negated_by_affix(self, text: str, mention: MentionSpan, left: int) -> bool:
+        if self._ending.match(text, mention.end):
+            return True
+        prefix = self._prefix.search(text, left, mention.start)
+        if prefix is None:
+            return False
+        signal = self._signals.match(text, prefix.start())
+        # „non-STEMI“ je infarkt, proto klamná fráze potlačí negující předponu.
+        return signal is None or canonical_spelling(signal.group()) not in self._pseudo
+
+    def _in_family_section(
+        self, mention: MentionSpan, sections: Sequence[SectionSpan]
+    ) -> bool:
+        return any(
+            section.section in self.rules.family_sections
+            and section.body_start <= mention.start < section.body_end
+            for section in sections
+        )
+
+
+def _cue_roles(
+    cues: Iterable[tuple[AssertionStatus, tuple[str, ...]]],
+) -> dict[str, AssertionStatus]:
+    roles = {}
+    for status, phrases in cues:
+        roles.update(dict.fromkeys(map(canonical_spelling, phrases), status))
+    return roles

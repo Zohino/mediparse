@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 import pytest
 
@@ -24,6 +24,11 @@ if TYPE_CHECKING:
 
     from mediparse.domain.gazetteer import Gazetteer
     from mediparse.synthetic.domain.note_plan import NotePlan
+
+
+CLASSIFIER: Final = AssertionClassifier(
+    load_assertion_rules(REPOSITORY_ASSERTION_RULES)
+)
 
 
 @pytest.mark.parametrize(
@@ -157,9 +162,7 @@ def test_statuses(
 ) -> None:
     """Stavy a zachované zmínky odpovídají ručnímu čtení vět briefu."""
     mentions = GazetteerSearch(gazetteer).mentions(text)
-    statuses = AssertionClassifier(
-        load_assertion_rules(REPOSITORY_ASSERTION_RULES)
-    ).statuses(text, mentions, ())
+    statuses = CLASSIFIER.statuses(text, mentions, ())
     assert [
         (text[span.start : span.end], status)
         for span, status in zip(mentions, statuses, strict=True)
@@ -170,9 +173,7 @@ def test_negated_entity_is_kept(gazetteer: Gazetteer) -> None:
     """Negovaný diabetes zůstává entitou diagnózy diabetes."""
     text = "no evidence of diabetes"
     mentions = GazetteerSearch(gazetteer).mentions(text)
-    assert AssertionClassifier(
-        load_assertion_rules(REPOSITORY_ASSERTION_RULES)
-    ).statuses(text, mentions, ()) == (AssertionStatus.NEGATED,)
+    assert CLASSIFIER.statuses(text, mentions, ()) == (AssertionStatus.NEGATED,)
     assert [
         gazetteer.entities_of(text[span.start : span.end]) for span in mentions
     ] == [frozenset({Entity(EntityClass.DIAGNOSES, "diabetes")})]
@@ -183,12 +184,11 @@ def test_planned_statuses(
 ) -> None:
     """Všech 411 plánovaných zmínek zachová stav z plánu před vznikem textu."""
     notes = CorpusDirectory(REPOSITORY_CORPUS).notes(Language.EN)
-    classifier = AssertionClassifier(load_assertion_rules(REPOSITORY_ASSERTION_RULES))
     count = 0
     for plan in repository_plans:
         text = notes[plan.note_id]
         mentions = GazetteerSearch(gazetteer).mentions(text)
-        statuses = classifier.statuses(
+        statuses = CLASSIFIER.statuses(
             text, mentions, section_spans(plan.note_id, text, REPOSITORY_LEXICON)
         )
         for planned in plan.mentions:
@@ -221,9 +221,9 @@ def test_family_section(
 ) -> None:
     """Rodinný oddíl zahrnuje začátek těla a nepřebije negaci."""
     mentions = GazetteerSearch(gazetteer).mentions(text)
-    statuses = AssertionClassifier(
-        load_assertion_rules(REPOSITORY_ASSERTION_RULES)
-    ).statuses(text, mentions, section_spans("synthetic", text, REPOSITORY_LEXICON))
+    statuses = CLASSIFIER.statuses(
+        text, mentions, section_spans("synthetic", text, REPOSITORY_LEXICON)
+    )
     by_mention = {
         text[span.start : span.end]: status
         for span, status in zip(mentions, statuses, strict=True)
