@@ -27,16 +27,18 @@ from mediparse.domain.evaluation import DecisionMetrics
 from mediparse.domain.mention_span import MentionSpan
 from mediparse.entrypoints.assertion_evaluation import AssertionEvaluationPaths, run
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.assertion_rules_file import (
-    ASSERTION_RULES_PATH,
-    load_assertion_rules,
-)
+from mediparse.infrastructure.assertion_rules_file import load_assertion_rules
 from mediparse.infrastructure.assessed_mentions_table import SCHEMA
 from mediparse.infrastructure.file_digest import LoadedFile
 from mediparse.infrastructure.sklearn_metrics import SklearnScorer
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from tests.assertion_support import write_ext_notes
-from tests.support import FixedArtifact, fixed_revision, mark_synthetic
+from tests.support import (
+    REPOSITORY_ASSERTION_RULES,
+    FixedArtifact,
+    fixed_revision,
+    mark_synthetic,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -135,7 +137,7 @@ def evaluate(
         part=part,
         seed=seed,
         config=FixedArtifact(),
-        rules=LoadedFile(ASSERTION_RULES_PATH, load_assertion_rules),
+        rules=LoadedFile(REPOSITORY_ASSERTION_RULES, load_assertion_rules),
         corpus=memory,
         partitioner=partitioner,
         scorer=SklearnScorer(),
@@ -261,7 +263,7 @@ def test_parts_are_disjoint_by_patient(
         paths = AssertionEvaluationPaths(
             notes=tmp_path / "notes.csv",
             labels=tmp_path / "labels.csv",
-            rules=ASSERTION_RULES_PATH,
+            rules=REPOSITORY_ASSERTION_RULES,
             config=tmp_path / "ext_notes.json",
             mentions=tmp_path / f"{part}.parquet",
             manifest=tmp_path / f"{part}.json",
