@@ -27,7 +27,8 @@ if TYPE_CHECKING:
 
 
 @pytest.mark.parametrize(
-    "violation", ["two-statuses", "two-roles", "uppercase", "affirmed"]
+    "violation",
+    ["two-statuses", "two-roles", "uppercase", "affirmed", "spelling-roles"],
 )
 def test_invalid_rules(tmp_path: Path, violation: str) -> None:
     """Loader odmítne nejednoznačné a nenormalizované fráze i tvrzený signál."""
@@ -37,6 +38,8 @@ def test_invalid_rules(tmp_path: Path, violation: str) -> None:
             rules["cues"]["uncertain"]["before"].append("no")
         case "two-roles":
             rules["pseudo"].append("but")
+        case "spelling-roles":
+            rules["terminations"].append("non stemi")
         case "uppercase":
             rules["cues"]["negated"]["before"].append("NO")
         case "affirmed":
@@ -70,6 +73,8 @@ def test_invalid_rules(tmp_path: Path, violation: str) -> None:
         ("non-ischemic cardiomyopathy", [("ischemic cardiomyopathy", "negated")]),
         ("pre-diabetes", [("diabetes", "negated")]),
         ("fever-free", [("fever", "negated")]),
+        ("non STEMI", [("STEMI", "affirmed")]),
+        ("do-not-intubate, diabetes", [("diabetes", "affirmed")]),
         ("non-STEMI, diabetes", [("STEMI", "affirmed"), ("diabetes", "affirmed")]),
         (
             "no fever, denies chest pain. Mother: breast cancer",

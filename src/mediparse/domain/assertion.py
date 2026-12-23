@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from mediparse.domain.extraction_entity import normalized_name
 from mediparse.domain.extraction_scope import NonemptyString
 from mediparse.domain.note_text import alternation
+from mediparse.domain.term_spelling import canonical_spelling, spelling_pattern
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -72,10 +73,11 @@ class AssertionRules(BaseModel):
                 ):
                     msg = f"Fráze {phrase!r} musí být normalizovaná a ohraničená písmeny či číslicemi."
                     raise ValueError(msg)
-                if phrase in owners and owners[phrase] != role:
+                key = canonical_spelling(phrase)
+                if key in owners and owners[key] != role:
                     msg = f"Fráze {phrase!r} má více rolí."
                     raise ValueError(msg)
-                owners[phrase] = role
+                owners[key] = role
         return self
 
 
@@ -95,21 +97,31 @@ class AssertionClassifier:
     def _phrase_roles(self) -> dict[str, dict[str, AssertionStatus]]:
         roles: dict[str, dict[str, AssertionStatus]] = {"before": {}, "after": {}}
         for status, cues in self.rules.cues.items():
-            roles["before"].update(dict.fromkeys(cues.before, status))
-            roles["after"].update(dict.fromkeys(cues.after, status))
+            roles["before"].update(
+                dict.fromkeys(map(canonical_spelling, cues.before), status)
+            )
+            roles["after"].update(
+                dict.fromkeys(map(canonical_spelling, cues.after), status)
+            )
         return roles
 
     @cached_property
+    def _pseudo(self) -> frozenset[str]:
+        return frozenset(map(canonical_spelling, self.rules.pseudo))
+
+    @cached_property
+    def _terminations(self) -> frozenset[str]:
+        return frozenset(map(canonical_spelling, self.rules.terminations))
+
+    @cached_property
     def _signals(self) -> re.Pattern[str]:
-        phrases = (
-            self._phrase_roles["before"].keys()
-            | self._phrase_roles["after"].keys()
-            | set(self.rules.pseudo)
-            | set(self.rules.terminations)
-        )
+        phrases = set(self.rules.pseudo) | set(self.rules.terminations)
+        for cues in self.rules.cues.values():
+            phrases.update(cues.before)
+            phrases.update(cues.after)
         return re.compile(
             r"(?<![A-Za-z0-9])(?:"
-            + alternation(sorted(phrases)).replace(r"\ ", r"\s+")
+            + spelling_pattern(sorted(phrases))
             + r")(?![A-Za-z0-9])",
             re.IGNORECASE | re.ASCII,
         )
@@ -177,7 +189,7 @@ class AssertionClassifier:
                 signal = self._signals.match(text, prefix.start())
                 if (
                     signal is None
-                    or normalized_name(signal.group()) not in self.rules.pseudo
+                    or canonical_spelling(signal.group()) not in self._pseudo
                 ):
                     found.add(AssertionStatus.NEGATED)
             if self._ending.match(text, mention.end):
@@ -201,8 +213,8 @@ class AssertionClassifier:
     ) -> set[AssertionStatus]:
         found = set()
         for signal in signals:
-            phrase = normalized_name(signal.group())
-            if phrase in self.rules.terminations:
+            phrase = canonical_spelling(signal.group())
+            if phrase in self._terminations:
                 break
             if phrase in self._phrase_roles[direction]:
                 found.add(self._phrase_roles[direction][phrase])
