@@ -1,0 +1,107 @@
+{
+  "part": "test",
+  "seed": 0,
+  "sources": {
+    "notes.csv": "571be2b7a45a907ee6b79a2c1ba0118175067a5b46720ddaeeb3adbf8ace5df1",
+    "labels.csv": "96dd86e6ee3c7f07e503401c3e0f41a40c3a3cbaf1083296949d3d79d8fc08ef"
+  },
+  "config_sha256": "89be35866e498a978bd1413de7a305cf0fbb060948360b19e857f407cd153a27",
+  "rules_sha256": "3c3734ba81cc75ec3d88ac3578eed8488f317280d3696d58875663b47b0cd606",
+  "mentions_sha256": "666ce83f94506cf10670c1785792e9b0db0f3105e596c9dfd440325011f77ab9",
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "pydantic": "2.14.0",
+      "pyarrow": "26.0.0",
+      "scikit-learn": "1.9.1",
+      "numpy": "2.5.5"
+    },
+    "source": {
+      "commit": "a63c801f3bdb1d5c561204adb7b65addae48ab0e",
+      "dirty": false
+    }
+  },
+  "notes": 80,
+  "patients": 70,
+  "baseline": {
+    "counts": {
+      "yes": {
+        "negated": 82,
+        "family_history": 1,
+        "hypothetical": 2,
+        "uncertain": 0,
+        "affirmed": 14
+      },
+      "no": {
+        "negated": 55,
+        "family_history": 4,
+        "hypothetical": 19,
+        "uncertain": 16,
+        "affirmed": 624
+      },
+      "unsure": {
+        "negated": 6,
+        "family_history": 0,
+        "hypothetical": 4,
+        "uncertain": 5,
+        "affirmed": 25
+      }
+    },
+    "metrics": {
+      "precision": 0.5985401459854015,
+      "recall": 0.8282828282828283,
+      "f1": 0.6949152542372882,
+      "accuracy": 0.9118727050183598
+    }
+  },
+  "tuned": {
+    "counts": {
+      "yes": {
+        "negated": 74,
+        "family_history": 1,
+        "hypothetical": 2,
+        "uncertain": 0,
+        "affirmed": 22
+      },
+      "no": {
+        "negated": 20,
+        "family_history": 4,
+        "hypothetical": 26,
+        "uncertain": 16,
+        "affirmed": 652
+      },
+      "unsure": {
+        "negated": 4,
+        "family_history": 1,
+        "hypothetical": 4,
+        "uncertain": 5,
+        "affirmed": 26
+      }
+    },
+    "metrics": {
+      "precision": 0.7872340425531915,
+      "recall": 0.7474747474747475,
+      "f1": 0.7668393782383419,
+      "accuracy": 0.944920440636475
+    }
+  },
+  "bootstrap": {
+    "resamples": 2000,
+    "confidence": 0.95,
+    "seed": 0
+  },
+  "f1_intervals": {
+    "baseline": {
+      "low": 0.4935021645021645,
+      "high": 0.7977223761157279
+    },
+    "candidate": {
+      "low": 0.5731479666829987,
+      "high": 0.854016546743902
+    },
+    "difference": {
+      "low": -0.07116817859130548,
+      "high": 0.19399143463053234
+    }
+  }
+}
