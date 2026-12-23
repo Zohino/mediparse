@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 from typing import TYPE_CHECKING
 
+from mediparse.domain.bootstrap import BootstrapPlan
 from mediparse.infrastructure.ext_notes import ExtNotesConfig
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.json_file import write_model
@@ -34,6 +35,7 @@ def write_ext_notes(
             writer.writerows(rows)
     config = ExtNotesConfig(
         seed=0,
+        bootstrap=BootstrapPlan(resamples=2000, confidence=0.95, seed=0),
         notes=MimicTable(
             url="https://example.org/notes.csv",
             sha256=file_sha256(directory / "notes.csv"),

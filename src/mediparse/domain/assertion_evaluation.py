@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
 from mediparse.domain.assertion import AssertionStatus
+from mediparse.domain.bootstrap import BootstrapPlan, Interval
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
 from mediparse.domain.evaluation import DecisionMetrics
@@ -64,6 +65,7 @@ class AssessedMention:
     subject_id: SubjectId
     span: MentionSpan
     label: NegationLabel
+    baseline: AssertionStatus
     status: AssertionStatus
 
 
@@ -75,6 +77,24 @@ def merged_label(labels: Collection[NegationLabel]) -> NegationLabel:
     """
     distinct = set(labels)
     return distinct.pop() if len(distinct) == 1 else NegationLabel.UNSURE
+
+
+@dataclass(frozen=True)
+class F1Intervals:
+    """Párové intervaly obou F1 a rozdílu laděné proti výchozí verzi."""
+
+    baseline: Interval
+    tuned: Interval
+    difference: Interval
+
+
+class NegationResult(BaseModel):
+    """Matice a metriky jedné verze pravidel popření."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    counts: dict[NegationLabel, dict[AssertionStatus, int]]
+    metrics: DecisionMetrics
 
 
 class AssertionEvaluationManifest(BaseModel):
@@ -91,5 +111,7 @@ class AssertionEvaluationManifest(BaseModel):
     environment: Environment
     notes: int
     patients: int
-    counts: dict[NegationLabel, dict[AssertionStatus, int]]
-    negation: DecisionMetrics
+    baseline: NegationResult
+    tuned: NegationResult
+    bootstrap: BootstrapPlan
+    f1_intervals: F1Intervals

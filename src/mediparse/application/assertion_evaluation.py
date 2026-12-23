@@ -12,6 +12,7 @@ from mediparse.domain.assertion_evaluation import (
     AssessedMention,
     EvaluationPart,
     NegationLabel,
+    NegationResult,
 )
 
 if TYPE_CHECKING:
@@ -25,7 +26,12 @@ if TYPE_CHECKING:
         ManifestSink,
     )
     from mediparse.domain.assertion import AssertionRules
-    from mediparse.domain.assertion_evaluation import AnnotatedCorpus, AnnotatedNote
+    from mediparse.domain.assertion_evaluation import (
+        AnnotatedCorpus,
+        AnnotatedNote,
+        F1Intervals,
+    )
+    from mediparse.domain.bootstrap import BootstrapPlan
     from mediparse.domain.identity import SubjectId
     from mediparse.domain.seed import Seed
 
@@ -46,6 +52,20 @@ class AssessedMentionSink(Protocol):
         """Zapíše zmínky bez textů."""
 
 
+class F1Bootstrap(Protocol):
+    """Párový odhad intervalů F1 po pacientech."""
+
+    def intervals(
+        self,
+        subjects: Sequence[SubjectId],
+        truth: Sequence[bool],
+        baseline: Sequence[bool],
+        tuned: Sequence[bool],
+        plan: BootstrapPlan,
+    ) -> F1Intervals:
+        """Vrátí intervaly obou verzí a jejich párového rozdílu."""
+
+
 @dataclass(frozen=True)
 class AssertionEvaluationRun:
     """Rozdělení pacientů, klasifikace míst a zápis měření."""
@@ -56,6 +76,8 @@ class AssertionEvaluationRun:
     rules: LoadedInput[AssertionRules]
     corpus: AnnotatedNotes
     partitioner: PatientPartitioner
+    bootstrap: F1Bootstrap
+    plan: BootstrapPlan
     scorer: Scorer
     environment: EnvironmentSource
     sink: AssessedMentionSink
@@ -69,15 +91,19 @@ class AssertionEvaluationRun:
         patients = self._patients(corpus.notes)
         notes = tuple(note for note in corpus.notes if note.subject_id in patients)
         mentions = self._assessed(notes, rules.value)
-        counts = {label: dict.fromkeys(AssertionStatus, 0) for label in NegationLabel}
-        truth = []
-        predicted = []
-        for mention in mentions:
-            counts[mention.label][mention.status] += 1
-            if mention.label is not NegationLabel.UNSURE:
-                truth.append(mention.label is NegationLabel.YES)
-                predicted.append(mention.status is AssertionStatus.NEGATED)
-        metrics = self.scorer.decision(truth, predicted)
+        assessed = [
+            mention for mention in mentions if mention.label is not NegationLabel.UNSURE
+        ]
+        truth = [mention.label is NegationLabel.YES for mention in assessed]
+        baseline = self._result(mentions, [mention.baseline for mention in mentions])
+        tuned = self._result(mentions, [mention.status for mention in mentions])
+        intervals = self.bootstrap.intervals(
+            [mention.subject_id for mention in assessed],
+            truth,
+            [mention.baseline is AssertionStatus.NEGATED for mention in assessed],
+            [mention.status is AssertionStatus.NEGATED for mention in assessed],
+            self.plan,
+        )
         self.sink.write(mentions)
         manifest = AssertionEvaluationManifest(
             part=self.part,
@@ -89,16 +115,34 @@ class AssertionEvaluationRun:
             environment=self.environment.capture(),
             notes=len({mention.note_row_id for mention in mentions}),
             patients=len({mention.subject_id for mention in mentions}),
-            counts=counts,
-            negation=metrics,
+            baseline=baseline,
+            tuned=tuned,
+            bootstrap=self.plan,
+            f1_intervals=intervals,
         )
         self.manifest.write(manifest)
         logger.info(
-            "Asertace %s: %d zpráv, %d zmínek, F1 %.6f.",
+            "Asertace %s: %d zpráv, %d zmínek, F1 výchozí %.6f, laděná %.6f.",
             self.part.value,
             manifest.notes,
             len(mentions),
-            metrics.f1,
+            baseline.metrics.f1,
+            tuned.metrics.f1,
+        )
+
+    def _result(
+        self, mentions: Sequence[AssessedMention], statuses: Sequence[AssertionStatus]
+    ) -> NegationResult:
+        counts = {label: dict.fromkeys(AssertionStatus, 0) for label in NegationLabel}
+        truth = []
+        predicted = []
+        for mention, status in zip(mentions, statuses, strict=True):
+            counts[mention.label][status] += 1
+            if mention.label is not NegationLabel.UNSURE:
+                truth.append(mention.label is NegationLabel.YES)
+                predicted.append(status is AssertionStatus.NEGATED)
+        return NegationResult(
+            counts=counts, metrics=self.scorer.decision(truth, predicted)
         )
 
     def _patients(self, notes: Sequence[AnnotatedNote]) -> frozenset[SubjectId]:
@@ -131,14 +175,22 @@ class AssertionEvaluationRun:
             Klinické značky spojené s určenými stavy.
         """
         classifier = AssertionClassifier(rules)
+        baseline = AssertionClassifier(
+            rules.model_copy(update={"negation_reach": None})
+        )
         mentions = []
         for note in notes:
             # Zprávy nemají řádky, proto v nich nelze určit nadpisy oddílů.
             statuses = classifier.statuses(note.text, tuple(note.labels), ())
             mentions.extend(
-                AssessedMention(note.note_row_id, note.subject_id, span, label, status)
-                for (span, label), status in zip(
-                    note.labels.items(), statuses, strict=True
+                AssessedMention(
+                    note.note_row_id, note.subject_id, span, label, original, status
+                )
+                for (span, label), original, status in zip(
+                    note.labels.items(),
+                    baseline.statuses(note.text, tuple(note.labels), ()),
+                    statuses,
+                    strict=True,
                 )
             )
         return mentions

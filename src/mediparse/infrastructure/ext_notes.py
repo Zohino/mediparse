@@ -18,6 +18,7 @@ from mediparse.domain.assertion_evaluation import (
     NegationLabel,
     merged_label,
 )
+from mediparse.domain.bootstrap import BootstrapPlan
 from mediparse.domain.identity import SubjectId
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mention_span import MentionSpan
@@ -37,6 +38,7 @@ class ExtNotesConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
+    bootstrap: BootstrapPlan
     seed: Seed
     notes: MimicTable
     labels: MimicTable
