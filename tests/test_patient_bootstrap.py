@@ -31,7 +31,7 @@ def test_paired_intervals(
         BootstrapPlan(resamples=2000, confidence=confidence, seed=0),
     )
     assert (result.baseline.low, result.baseline.high) == pytest.approx(baseline)
-    assert (result.tuned.low, result.tuned.high) == pytest.approx(tuned)
+    assert (result.candidate.low, result.candidate.high) == pytest.approx(tuned)
     assert (result.difference.low, result.difference.high) == pytest.approx(difference)
 
 
@@ -45,7 +45,10 @@ def test_resamples_patients_not_mentions() -> None:
         BootstrapPlan(resamples=2000, confidence=0.95, seed=0),
     )
     assert (result.baseline.low, result.baseline.high) == pytest.approx((2 / 3, 2 / 3))
-    assert (result.tuned.low, result.tuned.high) == pytest.approx((2 / 3, 2 / 3))
+    assert (result.candidate.low, result.candidate.high) == pytest.approx((
+        2 / 3,
+        2 / 3,
+    ))
     assert (result.difference.low, result.difference.high) == pytest.approx((0, 0))
 
 

@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from mediparse.domain.assertion_evaluation import F1Intervals
-from mediparse.domain.bootstrap import Interval
+from mediparse.domain.bootstrap import Interval, PairedIntervals
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -28,7 +27,7 @@ class PatientF1Bootstrap:
         baseline: Sequence[bool],
         tuned: Sequence[bool],
         plan: BootstrapPlan,
-    ) -> F1Intervals:
+    ) -> PairedIntervals:
         """Převzorkuje pacienty a vrátí intervaly F1 a párového rozdílu.
 
         Returns:
@@ -69,4 +68,4 @@ class PatientF1Bootstrap:
             )
             for values in (*scores, scores[1] - scores[0])
         ]
-        return F1Intervals(*intervals)
+        return PairedIntervals(*intervals)

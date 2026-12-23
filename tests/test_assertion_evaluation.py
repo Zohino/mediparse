@@ -209,7 +209,7 @@ def test_matrix_and_metrics(part: EvaluationPart) -> None:
     assert manifest.baseline.counts == expected
     for interval, value in (
         (manifest.f1_intervals.baseline, baseline_f1),
-        (manifest.f1_intervals.tuned, tuned_f1),
+        (manifest.f1_intervals.candidate, tuned_f1),
         (manifest.f1_intervals.difference, difference),
     ):
         assert (interval.low, interval.high) == pytest.approx((value, value))

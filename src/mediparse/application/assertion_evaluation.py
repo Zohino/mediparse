@@ -29,9 +29,8 @@ if TYPE_CHECKING:
     from mediparse.domain.assertion_evaluation import (
         AnnotatedCorpus,
         AnnotatedNote,
-        F1Intervals,
     )
-    from mediparse.domain.bootstrap import BootstrapPlan
+    from mediparse.domain.bootstrap import BootstrapPlan, PairedIntervals
     from mediparse.domain.identity import SubjectId
     from mediparse.domain.seed import Seed
 
@@ -62,7 +61,7 @@ class F1Bootstrap(Protocol):
         baseline: Sequence[bool],
         tuned: Sequence[bool],
         plan: BootstrapPlan,
-    ) -> F1Intervals:
+    ) -> PairedIntervals:
         """Vrátí intervaly obou verzí a jejich párového rozdílu."""
 
 

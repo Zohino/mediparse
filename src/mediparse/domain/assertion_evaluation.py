@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
 from mediparse.domain.assertion import AssertionStatus
-from mediparse.domain.bootstrap import BootstrapPlan, Interval
+from mediparse.domain.bootstrap import BootstrapPlan, PairedIntervals
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
 from mediparse.domain.evaluation import DecisionMetrics
@@ -79,15 +79,6 @@ def merged_label(labels: Collection[NegationLabel]) -> NegationLabel:
     return distinct.pop() if len(distinct) == 1 else NegationLabel.UNSURE
 
 
-@dataclass(frozen=True)
-class F1Intervals:
-    """Párové intervaly obou F1 a rozdílu laděné proti výchozí verzi."""
-
-    baseline: Interval
-    tuned: Interval
-    difference: Interval
-
-
 class NegationResult(BaseModel):
     """Matice a metriky jedné verze pravidel popření."""
 
@@ -114,4 +105,4 @@ class AssertionEvaluationManifest(BaseModel):
     baseline: NegationResult
     tuned: NegationResult
     bootstrap: BootstrapPlan
-    f1_intervals: F1Intervals
+    f1_intervals: PairedIntervals

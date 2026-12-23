@@ -26,3 +26,12 @@ class Interval:
 
     low: float
     high: float
+
+
+@dataclass(frozen=True)
+class PairedIntervals:
+    """Párové intervaly výchozího a kandidátního odhadu a jejich rozdílu."""
+
+    baseline: Interval
+    candidate: Interval
+    difference: Interval
