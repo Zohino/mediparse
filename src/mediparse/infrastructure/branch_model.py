@@ -122,10 +122,10 @@ class WordNgramModel:
 
     @property
     def parameter_count(self) -> int:
-        """Vrátí počet vah uzlů a biasů bez neznámého uzlu.
+        """Vrátí počet vah včetně pomocných prefixů a biasů bez neznámého uzlu.
 
         Returns:
-            Počet naučených čísel čtených při skórování.
+            Počet naučených čísel včetně pomocných uzlů chybějících prefixů.
         """
         return (len(self.ngrams.keys) - 1) * len(
             Diagnosis
