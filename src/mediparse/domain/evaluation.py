@@ -56,7 +56,7 @@ class Prediction:
 
 @dataclass(frozen=True)
 class DecisionMetrics:
-    """Held-out metriky binárního klasifikátoru pro pozitivní třídu."""
+    """Metriky binárního klasifikátoru pro pozitivní třídu."""
 
     precision: float
     recall: float
