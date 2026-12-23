@@ -20,15 +20,13 @@ from mediparse.domain.clinical_text import (
     rewrite_diagnosis_variants,
 )
 from mediparse.domain.section_headers import strip_diagnostic_sections
-from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
 from mediparse.infrastructure.tfidf_text import (
     TRUSTED_FUNCTIONS,
     tfidf_preprocessor,
     tfidf_vectorizer,
 )
-from tests.clinical_text_support import REWRITE_VARIANTS
+from tests.clinical_text_support import REPOSITORY_NORMALIZATION, REWRITE_VARIANTS
 from tests.section_support import REPOSITORY_LEXICON, mimic_shaped_notes
-from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -74,14 +72,11 @@ def _reference_preprocessor(
     return text.lower()
 
 
-_REPOSITORY_NORMALIZATION: Final = load_text_normalization(
-    REPOSITORY_DIAGNOSIS_CANDIDATES, variants=True
-)
 _FORMS: Final = [
-    *_REPOSITORY_NORMALIZATION.acronyms,
-    *_REPOSITORY_NORMALIZATION.acronyms.values(),
-    *_REPOSITORY_NORMALIZATION.variants,
-    *_REPOSITORY_NORMALIZATION.variants.values(),
+    *REPOSITORY_NORMALIZATION.acronyms,
+    *REPOSITORY_NORMALIZATION.acronyms.values(),
+    *REPOSITORY_NORMALIZATION.variants,
+    *REPOSITORY_NORMALIZATION.variants.values(),
 ]
 _FORMS.extend(form.upper() for form in tuple(_FORMS))
 _SPECIAL: Final = [
@@ -126,7 +121,7 @@ _PIECES: Final = (
 @example("afib\u212a")
 def test_preprocessor_matches_reference_patterns(text: str) -> None:
     """Předzpracování zachová dosavadní vzory včetně okrajů mimo ASCII."""
-    normalization = _REPOSITORY_NORMALIZATION
+    normalization = REPOSITORY_NORMALIZATION
     assert tfidf_preprocessor(text, normalization.acronyms, normalization.variants) == (
         _reference_preprocessor(text, normalization.acronyms, normalization.variants)
     )
@@ -137,8 +132,8 @@ def test_preprocessor_keeps_variant_next_to_dotted_capital_i() -> None:
     assert (
         tfidf_preprocessor(
             "afib\u0130",
-            _REPOSITORY_NORMALIZATION.acronyms,
-            _REPOSITORY_NORMALIZATION.variants,
+            REPOSITORY_NORMALIZATION.acronyms,
+            REPOSITORY_NORMALIZATION.variants,
         )
         == "atrial fibrillationi\u0307"
     )
@@ -292,14 +287,11 @@ def test_preprocessor_expands_acronyms_and_variants_before_lowercase() -> None:
 
 def test_preprocessor_repairs_misspelling_inside_multiword_variant() -> None:
     """Oprava překlepu odhalí víceslovnou variantu už v témže předzpracování."""
-    normalization = load_text_normalization(
-        REPOSITORY_DIAGNOSIS_CANDIDATES, variants=True
-    )
     assert (
         tfidf_preprocessor(
             "chronic obstuctive lung disease",
-            normalization.acronyms,
-            normalization.variants,
+            REPOSITORY_NORMALIZATION.acronyms,
+            REPOSITORY_NORMALIZATION.variants,
         )
         == "chronic obstructive pulmonary disease"
     )
