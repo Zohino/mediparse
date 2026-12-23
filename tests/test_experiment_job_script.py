@@ -34,7 +34,7 @@ def test_job_runs_snakemake_in_default_env(job_arguments: list[str]) -> None:
     arguments = " ".join(job_arguments[3:])
     for expected in (
         "--config mode=mimic",
-        "--cores 40",
+        "--cores 4",
         "--resources mem_mb=240000",
         "--rerun-incomplete",
         "--keep-going",
@@ -80,6 +80,6 @@ def test_job_requests_cpu_resources() -> None:
         .splitlines()
     )
     assert [line for line in lines if line.startswith("#PBS -l select=")] == [
-        "#PBS -l select=1:ncpus=40:mem=256gb:scratch_ssd=100gb"
+        "#PBS -l select=1:ncpus=4:mem=256gb:scratch_ssd=100gb"
     ]
     assert "#PBS -l walltime=24:00:00" in lines

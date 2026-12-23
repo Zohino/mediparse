@@ -7,7 +7,7 @@
 #   rm -r resources/mimic/model-en-classical*-fold-*
 #   pixi run --frozen bash scripts/metacentrum-fetch.sh experiment-classical results/experiment resources/mimic logs/experiment
 #PBS -N mediparse-experiment
-#PBS -l select=1:ncpus=40:mem=256gb:scratch_ssd=100gb
+#PBS -l select=1:ncpus=4:mem=256gb:scratch_ssd=100gb
 #PBS -l walltime=24:00:00
 set -euo pipefail
 # shellcheck source=scripts/metacentrum-job-env.sh
@@ -34,7 +34,7 @@ command time -v -o "$PBS_O_WORKDIR/logs/experiment.time" \
     results/experiment/en-classical-nonorm/metrics.parquet \
     results/experiment/en-classical-novariants/metrics.parquet \
     --config mode=mimic \
-    --cores 40 \
+    --cores 4 \
     --resources mem_mb=240000 \
     --rerun-incomplete \
     --keep-going \
