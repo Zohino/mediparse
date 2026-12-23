@@ -25,9 +25,8 @@ from mediparse.domain.clinical_text import (
     rewrite_diagnosis_variants,
 )
 from mediparse.domain.note_text import deid_markers
-from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
-from tests.clinical_text_support import REWRITE_VARIANTS
-from tests.support import AGE_MARKER_CASES, REPOSITORY_DIAGNOSIS_CANDIDATES
+from tests.clinical_text_support import REPOSITORY_NORMALIZATION, REWRITE_VARIANTS
+from tests.support import AGE_MARKER_CASES
 
 _ANALYZER: Final = TfidfVectorizer().build_analyzer()
 _UNREPLACED_NUMBER: Final = re.compile(r"(?<![A-Za-z0-9_])(?<![0-9][.,])[0-9]")
@@ -493,17 +492,12 @@ def test_variant_cannot_contain_acronym_word(variant: str) -> None:
         )
 
 
-_REPOSITORY_NORMALIZATION: Final = load_text_normalization(
-    REPOSITORY_DIAGNOSIS_CANDIDATES, variants=True
-)
-
-
 @given(
     _TEXT
     | st.lists(
         st.sampled_from([
-            *_REPOSITORY_NORMALIZATION.variants,
-            *_REPOSITORY_NORMALIZATION.variants.values(),
+            *REPOSITORY_NORMALIZATION.variants,
+            *REPOSITORY_NORMALIZATION.variants.values(),
             "chronic obstuctive lung disease",
         ])
     ).map(" ".join)
@@ -511,8 +505,8 @@ _REPOSITORY_NORMALIZATION: Final = load_text_normalization(
 @example("chronic obstuctive lung disease")
 def test_rewrite_repository_dictionary_is_idempotent(text: str) -> None:
     """Idempotence platí i pro celý slovník včetně navazujících oprav překlepů."""
-    once = rewrite_diagnosis_variants(text, _REPOSITORY_NORMALIZATION.variants)
-    assert rewrite_diagnosis_variants(once, _REPOSITORY_NORMALIZATION.variants) == once
+    once = rewrite_diagnosis_variants(text, REPOSITORY_NORMALIZATION.variants)
+    assert rewrite_diagnosis_variants(once, REPOSITORY_NORMALIZATION.variants) == once
 
 
 @pytest.mark.parametrize("variant", ["a  fib", " afib", " ", "a\tfib"])
@@ -556,6 +550,7 @@ def test_normalization_rejects_composed_replacement_chains(
         {"xx": "bb", "aa bb cc": "dd", "dd ee": "ff"},
         {"xx": "A-FIB", "prefix a fib suffix": "dd", "dd ee": "ff"},
         {"xx": "A1_B2", "prefix a1_b2 suffix": "dd", "dd ee": "ff"},
+        {"aa": "b 2", "2 c": "d _", "_ e": "f"},
     ],
     ids=[
         "suffix-prefix",
@@ -566,6 +561,7 @@ def test_normalization_rejects_composed_replacement_chains(
         "inner-words",
         "hyphen-case",
         "ascii-word",
+        "digit-and-underscore-words",
     ],
 )
 def test_normalization_rejects_chains_across_word_overlaps(

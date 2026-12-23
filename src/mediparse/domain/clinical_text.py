@@ -28,8 +28,9 @@ _DEID: Final = re.compile(STANDALONE_DEID)
 # lookbehind chrání desetinnou část čísla přilepeného k písmenu (K3.5): bez něj by
 # se nahradila za tečkou. Řadová přípona se pohltí jen tehdy, když za ní nepokračuje
 # slovo ani číslice, jinak by 1st2nd nebylo idempotentní.
+# Číslice před lookbehindy dovolí regexu rychle přeskočit na kandidáty.
 _NUMBER: Final = re.compile(
-    r"(?<![A-Za-z0-9_])(?<![0-9][.,])[0-9]+(?:[.,][0-9]+)*"
+    r"[0-9](?<![A-Za-z0-9_][0-9])(?<![0-9][.,][0-9])[0-9]*(?:[.,][0-9]+)*"
     r"(?:(?i:st|nd|rd|th)(?![A-Za-z0-9_]))?"
 )
 
@@ -54,6 +55,7 @@ def normalize_clinical_text(text: str) -> str:
 # písmen, protože mi, af a hf malými písmeny jsou běžná slova.
 _WORD_START: Final = "(?<![A-Za-z0-9_])"
 _WORD_END: Final = "(?![A-Za-z0-9_])"
+_WORD: Final = re.compile(r"[A-Za-z0-9_]+")
 
 
 def _acronym_pattern(acronyms: Mapping[str, str]) -> re.Pattern[str]:
@@ -145,19 +147,24 @@ def rewrite_diagnosis_variants(text: str, variants: Mapping[str, str]) -> str:
     if not variants:
         return text
     canonical = _variant_keys(variants)
-    pattern = _variant_pattern(canonical)
     # Oprava překlepu může odhalit víceslovnou variantu až po první náhradě.
     # TextNormalization omezuje řetězy návazností a vyžaduje slovní okraje variant,
     # proto dva průchody stačí i při změně sousedního znaku náhradou.
     for _ in range(2):
-        text = pattern.sub(
+        # Převod až po rozdělení chrání okraj varianty před İ.lower() == i + U+0307.
+        words = {word.lower() for word in _WORD.findall(text)}
+        # ASCII okraje zaručují celá slova tvaru v textu; o přepisu rozhodne až vzor.
+        present = [key for key in canonical if words.issuperset(_form_words(key))]
+        if not present:
+            break
+        text = _variant_pattern(present).sub(
             lambda match: variants[canonical[_variant_key(match[0])]], text
         )
     return text
 
 
 def _form_words(form: str) -> tuple[str, ...]:
-    return tuple(re.findall(r"[a-z0-9_]+", form.lower()))
+    return tuple(_WORD.findall(form.lower()))
 
 
 def _replacement_can_form_variant(

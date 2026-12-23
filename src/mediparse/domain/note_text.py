@@ -11,7 +11,8 @@ if TYPE_CHECKING:
 DEID: Final = "___"
 # Delší řady podtržítek nejsou značka (hlásí je kontrola cizí formy značky). Vzor
 # proto nelze zjednodušit na str.count, ten by ____ započítal jako značku.
-STANDALONE_DEID: Final = rf"(?<!_){re.escape(DEID)}(?!_)"
+# Značka před lookbehindem dovolí regexu rychle přeskočit na kandidáty.
+STANDALONE_DEID: Final = rf"{re.escape(DEID)}(?<!_{re.escape(DEID)})(?!_)"
 _DEID_PATTERN: Final = re.compile(STANDALONE_DEID)
 # Lookahead místo \b přijme i y.o. končící tečkou; jedno m/f patří k masce
 # věku s přilepeným pohlavím. Protějšek pro RE2 je v eda/R/text.R.

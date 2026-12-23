@@ -5,9 +5,11 @@ from __future__ import annotations
 import functools
 import re
 from math import log
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 import pytest
+from hypothesis import example, given
+from hypothesis import strategies as st
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from mediparse.domain.clinical_text import (
@@ -18,15 +20,124 @@ from mediparse.domain.clinical_text import (
     rewrite_diagnosis_variants,
 )
 from mediparse.domain.section_headers import strip_diagnostic_sections
-from mediparse.infrastructure.diagnosis_candidates_file import load_text_normalization
 from mediparse.infrastructure.tfidf_text import (
     TRUSTED_FUNCTIONS,
     tfidf_preprocessor,
     tfidf_vectorizer,
 )
-from tests.clinical_text_support import REWRITE_VARIANTS
+from tests.clinical_text_support import REPOSITORY_NORMALIZATION, REWRITE_VARIANTS
 from tests.section_support import REPOSITORY_LEXICON, mimic_shaped_notes
-from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+
+# Vzory jsou opsané, ne importované: nezávisle zachycují chování, na kterém se učily
+# uložené modely, i když se produkční implementace změní.
+def _reference_preprocessor(
+    text: str, acronyms: Mapping[str, str], variants: Mapping[str, str]
+) -> str:
+    text = re.sub(
+        r"(?<!_)___(?!_)[ -]?(?:years?[ -]?old|yo|y/o|y\.o\.)[mf]?(?![a-z])",
+        " __age__ ",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(r"(?<!_)___(?!_)", " __deid__ ", text)
+    text = re.sub(
+        r"(?<![A-Za-z0-9_])(?<![0-9][.,])[0-9]+(?:[.,][0-9]+)*"
+        r"(?:(?i:st|nd|rd|th)(?![A-Za-z0-9_]))?",
+        " __num__ ",
+        text,
+    )
+    alternatives = "|".join(map(re.escape, sorted(acronyms, key=len, reverse=True)))
+    text = re.sub(
+        rf"(?<![A-Za-z0-9_])(?:{alternatives})(?![A-Za-z0-9_])",
+        lambda match: acronyms[match[0]],
+        text,
+    )
+    canonical = {key.lower(): value for key, value in variants.items()}
+    alternatives = "|".join(
+        map(re.escape, sorted(canonical, key=len, reverse=True))
+    ).replace(r"\ ", r"\s+")
+    for _ in range(2):
+        text = re.sub(
+            rf"(?<![A-Za-z0-9_])(?:{alternatives})(?![A-Za-z0-9_])",
+            lambda match: canonical[" ".join(match[0].lower().split())],
+            text,
+            flags=re.IGNORECASE | re.ASCII,
+        )
+    return text.lower()
+
+
+_FORMS: Final = [
+    *REPOSITORY_NORMALIZATION.acronyms,
+    *REPOSITORY_NORMALIZATION.acronyms.values(),
+    *REPOSITORY_NORMALIZATION.variants,
+    *REPOSITORY_NORMALIZATION.variants.values(),
+]
+_SPECIAL: Final = [
+    "___",
+    "__",
+    "____",
+    "___ year old",
+    "___yo",
+    "1",
+    "2,000",
+    "K3.5",
+    "K2,000",
+    "1st",
+    "3rdx",
+    ".",
+    "-",
+    "a",
+    "fib",
+    "chronic",
+    "obstuctive",
+    "lung",
+    "disease",
+    "\u00e9",
+    "\u017f",
+    "\u212a",
+    "\u0130",
+    "\u0131",
+    "\u00b2",
+    "\u0663",
+]
+_PIECES: Final = (
+    st.sampled_from(_FORMS)
+    | st.sampled_from(_FORMS).map(str.upper)
+    | st.sampled_from(_SPECIAL)
+    | st.sampled_from(["", " ", "\n"])
+)
+
+
+@given(st.lists(_PIECES, max_size=14).map("".join) | st.text(max_size=40))
+@example("____ ___")
+@example("K3.5 3.5")
+@example("K2,000")
+@example("afib\u212a")
+def test_preprocessor_matches_reference_patterns(text: str) -> None:
+    """Předzpracování zachová dosavadní vzory včetně okrajů mimo ASCII."""
+    assert tfidf_preprocessor(
+        text, REPOSITORY_NORMALIZATION.acronyms, REPOSITORY_NORMALIZATION.variants
+    ) == (
+        _reference_preprocessor(
+            text, REPOSITORY_NORMALIZATION.acronyms, REPOSITORY_NORMALIZATION.variants
+        )
+    )
+
+
+def test_preprocessor_keeps_variant_next_to_dotted_capital_i() -> None:
+    """Přepis afib předchází rozložení velkého tečkovaného I na dva znaky."""
+    assert (
+        tfidf_preprocessor(
+            "afib\u0130",
+            REPOSITORY_NORMALIZATION.acronyms,
+            REPOSITORY_NORMALIZATION.variants,
+        )
+        == "atrial fibrillationi\u0307"
+    )
 
 
 def test_sublinear_tf_weight_ratio_matches_definition() -> None:
@@ -177,14 +288,11 @@ def test_preprocessor_expands_acronyms_and_variants_before_lowercase() -> None:
 
 def test_preprocessor_repairs_misspelling_inside_multiword_variant() -> None:
     """Oprava překlepu odhalí víceslovnou variantu už v témže předzpracování."""
-    normalization = load_text_normalization(
-        REPOSITORY_DIAGNOSIS_CANDIDATES, variants=True
-    )
     assert (
         tfidf_preprocessor(
             "chronic obstuctive lung disease",
-            normalization.acronyms,
-            normalization.variants,
+            REPOSITORY_NORMALIZATION.acronyms,
+            REPOSITORY_NORMALIZATION.variants,
         )
         == "chronic obstructive pulmonary disease"
     )
