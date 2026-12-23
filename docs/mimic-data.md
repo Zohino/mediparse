@@ -1,4 +1,4 @@
-# Data MIMIC-IV
+# Data MIMIC
 
 Reálná data práce pocházejí ze čtyř projektů PhysioNetu: z MIMIC-IV-Note 2.2,
 který obsahuje text zpráv, z modulu `hosp` MIMIC-IV 3.1,
