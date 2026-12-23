@@ -16,7 +16,7 @@ from mediparse.domain.assertion_evaluation import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from mediparse.application.ports.experiment import PatientPartitioner, Scorer
     from mediparse.application.ports.provenance import (
@@ -95,13 +95,13 @@ class AssertionEvaluationRun:
             mention for mention in mentions if mention.label is not NegationLabel.UNSURE
         ]
         truth = [mention.label is NegationLabel.YES for mention in assessed]
-        baseline = self._result(mentions, [mention.baseline for mention in mentions])
-        tuned = self._result(mentions, [mention.status for mention in mentions])
+        baseline = [mention.baseline is AssertionStatus.NEGATED for mention in assessed]
+        tuned = [mention.status is AssertionStatus.NEGATED for mention in assessed]
         intervals = self.bootstrap.intervals(
             [mention.subject_id for mention in assessed],
             truth,
-            [mention.baseline is AssertionStatus.NEGATED for mention in assessed],
-            [mention.status is AssertionStatus.NEGATED for mention in assessed],
+            baseline,
+            tuned,
             self.plan,
         )
         self.sink.write(mentions)
@@ -115,8 +115,18 @@ class AssertionEvaluationRun:
             environment=self.environment.capture(),
             notes=len({mention.note_row_id for mention in mentions}),
             patients=len({mention.subject_id for mention in mentions}),
-            baseline=baseline,
-            tuned=tuned,
+            baseline=NegationResult(
+                counts=self._counts(
+                    (mention.label, mention.baseline) for mention in mentions
+                ),
+                metrics=self.scorer.decision(truth, baseline),
+            ),
+            tuned=NegationResult(
+                counts=self._counts(
+                    (mention.label, mention.status) for mention in mentions
+                ),
+                metrics=self.scorer.decision(truth, tuned),
+            ),
             bootstrap=self.plan,
             f1_intervals=intervals,
         )
@@ -126,24 +136,18 @@ class AssertionEvaluationRun:
             self.part.value,
             manifest.notes,
             len(mentions),
-            baseline.metrics.f1,
-            tuned.metrics.f1,
+            manifest.baseline.metrics.f1,
+            manifest.tuned.metrics.f1,
         )
 
-    def _result(
-        self, mentions: Sequence[AssessedMention], statuses: Sequence[AssertionStatus]
-    ) -> NegationResult:
+    @staticmethod
+    def _counts(
+        pairs: Iterable[tuple[NegationLabel, AssertionStatus]],
+    ) -> dict[NegationLabel, dict[AssertionStatus, int]]:
         counts = {label: dict.fromkeys(AssertionStatus, 0) for label in NegationLabel}
-        truth = []
-        predicted = []
-        for mention, status in zip(mentions, statuses, strict=True):
-            counts[mention.label][status] += 1
-            if mention.label is not NegationLabel.UNSURE:
-                truth.append(mention.label is NegationLabel.YES)
-                predicted.append(status is AssertionStatus.NEGATED)
-        return NegationResult(
-            counts=counts, metrics=self.scorer.decision(truth, predicted)
-        )
+        for label, status in pairs:
+            counts[label][status] += 1
+        return counts
 
     def _patients(self, notes: Sequence[AnnotatedNote]) -> frozenset[SubjectId]:
         """Vybere pacienty zvolené části podle stratifikace zmínek.
