@@ -21,6 +21,7 @@ from mediparse.infrastructure.branch_model import (
     MultiResCnnModel,
     TfidfModel,
     Word2VecModel,
+    WordNgramModel,
 )
 from mediparse.infrastructure.branch_model_file import (
     BranchModelDirectory,
@@ -38,7 +39,9 @@ if TYPE_CHECKING:
 type SavedBranch = tuple[BranchModelDirectory, BranchModel, list[str]]
 
 
-@pytest.fixture(params=["word/nb_svm", "w2v/linear_svm", "tok/multirescnn"])
+@pytest.fixture(
+    params=["word/nb_svm", "char_wb/nb_svm", "w2v/linear_svm", "tok/multirescnn"]
+)
 def saved_branch(request: pytest.FixtureRequest, tmp_path: Path) -> SavedBranch:
     """Uloží model s normalizací a vrátí jeho živou podobu.
 
@@ -66,6 +69,11 @@ def test_saved_branch_classifies_like_trained(saved_branch: SavedBranch) -> None
         if model.branch == "tok/multirescnn"
         else ScorePrecision.DOUBLE
     )
+    if isinstance(model, WordNgramModel):
+        assert {path.name for path in store.path.iterdir()} == {
+            "model.json",
+            "weights.safetensors",
+        }
     expected = model.scores(texts)
     actual = loaded.classify(texts)
     for d in Diagnosis:
@@ -93,12 +101,37 @@ def test_load_refuses_missing_file(saved_branch: SavedBranch, file: str) -> None
         store.load()
 
 
+@pytest.mark.parametrize(
+    ("saved_branch", "file"),
+    [("word/nb_svm", "sklearn.skops"), ("char_wb/nb_svm", "weights.safetensors")],
+    indirect=["saved_branch"],
+)
+def test_load_refuses_foreign_model_file(saved_branch: SavedBranch, file: str) -> None:
+    """Pozůstatek jiného druhu modelu nesmí zkreslit měřenou velikost."""
+    store, _, _ = saved_branch
+    (store.path / file).touch()
+    with pytest.raises(InvalidInputError, match=file):
+        store.load()
+
+
+def test_load_accepts_snakemake_timestamp(saved_branch: SavedBranch) -> None:
+    """Pomocný soubor Snakemake nebrání načtení platného modelu."""
+    store, model, texts = saved_branch
+    (store.path / ".snakemake_timestamp").touch()
+    assert store.load().model.scores(texts) == model.scores(texts)
+
+
 def test_load_refuses_invalid_metadata(saved_branch: SavedBranch) -> None:
     """Neznámý druh ani chybějící pole metadata nepřijmou."""
     store, _, _ = saved_branch
     path = store.path / "model.json"
     data = json.loads(path.read_text(encoding="utf-8"))
-    required = {"tfidf": "normalization", "word2vec": "words", "multirescnn": "params"}
+    required = {
+        "tfidf": "normalization",
+        "word2vec": "words",
+        "multirescnn": "params",
+        "word_ngrams": "ngram_max",
+    }
     del data[required[data["kind"]]]
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(InvalidInputError):
@@ -109,10 +142,48 @@ def test_load_refuses_invalid_metadata(saved_branch: SavedBranch) -> None:
         store.load()
 
 
-def test_load_refuses_wrong_weights(saved_branch: SavedBranch) -> None:
+@pytest.mark.parametrize(
+    ("saved_branch", "damage"),
+    [
+        ("word/nb_svm", "rows"),
+        ("word/nb_svm", "order"),
+        ("word/nb_svm", "dtype"),
+        ("word/nb_svm", "word_keys"),
+        ("word/nb_svm", "duplicate_keys"),
+        ("word/nb_svm", "unknown_weights"),
+        ("word/nb_svm", "intercept_length"),
+        ("char_wb/nb_svm", "rows"),
+        ("w2v/linear_svm", "rows"),
+        ("tok/multirescnn", "rows"),
+    ],
+    indirect=["saved_branch"],
+)
+def test_load_refuses_wrong_weights(saved_branch: SavedBranch, damage: str) -> None:
     """Chybná reprezentace nebo rozměry vah se odmítnou."""
     store, model, _ = saved_branch
-    if isinstance(model, TfidfModel):
+    if isinstance(model, WordNgramModel):
+        keys = model.ngrams.keys.copy()
+        weights = model.ngrams.weights.copy()
+        intercepts = model.ngrams.intercepts
+        if damage == "rows":
+            weights = weights[:-1]
+        elif damage == "order":
+            keys[-2:] = keys[-2:][::-1]
+        elif damage == "dtype":
+            keys = keys.astype(np.float64)
+        elif damage == "word_keys":
+            keys += 1
+        elif damage == "duplicate_keys":
+            keys[-1] = keys[-2]
+        elif damage == "unknown_weights":
+            weights[0, 0] = 1
+        else:
+            intercepts = intercepts[:-1]
+        save_file(
+            {"keys": keys, "weights": weights, "intercepts": intercepts},
+            store.path / "weights.safetensors",
+        )
+    elif isinstance(model, TfidfModel):
         sio.dump(
             {
                 "vectorizer": "foreign",
@@ -144,7 +215,7 @@ def test_load_refuses_wrong_weights(saved_branch: SavedBranch) -> None:
 @pytest.mark.parametrize("damage", ["zip", "type", "partial", "preprocessor"])
 def test_load_refuses_damaged_or_untrusted_sklearn(tmp_path: Path, damage: str) -> None:
     """Skops odmítne cizí typ i funkci uvnitř partialu nebo preprocessoru."""
-    model, _, _, _, _ = branch_training("word/nb_svm", tmp_path)
+    model, _, _, _, _ = branch_training("char_wb/nb_svm", tmp_path)
     store = BranchModelDirectory(tmp_path / "model")
     store.save(model, dict.fromkeys(Diagnosis, 0.3))
     path = store.path / "sklearn.skops"
@@ -255,7 +326,7 @@ def test_metadata_requires_exact_thresholds_and_fields(
 )
 def test_load_refuses_invalid_classifier_archive(tmp_path: Path, damage: str) -> None:
     """Důvěryhodný archiv musí mít právě pět podporovaných klasifikátorů."""
-    model, *_ = branch_training("word/nb_svm", tmp_path)
+    model, *_ = branch_training("char_wb/nb_svm", tmp_path)
     assert isinstance(model, TfidfModel)
     store = BranchModelDirectory(tmp_path / "model")
     store.save(model, dict.fromkeys(Diagnosis, 0.3))
@@ -293,7 +364,7 @@ def test_load_refuses_word2vec_without_scaler(tmp_path: Path) -> None:
 def test_tfidf_keeps_normalization_only_in_vectorizer(tmp_path: Path) -> None:
     """TF-IDF metadata nemají druhou kopii normalizace z partialu vectorizeru."""
     normalization = TextNormalization(acronyms={"T2DM": "diabetes"}, variants={})
-    model, *_ = branch_training("word/nb_svm", tmp_path, normalization)
+    model, *_ = branch_training("char_wb/nb_svm", tmp_path, normalization)
     store = BranchModelDirectory(tmp_path / "model")
     store.save(model, dict.fromkeys(Diagnosis, 0.3))
     path = store.path / "model.json"

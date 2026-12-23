@@ -1,6 +1,7 @@
-# Špička pokusu doladění × 4,5 (poměr zpráv tréninku); embeddingy a evaluace
-# jsou odhady. Skutečné nároky změří benchmark každého jobu.
-TRAINING_MEMORY_MB = {"classical": 96000, "embeddings": 40000, "networks": 48000}
+# Klasika: špička 34 858 MB + asi 2 GiB na strom a rezerva. Síť: špička
+# doladění × 4,5 (poměr zpráv tréninku). Embeddingy a evaluace jsou odhady.
+# Skutečné nároky změří benchmark každého jobu.
+TRAINING_MEMORY_MB = {"classical": 48000, "embeddings": 40000, "networks": 48000}
 EVALUATION_MEMORY_MB = 32000
 GPU_ROWS = [
     row for row, stage in RUNS.items() if row_device(stage, TRAINING[MODE]) == "cuda"

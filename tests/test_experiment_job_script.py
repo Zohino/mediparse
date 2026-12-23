@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 @pytest.fixture
 def job_arguments(tmp_path: Path) -> list[str]:
-    """Spustí úlohu s náhradami pixi a GPU diagnostiky.
+    """Spustí úlohu s náhradou pixi.
 
     Returns:
         Skutečné argumenty předané příkazu pixi.
@@ -28,33 +28,35 @@ def job_arguments(tmp_path: Path) -> list[str]:
     )
 
 
-def test_job_runs_snakemake_in_gpu_env(job_arguments: list[str]) -> None:
-    """Úloha používá GPU prostředí, rezervace uzlu a výstup bez inference."""
-    assert job_arguments[:5] == ["run", "--frozen", "-e", "gpu", "snakemake"]
-    arguments = " ".join(job_arguments[5:])
+def test_job_runs_snakemake_in_default_env(job_arguments: list[str]) -> None:
+    """Úloha používá výchozí prostředí, rezervace CPU a čtyři cíle klasiky."""
+    assert job_arguments[:3] == ["run", "--frozen", "snakemake"]
+    arguments = " ".join(job_arguments[3:])
     for expected in (
         "--config mode=mimic",
-        "--cores 40",
-        "--resources gpu=1 mem_mb=240000",
+        "--cores 4",
+        "--resources mem_mb=110000",
         "--rerun-incomplete",
         "--keep-going",
-        "results/experiment/runs.parquet",
+        "results/experiment/en-classical/metrics.parquet",
+        "results/experiment/en-classical-strip/metrics.parquet",
+        "results/experiment/en-classical-nonorm/metrics.parquet",
+        "results/experiment/en-classical-novariants/metrics.parquet",
     ):
         assert expected in arguments
 
 
 def test_job_plans_only_training(tmp_path: Path, job_arguments: list[str]) -> None:
-    """Nahrané vstupy plánují přesně trénink, evaluaci a tabulku běhů."""
+    """Nahrané vstupy plánují jen 20 tréninků a čtyři evaluace klasiky."""
     planning = tmp_path / "plan"
     resources = planning / "resources/mimic"
     resources.mkdir(parents=True)
     for name in ("cohort", "splits", "lemmas-en"):
         (resources / f"{name}.parquet").touch()
-    jobs = planned_jobs(planning, job_arguments[5:])
+    jobs = planned_jobs(planning, job_arguments[3:])
     assert Counter(job["rule"] for job in jobs) == {
-        "train_model": 30,
-        "evaluate_model": 6,
-        "run_table": 1,
+        "train_model": 20,
+        "evaluate_model": 4,
     }
 
 
@@ -65,19 +67,19 @@ def test_job_refuses_missing_upload(tmp_path: Path, job_arguments: list[str]) ->
     resources.mkdir(parents=True)
     for name in ("splits", "lemmas-en"):
         (resources / f"{name}.parquet").touch()
-    result = dry_run(planning, job_arguments[5:])
+    result = dry_run(planning, job_arguments[3:])
     assert result.returncode != 0
     assert "Missing input files" in result.stdout + result.stderr
 
 
-def test_job_requests_compatible_gpu() -> None:
-    """PBS požadavek připíná architekturu kompatibilní s prostředím GPU."""
+def test_job_requests_cpu_resources() -> None:
+    """PBS požaduje přesnou rezervaci CPU bez GPU a denní limit."""
     lines = (
         (REPOSITORY / "scripts/metacentrum-experiment-job.sh")
         .read_text(encoding="utf-8")
         .splitlines()
     )
-    assert (
-        "#PBS -l select=1:ncpus=40:mem=256gb:ngpus=1:gpu_mem=16gb:"
-        "gpu_cap=compute_80:scratch_ssd=100gb"
-    ) in lines
+    assert [line for line in lines if line.startswith("#PBS -l select=")] == [
+        "#PBS -l select=1:ncpus=4:mem=128gb:scratch_ssd=100gb"
+    ]
+    assert "#PBS -l walltime=24:00:00" in lines

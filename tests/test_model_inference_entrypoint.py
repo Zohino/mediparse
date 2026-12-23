@@ -23,7 +23,7 @@ from mediparse.domain.run_manifest import InferenceManifest, RunManifest
 from mediparse.entrypoints import model_inference
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import nvml_gpu
-from mediparse.infrastructure.branch_model import TfidfModel
+from mediparse.infrastructure.branch_model import WordNgramModel
 from mediparse.infrastructure.branch_model_file import BranchModelDirectory
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.machine_hardware import machine_hardware
@@ -206,8 +206,8 @@ def test_writes_aggregate_costs_with_measurement_plan(tmp_path: Path) -> None:
         item.stat().st_size for item in trained.model.rglob("*") if item.is_file()
     )
     loaded = BranchModelDirectory(trained.model).load()
-    assert isinstance(loaded.model, TfidfModel)
-    assert written.size.parameters == 11 * len(loaded.model.vectorizer.vocabulary_) + 5
+    assert isinstance(loaded.model, WordNgramModel)
+    assert written.size.parameters == 5 * (len(loaded.model.ngrams.keys) - 1) + 5
     assert written.plan == LatencyPlan(warmup=10, samples=1000, seed=0)
     assert written.latency.samples == min(1000, count)
     assert written.batch.notes == count

@@ -1,14 +1,14 @@
 #!/bin/bash
-# Trénink a evaluace řádků matice × foldů nad MIMIC na MetaCentru (S40e); inference běží lokálně.
+# Přetrénování a evaluace čtyř řádků klasiky × pěti foldů na MetaCentru (S88g).
 # Z kořene hlavního checkoutu (uživatel, ne agent):
-#   pixi run --frozen bash scripts/metacentrum-submit.sh experiment scripts/metacentrum-experiment-job.sh \
+#   pixi run --frozen bash scripts/metacentrum-submit.sh experiment-classical scripts/metacentrum-experiment-job.sh \
 #       resources/mimic/cohort.parquet resources/mimic/splits.parquet resources/mimic/lemmas-en.parquet
-#   pixi run --frozen bash scripts/metacentrum-fetch.sh experiment results/experiment resources/mimic logs/experiment
+# Před stažením lokálně odstraň staré modely klasiky; rsync staré soubory nemaže.
+#   rm -r resources/mimic/model-en-classical*-fold-*
+#   pixi run --frozen bash scripts/metacentrum-fetch.sh experiment-classical results/experiment resources/mimic logs/experiment
 #PBS -N mediparse-experiment
-# Wheel torch cu130 má kernely od sm_75 a potřebuje ovladač CUDA 13;
-# požadujeme stejnou minimální architekturu jako překladové úlohy.
-#PBS -l select=1:ncpus=40:mem=256gb:ngpus=1:gpu_mem=16gb:gpu_cap=compute_80:scratch_ssd=100gb
-#PBS -l walltime=96:00:00
+#PBS -l select=1:ncpus=4:mem=128gb:scratch_ssd=100gb
+#PBS -l walltime=24:00:00
 set -euo pipefail
 # shellcheck source=scripts/metacentrum-job-env.sh
 source "${PBS_O_WORKDIR:?úloha se odesílá přes scripts/metacentrum-submit.sh}/repo/scripts/metacentrum-job-env.sh"
@@ -22,18 +22,21 @@ trap notify_term TERM
 
 start_job
 
-# --cores a --resources odpovídají select; 16 GB zůstává Snakemaku a page cache.
+# --cores a --resources respektují select; paměťová rezerva patří Snakemaku a page cache.
 # --allowed-rules má nargs="+": cíl stojí před ní, jinak by se stal jménem pravidla.
 # Chybějící nahraný vstup pak skončí chybou místo stahování MIMIC.
 # Obnova po pádu: stejné odeslání dopočítá jen chybějící joby.
 # command obejde klíčové slovo bashe time (neumí -v) a najde GNU time v PATH.
 command time -v -o "$PBS_O_WORKDIR/logs/experiment.time" \
-    pixi run --frozen -e gpu snakemake \
-    results/experiment/runs.parquet \
+    pixi run --frozen snakemake \
+    results/experiment/en-classical/metrics.parquet \
+    results/experiment/en-classical-strip/metrics.parquet \
+    results/experiment/en-classical-nonorm/metrics.parquet \
+    results/experiment/en-classical-novariants/metrics.parquet \
     --config mode=mimic \
-    --cores 40 \
-    --resources gpu=1 mem_mb=240000 \
+    --cores 4 \
+    --resources mem_mb=110000 \
     --rerun-incomplete \
     --keep-going \
-    --allowed-rules train_model evaluate_model run_table \
+    --allowed-rules train_model evaluate_model \
     >>"$log" 2>&1

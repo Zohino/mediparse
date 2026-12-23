@@ -22,6 +22,7 @@ from mediparse.infrastructure.branch_model import (
     SklearnBranchTrainer,
     TfidfModel,
     Word2VecModel,
+    WordNgramModel,
 )
 from mediparse.infrastructure.complement_nb import ComplementNbLogOdds
 from mediparse.infrastructure.nb_svm import NbSvmClassifier
@@ -29,6 +30,7 @@ from mediparse.infrastructure.sklearn_stage import SklearnStageScorer
 from mediparse.infrastructure.word2vec import Word2VecFeatures
 from tests.branch_support import branch_config, branch_training
 from tests.model_support import diagnosis_notes, parsed_training_config, separable_notes
+from tests.word_ngram_support import hand_word_ngrams
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -71,8 +73,14 @@ def test_trained_branch_scores_match_stage_scorer(
         name, tmp_path, overrides=overrides
     )
     if nondefault and representation == "word":
-        assert isinstance(model, TfidfModel)
-        assert "visit" not in model.vectorizer.vocabulary_
+        if name == "word/nb_svm":
+            assert isinstance(model, WordNgramModel)
+            assert np.all(
+                model.ngrams.weights[model.ngrams.words.index("visit") + 1] == 0
+            )
+        else:
+            assert isinstance(model, TfidfModel)
+            assert "visit" not in model.vectorizer.vocabulary_
 
     scorer = SklearnStageScorer(
         config, {r.name: None for r in config.representations}, 7, tmp_path, Mock()
@@ -160,3 +168,8 @@ def test_word2vec_parameter_count_includes_vectors_and_scaler() -> None:
     }
     model = Word2VecModel("x", Word2VecFeatures(vectors, scaler), None, models)
     assert model.parameter_count == 27
+
+
+def test_word_ngram_parameter_count_matches_hand_formula() -> None:
+    """Čtyři uzly krát pět diagnóz a pět biasů dávají 25 parametrů."""
+    assert WordNgramModel("x", hand_word_ngrams(), None).parameter_count == 25

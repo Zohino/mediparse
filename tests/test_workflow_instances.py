@@ -77,7 +77,7 @@ def test_mimic_training_resources(tmp_path: Path) -> None:
         expected = {
             "en-embeddings": (16, 0, 40000),
             "en-networks": (1, 1, 48000),
-        }.get(row, (1, 0, 96000))
+        }.get(row, (1, 0, 48000))
         assert (job["threads"], job["gpu"], job["mem_mb"]) == expected
 
 
