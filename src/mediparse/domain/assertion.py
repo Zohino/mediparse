@@ -134,9 +134,8 @@ class AssertionClassifier:
         if reach is None:
             return {}
         return {
-            phrase: reach.exceptions.get(phrase, reach.words)
-            for phrase, status in self._before.items()
-            if status is AssertionStatus.NEGATED
+            canonical_spelling(phrase): reach.exceptions.get(phrase, reach.words)
+            for phrase in self.rules.cues[AssertionStatus.NEGATED].before
         }
 
     @cached_property
@@ -228,18 +227,7 @@ class AssertionClassifier:
                 (
                     signal
                     for signal in reversed(before)
-                    if (
-                        limit := self._negation_limits.get(
-                            canonical_spelling(signal.group())
-                        )
-                    )
-                    is None
-                    or all(
-                        len(re.findall(r"\w+", part)) <= limit
-                        for part in _ENUMERATION_SEPARATOR.split(
-                            text[signal.end() : mention.start]
-                        )
-                    )
+                    if self._within_negation_reach(text, signal, mention.start)
                 ),
                 self._before,
             )
@@ -255,6 +243,15 @@ class AssertionClassifier:
                 )
             )
         return tuple(result)
+
+    def _within_negation_reach(
+        self, text: str, signal: re.Match[str], mention_start: int
+    ) -> bool:
+        limit = self._negation_limits.get(canonical_spelling(signal.group()))
+        return limit is None or all(
+            len(re.findall(r"\w+", part)) <= limit
+            for part in _ENUMERATION_SEPARATOR.split(text[signal.end() : mention_start])
+        )
 
     def _cue_statuses(
         self, signals: Iterable[re.Match[str]], roles: Mapping[str, AssertionStatus]
