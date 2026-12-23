@@ -7,7 +7,7 @@
 #   rm -r resources/mimic/model-en-classical*-fold-*
 #   pixi run --frozen bash scripts/metacentrum-fetch.sh experiment-classical results/experiment resources/mimic logs/experiment
 #PBS -N mediparse-experiment
-#PBS -l select=1:ncpus=4:mem=256gb:scratch_ssd=100gb
+#PBS -l select=1:ncpus=4:mem=128gb:scratch_ssd=100gb
 #PBS -l walltime=24:00:00
 set -euo pipefail
 # shellcheck source=scripts/metacentrum-job-env.sh
@@ -22,7 +22,7 @@ trap notify_term TERM
 
 start_job
 
-# --cores a --resources odpovídají select; 16 GB zůstává Snakemaku a page cache.
+# --cores a --resources respektují select; paměťová rezerva patří Snakemaku a page cache.
 # --allowed-rules má nargs="+": cíl stojí před ní, jinak by se stal jménem pravidla.
 # Chybějící nahraný vstup pak skončí chybou místo stahování MIMIC.
 # Obnova po pádu: stejné odeslání dopočítá jen chybějící joby.
@@ -35,7 +35,7 @@ command time -v -o "$PBS_O_WORKDIR/logs/experiment.time" \
     results/experiment/en-classical-novariants/metrics.parquet \
     --config mode=mimic \
     --cores 4 \
-    --resources mem_mb=240000 \
+    --resources mem_mb=110000 \
     --rerun-incomplete \
     --keep-going \
     --allowed-rules train_model evaluate_model \
