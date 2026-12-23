@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from collections import defaultdict
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -26,7 +27,7 @@ from mediparse.infrastructure.input_file import parse_config_file
 from mediparse.infrastructure.mimic_tables import MimicTable
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Generator
 
 EXT_NOTES_PATH = Path("config/ext_notes.json")
 
@@ -68,15 +69,12 @@ class _LabelRow(BaseModel):
     negation: NegationLabel
 
 
-def _rows[T: BaseModel](path: Path, model: type[T]) -> Iterator[T]:
+@contextmanager
+def _csv_rows(path: Path) -> Generator[csv.DictReader[str]]:
     try:
         # Překlad konců řádků by posunul anotované pozice uvnitř textového pole.
         with path.open(encoding="utf-8", newline="") as stream:
-            yield from (
-                model.model_validate(row)
-                for row in csv.DictReader(stream)
-                if model is not _LabelRow or row["detection"] != "no"
-            )
+            yield csv.DictReader(stream)
     except (OSError, csv.Error, KeyError, ValueError) as error:
         msg = f"Soubor {path.name} nejde přečíst: {type(error).__name__}."
         raise InvalidInputError(msg) from None
@@ -109,20 +107,24 @@ class ExtNotesFiles:
                 msg = f"Otisk souboru {path.name} nesouhlasí s konfigurací."
                 raise InvalidInputError(msg)
             sources[path.name] = digest
-        notes = {note.row_id: note for note in _rows(self.notes, _NoteRow)}
-        labels: dict[int, dict[MentionSpan, list[NegationLabel]]] = defaultdict(
+        with _csv_rows(self.notes) as rows:
+            notes = {}
+            for raw in rows:
+                note = _NoteRow.model_validate(raw)
+                notes[note.row_id] = note
+        labels: dict[ExtNoteId, dict[MentionSpan, list[NegationLabel]]] = defaultdict(
             lambda: defaultdict(list)
         )
         mismatched = 0
-        try:
-            for row in _rows(self.labels, _LabelRow):
+        with _csv_rows(self.labels) as rows:
+            for raw in rows:
+                if raw["detection"] == "no":
+                    continue
+                row = _LabelRow.model_validate(raw)
                 text = notes[row.row_id].text
                 if text[row.start : row.end] != row.trigger_word:
                     mismatched += 1
                 labels[row.row_id][MentionSpan(row.start, row.end)].append(row.negation)
-        except KeyError as error:
-            msg = f"Soubor {self.labels.name} nejde přečíst: {type(error).__name__}."
-            raise InvalidInputError(msg) from None
         if mismatched:
             msg = f"Pozice anotací nesouhlasí s textem: {mismatched} míst."
             raise InvalidInputError(msg)
