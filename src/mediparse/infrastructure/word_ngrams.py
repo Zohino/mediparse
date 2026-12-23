@@ -126,9 +126,9 @@ class WordNgramWeights:
             )
             positions = np.searchsorted(self.keys, queries)
             positions[positions == len(self.keys)] = 0
-            found = np.where(self.keys[positions] == queries, positions, 0)[inverse]
-            # Prefix 0 by vytvořil klíč samotného slova a přemostil chybějící n-gram.
-            nodes = np.where(prefixes > 0, found, 0)
+            # Po neznámém prefixu pokračuje jen již přítomný kratší souvislý výraz;
+            # np.unique jej při součtu nezapočte dvakrát.
+            nodes = np.where(self.keys[positions] == queries, positions, 0)[inverse]
             features.append(nodes)
         return (
             self.weights[np.unique(np.concatenate(features))].sum(axis=0)
