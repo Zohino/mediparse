@@ -63,9 +63,7 @@ class PatientF1Bootstrap:
             )
         tail = (1 - plan.confidence) / 2
         intervals = [
-            Interval(
-                *map(float, np.quantile(values, (tail, (1 + plan.confidence) / 2)))
-            )
+            Interval(*np.quantile(values, (tail, 1 - tail)).tolist())
             for values in (*scores, scores[1] - scores[0])
         ]
         return PairedIntervals(*intervals)
