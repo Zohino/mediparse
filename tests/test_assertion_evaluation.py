@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, override
 
+import pyarrow.parquet as pq
 import pytest
 
 from mediparse.application.assertion_evaluation import AssertionEvaluationRun
@@ -22,6 +25,8 @@ from mediparse.domain.assertion_evaluation import (
 from mediparse.domain.environment import Environment
 from mediparse.domain.evaluation import DecisionMetrics
 from mediparse.domain.mention_span import MentionSpan
+from mediparse.entrypoints.assertion_evaluation import AssertionEvaluationPaths, run
+from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.assertion_rules_file import (
     ASSERTION_RULES_PATH,
     load_assertion_rules,
@@ -29,10 +34,12 @@ from mediparse.infrastructure.assertion_rules_file import (
 from mediparse.infrastructure.file_digest import LoadedFile
 from mediparse.infrastructure.sklearn_metrics import SklearnScorer
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
-from tests.support import FixedArtifact, fixed_revision
+from tests.assertion_support import write_ext_notes
+from tests.support import FixedArtifact, fixed_revision, mark_synthetic
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
 
 @dataclass
@@ -215,3 +222,73 @@ def test_parts_balance_negations(seed: int) -> None:
     )
     evaluate(memory, EvaluationPart.DEVELOPMENT, StratifiedGroupFolds(), seed)
     assert len({mention.subject_id for mention in memory.mentions} & {1, 2}) == 1
+
+
+def test_parts_are_disjoint_by_patient(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Obě části pokryjí všechna místa bez průniku pacientů a bez úniku do agregátu."""
+    caplog.set_level(logging.INFO)
+    mark_synthetic(tmp_path)
+    notes = []
+    labels = []
+    expected = set()
+    for patient in range(20):
+        subject_id = 90000117 + patient
+        for number in range(2 if patient % 2 else 1):
+            row_id = 90000017 + 2 * patient + number
+            text = "no zebrafever. cough"
+            notes.append({"row_id": row_id, "subject_id": subject_id, "text": text})
+            for word, label in (("zebrafever", "yes"), ("cough", "no")):
+                start = text.index(word)
+                end = start + len(word)
+                labels.append({
+                    "row_id": row_id,
+                    "trigger_word": word,
+                    "start": start,
+                    "end": end,
+                    "detection": "yes",
+                    "negation": label,
+                })
+                expected.add((row_id, subject_id, start, end, label))
+    write_ext_notes(tmp_path, notes, labels)
+    patients = []
+    actual = set()
+    for part in EvaluationPart:
+        paths = AssertionEvaluationPaths(
+            notes=tmp_path / "notes.csv",
+            labels=tmp_path / "labels.csv",
+            rules=ASSERTION_RULES_PATH,
+            config=tmp_path / "ext_notes.json",
+            mentions=tmp_path / f"{part}.parquet",
+            manifest=tmp_path / f"{part}.json",
+        )
+        assert (
+            run(
+                paths=paths,
+                part=part.value,
+                environ={"CODEX_THREAD_ID": "test"},
+                revision=fixed_revision,
+            )
+            is ExitCode.OK
+        )
+        rows = pq.read_table(paths.mentions).to_pylist()
+        patients.append({row["subject_id"] for row in rows})
+        actual.update(
+            (row["row_id"], row["subject_id"], row["start"], row["end"], row["label"])
+            for row in rows
+        )
+        content = paths.manifest.read_text(encoding="utf-8")
+        manifest = AssertionEvaluationManifest.model_validate_json(content)
+        assert (
+            manifest.mentions_sha256
+            == hashlib.sha256(paths.mentions.read_bytes()).hexdigest()
+        )
+        for private in (
+            "zebrafever",
+            *(str(note[key]) for note in notes for key in ("row_id", "subject_id")),
+        ):
+            assert private not in content
+            assert private not in caplog.text
+    assert patients[0].isdisjoint(patients[1])
+    assert actual == expected

@@ -1,9 +1,14 @@
 import re
 
-from mediparse.entrypoints.mimic_download import mimic_table_files, mimic_tables
+from mediparse.entrypoints.mimic_download import (
+    ext_notes_files,
+    mimic_table_files,
+    mimic_tables,
+)
 
 MIMIC_TABLES = mimic_tables()
 MIMIC_TABLE_FILES = mimic_table_files()
+DOWNLOAD_FILES = MIMIC_TABLES | ext_notes_files()
 
 
 rule download_mimic:
@@ -16,18 +21,18 @@ rule download_mimic_table:
         protected(
             ensure(
                 "resources/mimic/{file}",
-                sha256=lambda wildcards: MIMIC_TABLES[wildcards.file].sha256,
+                sha256=lambda wildcards: DOWNLOAD_FILES[wildcards.file].sha256,
             )
         ),
     log:
         "logs/download/{file}.log",
     wildcard_constraints:
-        file="|".join(map(re.escape, MIMIC_TABLES)),
+        file="|".join(map(re.escape, DOWNLOAD_FILES)),
     retries: 2
     resources:
         physionet=1,
     params:
-        url=lambda wildcards: MIMIC_TABLES[wildcards.file].url,
+        url=lambda wildcards: DOWNLOAD_FILES[wildcards.file].url,
     shell:
         """
         workflow/scripts/download.sh \

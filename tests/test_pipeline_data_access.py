@@ -16,6 +16,7 @@ from unittest.mock import Mock
 import pytest
 
 from mediparse.entrypoints import (
+    assertion_evaluation,
     cohort,
     extraction_reference,
     mimic_parquet,
@@ -65,6 +66,20 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
     config = root / "split-config.json"
     config.write_text(json.dumps(split_config_json()), encoding="utf-8")
     return {
+        "assertion_evaluation": partial(
+            assertion_evaluation.run,
+            paths=assertion_evaluation.AssertionEvaluationPaths(
+                notes=root / "ext-notes/notes.csv",
+                labels=root / "ext-notes/labels.csv",
+                rules=REPOSITORY / "config/assertion_rules.json",
+                config=REPOSITORY / "config/ext_notes.json",
+                mentions=root / "assertion/development.parquet",
+                manifest=root / "assertion/development.json",
+            ),
+            part="development",
+            revision=fixed_revision,
+            environ=environ,
+        ),
         "mimic_parquet": partial(
             mimic_parquet.run,
             table=tables / "table.csv.gz",
@@ -289,6 +304,7 @@ class _GuardCase:
 
 
 GUARD_CASES: Final = {
+    "assertion_evaluation": _GuardCase(("notes", "labels"), native=False),
     "mimic_parquet": _GuardCase(("table",), prepare=_prepare_inventory),
     "cohort": _GuardCase(("discharge", "diagnoses"), prepare=_prepare_sources),
     "extraction_reference": _GuardCase(
