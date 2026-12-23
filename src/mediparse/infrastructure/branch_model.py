@@ -34,6 +34,7 @@ from mediparse.infrastructure.tfidf_text import (
     tfidf_vectorizer,
 )
 from mediparse.infrastructure.word2vec import Word2VecFeatures
+from mediparse.infrastructure.word_ngrams import WordNgramWeights
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -110,6 +111,40 @@ class TfidfModel:
 
 
 @dataclass(frozen=True)
+class WordNgramModel:
+    """Přítomnost slovních n-gramů s hotovými vahami pěti diagnóz."""
+
+    precision: ClassVar[ScorePrecision] = ScorePrecision.DOUBLE
+
+    branch: str
+    ngrams: WordNgramWeights
+    normalization: TextNormalization | None
+
+    @property
+    def parameter_count(self) -> int:
+        """Vrátí počet vah uzlů a biasů bez neznámého uzlu.
+
+        Returns:
+            Počet naučených čísel čtených při skórování.
+        """
+        return (len(self.ngrams.keys) - 1) * len(
+            Diagnosis
+        ) + self.ngrams.intercepts.size
+
+    def scores(self, texts: Sequence[str]) -> Mapping[Diagnosis, tuple[float, ...]]:
+        """Vrátí skóre z přítomnosti n-gramů po společné tokenizaci.
+
+        Returns:
+            Skóre pěti diagnóz v pořadí textů.
+        """
+        analyzer = tfidf_vectorizer(self.normalization).build_analyzer()
+        matrix = np.array([
+            self.ngrams.score(analyzer(text)) for text in texts
+        ]).reshape(len(texts), len(Diagnosis))
+        return diagnosis_columns(matrix)
+
+
+@dataclass(frozen=True)
 class Word2VecModel:
     """Průměry naučených slovních vektorů a pět estimátorů."""
 
@@ -176,7 +211,7 @@ class MultiResCnnModel:
         return diagnosis_columns(matrix)
 
 
-type BranchModel = TfidfModel | Word2VecModel | MultiResCnnModel
+type BranchModel = TfidfModel | WordNgramModel | Word2VecModel | MultiResCnnModel
 
 
 @dataclass(frozen=True)
@@ -235,15 +270,21 @@ class SklearnBranchTrainer:
             ensure_tokens(vectorizer, train)
             matrix = vectorizer.fit_transform(train)
             classifiers, converged = self._families(matrix, labels, family)
-            return FittedBranch(
-                TfidfModel(
+            model: BranchModel = TfidfModel(self.branch.name, vectorizer, classifiers)
+            if (
+                spec.analyzer == "word"
+                and self.branch.family.family is ClassifierFamily.NB_SVM
+            ):
+                model = WordNgramModel(
                     self.branch.name,
-                    vectorizer,
-                    classifiers,
-                ),
-                converged,
-                None,
-            )
+                    WordNgramWeights.from_nb_svm(
+                        vectorizer.vocabulary_,
+                        params.ngram_max,
+                        [cast("NbSvmClassifier", classifiers[d]) for d in Diagnosis],
+                    ),
+                    self.normalization,
+                )
+            return FittedBranch(model, converged, None)
         spec = cast("Word2VecRepresentation", spec)
         prepare = joined_tokens(self.normalization)
         documents = [prepare(text).split() for text in train]

@@ -6,9 +6,10 @@ import zipfile
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Annotated, Literal, Self, cast
 
+import numpy as np
 import skops.io as sio
 from gensim.models import KeyedVectors
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 from safetensors import SafetensorError
 from safetensors.numpy import load_file, save_file
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -26,10 +27,12 @@ from mediparse.infrastructure.branch_model import (
     MultiResCnnModel,
     TfidfModel,
     Word2VecModel,
+    WordNgramModel,
 )
 from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.tfidf_text import TRUSTED_FUNCTIONS
 from mediparse.infrastructure.word2vec import Word2VecFeatures
+from mediparse.infrastructure.word_ngrams import WordNgramWeights
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -52,13 +55,14 @@ class SavedBranchModel(BaseModel):
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
-    kind: Literal["tfidf", "word2vec", "multirescnn"]
+    kind: Literal["tfidf", "word_ngrams", "word2vec", "multirescnn"]
     branch: str
     thresholds: PerDiagnosis[Annotated[float, Field(allow_inf_nan=False)]]
     normalization: TextNormalization | None
     params: dict[str, ParamValue] | None = None
     vocabulary: dict[str, int] | None = None
     words: list[str] | None = None
+    ngram_max: PositiveInt | None = None
 
     @model_validator(mode="after")
     def _kind_fields(self) -> Self:
@@ -67,11 +71,12 @@ class SavedBranchModel(BaseModel):
             raise ValueError(msg)
         present = {
             name
-            for name in ("params", "vocabulary", "words")
+            for name in ("params", "vocabulary", "words", "ngram_max")
             if getattr(self, name) is not None
         }
         expected = {
             "tfidf": set(),
+            "word_ngrams": {"words", "ngram_max"},
             "word2vec": {"words"},
             "multirescnn": {"params", "vocabulary"},
         }
@@ -138,6 +143,24 @@ class BranchModelDirectory:
             case TfidfModel():
                 metadata = SavedBranchModel.model_validate(common | {"kind": "tfidf"})
                 self._save_sklearn(model.classifiers, vectorizer=model.vectorizer)
+            case WordNgramModel():
+                metadata = SavedBranchModel.model_validate(
+                    common
+                    | {
+                        "kind": "word_ngrams",
+                        "words": list(model.ngrams.words),
+                        "ngram_max": model.ngrams.ngram_max,
+                    }
+                )
+                save_file(
+                    {
+                        "keys": model.ngrams.keys,
+                        # Pořadí součtu musí zůstat stejné i po načtení vah.
+                        "weights": np.ascontiguousarray(model.ngrams.weights),
+                        "intercepts": model.ngrams.intercepts,
+                    },
+                    self.path / "weights.safetensors",
+                )
             case Word2VecModel():
                 metadata = SavedBranchModel.model_validate(
                     common
@@ -205,6 +228,19 @@ class BranchModelDirectory:
         return ThresholdedClassifier(model, metadata.thresholds)
 
     def _load_model(self, metadata: SavedBranchModel) -> BranchModel:
+        if metadata.kind == "word_ngrams":
+            state = load_file(self.path / "weights.safetensors")
+            return WordNgramModel(
+                metadata.branch,
+                WordNgramWeights(
+                    cast("list[str]", metadata.words),
+                    cast("int", metadata.ngram_max),
+                    state["keys"],
+                    state["weights"],
+                    state["intercepts"],
+                ),
+                metadata.normalization,
+            )
         if metadata.kind == "multirescnn":
             from mediparse.infrastructure.multirescnn import MultiResCnnClassifier
 
