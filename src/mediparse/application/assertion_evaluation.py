@@ -107,6 +107,8 @@ class AssertionEvaluationRun:
         Returns:
             Pacienti ladicí nebo měřicí části.
         """
+        # Jedna položka na místo, ne na zprávu: části se vyvažují počtem negací,
+        # které jsou nahloučené v několika zprávách.
         subjects = []
         strata = []
         for note in notes:
