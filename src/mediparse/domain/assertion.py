@@ -98,9 +98,10 @@ class AssertionRules(BaseModel):
                 owners[key] = role
         if self.negation_reach is not None:
             negated = self.cues.get(AssertionStatus.NEGATED)
-            before = negated.before if negated is not None else ()
-            if self.negation_reach.exceptions.keys() - set(before):
-                msg = "Výjimka dosahu musí být mezi signály popření před zmínkou."
+            if negated is None or self.negation_reach.exceptions.keys() - set(
+                negated.before
+            ):
+                msg = "Dosah popření a jeho výjimky vyžadují signály popření před zmínkou."
                 raise ValueError(msg)
         return self
 

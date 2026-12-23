@@ -35,6 +35,7 @@ CLASSIFIER: Final = AssertionClassifier(
     "violation",
     [
         "reach-exception",
+        "reach-without-negated",
         "two-statuses",
         "two-roles",
         "uppercase",
@@ -50,6 +51,9 @@ def test_invalid_rules(tmp_path: Path, violation: str) -> None:
     """Loader odmítne nejednoznačné a nenormalizované fráze i tvrzený signál."""
     rules = json.loads(REPOSITORY_ASSERTION_RULES.read_text(encoding="utf-8"))
     match violation:
+        case "reach-without-negated":
+            del rules["cues"]["negated"]
+            rules["negation_reach"]["exceptions"] = {}
         case "reach-exception":
             rules["negation_reach"]["exceptions"] = {"nott": 2}
         case "two-statuses":
