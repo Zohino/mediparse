@@ -1,9 +1,11 @@
 #!/bin/bash
 # Přetrénování a evaluace čtyř řádků klasiky × pěti foldů na MetaCentru (S88g).
 # Z kořene hlavního checkoutu (uživatel, ne agent):
-#   pixi run --frozen bash scripts/metacentrum-submit.sh experiment scripts/metacentrum-experiment-job.sh \
+#   pixi run --frozen bash scripts/metacentrum-submit.sh experiment-classical scripts/metacentrum-experiment-job.sh \
 #       resources/mimic/cohort.parquet resources/mimic/splits.parquet resources/mimic/lemmas-en.parquet
-#   pixi run --frozen bash scripts/metacentrum-fetch.sh experiment results/experiment resources/mimic logs/experiment
+# Před stažením lokálně odstraň staré modely klasiky; rsync staré soubory nemaže.
+#   rm -r resources/mimic/model-en-classical*-fold-*
+#   pixi run --frozen bash scripts/metacentrum-fetch.sh experiment-classical results/experiment resources/mimic logs/experiment
 #PBS -N mediparse-experiment
 #PBS -l select=1:ncpus=40:mem=256gb:scratch_ssd=100gb
 #PBS -l walltime=24:00:00
