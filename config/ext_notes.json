@@ -1,5 +1,6 @@
 {
   "seed": 0,
+  "bootstrap": {"resamples": 2000, "confidence": 0.95, "seed": 0},
   "notes": {
     "url": "https://physionet.org/files/mimic-iii-ext-notes/1.0.0/notes.csv",
     "sha256": "571be2b7a45a907ee6b79a2c1ba0118175067a5b46720ddaeeb3adbf8ace5df1"

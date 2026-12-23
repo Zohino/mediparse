@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 from dataclasses import dataclass
+from operator import itemgetter
 from typing import TYPE_CHECKING, override
 
 import pyarrow.parquet as pq
@@ -22,6 +23,7 @@ from mediparse.domain.assertion_evaluation import (
     NegationLabel,
     merged_label,
 )
+from mediparse.domain.bootstrap import BootstrapPlan
 from mediparse.domain.environment import Environment
 from mediparse.domain.evaluation import DecisionMetrics
 from mediparse.domain.mention_span import MentionSpan
@@ -30,6 +32,7 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.assertion_rules_file import load_assertion_rules
 from mediparse.infrastructure.assessed_mentions_table import SCHEMA
 from mediparse.infrastructure.file_digest import LoadedFile
+from mediparse.infrastructure.patient_bootstrap import PatientF1Bootstrap
 from mediparse.infrastructure.sklearn_metrics import SklearnScorer
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from tests.assertion_support import write_ext_notes
@@ -141,6 +144,8 @@ def evaluate(
         corpus=memory,
         partitioner=partitioner,
         scorer=SklearnScorer(),
+        bootstrap=PatientF1Bootstrap(),
+        plan=BootstrapPlan(resamples=2000, confidence=0.95, seed=0),
         environment=memory,
         sink=memory,
         mentions=FixedArtifact(),
@@ -164,7 +169,10 @@ def test_matrix_and_metrics(part: EvaluationPart) -> None:
             },
         ),
         annotated_note(
-            12, 1, "hepatitis. No cough", {"hepatitis": "yes", "cough": "no"}
+            12,
+            1,
+            "hepatitis. No cough. Did not respond well to nausea",
+            {"hepatitis": "yes", "cough": "no", "nausea": "no"},
         ),
         annotated_note(21, 2, "no rash", {"rash": "yes"}),
     ))
@@ -179,17 +187,32 @@ def test_matrix_and_metrics(part: EvaluationPart) -> None:
         })
         expected[NegationLabel.NO].update({
             AssertionStatus.NEGATED: 1,
-            AssertionStatus.AFFIRMED: 1,
+            AssertionStatus.AFFIRMED: 2,
         })
         expected[NegationLabel.UNSURE].update({AssertionStatus.UNCERTAIN: 1})
         assert manifest.notes == 2
-        assert manifest.negation == DecisionMetrics(2 / 3, 2 / 3, 2 / 3, 3 / 5)
+        assert manifest.tuned.metrics == DecisionMetrics(2 / 3, 2 / 3, 2 / 3, 2 / 3)
+        assert manifest.baseline.metrics == DecisionMetrics(1 / 2, 2 / 3, 4 / 7, 1 / 2)
+        baseline_f1, tuned_f1, difference = 4 / 7, 2 / 3, 2 / 21
     else:
         expected[NegationLabel.YES][AssertionStatus.NEGATED] = 1
         assert manifest.notes == 1
-        assert manifest.negation.f1 == 1
+        assert manifest.baseline.metrics.f1 == manifest.tuned.metrics.f1 == 1
+        baseline_f1, tuned_f1, difference = 1, 1, 0
     assert manifest.patients == 1
-    assert manifest.counts == expected
+    assert manifest.tuned.counts == expected
+    if part is EvaluationPart.DEVELOPMENT:
+        expected[NegationLabel.NO].update({
+            AssertionStatus.NEGATED: 2,
+            AssertionStatus.AFFIRMED: 1,
+        })
+    assert manifest.baseline.counts == expected
+    for interval, value in (
+        (manifest.f1_intervals.baseline, baseline_f1),
+        (manifest.f1_intervals.candidate, tuned_f1),
+        (manifest.f1_intervals.difference, difference),
+    ):
+        assert (interval.low, interval.high) == pytest.approx((value, value))
 
 
 @pytest.mark.parametrize(
@@ -242,9 +265,13 @@ def test_parts_are_disjoint_by_patient(
         for number in range(2 if patient % 2 else 1):
             row_id = 90000017 + 2 * patient + number
             private_values.update((str(row_id), str(subject_id)))
-            text = "no zebrafever. cough"
+            text = "no zebrafever. cough. Did not respond well to nausea"
             notes.append({"row_id": row_id, "subject_id": subject_id, "text": text})
-            for word, label in (("zebrafever", "yes"), ("cough", "no")):
+            for word, label in (
+                ("zebrafever", "yes"),
+                ("cough", "no"),
+                ("nausea", "no"),
+            ):
                 span = MentionSpan(text.index(word), text.index(word) + len(word))
                 labels.append({
                     "row_id": row_id,
@@ -280,18 +307,29 @@ def test_parts_are_disjoint_by_patient(
         table = pq.read_table(paths.mentions)
         assert table.schema.equals(SCHEMA)
         rows = table.to_pylist()
-        keys = [(row["row_id"], row["start"], row["end"]) for row in rows]
-        assert keys == sorted(keys)
+        for row in rows:
+            if row["start"] == text.index("nausea"):
+                assert row["baseline_status"] == "negated"
+                assert row["status"] == "affirmed"
+        assert rows == sorted(rows, key=itemgetter("row_id", "start", "end"))
         patients.append({row["subject_id"] for row in rows})
         actual.update(
             (row["row_id"], row["subject_id"], row["start"], row["end"], row["label"])
             for row in rows
         )
         content = paths.manifest.read_text(encoding="utf-8")
+        manifest = AssertionEvaluationManifest.model_validate_json(content)
         assert (
-            AssertionEvaluationManifest.model_validate_json(content).mentions_sha256
+            manifest.mentions_sha256
             == hashlib.sha256(paths.mentions.read_bytes()).hexdigest()
         )
+        assert set(manifest.environment.packages) == {
+            "python",
+            "pydantic",
+            "pyarrow",
+            "scikit-learn",
+            "numpy",
+        }
         for private in private_values:
             assert private not in content
             assert private not in caplog.text

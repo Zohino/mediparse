@@ -34,6 +34,8 @@ CLASSIFIER: Final = AssertionClassifier(
 @pytest.mark.parametrize(
     "violation",
     [
+        "reach-exception",
+        "reach-without-negated",
         "two-statuses",
         "two-roles",
         "uppercase",
@@ -49,6 +51,11 @@ def test_invalid_rules(tmp_path: Path, violation: str) -> None:
     """Loader odmítne nejednoznačné a nenormalizované fráze i tvrzený signál."""
     rules = json.loads(REPOSITORY_ASSERTION_RULES.read_text(encoding="utf-8"))
     match violation:
+        case "reach-without-negated":
+            del rules["cues"]["negated"]
+            rules["negation_reach"]["exceptions"] = {}
+        case "reach-exception":
+            rules["negation_reach"]["exceptions"] = {"nott": 2}
         case "two-statuses":
             rules["cues"]["uncertain"]["before"].append("no")
         case "two-roles":
@@ -83,6 +90,49 @@ def test_invalid_rules(tmp_path: Path, violation: str) -> None:
             "No still's disease, fever",
             [("still's disease", "negated"), ("fever", "negated")],
         ),
+        (
+            "NO FEVER OR PATIENT BEING TREATED TODAY FOR DIABETES",
+            [("FEVER", "negated"), ("DIABETES", "negated")],
+        ),
+        (
+            "no doctor visit scheduled this morning about diabetes",
+            [("diabetes", "affirmed")],
+        ),
+        ("did not respond well to diabetes", [("diabetes", "affirmed")]),
+        ("does not have any diabetes", [("diabetes", "negated")]),
+        (
+            "Denies fever, chills, weight loss, night sweats, or chest pain",
+            [
+                ("fever", "negated"),
+                ("weight loss", "negated"),
+                ("chest pain", "negated"),
+            ],
+        ),
+        (
+            "no fever and patient being treated today for diabetes",
+            [("fever", "negated"), ("diabetes", "negated")],
+        ),
+        (
+            "no fever and patient being treated again today for diabetes",
+            [("fever", "negated"), ("diabetes", "affirmed")],
+        ),
+        (
+            "no fever or patient being treated today for diabetes",
+            [("fever", "negated"), ("diabetes", "negated")],
+        ),
+        (
+            "no fever/patient being treated today for diabetes",
+            [("fever", "negated"), ("diabetes", "negated")],
+        ),
+        (
+            "possible new small left lower lobe bacterial pneumonia",
+            [("pneumonia", "uncertain")],
+        ),
+        (
+            "pneumonia in the left lower lobe of the lung was ruled out",
+            [("pneumonia", "negated")],
+        ),
+        ("mother did not respond well to diabetes", [("diabetes", "family_history")]),
         ("no evidence of diabetes", [("diabetes", "negated")]),
         ("no  evidence\nof diabetes", [("diabetes", "negated")]),
         ("DENIES DIABETES", [("DIABETES", "negated")]),

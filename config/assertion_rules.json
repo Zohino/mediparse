@@ -1,4 +1,5 @@
 {
+  "negation_reach": {"words": 5, "exceptions": {"not": 2}},
   "cues": {
     "negated": {
       "before": ["no", "not", "without", "deny", "denies", "denied", "denying", "negative for", "absence of", "lack of", "lacked", "lacking", "free of", "clear of", "never had", "never developed", "inconsistent with", "ruled out", "ruled out for", "rules out", "rather than", "fails to reveal", "failed to reveal", "unremarkable for", "decline", "declines", "declined"],

@@ -19,6 +19,7 @@ from mediparse.infrastructure.ext_notes import ExtNotesFiles, load_ext_notes_con
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.package_versions import InstalledEnvironment
+from mediparse.infrastructure.patient_bootstrap import PatientF1Bootstrap
 from mediparse.infrastructure.sklearn_metrics import SklearnScorer
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.source_revision import revision_source
@@ -87,8 +88,10 @@ def run(
         corpus=ExtNotesFiles(config, paths.notes, paths.labels),
         partitioner=StratifiedGroupFolds(),
         scorer=SklearnScorer(),
+        bootstrap=PatientF1Bootstrap(),
+        plan=config.bootstrap,
         environment=InstalledEnvironment(
-            ("python", "pydantic", "pyarrow", "scikit-learn"), revision
+            ("python", "pydantic", "pyarrow", "scikit-learn", "numpy"), revision
         ),
         sink=ParquetAssessedMentions(paths.mentions),
         mentions=FileArtifact(paths.mentions),

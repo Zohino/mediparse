@@ -66,22 +66,47 @@ Výchozí režim pipeline je `synthetic`; MIMIC se spouští výslovně přes `-
    doplnit jeho cestu do `.dockerignore`, `COPY` v `Containerfile` a `also_copy`
    v `pyproject.toml`, aby toto srovnání běželo i v kontejneru.
 
-7. **Měření asertace.** Po podpisu vlastní smlouvy MIMIC-III-Ext-Notes spusť:
-   `pixi run --frozen snakemake --cores 1 results/assertion/development.json --config mode=mimic`.
+7. **Měření asertace.** Po podpisu vlastní smlouvy MIMIC-III-Ext-Notes spusť
+   nejdřív ladicí část:
+
+   ```bash
+   pixi run --frozen snakemake --cores 1 results/assertion/development.json --config mode=mimic
+   ```
+
    Krok stáhne `notes.csv` a `labels.csv` do `resources/mimic/ext-notes/`, ověří
    otisky a anotované pozice a rozdělí pacienty na ladicí a měřicí část.
-   Veřejný `results/assertion/development.json` nese matici značek a stavů, F1
-   negace bez nejistých značek a provenanci. Soukromá tabulka
-   `resources/mimic/assertion/development.parquet` obsahuje pozice a stavy bez textů.
-   Část `test` se spouští až po uzavření pravidel v S75b.
+   Tatáž místa hodnotí pravidly bez omezení dosahu (`baseline`) i s laděným
+   dosahem (`tuned`). Veřejný JSON obsahuje pro obě verze matice značek a stavů
+   (`counts`) a metriky negace (`metrics`), plán bootstrapu (`bootstrap`),
+   percentilové intervaly F1 obou verzí i rozdílu laděná − výchozí
+   (`f1_intervals`) a provenanci. Nejisté značky se do metrik ani bootstrapu
+   nezahrnují. Párový bootstrap losuje celé pacienty 2 000×, s 95% intervalem
+   a seedem 0 podle `config/ext_notes.json`.
+   Soukromá tabulka `resources/mimic/assertion/development.parquet` obsahuje
+   pozice a značky bez textů, výchozí stav ve sloupci `baseline_status`
+   a laděný stav ve sloupci `status`.
 
-Rozbor chyb provádí jen uživatel mimo agenty. Následující dotaz vypisuje text
+   **Před spuštěním měřicí části ověř ladicí agregát:** `baseline` má
+   `yes`/`negated` 66, `no`/`negated` 55 a F1 0,608 (shoda s dfbd8c7);
+   `tuned` má TP 65, FP 30, FN 31 a F1 0,681. Při neshodě měřicí část
+   nespouštěj a nejdřív najdi chybu. Teprve po shodě spusť **jednou**:
+
+   ```bash
+   pixi run --frozen snakemake --cores 1 results/assertion/test.json --config mode=mimic
+   ```
+
+   Pravidla jsou uzavřená a podle části `test` se už nemění.
+   Výsledek na MIMIC-III-Ext-Notes je pouze odhadem pro MIMIC-IV,
+   kde anotace asertace chybí a správnost nelze změřit.
+
+Rozbor chyb na ladicí části provádí jen uživatel mimo agenty. Následující dotaz
+ukazuje chyby laděné verze spolu s výchozím stavem a vypisuje text
 zpráv; jeho výstup nesmí do chatu ani do repa:
 
 ```bash
 pixi run --frozen python -c "
 import duckdb
-duckdb.sql('''SELECT m.label, m.status, substr(n.text, greatest(1, m.start - 100), 220) AS okoli
+duckdb.sql('''SELECT m.label, m.baseline_status, m.status, substr(n.text, greatest(1, m.start - 100), 220) AS okoli
 FROM 'resources/mimic/assertion/development.parquet' m
 JOIN read_csv('resources/mimic/ext-notes/notes.csv') n USING (row_id)
 WHERE m.label <> 'unsure' AND (m.label = 'yes') <> (m.status = 'negated')

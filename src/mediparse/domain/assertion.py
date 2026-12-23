@@ -9,7 +9,7 @@ from enum import StrEnum
 from functools import cached_property
 from typing import TYPE_CHECKING, Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
 from mediparse.domain.extraction_entity import normalized_name
 from mediparse.domain.extraction_scope import NonemptyString
@@ -43,15 +43,29 @@ class Cues(BaseModel):
     after: tuple[NonemptyString, ...]
 
 
+class NegationReach(BaseModel):
+    """Nejvyšší počet slov mezi popřením a zmínkou v části výčtu."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    words: PositiveInt
+    exceptions: dict[NonemptyString, PositiveInt]
+
+
 class AssertionRules(BaseModel):
     """Pravidla ConText (Harkema 2009) vycházející z medspaCy context_rules.json (MIT).
 
     Vyšetření jako „evaluate for“ značí nejistotu. Chybí partneři, „resolved“
     před zmínkou a „prophylaxis“; přibyla ukončení jako „and was“.
+    NegEx (Chapman 2001) používá okno 5 slov. Počítání po částech výčtu
+    bylo vybrané na ladicí části MIMIC-III-Ext-Notes. Dosah „not“ 2 slova
+    byl ověřený jen proti volnému „not“ a spojením z NegEx; jiné hodnoty
+    dosahu „not“ se nezkoušely.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
+    negation_reach: NegationReach | None
     cues: dict[AssertionStatus, Cues]
     negated_prefixes: Annotated[tuple[NonemptyString, ...], Field(min_length=1)]
     negated_suffixes: Annotated[tuple[NonemptyString, ...], Field(min_length=1)]
@@ -82,6 +96,13 @@ class AssertionRules(BaseModel):
                     msg = f"Fráze {phrase!r} má více rolí."
                     raise ValueError(msg)
                 owners[key] = role
+        if self.negation_reach is not None:
+            negated = self.cues.get(AssertionStatus.NEGATED)
+            if negated is None or self.negation_reach.exceptions.keys() - set(
+                negated.before
+            ):
+                msg = "Dosah popření a jeho výjimky vyžadují signály popření před zmínkou."
+                raise ValueError(msg)
         return self
 
 
@@ -90,6 +111,10 @@ _SEGMENT_END = re.compile(
     r"[.!?](?=\s|$)|;|\n[ \t]*(?=\n)|(?<![,\s])[ \t]*\n(?![ \t]*[a-z])"
     r"|\n(?=[ \t]*(?:[-*•#]|\d+[.)]))"
 )
+
+
+# Počítání po částech zachová celý dlouhý výčet popřených příznaků.
+_ENUMERATION_SEPARATOR = re.compile(r",|/|\b(?:and|or)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -103,6 +128,16 @@ class AssertionClassifier:
         return _cue_roles(
             (status, cues.before) for status, cues in self.rules.cues.items()
         )
+
+    @cached_property
+    def _negation_limits(self) -> dict[str, int]:
+        reach = self.rules.negation_reach
+        if reach is None:
+            return {}
+        return {
+            canonical_spelling(phrase): reach.exceptions.get(phrase, reach.words)
+            for phrase in self.rules.cues[AssertionStatus.NEGATED].before
+        }
 
     @cached_property
     def _after(self) -> dict[str, AssertionStatus]:
@@ -189,7 +224,14 @@ class AssertionClassifier:
             after = signals[
                 bisect_left(starts, mention.end) : bisect_right(ends, right)
             ]
-            found = self._cue_statuses(reversed(before), self._before)
+            found = self._cue_statuses(
+                (
+                    signal
+                    for signal in reversed(before)
+                    if self._within_negation_reach(text, signal, mention.start)
+                ),
+                self._before,
+            )
             found.update(self._cue_statuses(after, self._after))
             if self._negated_by_affix(text, mention, left):
                 found.add(AssertionStatus.NEGATED)
@@ -202,6 +244,15 @@ class AssertionClassifier:
                 )
             )
         return tuple(result)
+
+    def _within_negation_reach(
+        self, text: str, signal: re.Match[str], mention_start: int
+    ) -> bool:
+        limit = self._negation_limits.get(canonical_spelling(signal.group()))
+        return limit is None or all(
+            len(re.findall(r"\w+", part)) <= limit
+            for part in _ENUMERATION_SEPARATOR.split(text[signal.end() : mention_start])
+        )
 
     def _cue_statuses(
         self, signals: Iterable[re.Match[str]], roles: Mapping[str, AssertionStatus]

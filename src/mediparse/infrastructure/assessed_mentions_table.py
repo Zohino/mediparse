@@ -21,6 +21,7 @@ SCHEMA = pa.schema([
     pa.field("start", pa.int64(), nullable=False),
     pa.field("end", pa.int64(), nullable=False),
     pa.field("label", pa.string(), nullable=False),
+    pa.field("baseline_status", pa.string(), nullable=False),
     pa.field("status", pa.string(), nullable=False),
 ])
 
@@ -42,6 +43,7 @@ class ParquetAssessedMentions:
                     "start": mention.span.start,
                     "end": mention.span.end,
                     "label": mention.label.value,
+                    "baseline_status": mention.baseline.value,
                     "status": mention.status.value,
                 }
                 for mention in sorted(

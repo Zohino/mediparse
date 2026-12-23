@@ -12,10 +12,11 @@ from mediparse.domain.assertion_evaluation import (
     AssessedMention,
     EvaluationPart,
     NegationLabel,
+    NegationResult,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
     from mediparse.application.ports.experiment import PatientPartitioner, Scorer
     from mediparse.application.ports.provenance import (
@@ -25,7 +26,11 @@ if TYPE_CHECKING:
         ManifestSink,
     )
     from mediparse.domain.assertion import AssertionRules
-    from mediparse.domain.assertion_evaluation import AnnotatedCorpus, AnnotatedNote
+    from mediparse.domain.assertion_evaluation import (
+        AnnotatedCorpus,
+        AnnotatedNote,
+    )
+    from mediparse.domain.bootstrap import BootstrapPlan, PairedIntervals
     from mediparse.domain.identity import SubjectId
     from mediparse.domain.seed import Seed
 
@@ -46,6 +51,20 @@ class AssessedMentionSink(Protocol):
         """Zapíše zmínky bez textů."""
 
 
+class F1Bootstrap(Protocol):
+    """Párový odhad intervalů F1 po pacientech."""
+
+    def intervals(
+        self,
+        subjects: Sequence[SubjectId],
+        truth: Sequence[bool],
+        baseline: Sequence[bool],
+        tuned: Sequence[bool],
+        plan: BootstrapPlan,
+    ) -> PairedIntervals:
+        """Vrátí intervaly obou verzí a jejich párového rozdílu."""
+
+
 @dataclass(frozen=True)
 class AssertionEvaluationRun:
     """Rozdělení pacientů, klasifikace míst a zápis měření."""
@@ -56,6 +75,8 @@ class AssertionEvaluationRun:
     rules: LoadedInput[AssertionRules]
     corpus: AnnotatedNotes
     partitioner: PatientPartitioner
+    bootstrap: F1Bootstrap
+    plan: BootstrapPlan
     scorer: Scorer
     environment: EnvironmentSource
     sink: AssessedMentionSink
@@ -69,15 +90,19 @@ class AssertionEvaluationRun:
         patients = self._patients(corpus.notes)
         notes = tuple(note for note in corpus.notes if note.subject_id in patients)
         mentions = self._assessed(notes, rules.value)
-        counts = {label: dict.fromkeys(AssertionStatus, 0) for label in NegationLabel}
-        truth = []
-        predicted = []
-        for mention in mentions:
-            counts[mention.label][mention.status] += 1
-            if mention.label is not NegationLabel.UNSURE:
-                truth.append(mention.label is NegationLabel.YES)
-                predicted.append(mention.status is AssertionStatus.NEGATED)
-        metrics = self.scorer.decision(truth, predicted)
+        assessed = [
+            mention for mention in mentions if mention.label is not NegationLabel.UNSURE
+        ]
+        truth = [mention.label is NegationLabel.YES for mention in assessed]
+        baseline = [mention.baseline is AssertionStatus.NEGATED for mention in assessed]
+        tuned = [mention.status is AssertionStatus.NEGATED for mention in assessed]
+        intervals = self.bootstrap.intervals(
+            [mention.subject_id for mention in assessed],
+            truth,
+            baseline,
+            tuned,
+            self.plan,
+        )
         self.sink.write(mentions)
         manifest = AssertionEvaluationManifest(
             part=self.part,
@@ -89,17 +114,39 @@ class AssertionEvaluationRun:
             environment=self.environment.capture(),
             notes=len({mention.note_row_id for mention in mentions}),
             patients=len({mention.subject_id for mention in mentions}),
-            counts=counts,
-            negation=metrics,
+            baseline=NegationResult(
+                counts=self._counts(
+                    (mention.label, mention.baseline) for mention in mentions
+                ),
+                metrics=self.scorer.decision(truth, baseline),
+            ),
+            tuned=NegationResult(
+                counts=self._counts(
+                    (mention.label, mention.status) for mention in mentions
+                ),
+                metrics=self.scorer.decision(truth, tuned),
+            ),
+            bootstrap=self.plan,
+            f1_intervals=intervals,
         )
         self.manifest.write(manifest)
         logger.info(
-            "Asertace %s: %d zpráv, %d zmínek, F1 %.6f.",
+            "Asertace %s: %d zpráv, %d zmínek, F1 výchozí %.6f, laděná %.6f.",
             self.part.value,
             manifest.notes,
             len(mentions),
-            metrics.f1,
+            manifest.baseline.metrics.f1,
+            manifest.tuned.metrics.f1,
         )
+
+    @staticmethod
+    def _counts(
+        pairs: Iterable[tuple[NegationLabel, AssertionStatus]],
+    ) -> dict[NegationLabel, dict[AssertionStatus, int]]:
+        counts = {label: dict.fromkeys(AssertionStatus, 0) for label in NegationLabel}
+        for label, status in pairs:
+            counts[label][status] += 1
+        return counts
 
     def _patients(self, notes: Sequence[AnnotatedNote]) -> frozenset[SubjectId]:
         """Vybere pacienty zvolené části podle stratifikace zmínek.
@@ -130,15 +177,28 @@ class AssertionEvaluationRun:
         Returns:
             Klinické značky spojené s určenými stavy.
         """
-        classifier = AssertionClassifier(rules)
+        tuned = AssertionClassifier(rules)
+        baseline = AssertionClassifier(
+            rules.model_copy(update={"negation_reach": None})
+        )
         mentions = []
         for note in notes:
             # Zprávy nemají řádky, proto v nich nelze určit nadpisy oddílů.
-            statuses = classifier.statuses(note.text, tuple(note.labels), ())
+            spans = tuple(note.labels)
             mentions.extend(
-                AssessedMention(note.note_row_id, note.subject_id, span, label, status)
-                for (span, label), status in zip(
-                    note.labels.items(), statuses, strict=True
+                AssessedMention(
+                    note.note_row_id,
+                    note.subject_id,
+                    span,
+                    label,
+                    baseline_status,
+                    status,
+                )
+                for (span, label), baseline_status, status in zip(
+                    note.labels.items(),
+                    baseline.statuses(note.text, spans, ()),
+                    tuned.statuses(note.text, spans, ()),
+                    strict=True,
                 )
             )
         return mentions
