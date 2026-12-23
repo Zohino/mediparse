@@ -66,8 +66,8 @@ Výchozí režim pipeline je `synthetic`; MIMIC se spouští výslovně přes `-
    doplnit jeho cestu do `.dockerignore`, `COPY` v `Containerfile` a `also_copy`
    v `pyproject.toml`, aby toto srovnání běželo i v kontejneru.
 
-7. **Měření asertace.** Po podpisu vlastní smlouvy MIMIC-III-Ext-Notes a po
-   merge S75b spusť v hlavním checkoutu na aktuálním `main` nejdřív ladicí část:
+7. **Měření asertace.** Po podpisu vlastní smlouvy MIMIC-III-Ext-Notes spusť
+   nejdřív ladicí část:
 
    ```bash
    pixi run --frozen snakemake --cores 1 results/assertion/development.json --config mode=mimic
@@ -95,19 +95,9 @@ Výchozí režim pipeline je `synthetic`; MIMIC se spouští výslovně přes `-
    pixi run --frozen snakemake --cores 1 results/assertion/test.json --config mode=mimic
    ```
 
-   Pravidla jsou uzavřená a podle části `test` se už nemění. Oba JSON commitni
-   samostatným PR; konečné F1 a intervaly z `test.json` doplň do
-   `thesis/poznamky.md`. Výsledek na MIMIC-III-Ext-Notes je pouze odhadem pro
-   MIMIC-IV, kde anotace asertace chybí a správnost nelze změřit. Do poznámek
-   pro S78 patří i výhrady z briefu S75b: vývojové F1 je ovlivněné výběrem
-   z 21 variant na ladicí části, sada obsahuje převážně ošetřovatelské zprávy
-   intenzivní péče, málo pacientů s negací, nejasná místa MetaMap a otázku
-   zahrnující i vyléčený stav. Sada nemá zalomené řádky; orientační sonda
-   5 000 zpráv MIMIC-IV před omezením dosahu změnila po spojení dlouhých
-   řádků 1 470 z 401 491 stavů (0,37 %) v 906 zprávách (18,1 %), z toho
-   640 nově popřených (1,5 % původních popření). Odhad chybuje oběma směry
-   a pravidla zalomení se nemění. Do bloku S78 v `checklist.txt` doplň převzetí
-   výhrad ze sekce Pro práci v `thesis/poznamky.md` do kapitoly o extrakci.
+   Pravidla jsou uzavřená a podle části `test` se už nemění.
+   Výsledek na MIMIC-III-Ext-Notes je pouze odhadem pro MIMIC-IV,
+   kde anotace asertace chybí a správnost nelze změřit.
 
 Rozbor chyb na ladicí části provádí jen uživatel mimo agenty. Následující dotaz
 ukazuje chyby laděné verze spolu s výchozím stavem a vypisuje text
