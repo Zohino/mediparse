@@ -153,7 +153,7 @@ def rewrite_diagnosis_variants(text: str, variants: Mapping[str, str]) -> str:
     for _ in range(2):
         # Převod až po rozdělení chrání okraj varianty před İ.lower() == i + U+0307.
         words = {word.lower() for word in _WORD.findall(text)}
-        # ASCII okraje zaručují celá slova tvaru v textu; o shodě rozhodne až vzor.
+        # ASCII okraje zaručují celá slova tvaru v textu; o přepisu rozhodne až vzor.
         present = [key for key in canonical if words.issuperset(_form_words(key))]
         if not present:
             break
