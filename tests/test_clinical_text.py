@@ -556,6 +556,7 @@ def test_normalization_rejects_composed_replacement_chains(
         {"xx": "bb", "aa bb cc": "dd", "dd ee": "ff"},
         {"xx": "A-FIB", "prefix a fib suffix": "dd", "dd ee": "ff"},
         {"xx": "A1_B2", "prefix a1_b2 suffix": "dd", "dd ee": "ff"},
+        {"aa": "b 2", "2 c": "d _", "_ e": "f"},
     ],
     ids=[
         "suffix-prefix",
@@ -566,6 +567,7 @@ def test_normalization_rejects_composed_replacement_chains(
         "inner-words",
         "hyphen-case",
         "ascii-word",
+        "digit-and-underscore-words",
     ],
 )
 def test_normalization_rejects_chains_across_word_overlaps(
