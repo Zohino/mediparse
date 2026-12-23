@@ -18,6 +18,7 @@ from mediparse.infrastructure.diagnosis_candidates_file import (
     load_diagnosis_variants,
     load_text_normalization,
 )
+from mediparse.infrastructure.ext_notes import load_ext_notes_config
 from mediparse.infrastructure.extraction_config import (
     load_entity_selection,
     load_extraction_categories,
@@ -49,6 +50,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG_LOADERS = (
+    pytest.param("ext_notes.json", load_ext_notes_config, id="ext-notes"),
     pytest.param("assertion_rules.json", load_assertion_rules, id="assertion-rules"),
     pytest.param(
         "diagnosis_candidates.json",
