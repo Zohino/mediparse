@@ -34,6 +34,8 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
+# Vzory jsou opsané, ne importované: nezávisle zachycují chování, na kterém se učily
+# uložené modely, i když se produkční implementace změní.
 def _reference_preprocessor(
     text: str, acronyms: Mapping[str, str], variants: Mapping[str, str]
 ) -> str:
