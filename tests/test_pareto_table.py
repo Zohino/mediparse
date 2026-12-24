@@ -910,8 +910,12 @@ def other_row() -> ParetoRow:
         evaluated=replace(
             evaluated,
             manifest=FixedInput(
-                evaluated.manifest.read().value.model_copy(update={"row_id": "other"})
+                evaluated.manifest.read().value.model_copy(
+                    update={"row_id": "other", "metrics_sha256": "9" * 64}
+                ),
+                sha256="8" * 64,
             ),
+            metrics_file=FixedArtifact(digest="9" * 64),
             metrics=Mock(
                 read=Mock(
                     return_value=tuple(
@@ -1050,6 +1054,32 @@ def test_incremental_cost_independent_of_training(
     step = replace(step, rows=tuple(reversed(rows)) if reverse else tuple(rows))
     step.run()
     (comparison,) = cast("Mock", step.comparison_sink).write.call_args.args[0]
+    baseline, row = (item.evaluated for item in step.rows)
+    evaluation = row.manifest.read()
+    reference = baseline.manifest.read()
+    assert (comparison.row_id, comparison.baseline_row_id) == (
+        ("other", "smoketest") if reverse else ("smoketest", "other")
+    )
+    assert {
+        field: getattr(comparison, field)
+        for field in (
+            "evaluation_manifest_sha256",
+            "metrics_sha256",
+            "baseline_evaluation_manifest_sha256",
+            "baseline_metrics_sha256",
+            "dataset_sha256",
+            "split_sha256",
+            "cost_model_sha256",
+        )
+    } == {
+        "evaluation_manifest_sha256": evaluation.sha256,
+        "metrics_sha256": row.metrics_file.sha256(),
+        "baseline_evaluation_manifest_sha256": reference.sha256,
+        "baseline_metrics_sha256": baseline.metrics_file.sha256(),
+        "dataset_sha256": evaluation.value.dataset_sha256,
+        "split_sha256": evaluation.value.split_sha256,
+        "cost_model_sha256": step.cost_model.read().sha256,
+    }
     assert comparison.inference_cost_czk_per_note_difference == pytest.approx(
         -7.777778e-8 if reverse else 7.777778e-8
     )
