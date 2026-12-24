@@ -13,8 +13,16 @@ import pyarrow.parquet as pq
 from mediparse.entrypoints.entity_extraction import EntityExtractionPaths, run
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.note_texts_parquet import NoteTextTable
-from tests.support import REPOSITORY, fixed_revision
-from tests.test_note_slots import EXPECTED, TEXT
+from tests.note_slots_support import EXPECTED, TEXT
+from tests.support import (
+    REPOSITORY_ASSERTION_RULES,
+    REPOSITORY_DIAGNOSIS_CANDIDATES,
+    REPOSITORY_ENTITY_SELECTION,
+    REPOSITORY_EXTRACTION_CATEGORIES,
+    REPOSITORY_EXTRACTION_TERMS,
+    REPOSITORY_SECTION_HEADERS,
+    fixed_revision,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -26,12 +34,12 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
     """Tabulka i nulové součty a otisky souhlasí s orákulem T3."""
     paths = EntityExtractionPaths(
         cohort=tmp_path / "cohort.parquet",
-        terms=REPOSITORY / "config/extraction_terms.json",
-        candidates=REPOSITORY / "config/diagnosis_candidates.json",
-        lexicon=REPOSITORY / "config/section_headers.json",
-        categories=REPOSITORY / "config/extraction_categories.json",
-        selection=REPOSITORY / "config/extraction_entities.json",
-        assertion=REPOSITORY / "config/assertion_rules.json",
+        terms=REPOSITORY_EXTRACTION_TERMS,
+        candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+        lexicon=REPOSITORY_SECTION_HEADERS,
+        categories=REPOSITORY_EXTRACTION_CATEGORIES,
+        selection=REPOSITORY_ENTITY_SELECTION,
+        assertion=REPOSITORY_ASSERTION_RULES,
         slots=tmp_path / "slots.parquet",
         manifest=tmp_path / "manifest.json",
     )

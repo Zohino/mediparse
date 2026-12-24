@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -20,46 +20,16 @@ from mediparse.infrastructure.extraction_config import (
     load_entity_selection,
     load_extraction_categories,
 )
+from tests.note_slots_support import EXPECTED, TEXT
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import (
-    REPOSITORY,
     REPOSITORY_ASSERTION_RULES,
+    REPOSITORY_ENTITY_SELECTION,
     REPOSITORY_EXTRACTION_CATEGORIES,
 )
 
 if TYPE_CHECKING:
     from mediparse.domain.gazetteer import Gazetteer
-
-TEXT: Final = """Allergies:
-aspirin
-
-Attending: ___
-
-History of Present Illness:
-Patient with diabetes. No pneumonia. Possible atrial fibrillation. Possible COPD.
-
-Family History:
-Father had sepsis.
-
-Medications on Admission:
-1. aspirin
-2. magnesium citrate
-
-Brief Hospital Course:
-COPD was treated. Sepsis resolved with antibiotics. Return for chest pain. He received heparin and magnesium citrate. He was intubated. Possible diabetes. No COPD.
-"""
-EXPECTED: Final = [
-    ("allergies", "drugs", "aspirin", "affirmed", True),
-    ("diagnoses", "diagnoses", "atrial_fibrillation", "uncertain", True),
-    ("diagnoses", "diagnoses", "copd", "affirmed", True),
-    ("diagnoses", "diagnoses", "diabetes", "affirmed", True),
-    ("diagnoses", "diagnoses", "sepsis", "affirmed", False),
-    ("home_medications", "drugs", "aspirin", "affirmed", True),
-    ("home_medications", "drugs", "magnesium citrate", "affirmed", True),
-    ("hospital_medications", "drugs", "heparin", "affirmed", True),
-    ("hospital_medications", "drugs", "magnesium citrate", "affirmed", False),
-    ("procedures", "procedures", "216", "affirmed", True),
-]
 
 
 def slot_rules(gazetteer: Gazetteer) -> SlotRules:
@@ -74,7 +44,7 @@ def slot_rules(gazetteer: Gazetteer) -> SlotRules:
         categories=load_extraction_categories(
             REPOSITORY_EXTRACTION_CATEGORIES, REPOSITORY_LEXICON
         ),
-        selection=load_entity_selection(REPOSITORY / "config/extraction_entities.json"),
+        selection=load_entity_selection(REPOSITORY_ENTITY_SELECTION),
         assertion=load_assertion_rules(REPOSITORY_ASSERTION_RULES),
     )
 
