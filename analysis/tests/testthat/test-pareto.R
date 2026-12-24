@@ -179,9 +179,6 @@ test_that("graf odmítne víc řádků než dostupných tvarů", {
   expect_error(row_shapes(paste0("synthetic-", 1:8)), "řádků je 8")
 })
 
-
-
-
 test_that("doplňkové CPU zachová tvary všech hlavních řádků", {
   main <- c("d", "b", "a", "c")
   shapes <- row_shapes(c(main, "b (CPU)"))
