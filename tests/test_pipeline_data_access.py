@@ -18,6 +18,7 @@ import pytest
 from mediparse.entrypoints import (
     assertion_evaluation,
     cohort,
+    entity_extraction,
     extraction_reference,
     mimic_parquet,
     model_evaluation,
@@ -114,6 +115,22 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 icd=REPOSITORY / "resources/icd",
                 reference=root / "extraction-reference.parquet",
                 manifest=root / "extraction_reference/manifest.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
+        "entity_extraction": partial(
+            entity_extraction.run,
+            paths=entity_extraction.EntityExtractionPaths(
+                cohort=notes,
+                terms=REPOSITORY_EXTRACTION_TERMS,
+                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+                lexicon=REPOSITORY / "config/section_headers.json",
+                categories=REPOSITORY / "config/extraction_categories.json",
+                selection=REPOSITORY / "config/extraction_entities.json",
+                assertion=REPOSITORY / "config/assertion_rules.json",
+                slots=root / "entity-extraction-rules.parquet",
+                manifest=root / "entity_extraction/rules.json",
             ),
             revision=fixed_revision,
             environ=environ,
@@ -326,6 +343,7 @@ GUARD_CASES: Final = {
     "extraction_reference": _GuardCase(
         ("cohort", "discharge", "diagnoses", "procedures", "prescriptions"), native=True
     ),
+    "entity_extraction": _GuardCase(("cohort",)),
     "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),
     "lemmatize_shard": _GuardCase(("cohort",)),
