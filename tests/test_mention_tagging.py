@@ -121,12 +121,17 @@ def test_shards_and_assembly(tmp_path: Path) -> None:
     assert not missing.exists()
 
 
-def test_stanza_revision_mismatch_refused() -> None:
-    """Jiná revize děliče a Stanzy se odmítne při načtení configu."""
+@pytest.mark.parametrize(
+    "update",
+    [{"revision": "b" * 40}, {"model": "synthetic/other"}],
+    ids=["revision", "model"],
+)
+def test_stanza_model_or_revision_mismatch_refused(update: dict[str, str]) -> None:
+    """Jiný model nebo revize děliče a Stanzy se odmítne."""
     with pytest.raises(ValidationError, match="stejný model a revizi"):
         NerConfig(
             sentences=SENTENCES,
-            models={"stanza-i2b2": MODEL.model_copy(update={"revision": "b" * 40})},
+            models={"stanza-i2b2": MODEL.model_copy(update=update)},
         )
 
 
