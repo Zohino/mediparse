@@ -44,12 +44,16 @@ modelu a na konci vypíše tabulku metrik a ukázku predikce.
   predikce a predikce uloženého modelu (`inference.parquet`), referenční tabulka
   extrakce (`extraction-reference.parquet`) a její manifest
   (`extraction_reference/manifest.json`), entity z textu
-  (`entity-extraction-rules.parquet`) a jejich součty s provenance
-  (`entity_extraction/rules.json`);
+  (`entity-extraction-{method}.parquet`) a jejich součty s provenance
+  (`entity_extraction/{method}.json`), kde `method` je `rules`, `stanza-i2b2`
+  nebo `clinical-mobilebert`; modely navíc zapisují soukromé úseky
+  `ner-mentions-{model}.parquet` a veřejné manifesty
+  `entity_extraction/mentions/{model}.json` (smoketest spouští jen pravidla);
   `cohort/` obsahuje manifest kohorty a `experiment/` metriky, run manifest,
   manifest evaluace, náklady a benchmarky
 - `logs/smoketest/`: log generování syntetiky a logy kroků v `cohort/`,
-  `extraction_reference/`, `entity_extraction/` (`rules.log`) a `experiment/`
+  `extraction_reference/`, `entity_extraction/` (`{method}.log` a modelové díly
+  v `mentions/`) a `experiment/`
 
 ### Testy
 
