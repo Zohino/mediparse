@@ -82,7 +82,9 @@ def load_transformer(model: NerModel, sentences: SentenceSplitter) -> Transforme
                 tokenizer=directory,
                 aggregation_strategy="first",
                 stride=64,
-                batch_size=256,
+                # Dávka se doplňuje na nejdelší větu, i výčet bez teček;
+                # dva procesy sdílejí 6 GB karty, proto omezujeme výplň.
+                batch_size=128,
                 device=0,
                 dtype=torch.float32,
             ),

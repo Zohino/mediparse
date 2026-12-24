@@ -112,7 +112,9 @@ def load_stanza(
                 allow_unknown_language=True,
                 resources_filepath=str(resources),
                 device="cuda",
-                ner_batch_size=256,
+                # Dávka se doplňuje na nejdelší větu, i výčet bez teček;
+                # dva procesy sdílejí 6 GB karty, proto omezujeme výplň.
+                ner_batch_size=32,
                 logging_level="ERROR",
                 **{key: str(directory / value) for key, value in files.items()},
             )
