@@ -291,3 +291,27 @@ def test_links_accumulate_across_notes(tmp_path: Path) -> None:
         "test": {"linked": 0, "unlinked": 1},
         "treatment": {"linked": 0, "unlinked": 0},
     }
+
+
+@pytest.mark.parametrize(
+    ("span", "expected"),
+    [
+        (MentionSpan(0, 10), ExitCode.REFUSED),
+        (MentionSpan(5, 5), ExitCode.REFUSED),
+        (MentionSpan(0, 9), ExitCode.OK),
+    ],
+)
+def test_model_mention_boundaries(
+    tmp_path: Path, span: MentionSpan, expected: ExitCode
+) -> None:
+    """Devět znaků pneumonie přijme koncovou hranici a odmítne přesah i prázdno."""
+    paths = _model_paths(
+        tmp_path,
+        [("synthetic-note-a", "pneumonia")],
+        [
+            NoteMentions(
+                "synthetic-note-a", (ModelMention(span, MentionType.PROBLEM),)
+            ),
+        ],
+    )
+    assert run(paths=paths, environ={}, revision=fixed_revision) is expected
