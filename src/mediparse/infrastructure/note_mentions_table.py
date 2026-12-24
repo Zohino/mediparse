@@ -65,18 +65,12 @@ class ParquetNoteMentions:
                     yield _note(row)
         except InvalidInputError:
             raise
-        except (TypeError, ValueError, OSError, pa.ArrowException):
+        except (ValueError, OSError, pa.ArrowException):
             msg = "Tabulka nálezů obsahuje neplatné hodnoty."
             raise InvalidInputError(msg) from None
 
 
 def _note(row: dict) -> NoteMentions:
-    if row["note_id"] is None or any(
-        row[key] is None or any(value is None for value in row[key])
-        for key in ("starts", "ends", "types")
-    ):
-        msg = "Tabulka nálezů obsahuje NULL."
-        raise InvalidInputError(msg)
     return NoteMentions(
         row["note_id"],
         tuple(

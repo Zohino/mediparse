@@ -1,11 +1,14 @@
 """Načtení připnutých modelů označování a manifestu nálezů."""
 
-from pathlib import Path
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from mediparse.domain.model_mentions import NerConfig
 from mediparse.infrastructure.input_file import parse_config_file
 
-NER_MODELS_PATH = Path("config/ner_models.json")
+if TYPE_CHECKING:
+    from pathlib import Path
 
 
 def load_ner_config(path: Path) -> NerConfig:

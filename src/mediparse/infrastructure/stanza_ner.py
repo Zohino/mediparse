@@ -40,7 +40,6 @@ def _sentence_spans(doc: Document) -> list[MentionSpan]:
     return [
         MentionSpan(sentence.tokens[0].start_char, sentence.tokens[-1].end_char)
         for sentence in doc.sentences
-        if sentence.tokens
     ]
 
 
