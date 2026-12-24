@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from mediparse.domain.assertion import AssertionClassifier, AssertionStatus
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
-from mediparse.domain.extraction_entity import Entity
+from mediparse.domain.extraction_entity import Entity, entity_names
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_sections import section_at, section_spans
@@ -61,7 +61,7 @@ class SlotRules:
             msg = f"Rodinné oddíly jsou mimo lexikon: {', '.join(sorted(missing))}."
             raise InvalidInputError(msg)
         if unknown := self._selected - self.gazetteer.entities:
-            msg = f"Vybrané entity jsou mimo slovník: {', '.join(entity.key for entity in sorted(unknown))}."
+            msg = f"Vybrané entity jsou mimo slovník: {entity_names(unknown)}."
             raise InvalidInputError(msg)
 
     @cached_property

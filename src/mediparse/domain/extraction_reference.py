@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict
 from mediparse.domain.digest import Sha256
 from mediparse.domain.drug_name import drug_name_forms
 from mediparse.domain.environment import Environment
-from mediparse.domain.extraction_entity import Entity, normalized_name
+from mediparse.domain.extraction_entity import Entity, entity_names, normalized_name
 from mediparse.domain.extraction_scope import EntityClass, ReferenceTable
 from mediparse.domain.icd import EntityPrefixes, IcdCode, IcdVersion, RawCode
 from mediparse.domain.inputs import InvalidInputError
@@ -61,11 +61,8 @@ class ReferenceRules:
         covered.update(
             Entity(EntityClass.DRUGS, key) for key in self.drug_names.values()
         )
-        if missing := sorted(self.candidates - covered):
-            names = ", ".join(
-                f"{entity.entity_class.value}/{entity.key}" for entity in missing
-            )
-            msg = f"Kandidáti reference nemají kód nebo název léku: {names}."
+        if missing := self.candidates - covered:
+            msg = f"Kandidáti reference nemají kód nebo název léku: {entity_names(missing)}."
             raise InvalidInputError(msg)
 
     @cached_property

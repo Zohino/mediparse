@@ -6,6 +6,8 @@ import re
 from typing import TYPE_CHECKING, Final, NamedTuple
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from mediparse.domain.extraction_scope import EntityClass
 
 
@@ -27,3 +29,14 @@ def normalized_name(name: str) -> str:
         Název s malými písmeny a sjednocenými mezerami.
     """
     return re.sub(BLANKS, " ", name).strip().lower()
+
+
+def entity_names(entities: Iterable[Entity]) -> str:
+    """Pojmenuje entity jednoznačně včetně třídy.
+
+    Returns:
+        Seřazené dvojice třída/klíč oddělené čárkou.
+    """
+    return ", ".join(
+        sorted(f"{entity.entity_class}/{entity.key}" for entity in entities)
+    )

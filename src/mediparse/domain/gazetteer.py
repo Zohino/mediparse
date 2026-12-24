@@ -8,12 +8,12 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import TYPE_CHECKING
 
-from mediparse.domain.extraction_entity import normalized_name
+from mediparse.domain.extraction_entity import entity_names, normalized_name
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.term_spelling import canonical_spelling
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Mapping
 
     from mediparse.domain.extraction_entity import Entity
 
@@ -36,13 +36,15 @@ class Gazetteer:
             if term != normalized_name(term) or not re.fullmatch(
                 r"[a-z0-9](?:.*[a-z0-9])?", term
             ):
-                msg = f"Fráze {term!r} entit {_entity_names(entities)} nemá normalizovaný tvar s okraji slov."
+                msg = f"Fráze {term!r} entit {entity_names(entities)} nemá normalizovaný tvar s okraji slov."
                 raise InvalidInputError(msg)
         for term, entities in self.acronyms.items():
             if term == term.lower() or not re.fullmatch(
                 r"[A-Za-z0-9](?:\S*[A-Za-z0-9])?", term
             ):
-                msg = f"Zkratka {term!r} entit {_entity_names(entities)} nemá platný tvar."
+                msg = (
+                    f"Zkratka {term!r} entit {entity_names(entities)} nemá platný tvar."
+                )
                 raise InvalidInputError(msg)
         owners: dict[str, set[Entity]] = defaultdict(set)
         for terms in (self.phrases, self.acronyms):
@@ -52,7 +54,7 @@ class Gazetteer:
                 if len(term_owners) != len({
                     entity.entity_class.reference for entity in term_owners
                 }):
-                    msg = f"Výraz {term!r} patří více entitám téže referenční tabulky: {_entity_names(term_owners)}."
+                    msg = f"Výraz {term!r} patří více entitám téže referenční tabulky: {entity_names(term_owners)}."
                     raise InvalidInputError(msg)
 
     @cached_property
@@ -80,9 +82,3 @@ class Gazetteer:
             Kandidáti dostupní alespoň jedním výrazem.
         """
         return frozenset().union(*self.phrases.values(), *self.acronyms.values())
-
-
-def _entity_names(entities: Iterable[Entity]) -> str:
-    return ", ".join(
-        sorted(f"{entity.entity_class}/{entity.key}" for entity in entities)
-    )
