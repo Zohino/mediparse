@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pyarrow as pa
@@ -41,9 +42,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
-def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    """Tabulka i nulové součty a otisky souhlasí s orákulem T3."""
-    paths = EntityExtractionPaths(
+def _paths(tmp_path: Path) -> EntityExtractionPaths:
+    return EntityExtractionPaths(
         cohort=tmp_path / "cohort.parquet",
         terms=REPOSITORY_EXTRACTION_TERMS,
         candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
@@ -54,6 +54,11 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
         slots=tmp_path / "slots.parquet",
         manifest=tmp_path / "manifest.json",
     )
+
+
+def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """Tabulka i nulové součty a otisky souhlasí s orákulem T3."""
+    paths = _paths(tmp_path)
     NoteTextTable(paths.cohort).write([
         ("synthetic-note-a", TEXT),
         ("synthetic-note-b", "No pneumonia."),
@@ -124,16 +129,8 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
 def _model_paths(
     tmp_path: Path, texts: list[tuple[str, str]], tagged: list[NoteMentions]
 ) -> EntityExtractionPaths:
-    paths = EntityExtractionPaths(
-        cohort=tmp_path / "cohort.parquet",
-        terms=REPOSITORY_EXTRACTION_TERMS,
-        candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-        lexicon=REPOSITORY_SECTION_HEADERS,
-        categories=REPOSITORY_EXTRACTION_CATEGORIES,
-        selection=REPOSITORY_ENTITY_SELECTION,
-        assertion=REPOSITORY_ASSERTION_RULES,
-        slots=tmp_path / "slots.parquet",
-        manifest=tmp_path / "manifest.json",
+    paths = replace(
+        _paths(tmp_path),
         mentions=tmp_path / "mentions.parquet",
         mentions_manifest=tmp_path / "mentions.json",
     )
@@ -196,9 +193,10 @@ def test_extraction_from_model_mentions(tmp_path: Path) -> None:
         tuple(row.values())[1:] for row in pq.read_table(paths.slots).to_pylist()
     ] == [("diagnoses", "diagnoses", "diabetes", "affirmed", True)]
     assert paths.mentions is not None
-    assert json.loads(paths.manifest.read_text(encoding="utf-8"))[
-        "mentions_sha256"
-    ] == file_sha256(paths.mentions)
+    assert (
+        json.loads(paths.manifest.read_text(encoding="utf-8"))["mentions_sha256"]
+        == hashlib.sha256(paths.mentions.read_bytes()).hexdigest()
+    )
 
 
 @pytest.mark.parametrize(
