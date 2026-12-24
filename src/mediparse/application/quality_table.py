@@ -104,29 +104,14 @@ class QualityTable:
             evaluated.manifest.value.row_id: _patient_outcomes(row.predictions, labels)
             for row, evaluated in zip(self.rows, verified, strict=True)
         }
-        populations = [
-            {subject: (item.fold, item.notes) for subject, item in row.items()}
-            for row in outcomes.values()
-        ]
-        if any(population != populations[0] for population in populations[1:]):
-            msg = "Řádky mají různé pacienty, foldy nebo počty zpráv."
-            raise InvalidInputError(msg)
+        _ensure_same_patients(outcomes)
         plan = self.plan.read()
         pairs = compared_pairs(tuple(outcomes))
         estimates = self.bootstrap.estimates(outcomes, pairs, plan.value)
         by_id = {row.manifest.value.row_id: row for row in verified}
         records = []
         for row, values in zip(verified, estimates.rows, strict=True):
-            expected = {
-                record.metrics.diagnosis: record.metrics.decision.f1
-                for record in row.records
-            }
-            for value in values:
-                if value.diagnosis is not None and not isclose(
-                    value.estimate, expected[value.diagnosis], abs_tol=1e-9
-                ):
-                    msg = "Bodový odhad F1 neodpovídá ověřeným metrikám."
-                    raise InvalidInputError(msg)
+            _ensure_verified_f1(row, values)
             records.extend(_records(row, None, values))
         for (baseline, row_id), values in zip(
             pairs, estimates.differences, strict=True
@@ -149,6 +134,30 @@ class QualityTable:
         )
         logger.info("Zapsána tabulka kvality: %d agregátů.", len(records))
         return tuple(records)
+
+
+def _ensure_same_patients(
+    rows: Mapping[RowId, Mapping[SubjectId, PatientOutcome]],
+) -> None:
+    reference = None
+    for row in rows.values():
+        population = {subject: (item.fold, item.notes) for subject, item in row.items()}
+        if reference is not None and population != reference:
+            msg = "Řádky mají různé pacienty, foldy nebo počty zpráv."
+            raise InvalidInputError(msg)
+        reference = population
+
+
+def _ensure_verified_f1(row: VerifiedRow, values: Sequence[QualityEstimate]) -> None:
+    expected = {
+        record.metrics.diagnosis: record.metrics.decision.f1 for record in row.records
+    }
+    for value in values:
+        if value.diagnosis is not None and not isclose(
+            value.estimate, expected[value.diagnosis], abs_tol=1e-9
+        ):
+            msg = "Bodový odhad F1 neodpovídá ověřeným metrikám."
+            raise InvalidInputError(msg)
 
 
 def _verify_predictions(
