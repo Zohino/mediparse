@@ -51,7 +51,7 @@ class ParquetNoteMentions:
             raise InvalidInputError(msg) from None
 
     def read(self) -> Iterator[NoteMentions]:
-        """Načte záznamy se schématem a shodnou délkou seznamů.
+        """Načte záznamy se schématem a stejnou délkou seznamů.
 
         Yields:
             Zprávy v pořadí souboru.

@@ -96,6 +96,8 @@ def run(
     )
     gazetteer = load_gazetteer(paths.terms, paths.candidates)
     lexicon = load_section_lexicon(paths.lexicon)
+    texts = ParquetNoteTexts(paths.cohort)
+    search = GazetteerSearch(gazetteer)
     EntityExtractionRun(
         rules=SlotRules(
             gazetteer=gazetteer,
@@ -104,12 +106,12 @@ def run(
             selection=load_entity_selection(paths.selection),
             assertion=load_assertion_rules(paths.assertion),
         ),
-        source=RuleMentions(ParquetNoteTexts(paths.cohort), GazetteerSearch(gazetteer))
+        source=RuleMentions(texts, search)
         if paths.mentions is None
         else LinkedModelMentions(
-            ParquetNoteTexts(paths.cohort),
+            texts,
             ParquetNoteMentions(paths.mentions),
-            GazetteerSearch(gazetteer),
+            search,
         ),
         tagging=LoadedFile(
             paths.mentions_manifest,

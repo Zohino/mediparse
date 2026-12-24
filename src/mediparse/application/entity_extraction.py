@@ -161,6 +161,10 @@ class EntityExtractionRun:
                     yield slot
 
         self.sink.write(records())
+        link_counts = {
+            kind: LinkCounts(linked=values[0], unlinked=values[1])
+            for kind, values in links.items()
+        }
         self.manifest.write(
             SlotManifest(
                 slots_sha256=self.slots.sha256(),
@@ -170,10 +174,7 @@ class EntityExtractionRun:
                 notes=notes,
                 counts=counts,
                 mentions_sha256=mentions,
-                links={
-                    kind: LinkCounts(linked=values[0], unlinked=values[1])
-                    for kind, values in links.items()
-                },
+                links=link_counts,
             )
         )
         logger.info(
@@ -186,4 +187,4 @@ class EntityExtractionRun:
             ),
         )
 
-        logger.info("Převod úseků modelu: %s.", links)
+        logger.info("Převod úseků modelu: %s.", link_counts)

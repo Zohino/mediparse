@@ -200,14 +200,14 @@ def model_errors(subject: str) -> Generator[None]:
     except InvalidInputError:
         raise
     except (OSError, ValueError) as error:
-        raise InvalidInputError(_model_failure(subject, error)) from None
+        raise InvalidInputError(_model_error_message(subject, error)) from None
     except RuntimeError as error:
         import torch
 
         if not isinstance(error, torch.OutOfMemoryError):
             raise
-        raise InvalidInputError(_model_failure(subject, error)) from None
+        raise InvalidInputError(_model_error_message(subject, error)) from None
 
 
-def _model_failure(subject: str, error: Exception) -> str:
+def _model_error_message(subject: str, error: Exception) -> str:
     return f"{subject} nelze načíst nebo použít: {type(error).__name__}."
