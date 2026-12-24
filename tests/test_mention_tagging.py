@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -184,3 +185,31 @@ def test_assembly_entrypoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
         ),
         "synthetic-version",
     )
+
+
+@pytest.mark.parametrize(
+    ("target", "update", "message"),
+    [
+        ("model", {"package": None}, "Balíček musí být neprázdný"),
+        ("model", {"package": ""}, "Balíček musí být neprázdný"),
+        ("model", {"library": "transformers"}, "Balíček musí být neprázdný"),
+        (
+            "sentences",
+            {"library": "transformers", "package": None},
+            "Dělič vět musí používat",
+        ),
+    ],
+)
+def test_invalid_ner_library_or_package_refused(
+    target: str, update: dict[str, str | None], message: str
+) -> None:
+    """Chybná knihovna či balíček se odmítne ještě před načítáním vah."""
+    config = NerConfig(sentences=SENTENCES, models={"stanza-i2b2": MODEL}).model_dump(
+        mode="json"
+    )
+    if target == "model":
+        config["models"]["stanza-i2b2"].update(update)
+    else:
+        config["sentences"].update(update)
+    with pytest.raises(ValidationError, match=message):
+        NerConfig.model_validate_json(json.dumps(config))

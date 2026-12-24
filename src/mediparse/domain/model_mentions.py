@@ -46,6 +46,15 @@ class NerModel(BaseModel):
     revision: CommitSha
     package: str | None = None
 
+    @model_validator(mode="after")
+    def _package_matches_library(self) -> Self:
+        if (self.library == "stanza" and not self.package) or (
+            self.library == "transformers" and self.package is not None
+        ):
+            msg = "Balíček musí být neprázdný právě pro knihovnu stanza."
+            raise ValueError(msg)
+        return self
+
 
 class NerConfig(BaseModel):
     """Společný dělič vět a modely označování."""
@@ -57,6 +66,9 @@ class NerConfig(BaseModel):
 
     @model_validator(mode="after")
     def _same_stanza_snapshot(self) -> Self:
+        if self.sentences.library != "stanza":
+            msg = "Dělič vět musí používat knihovnu stanza."
+            raise ValueError(msg)
         for model in self.models.values():
             if model.library == "stanza" and (
                 model.model != self.sentences.model
