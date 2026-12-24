@@ -106,23 +106,17 @@ class PatientQualityBootstrap:
         row_ids = list(rows)
         first = next(iter(rows.values()))
         subjects = sorted(first)
-        counts = np.asarray(
-            [
-                [
-                    [
-                        (
-                            row[subject].counts[diagnosis].true_positives,
-                            row[subject].counts[diagnosis].false_positives,
-                            row[subject].counts[diagnosis].false_negatives,
-                        )
-                        for diagnosis in Diagnosis
-                    ]
-                    for row in rows.values()
+        counts = np.empty((len(subjects), len(rows), len(Diagnosis), 3), dtype=np.int64)
+        for row_index, row in enumerate(rows.values()):
+            for patient_index, subject in enumerate(subjects):
+                counts[patient_index, row_index] = [
+                    (
+                        row[subject].counts[diagnosis].true_positives,
+                        row[subject].counts[diagnosis].false_positives,
+                        row[subject].counts[diagnosis].false_negatives,
+                    )
+                    for diagnosis in Diagnosis
                 ]
-                for subject in subjects
-            ],
-            dtype=np.int64,
-        )
         packed = np.column_stack((
             counts.reshape(len(subjects), -1),
             [first[subject].notes for subject in subjects],

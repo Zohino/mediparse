@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import fields, replace
+from itertools import chain, product
 from typing import TYPE_CHECKING, cast, get_args, get_type_hints
 from unittest.mock import Mock
 
@@ -34,19 +35,23 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
     Returns:
         Use case s paměťovými zdroji a syntetické zprávy.
     """
-    notes = [
-        InputNote(
-            f"{subject}-DS-{number}",
-            subject,
-            Language.EN,
-            "Synthetic note.",
-            frozenset(
-                d for index, d in enumerate(Diagnosis) if (number + subject + index) % 2
-            ),
-        )
-        for subject in (1, 2, 3)
-        for number in range(1, subject + 1)
-    ]
+    notes = []
+    for subject in (1, 2, 3):
+        for number in range(1, subject + 1):
+            labels = frozenset(
+                diagnosis
+                for index, diagnosis in enumerate(Diagnosis)
+                if (number + subject + index) % 2
+            )
+            notes.append(
+                InputNote(
+                    f"{subject}-DS-{number}",
+                    subject,
+                    Language.EN,
+                    "Synthetic note.",
+                    labels,
+                )
+            )
     rows = []
     for row_index, row_id in enumerate(("a", "b")):
         predictions = [
@@ -59,51 +64,40 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
                 (index + row_index) % 3 != 0,
                 0.5,
             )
-            for index, note in enumerate(notes)
-            for diagnosis in Diagnosis
+            for (index, note), diagnosis in product(enumerate(notes), Diagnosis)
         ]
-        metrics = tuple(
-            replace(
-                METRIC_ROWS[0],
-                row_id=row_id,
-                diagnosis=diagnosis,
-                decision=replace(
-                    METRIC_ROWS[0].decision,
-                    f1=float(
-                        f1_score(
-                            [diagnosis in note.labels for note in notes],
-                            [
-                                p.predicted
-                                for p in predictions
-                                if p.diagnosis is diagnosis
-                            ],
-                        )
+        metrics = []
+        for diagnosis in Diagnosis:
+            truth = [diagnosis in note.labels for note in notes]
+            predicted = [p.predicted for p in predictions if p.diagnosis is diagnosis]
+            metrics.append(
+                replace(
+                    METRIC_ROWS[0],
+                    row_id=row_id,
+                    diagnosis=diagnosis,
+                    decision=replace(
+                        METRIC_ROWS[0].decision, f1=float(f1_score(truth, predicted))
                     ),
-                ),
+                )
             )
-            for diagnosis in Diagnosis
-        )
         manifest = evaluation_manifest().model_copy(update={"row_id": row_id})
+        files = []
+        for fold in manifest.folds:
+            fold_predictions = tuple(p for p in predictions if p.fold == fold.fold)
+            files.append(
+                PredictionFile(
+                    Mock(read=Mock(return_value=fold_predictions)),
+                    FixedArtifact(digest=fold.predictions_sha256),
+                )
+            )
         rows.append(
             QualityRow(
                 EvaluatedRow(
                     FixedInput(manifest),
-                    Mock(read=Mock(return_value=metrics)),
+                    Mock(read=Mock(return_value=tuple(metrics))),
                     FixedArtifact(digest=manifest.metrics_sha256),
                 ),
-                tuple(
-                    PredictionFile(
-                        Mock(
-                            read=Mock(
-                                return_value=tuple(
-                                    p for p in predictions if p.fold == fold.fold
-                                )
-                            )
-                        ),
-                        FixedArtifact(digest=fold.predictions_sha256),
-                    )
-                    for fold in manifest.folds
-                ),
+                files,
             )
         )
     manifest = rows[0].evaluated.manifest.read().value
@@ -124,14 +118,16 @@ def test_estimates_match_sklearn() -> None:
     """Bodové F1 a počty FN/FP na zprávu odpovídají sklearn, nikoli počtu pacientů."""
     step, notes = quality_step()
     records = step.run()
+    labels = {note.note_id: note.labels for note in notes}
     for row in step.rows:
         row_id = row.evaluated.manifest.read().value.row_id
-        predictions = [p for file in row.predictions for p in file.source.read()]
+        predictions = list(
+            chain.from_iterable(file.source.read() for file in row.predictions)
+        )
         false_negatives = false_positives = 0
         for diagnosis in Diagnosis:
             truth = [
-                diagnosis
-                in next(note for note in notes if note.note_id == p.note_id).labels
+                diagnosis in labels[p.note_id]
                 for p in predictions
                 if p.diagnosis is diagnosis
             ]

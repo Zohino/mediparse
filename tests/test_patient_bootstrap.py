@@ -77,28 +77,18 @@ def test_quality_estimates_match_enumeration(confidence: float) -> None:
     """Dva různě velcí pacienti odpovídají ručně vyčísleným čtyřem losováním."""
     rows = {}
     for row_id, diabetes in (("a", (0, 1, 1)), ("b", (1, 0, 1))):
-        rows[row_id] = {
-            1: PatientOutcome(
-                0,
-                2,
+        rows[row_id] = {}
+        for subject, fold, notes, counts in ((1, 0, 2, (2, 0, 0)), (2, 1, 4, diabetes)):
+            rows[row_id][subject] = PatientOutcome(
+                fold,
+                notes,
                 {
                     diagnosis: ConfusionCounts(
-                        *((2, 0, 0) if diagnosis is Diagnosis.DIABETES else (1, 0, 0))
+                        *(counts if diagnosis is Diagnosis.DIABETES else (1, 0, 0))
                     )
                     for diagnosis in Diagnosis
                 },
-            ),
-            2: PatientOutcome(
-                1,
-                4,
-                {
-                    diagnosis: ConfusionCounts(
-                        *(diabetes if diagnosis is Diagnosis.DIABETES else (1, 0, 0))
-                    )
-                    for diagnosis in Diagnosis
-                },
-            ),
-        }
+            )
     result = PatientQualityBootstrap().estimates(
         rows,
         (("a", "b"),),
