@@ -68,7 +68,8 @@ def test_shards_and_assembly(tmp_path: Path) -> None:
     assert [len(list(part.read())) for part in parts] == [2, 3]
     config = tmp_path / "config.json"
     config.write_text(
-        NerConfig(sentences=SENTENCES, models={"stanza-i2b2": MODEL}).model_dump_json()
+        NerConfig(sentences=SENTENCES, models={"stanza-i2b2": MODEL}).model_dump_json(),
+        encoding="utf-8",
     )
     target = ParquetNoteMentions(tmp_path / "mentions.parquet")
     assembly = MentionAssembly(

@@ -172,7 +172,7 @@ def test_unlinked_mention_keeps_negation(tmp_path: Path) -> None:
     )
     assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
     assert pq.read_table(paths.slots).num_rows == 0
-    manifest = json.loads(paths.manifest.read_text())
+    manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
     assert manifest["links"]["problem"] == {"linked": 1, "unlinked": 1}
 
 
@@ -194,9 +194,9 @@ def test_extraction_from_model_mentions(tmp_path: Path) -> None:
         tuple(row.values())[1:] for row in pq.read_table(paths.slots).to_pylist()
     ] == [("diagnoses", "diagnoses", "diabetes", "affirmed", True)]
     assert paths.mentions is not None
-    assert json.loads(paths.manifest.read_text())["mentions_sha256"] == file_sha256(
-        paths.mentions
-    )
+    assert json.loads(paths.manifest.read_text(encoding="utf-8"))[
+        "mentions_sha256"
+    ] == file_sha256(paths.mentions)
 
 
 @pytest.mark.parametrize(

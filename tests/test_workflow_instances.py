@@ -353,3 +353,18 @@ def test_czech_cohort_consumers_require_translation_provenance(
         )
         return
     assert all(manifest in cast("list[str]", job["input"]) for job in consumers)
+
+
+def test_ner_target_scatters_cohort(tmp_path: Path) -> None:
+    """Model NER naplánuje dvacet GPU dílů, složení a společnou extrakci."""
+    jobs = planned_jobs(
+        tmp_path, ["results/entity_extraction/clinical-mobilebert.json"], "mimic"
+    )
+    tagging = [job for job in jobs if job["rule"] == "tag_mentions"]
+    assert len(tagging) == 20
+    assert all(job["gpu"] == 1 for job in tagging)
+    assert {job["scatteritem"] for job in tagging} == {
+        f"{index}-of-20" for index in range(1, 21)
+    }
+    assert sum(job["rule"] == "gather_mentions" for job in jobs) == 1
+    assert sum(job["rule"] == "extract_entities" for job in jobs) == 1

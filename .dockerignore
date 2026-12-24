@@ -19,6 +19,7 @@
 !config/extraction_entities.json
 !config/ext_notes.json
 !config/assertion_rules.json
+!config/ner_models.json
 !config/extraction_terms.json
 !config/section_headers.json
 !config/synthetic_plan.json

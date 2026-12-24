@@ -26,8 +26,52 @@ rule build_extraction_reference:
         "../scripts/build_extraction_reference.py"
 
 
+def mentions_input(wildcards) -> dict[str, str]:
+    if wildcards.method == "rules":
+        return {}
+    return {
+        "mentions": f"<resources>/ner-mentions-{wildcards.method}.parquet",
+        "mentions_manifest": f"<results>/entity_extraction/mentions/{wildcards.method}.json",
+    }
+
+
+rule tag_mentions:
+    input:
+        cohort="<resources>/cohort.parquet",
+        config=NER_CONFIG,
+    output:
+        temp("<resources>/ner-mentions-{model}-{scatteritem}.parquet"),
+    log:
+        "<logs>/entity_extraction/mentions/{model}-{scatteritem}.log",
+    resources:
+        gpu=1,
+    params:
+        code=code_fingerprint("workflow/scripts/tag_mentions.py"),
+    script:
+        "../scripts/tag_mentions.py"
+
+
+rule gather_mentions:
+    input:
+        cohort="<resources>/cohort.parquet",
+        config=NER_CONFIG,
+        parts=gather.mentions(
+            "<resources>/ner-mentions-{{model}}-{scatteritem}.parquet"
+        ),
+    output:
+        mentions="<resources>/ner-mentions-{model}.parquet",
+        manifest="<results>/entity_extraction/mentions/{model}.json",
+    log:
+        "<logs>/entity_extraction/mentions/{model}.log",
+    params:
+        code=code_fingerprint("workflow/scripts/gather_mentions.py"),
+    script:
+        "../scripts/gather_mentions.py"
+
+
 rule extract_entities:
     input:
+        unpack(mentions_input),
         cohort="<resources>/cohort.parquet",
         terms="config/extraction_terms.json",
         candidates="config/diagnosis_candidates.json",
@@ -36,10 +80,10 @@ rule extract_entities:
         selection="config/extraction_entities.json",
         assertion="config/assertion_rules.json",
     output:
-        slots="<resources>/entity-extraction-rules.parquet",
-        manifest="<results>/entity_extraction/rules.json",
+        slots="<resources>/entity-extraction-{method}.parquet",
+        manifest="<results>/entity_extraction/{method}.json",
     log:
-        "<logs>/entity_extraction/rules.log",
+        "<logs>/entity_extraction/{method}.log",
     params:
         code=code_fingerprint("workflow/scripts/extract_entities.py"),
     script:
