@@ -479,8 +479,8 @@ max-nested-blocks = 3
 docstring-code-format = true
 
 [tool.ty.analysis]
-# Torch není v prostředí default, ve kterém běží kontrola typů.
-allowed-unresolved-imports = ["torch"]
+# Torch a Stanza nejsou v prostředí default, ve kterém běží kontrola typů.
+allowed-unresolved-imports = ["torch", "stanza"]
 
 [[tool.ty.overrides]]
 include = ["workflow/scripts/**"]
@@ -492,7 +492,7 @@ unresolved-reference = "ignore"  # globál snakemake vkládá Snakemake před sp
 include = ["translation/**"]
 
 [tool.ty.overrides.analysis]
-allowed-unresolved-imports = ["torch", "transformers", "stanza", "vllm", "vllm.**"]
+allowed-unresolved-imports = ["torch", "transformers", "vllm", "vllm.**"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]

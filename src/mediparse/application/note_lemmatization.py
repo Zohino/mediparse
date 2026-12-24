@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     )
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.language import Language
-    from mediparse.domain.lemmatization import Shard
+    from mediparse.domain.shard import Shard
 
 logger = logging.getLogger(__name__)
 
