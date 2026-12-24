@@ -14,6 +14,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.parquet_file import (
     iter_batches,
     parse_diagnosis,
+    read_string_columns,
     read_string_table,
     read_table,
     write_batches,
@@ -208,3 +209,14 @@ def test_write_batches_rejects_foreign_schema(tmp_path: Path) -> None:
         InvalidInputError, match=r"foreign\.parquet neodpovídá schématu"
     ):
         write_batches(path, iter([batch]), SCHEMA)
+
+
+def test_string_columns_ignore_extra_columns_and_refuse_numeric_type(
+    tmp_path: Path,
+) -> None:
+    """Projekce ignoruje sloupec navíc, ale požadovaný číselný sloupec odmítne."""
+    path = tmp_path / "columns.parquet"
+    pq.write_table(pa.table({"text": ["a"], "number": [1]}), path)
+    assert read_string_columns(path, ("text",)) == [{"text": "a"}]
+    with pytest.raises(InvalidInputError, match="neodpovídá schématu"):
+        read_string_columns(path, ("number",))
