@@ -12,6 +12,8 @@ from mediparse.domain.bootstrap import Interval, PairedIntervals
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from numpy.typing import NDArray
+
     from mediparse.domain.bootstrap import BootstrapPlan
     from mediparse.domain.identity import SubjectId
 
@@ -34,9 +36,6 @@ class PatientF1Bootstrap:
             Percentilové intervaly podle plánu.
         """
         patients, inverse = np.unique(subjects, return_inverse=True)
-        sampled = np.random.default_rng(plan.seed).integers(
-            0, len(patients), (plan.resamples, len(patients))
-        )
         actual = np.asarray(truth, dtype=bool)
         scores = []
         for predictions in (baseline, tuned):
@@ -51,19 +50,36 @@ class PatientF1Bootstrap:
                     actual & ~predicted,
                 )),
             )
-            tp, fp, fn = counts[sampled].sum(axis=1).T
-            denominator = 2 * tp + fp + fn
-            scores.append(
-                np.divide(
-                    2 * tp,
-                    denominator,
-                    out=np.zeros(plan.resamples),
-                    where=denominator != 0,
-                )
-            )
+            tp, fp, fn = _resampled_totals(counts, plan).T
+            scores.append(_f1(tp, fp, fn))
         tail = (1 - plan.confidence) / 2
         intervals = [
             Interval(*np.quantile(values, (tail, 1 - tail)).tolist())
             for values in (*scores, scores[1] - scores[0])
         ]
         return PairedIntervals(*intervals)
+
+
+def _resampled_totals(
+    counts: NDArray[np.int64], plan: BootstrapPlan
+) -> NDArray[np.int64]:
+    rng = np.random.default_rng(plan.seed)
+    patients = len(counts)
+    # Matice losování všech replikací by u 120 tisíc pacientů zabrala desítky GB.
+    # Postupná volání generátoru zachovávají losy jediného maticového volání.
+    return np.asarray([
+        np.bincount(rng.integers(0, patients, patients), minlength=patients) @ counts
+        for _ in range(plan.resamples)
+    ])
+
+
+def _f1(
+    tp: NDArray[np.int64], fp: NDArray[np.int64], fn: NDArray[np.int64]
+) -> NDArray[np.float64]:
+    denominator = 2 * tp + fp + fn
+    return np.divide(
+        2 * tp,
+        denominator,
+        out=np.zeros_like(denominator, dtype=float),
+        where=denominator != 0,
+    )
