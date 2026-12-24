@@ -20,28 +20,30 @@ from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.quality import QualityMetric, QualityRecord
+from mediparse.domain.run_manifest import EvaluatedFold
 from mediparse.infrastructure.patient_bootstrap import PatientQualityBootstrap
 from mediparse.infrastructure.quality_table import QUALITY_SCHEMA, ParquetQualityTable
 from tests.manifest_support import CONTRACTS, METRIC_ROWS, evaluation_manifest
 from tests.support import FixedArtifact, FixedInput
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
 
 def quality_step() -> tuple[QualityTable, list[InputNote]]:
-    """Složí dvě evaluace nad třemi pacienty s různým počtem zpráv.
+    """Složí dvě evaluace tří foldů s odlišnými TP, FP a FN.
 
     Returns:
         Use case s paměťovými zdroji a syntetické zprávy.
     """
     notes = []
     for subject in (1, 2, 3):
-        for number in range(1, subject + 1):
+        for number in range(1, subject + 3):
             labels = frozenset(
                 diagnosis
                 for index, diagnosis in enumerate(Diagnosis)
-                if (number + subject + index) % 2
+                if (len(notes) + index) % 2 == 0
             )
             notes.append(
                 InputNote(
@@ -57,11 +59,12 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
         predictions = [
             Prediction(
                 row_id,
-                note.subject_id % 2,
+                note.subject_id - 1,
                 note.note_id,
                 note.subject_id,
                 diagnosis,
-                (index + row_index) % 3 != 0,
+                (index + list(Diagnosis).index(diagnosis)) % 12
+                in ({0, 1, 2, 4, 6}, {0, 1, 2, 3, 4, 5, 6, 8})[row_index],
                 0.5,
             )
             for (index, note), diagnosis in product(enumerate(notes), Diagnosis)
@@ -80,7 +83,19 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
                     ),
                 )
             )
-        manifest = evaluation_manifest().model_copy(update={"row_id": row_id})
+        manifest = evaluation_manifest().model_copy(
+            update={
+                "row_id": row_id,
+                "folds": tuple(
+                    EvaluatedFold(
+                        fold=fold,
+                        training_manifest_sha256=str(fold + 1) * 64,
+                        predictions_sha256=str(fold + 4) * 64,
+                    )
+                    for fold in range(3)
+                ),
+            }
+        )
         files = []
         for fold in manifest.folds:
             fold_predictions = tuple(p for p in predictions if p.fold == fold.fold)
@@ -106,7 +121,7 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
         Mock(stream=Mock(side_effect=lambda: iter(notes))),
         FixedArtifact(digest=manifest.dataset_sha256),
         FixedInput(BootstrapPlan(resamples=2000, confidence=0.95, seed=0)),
-        PatientQualityBootstrap(),
+        Mock(estimates=Mock(wraps=PatientQualityBootstrap().estimates)),
         Mock(),
         FixedArtifact(),
         Mock(capture=Mock(return_value=manifest.environment)),
@@ -118,6 +133,15 @@ def test_estimates_match_sklearn() -> None:
     """Bodové F1 a počty FN/FP na zprávu odpovídají sklearn, nikoli počtu pacientů."""
     step, notes = quality_step()
     records = step.run()
+    bootstrap_rows = cast("Mock", step.bootstrap).estimates.call_args.args[0]
+    for patients in bootstrap_rows.values():
+        assert {
+            subject: (item.fold, item.notes) for subject, item in patients.items()
+        } == {
+            1: (0, 3),
+            2: (1, 4),
+            3: (2, 5),
+        }
     labels = {note.note_id: note.labels for note in notes}
     for row in step.rows:
         row_id = row.evaluated.manifest.read().value.row_id
@@ -145,6 +169,7 @@ def test_estimates_match_sklearn() -> None:
             ).ravel()
             false_negatives += fn
             false_positives += fp
+        assert_diabetes_fold_range(records, predictions, labels, row_id)
         for metric, expected in (
             (QualityMetric.FALSE_NEGATIVES, false_negatives),
             (QualityMetric.FALSE_POSITIVES, false_positives),
@@ -162,6 +187,37 @@ def test_estimates_match_sklearn() -> None:
     cast("Mock", step.manifest).write.assert_called_once()
 
 
+def assert_diabetes_fold_range(
+    records: Sequence[QualityRecord],
+    predictions: Sequence[Prediction],
+    labels: Mapping[str, frozenset[Diagnosis]],
+    row_id: str,
+) -> None:
+    """Porovná rozsah tří foldů s nezávislými výpočty sklearn."""
+    scores = []
+    for fold in range(3):
+        selected = [
+            p
+            for p in predictions
+            if p.fold == fold and p.diagnosis is Diagnosis.DIABETES
+        ]
+        scores.append(
+            f1_score(
+                [Diagnosis.DIABETES in labels[p.note_id] for p in selected],
+                [p.predicted for p in selected],
+            )
+        )
+    result = next(
+        r
+        for r in records
+        if r.row_id == row_id
+        and r.baseline_row_id is None
+        and r.diagnosis is Diagnosis.DIABETES
+    )
+    assert result.fold_min == pytest.approx(min(scores))
+    assert result.fold_max == pytest.approx(max(scores))
+
+
 @pytest.mark.parametrize(
     "corruption",
     ["cohort", "prediction", "missing-fold", "missing-note", "patients", "f1"],
@@ -177,7 +233,7 @@ def test_foreign_inputs_are_refused(corruption: str) -> None:
             first,
             predictions=(
                 replace(first.predictions[0], file=FixedArtifact(digest="0" * 64)),
-                first.predictions[1],
+                *first.predictions[1:],
             ),
         )
     elif corruption == "missing-fold":
@@ -192,7 +248,7 @@ def test_foreign_inputs_are_refused(corruption: str) -> None:
             second,
             predictions=(
                 replace(file, source=Mock(read=Mock(return_value=changed))),
-                second.predictions[1],
+                *second.predictions[1:],
             ),
         )
         if corruption == "patients":
