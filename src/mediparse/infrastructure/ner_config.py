@@ -1,4 +1,4 @@
-"""Načtení připnutých modelů označování a manifestu nálezů."""
+"""Načtení připnutých modelů označování."""
 
 from __future__ import annotations
 

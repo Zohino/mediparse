@@ -1,4 +1,4 @@
-"""Rozdělení bezstavové lemmatizace na souvislé díly."""
+"""Manifest původu lemmatizované kohorty."""
 
 from typing import Annotated
 
