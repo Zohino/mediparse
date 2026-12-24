@@ -268,6 +268,7 @@ def preamble_values(preamble: str, names: Iterable[str]) -> dict[str, str]:
     names_pattern = alternation(names)
     pattern = rf"\b(?P<name>{names_pattern}):[ \t]*(?P<value>.*?)[ \t]*(?=\b(?:{names_pattern}):|$)"
     values: dict[str, str] = {}
+    # První výskyt: pod nadpisem mimo lexikon by pozdější pole z těla přebilo hlavičku.
     for match in re.finditer(pattern, preamble, re.MULTILINE):
         values.setdefault(match["name"], match["value"])
     return values

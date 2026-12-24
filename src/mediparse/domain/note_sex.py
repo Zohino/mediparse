@@ -23,6 +23,8 @@ if TYPE_CHECKING:
 def sex_in_note(text: str, lexicon: SectionLexicon) -> Sex | None:
     """Přečte první pole Sex před první rozpoznanou sekcí.
 
+    V těle zprávy uvádí „Sex:“ sexuální anamnézu, ne pohlaví pacienta.
+
     Returns:
         Pohlaví při přesné hodnotě F nebo M, jinak None.
     """
