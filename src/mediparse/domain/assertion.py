@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
 from mediparse.domain.extraction_entity import normalized_name
 from mediparse.domain.extraction_scope import NonemptyString
+from mediparse.domain.note_sections import section_at
 from mediparse.domain.note_text import alternation
 from mediparse.domain.term_spelling import canonical_spelling, spelling_pattern
 
@@ -279,11 +280,7 @@ class AssertionClassifier:
     def _in_family_section(
         self, mention: MentionSpan, sections: Sequence[SectionSpan]
     ) -> bool:
-        return any(
-            section.section in self.rules.family_sections
-            and section.contains(mention.start)
-            for section in sections
-        )
+        return section_at(sections, mention.start) in self.rules.family_sections
 
 
 def _cue_roles(

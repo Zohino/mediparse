@@ -14,7 +14,7 @@ from mediparse.domain.environment import Environment
 from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.note_sections import section_spans
+from mediparse.domain.note_sections import section_at, section_spans
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -114,10 +114,7 @@ class SlotRules:
         for mention, status in zip(mentions, statuses, strict=True):
             if status not in COUNTED_STATUSES:
                 continue
-            section = next(
-                (part.section for part in sections if part.contains(mention.start)),
-                None,
-            )
+            section = section_at(sections, mention.start)
             for entity in self.gazetteer.entities_of(text[mention.start : mention.end]):
                 key = (
                     self.categories.category_of(entity.entity_class, section),
