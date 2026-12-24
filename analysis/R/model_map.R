@@ -129,7 +129,7 @@ model_differences_figure <- function(quality, labels) {
   ggplot2::ggplot(data, ggplot2::aes(x = estimate, y = diagnosis)) +
     ggplot2::geom_vline(xintercept = 0, linewidth = 0.3) +
     ggplot2::geom_segment(ggplot2::aes(x = low, xend = high, yend = diagnosis)) +
-    ggplot2::geom_point() + ggplot2::facet_wrap(~pair, ncol = 1) +
+    ggplot2::geom_point() + ggplot2::facet_wrap(~pair, ncol = 2) +
     ggplot2::scale_x_continuous(labels = signed_text) +
     ggplot2::labs(x = "Δ F1 [95% interval]", y = NULL) + theme_thesis()
 }
@@ -183,7 +183,7 @@ write_model_map_report <- function(experiment_dir, out_dir, candidates_path) {
                    label = name, widths = c(30, rep(70 / (ncol(table) - 1), ncol(table) - 1)),
                    dir = out_dir, indent = FALSE)
     }
-    export_figure(model_differences_figure(quality, labels), height_cm = 7 * length(unique(pair_keys(comparisons))),
+    export_figure(model_differences_figure(quality, labels), height_cm = 2 + 6 * ceiling(length(unique(pair_keys(comparisons))) / 2),
                   label = "model-differences", dir = out_dir)
   })
 }
