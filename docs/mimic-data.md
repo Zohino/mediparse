@@ -113,6 +113,20 @@ WHERE m.label <> 'unsure' AND (m.label = 'yes') <> (m.status = 'negated')
 ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
 ```
 
+8. **Extrakce entit pravidly.** Nad anglickou kohortou spusť:
+
+   ```bash
+   pixi run --frozen snakemake --cores 1 results/entity_extraction/rules.json --config mode=mimic
+   ```
+
+   Soukromá tabulka `resources/mimic/entity-extraction-rules.parquet` obsahuje
+   entity po zprávách a kategoriích. Sloupec `status` rozlišuje tvrzené
+   (`affirmed`) a nejisté (`uncertain`) entity; ostatní stavy se nezapisují.
+   Sloupec `selected` označuje výběr z configu, nevybrané entity v tabulce
+   zůstávají. V kategoriích bez reference je `selected` vždy pravda.
+   Zpráva bez entity nemá řádek. Veřejný `results/entity_extraction/rules.json`
+   nese počty zpráv a entit včetně nul, otisky vstupů a tabulky a prostředí běhu.
+
 Validace selže, pokud otisk CSV nesouhlasí s configem, tabulka nejde rozbalit, nemá hlavičku ani záznam nebo
 končí neuzavřeným polem v uvozovkách. Takhle vypadá useknutý gzip nebo rozbitý
 CSV. Počet záznamů se nepočítá z fyzických řádků, protože text zpráv má
