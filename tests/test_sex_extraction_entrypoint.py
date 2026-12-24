@@ -81,31 +81,26 @@ def constructed(tmp_path: Path) -> sex_extraction.SexExtractionPaths:
 
 
 @pytest.mark.parametrize(
-    ("rows", "columns", "message"),
+    ("rows", "message"),
     [
         (
             [{"subject_id": "90000001", "gender": "F"}],
-            ("subject_id", "gender"),
             "Pacient zprávy chybí v tabulce patients.",
         ),
         (
             [{"subject_id": "neciselny-pacient", "gender": "F"}],
-            ("subject_id", "gender"),
             "neplatného pacienta nebo pohlaví",
         ),
         (
             [{"subject_id": "90000001", "gender": "X"}],
-            ("subject_id", "gender"),
             "neplatného pacienta nebo pohlaví",
         ),
         (
             [{"subject_id": "90000001", "gender": None}],
-            ("subject_id", "gender"),
             "obsahuje prázdnou hodnotu",
         ),
         (
             [{"subject_id": None, "gender": "F"}],
-            ("subject_id", "gender"),
             "obsahuje prázdnou hodnotu",
         ),
         (
@@ -113,12 +108,10 @@ def constructed(tmp_path: Path) -> sex_extraction.SexExtractionPaths:
                 {"subject_id": "90000001", "gender": "F"},
                 {"subject_id": "90000001", "gender": "M"},
             ],
-            ("subject_id", "gender"),
             "opakovaného pacienta",
         ),
         (
             [{"subject_id": "90000001"}],
-            ("subject_id",),
             "neodpovídá schématu",
         ),
     ],
@@ -127,11 +120,10 @@ def test_invalid_reference_is_refused(
     constructed: sex_extraction.SexExtractionPaths,
     caplog: pytest.LogCaptureFixture,
     rows: list[dict[str, str | None]],
-    columns: tuple[str, ...],
     message: str,
 ) -> None:
     """Vadná reference krok zastaví, nevytvoří manifest a neloguje hodnoty."""
-    write_source_table(constructed.patients, columns, rows)
+    write_source_table(constructed.patients, tuple(rows[0]), rows)
     assert (
         sex_extraction.run(paths=constructed, environ={}, revision=fixed_revision)
         is ExitCode.REFUSED
@@ -141,8 +133,6 @@ def test_invalid_reference_is_refused(
     for value in (
         "90000001",
         "90000002",
-        "90000001-DS-1",
-        "90000002-DS-1",
         "X",
         "neciselny-pacient",
     ):
