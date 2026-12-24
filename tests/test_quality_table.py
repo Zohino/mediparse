@@ -19,7 +19,7 @@ from mediparse.domain.evaluation import Prediction
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.domain.quality import QualityMetric, QualityRecord
+from mediparse.domain.quality import QualityManifest, QualityMetric, QualityRecord
 from mediparse.domain.run_manifest import EvaluatedFold
 from mediparse.infrastructure.patient_bootstrap import PatientQualityBootstrap
 from mediparse.infrastructure.quality_table import QUALITY_SCHEMA, ParquetQualityTable
@@ -86,6 +86,9 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
         manifest = evaluation_manifest().model_copy(
             update={
                 "row_id": row_id,
+                "metrics_sha256": ("c", "d")[row_index] * 64,
+                "dataset_sha256": "e" * 64,
+                "split_sha256": "f" * 64,
                 "folds": tuple(
                     EvaluatedFold(
                         fold=fold,
@@ -108,9 +111,13 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
         rows.append(
             QualityRow(
                 EvaluatedRow(
-                    FixedInput(manifest),
+                    FixedInput(
+                        manifest, sha256=row_id * 64, source=f"evaluace {row_id}"
+                    ),
                     Mock(read=Mock(return_value=tuple(metrics))),
-                    FixedArtifact(digest=manifest.metrics_sha256),
+                    FixedArtifact(
+                        source=f"metriky {row_id}", digest=manifest.metrics_sha256
+                    ),
                 ),
                 files,
             )
@@ -120,10 +127,12 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
         rows,
         Mock(stream=Mock(side_effect=lambda: iter(notes))),
         FixedArtifact(digest=manifest.dataset_sha256),
-        FixedInput(BootstrapPlan(resamples=2000, confidence=0.95, seed=0)),
+        FixedInput(
+            BootstrapPlan(resamples=2000, confidence=0.95, seed=0), sha256="8" * 64
+        ),
         Mock(estimates=Mock(wraps=PatientQualityBootstrap().estimates)),
         Mock(),
-        FixedArtifact(),
+        FixedArtifact(digest="9" * 64),
         Mock(capture=Mock(return_value=manifest.environment)),
         Mock(),
     ), notes
@@ -183,8 +192,49 @@ def test_estimates_match_sklearn() -> None:
             )
             assert result.estimate == pytest.approx(expected / len(notes))
     assert len(records) == 27
-    cast("Mock", step.sink).write.assert_called_once()
-    cast("Mock", step.manifest).write.assert_called_once()
+
+
+def test_records_and_manifest_preserve_lineage() -> None:
+    """Zápis zachová párové odhady i celý původ různých vstupů."""
+    step, _ = quality_step()
+    records = step.run()
+    cast("Mock", step.sink).write.assert_called_once_with(records)
+    estimates = PatientQualityBootstrap().estimates(
+        *cast("Mock", step.bootstrap).estimates.call_args.args
+    )
+    estimate = estimates.differences[0][0]
+    evaluation = step.rows[1].evaluated.manifest.read()
+    pair = next(record for record in records if record.baseline_row_id is not None)
+    assert pair == QualityRecord(
+        row_id="b",
+        baseline_row_id="a",
+        metric=QualityMetric.F1,
+        diagnosis=Diagnosis.DIABETES,
+        estimate=estimate.estimate,
+        low=estimate.interval.low,
+        high=estimate.interval.high,
+        fold_min=estimate.fold_min,
+        fold_max=estimate.fold_max,
+        evaluation_manifest_sha256=evaluation.sha256,
+        metrics_sha256=step.rows[1].evaluated.metrics_file.sha256(),
+        dataset_sha256=step.cohort_file.sha256(),
+        split_sha256=evaluation.value.split_sha256,
+    )
+    plan = step.plan.read()
+    cast("Mock", step.manifest).write.assert_called_once_with(
+        QualityManifest(
+            bootstrap=plan.value,
+            bootstrap_sha256=plan.sha256,
+            dataset_sha256=step.cohort_file.sha256(),
+            split_sha256=evaluation.value.split_sha256,
+            evaluation_manifests={
+                row.evaluated.manifest.read().value.row_id: row.evaluated.manifest.read().sha256
+                for row in step.rows
+            },
+            quality_sha256=step.quality_file.sha256(),
+            environment=step.environment.capture(),
+        )
+    )
 
 
 def assert_diabetes_fold_range(
