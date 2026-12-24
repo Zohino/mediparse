@@ -225,4 +225,4 @@ def test_patients_match_plans(
     }
     rows = pq.read_table(discharge.with_name("patients.parquet")).to_pylist()
     assert len(rows) == 167
-    assert {(row["subject_id"], row["gender"]) for row in rows} == expected
+    assert [(row["subject_id"], row["gender"]) for row in rows] == sorted(expected)
