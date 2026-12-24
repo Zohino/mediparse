@@ -105,7 +105,10 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
             files.append(
                 PredictionFile(
                     Mock(read=Mock(return_value=fold_predictions)),
-                    FixedArtifact(digest=fold.predictions_sha256),
+                    FixedArtifact(
+                        source=f"predikce {row_id} fold {fold.fold}",
+                        digest=fold.predictions_sha256,
+                    ),
                 )
             )
         rows.append(
@@ -126,7 +129,7 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
     return QualityTable(
         rows,
         Mock(stream=Mock(side_effect=lambda: iter(notes))),
-        FixedArtifact(digest=manifest.dataset_sha256),
+        FixedArtifact(source="kohorta", digest=manifest.dataset_sha256),
         FixedInput(
             BootstrapPlan(resamples=2000, confidence=0.95, seed=0), sha256="8" * 64
         ),
@@ -269,20 +272,33 @@ def assert_diabetes_fold_range(
 
 
 @pytest.mark.parametrize(
-    "corruption",
-    ["cohort", "prediction", "missing-fold", "missing-note", "patients", "f1"],
+    ("corruption", "message"),
+    [
+        ("cohort", "kohorta: dataset_sha256"),
+        ("prediction", "predikce a fold 0: predictions_sha256"),
+        ("missing-fold", "Počet souborů predikcí neodpovídá počtu foldů evaluace"),
+        ("missing-note", "Počet predikcí bez zprávy v kohortě: 15\\."),
+        ("patients", "Řádky mají různé pacienty, foldy nebo počty zpráv"),
+        ("note-count", "Řádky mají různé pacienty, foldy nebo počty zpráv"),
+        ("f1", "Bodový odhad F1 neodpovídá ověřeným metrikám"),
+    ],
 )
-def test_foreign_inputs_are_refused(corruption: str) -> None:
+def test_foreign_inputs_are_refused(corruption: str, message: str) -> None:
     """Cizí vstupy se odmítnou bez zápisu a bez identifikátorů v hlášce."""
     step, _ = quality_step()
     first, second = step.rows
     if corruption == "cohort":
-        step = replace(step, cohort_file=FixedArtifact(digest="0" * 64))
+        step = replace(
+            step, cohort_file=FixedArtifact(source="kohorta", digest="0" * 64)
+        )
     elif corruption == "prediction":
         first = replace(
             first,
             predictions=(
-                replace(first.predictions[0], file=FixedArtifact(digest="0" * 64)),
+                replace(
+                    first.predictions[0],
+                    file=FixedArtifact(source="predikce a fold 0", digest="0" * 64),
+                ),
                 *first.predictions[1:],
             ),
         )
@@ -305,6 +321,24 @@ def test_foreign_inputs_are_refused(corruption: str) -> None:
             notes = list(step.notes.stream())
             notes.append(replace(notes[0], note_id="99-DS-1", subject_id=99))
             step = replace(step, notes=Mock(stream=Mock(return_value=iter(notes))))
+    elif corruption == "note-count":
+        file = second.predictions[2]
+        second = replace(
+            second,
+            predictions=(
+                *second.predictions[:2],
+                replace(
+                    file,
+                    source=Mock(
+                        read=Mock(
+                            return_value=tuple(
+                                p for p in file.source.read() if p.note_id != "3-DS-1"
+                            )
+                        )
+                    ),
+                ),
+            ),
+        )
     else:
         metrics = tuple(
             replace(m, decision=replace(m.decision, f1=0.123))
@@ -317,10 +351,8 @@ def test_foreign_inputs_are_refused(corruption: str) -> None:
             ),
         )
     step = replace(step, rows=(first, second))
-    with pytest.raises(InvalidInputError) as error:
+    with pytest.raises(InvalidInputError, match=message) as error:
         step.run()
-    if corruption == "missing-note":
-        assert str(error.value) == "Počet predikcí bez zprávy v kohortě: 15."
     assert "99-DS-1" not in str(error.value)
     assert "subject_id" not in str(error.value)
     assert "note_id" not in str(error.value)
