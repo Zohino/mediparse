@@ -89,28 +89,28 @@ def test_slots_of_note(gazetteer: Gazetteer) -> None:
     ] == EXPECTED
 
 
-@pytest.mark.parametrize("problem", ["famly_history", "unknown"])
-def test_invalid_rules_rejected(gazetteer: Gazetteer, problem: str) -> None:
+@pytest.mark.parametrize(
+    ("field", "update", "message"),
+    [
+        (
+            "assertion",
+            {"family_sections": ("famly_history",)},
+            "Rodinné oddíly jsou mimo lexikon: famly_history",
+        ),
+        (
+            "selection",
+            {"entities": {EntityClass.DIAGNOSES: ("unknown",)}},
+            "Vybrané entity jsou mimo slovník: diagnoses/unknown",
+        ),
+    ],
+)
+def test_invalid_rules_rejected(
+    gazetteer: Gazetteer, field: str, update: dict[str, object], message: str
+) -> None:
     """Neznámý oddíl i vybraná entita zastaví složení pravidel."""
     rules = slot_rules(gazetteer)
-    changes = (
-        {
-            "assertion": rules.assertion.model_copy(
-                update={"family_sections": (problem,)}
-            )
-        }
-        if problem == "famly_history"
-        else {
-            "selection": rules.selection.model_copy(
-                update={
-                    "entities": rules.selection.entities
-                    | {EntityClass.DIAGNOSES: (problem,)}
-                }
-            )
-        }
-    )
-    with pytest.raises(InvalidInputError, match=problem):
-        replace(rules, **changes)
+    with pytest.raises(InvalidInputError, match=message):
+        replace(rules, **{field: getattr(rules, field).model_copy(update=update)})
 
 
 def test_slot_at_body_start(gazetteer: Gazetteer) -> None:
