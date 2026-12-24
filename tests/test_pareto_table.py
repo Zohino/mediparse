@@ -1051,8 +1051,28 @@ def test_incremental_cost_independent_of_training(
                 hardware=hardware.model_copy(update={"cpu_model": "Unknown CPU"}),
             )
     step, _ = pareto_step(rows[0])
-    step = replace(step, rows=tuple(reversed(rows)) if reverse else tuple(rows))
-    step.run()
+    step = replace(
+        step,
+        rows=tuple(reversed(rows)) if reverse else tuple(rows),
+        cost_model=FixedInput(
+            step.cost_model.read().value.model_copy(update={"reference_row": "other"})
+        ),
+    )
+    results = step.run()
+    assert [
+        (fold.row_id, fold.fold) for fold in fold_write(step).call_args.args[0]
+    ] == (
+        [("smoketest", 0), ("smoketest", 1), ("other", 0), ("other", 1)]
+        if reverse
+        else [("other", 0), ("other", 1), ("smoketest", 0), ("smoketest", 1)]
+    )
+    if unknown_cpu:
+        assert (
+            next(
+                result for result in results if result.row_id == "smoketest"
+            ).break_even
+            is None
+        )
     (comparison,) = cast("Mock", step.comparison_sink).write.call_args.args[0]
     baseline, row = (item.evaluated for item in step.rows)
     evaluation = row.manifest.read()
