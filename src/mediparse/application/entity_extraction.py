@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from dataclasses import dataclass
 from itertools import chain, zip_longest
 from typing import TYPE_CHECKING, NamedTuple, Protocol
@@ -142,7 +143,7 @@ class EntityExtractionRun:
                 subject="Manifest nálezů neodpovídá extrakci",
             )
         environment = self.environment.capture()
-        links = {kind: [0, 0] for kind in MentionType} if mentions is not None else {}
+        links: Counter[tuple[MentionType, bool]] = Counter()
         counts = {}
         for category, entity in sorted(self.rules.candidates):
             counts.setdefault(category, {})[entity.key] = dict.fromkeys(
@@ -154,17 +155,20 @@ class EntityExtractionRun:
             nonlocal notes
             for found in self.source.notes():
                 notes += 1
-                for kind, linked in found.links:
-                    links[kind][0 if linked else 1] += 1
+                links.update(found.links)
                 for slot in self.rules.slots(found.note_id, found.text, found.mentions):
                     counts[slot.category][slot.entity.key][slot.status] += 1
                     yield slot
 
         self.sink.write(records())
-        link_counts = {
-            kind: LinkCounts(linked=values[0], unlinked=values[1])
-            for kind, values in links.items()
-        }
+        link_counts = (
+            {
+                kind: LinkCounts(linked=links[kind, True], unlinked=links[kind, False])
+                for kind in MentionType
+            }
+            if mentions is not None
+            else {}
+        )
         self.manifest.write(
             SlotManifest(
                 slots_sha256=self.slots.sha256(),
@@ -186,5 +190,5 @@ class EntityExtractionRun:
                 for statuses in entities.values()
             ),
         )
-
-        logger.info("Převod úseků modelu: %s.", link_counts)
+        if mentions is not None:
+            logger.info("Převod úseků modelu: %s.", link_counts)

@@ -82,6 +82,8 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
     assert list(manifest["counts"]["diagnoses"]) == sorted(
         manifest["counts"]["diagnoses"]
     )
+    assert manifest["links"] == {}
+    assert "Převod úseků modelu" not in caplog.text
     assert manifest["notes"] == 4
     assert manifest["counts"]["diagnoses"]["copd"] == {"affirmed": 2, "uncertain": 1}
     assert manifest["counts"]["diagnoses"]["pneumonia"] == {
