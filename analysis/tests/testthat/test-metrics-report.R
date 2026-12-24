@@ -19,7 +19,7 @@ test_that("report sází všechny řádky s českými čísly a AUC jako průmě
   ))
   for (name in c("runs.tex", "runs.pdf")) {
     sidecar <- jsonlite::fromJSON(file.path(out, paste0(name, ".meta.json")), simplifyVector = FALSE)
-    expect_identical(sidecar$input, list(path = file.path(dir, "runs.parquet"),
+    expect_identical(sidecar$inputs[[1]], list(path = file.path(dir, "runs.parquet"),
                                         sha256 = coreutils_sha256(file.path(dir, "runs.parquet"))))
     expected_paths <- file.path(dir, c("en-classical", "en-classical-strip"), "evaluation_manifest.json")
     expect_identical(sidecar$evaluation_manifests, lapply(expected_paths, function(path) {

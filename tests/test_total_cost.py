@@ -33,6 +33,7 @@ def model() -> CostModel:
     return CostModel(
         cpu_watts_per_core={"CPU": 7.2},
         electricity_czk_per_kwh=7.0,
+        electricity_kg_co2_per_kwh=0.33,
         reference_row="smoketest",
         electricity_czk_per_kwh_min=3.6,
         electricity_czk_per_kwh_max=10.8,
@@ -119,6 +120,7 @@ def test_cost(model: CostModel, energy: float | None, expected: float | None) ->
     "change",
     [
         {"electricity_czk_per_kwh": 0.0},
+        {"electricity_kg_co2_per_kwh": 0.0},
         {"electricity_czk_per_kwh": "7.0"},
         {"cpu_watts_per_core": {"CPU": 0.0}},
         {"foreign": 1},
@@ -181,3 +183,9 @@ def test_repository_reference_cpu_exists() -> None:
         load_measurement_protocol(REPOSITORY_MEASUREMENT_PROTOCOL).reference_cpu
         in load_cost_model(REPOSITORY_COST_MODEL).cpu_watts_per_core
     )
+
+
+@pytest.mark.parametrize(("energy", "expected"), [(1.52, 0.5016), (None, None)])
+def test_co2(model: CostModel, energy: float | None, expected: float | None) -> None:
+    """Přímé emise z celé energie odpovídají ručnímu převodu MPO."""
+    assert model.co2_kg(energy) == pytest.approx(expected)

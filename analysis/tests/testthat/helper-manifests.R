@@ -71,3 +71,62 @@ measurement_chain <- function(dir, name, fixture) {
 
 pareto_chain <- function(dir) measurement_chain(dir, "pareto", PARETO_FIXTURE)
 cost_folds_chain <- function(dir) measurement_chain(dir, "cost_folds", COST_FOLDS_FIXTURE)
+
+QUALITY_FIXTURE <- "../../../tests/fixtures/contracts/quality.parquet"
+COST_COMPARISONS_FIXTURE <- "../../../tests/fixtures/contracts/cost_comparisons.parquet"
+
+model_map_chain <- function(dir) {
+  runs_chain(dir)
+  runs <- chain_runs(dir)
+  row_ids <- unique(runs$row_id)
+  originals <- c("smoketest", "other")
+  mapped <- function(column, values) {
+    paste0("CASE ", column, " ", paste(vapply(seq_along(originals), function(k) {
+      sprintf("WHEN '%s' THEN '%s'", originals[k], values[k])
+    }, character(1)), collapse = " "), " END")
+  }
+  hashes <- function(field) vapply(row_ids, function(row) {
+    runs[runs$row_id == row, field][1]
+  }, character(1))
+  fixtures <- c(quality = QUALITY_FIXTURE, pareto = PARETO_FIXTURE,
+                 cost_folds = COST_FOLDS_FIXTURE, cost_comparisons = COST_COMPARISONS_FIXTURE)
+  for (name in names(fixtures)) {
+    replacements <- c(
+      paste(mapped("row_id", row_ids), "AS row_id"),
+      paste(mapped("row_id", hashes("evaluation_manifest_sha256")), "AS evaluation_manifest_sha256"),
+      paste(mapped("row_id", hashes("metrics_sha256")), "AS metrics_sha256")
+    )
+    if (name %in% c("pareto", "cost_folds")) {
+      replacements <- c(replacements, "NULL::VARCHAR AS ablation")
+    } else {
+      replacements <- c(replacements, paste(mapped("baseline_row_id", row_ids), "AS baseline_row_id"))
+    }
+    if (name == "cost_comparisons") {
+      replacements <- c(replacements,
+        paste(mapped("baseline_row_id", hashes("evaluation_manifest_sha256")), "AS baseline_evaluation_manifest_sha256"),
+        paste(mapped("baseline_row_id", hashes("metrics_sha256")), "AS baseline_metrics_sha256"))
+    }
+    write_contract_parquet(sprintf("SELECT * REPLACE (%s) FROM read_parquet('%s')",
+                                   paste(replacements, collapse = ", "), fixtures[[name]]),
+                            file.path(dir, paste0(name, ".parquet")))
+  }
+  for (name in c("pareto", "cost_folds")) {
+    path <- file.path(dir, paste0(name, ".parquet"))
+    augmented <- write_contract_parquet(sprintf(
+      "SELECT * FROM read_parquet('%s') UNION ALL SELECT * REPLACE ('ablation' AS row_id, 'strip' AS ablation) FROM read_parquet('%s') WHERE row_id = 'en-classical'",
+      path, path))
+    file.copy(augmented, path, overwrite = TRUE)
+    unlink(augmented)
+  }
+  evaluation <- jsonlite::fromJSON(EVALUATION_MANIFEST_FIXTURE, simplifyVector = FALSE)
+  manifest <- list(
+    bootstrap = list(resamples = 2000L, confidence = 0.95, seed = 0L),
+    bootstrap_sha256 = coreutils_sha256("../../../config/quality_intervals.json"),
+    dataset_sha256 = evaluation$dataset_sha256, split_sha256 = evaluation$split_sha256,
+    evaluation_manifests = as.list(stats::setNames(hashes("evaluation_manifest_sha256"), row_ids)),
+    quality_sha256 = coreutils_sha256(file.path(dir, "quality.parquet")),
+    environment = evaluation$environment
+  )
+  jsonlite::write_json(manifest, file.path(dir, "quality_manifest.json"), auto_unbox = TRUE)
+  invisible(dir)
+}

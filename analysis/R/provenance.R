@@ -76,10 +76,12 @@ ensure_runs_lineage <- function(runs, experiment_dir) {
   evaluations
 }
 
-write_sidecar <- function(output, input, evaluations) {
+write_sidecar <- function(output, inputs, evaluations) {
   path <- paste0(output, ".meta.json")
   provenance <- list(
-    input = list(path = input, sha256 = unname(tools::sha256sum(input))),
+    inputs = lapply(inputs, function(input) {
+      list(path = input, sha256 = unname(tools::sha256sum(input)))
+    }),
     evaluation_manifests = lapply(evaluations, function(evaluation) {
       list(path = evaluation, sha256 = unname(tools::sha256sum(evaluation)))
     })
@@ -89,13 +91,13 @@ write_sidecar <- function(output, input, evaluations) {
 }
 
 
-export_with_sidecars <- function(outputs, input_path, evaluations, export) {
+export_with_sidecars <- function(outputs, input_paths, evaluations, export) {
   sidecars <- paste0(outputs, ".meta.json")
   # Starý sidecar by při selhání exportu nepravdivě popisoval nový soubor.
   unlink(c(outputs, sidecars))
   dir.create(dirname(outputs[[1]]), recursive = TRUE, showWarnings = FALSE)
   export()
-  for (output in outputs) write_sidecar(output, input_path, evaluations)
+  for (output in outputs) write_sidecar(output, input_paths, evaluations)
   # Rscript nesmí vypsáním ggplotu otevřít výchozí pdf() bez písma práce.
   invisible(c(outputs, sidecars))
 }

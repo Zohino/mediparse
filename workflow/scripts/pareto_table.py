@@ -16,6 +16,7 @@ raise SystemExit(
             protocol=Path(snakemake.input.protocol),
             output=Path(snakemake.output.pareto),
             cost_folds=Path(snakemake.output.cost_folds),
+            cost_comparisons=Path(snakemake.output.cost_comparisons),
         ),
         log=Path(snakemake.log[0]),
     )

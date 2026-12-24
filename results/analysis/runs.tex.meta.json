@@ -1,8 +1,10 @@
 {
-  "input": {
-    "path": "results/experiment/runs.parquet",
-    "sha256": "5cf54eb9ba2926140d437ad0ef4bde4aa01e5a4738969bf3879b13ae31188334"
-  },
+  "inputs": [
+    {
+      "path": "results/experiment/runs.parquet",
+      "sha256": "5cf54eb9ba2926140d437ad0ef4bde4aa01e5a4738969bf3879b13ae31188334"
+    }
+  ],
   "evaluation_manifests": [
     {
       "path": "results/experiment/en-classical/evaluation_manifest.json",

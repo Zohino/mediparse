@@ -31,11 +31,15 @@ from mediparse.domain.identity import Fold, RowId, StageName
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.measurement import StepBenchmark
-from mediparse.domain.pareto import CostFold, ParetoRecord
+from mediparse.domain.pareto import CostComparison, CostFold, ParetoRecord
 from mediparse.domain.representation import Device
 from mediparse.domain.total_cost import BreakEven, CostModel
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.pareto_table import ParetoTablePaths, run
+from mediparse.infrastructure.cost_comparisons import (
+    COST_COMPARISONS_SCHEMA,
+    ParquetCostComparisons,
+)
 from mediparse.infrastructure.cost_folds import COST_FOLDS_SCHEMA, ParquetCostFolds
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.json_file import write_model
@@ -232,6 +236,7 @@ def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
             CostModel(
                 cpu_watts_per_core={"Synthetic CPU": 3600.0},
                 electricity_czk_per_kwh=7.0,
+                electricity_kg_co2_per_kwh=0.36,
                 reference_row="smoketest",
                 electricity_czk_per_kwh_min=3.6,
                 electricity_czk_per_kwh_max=10.8,
@@ -240,6 +245,7 @@ def pareto_step(row: ParetoRow) -> tuple[ParetoTable, Mock]:
             source="cost_model.json",
         ),
         sink,
+        Mock(),
         Mock(),
     ), sink
 
@@ -265,6 +271,8 @@ def test_pareto_aggregates_measurements(caplog: pytest.LogCaptureFixture) -> Non
     assert result.training_gpu_energy_kwh == pytest.approx(1.5)
     assert result.training_energy_kwh == pytest.approx(1.52)
     assert result.training_cost_czk == pytest.approx(10.64)
+    assert result.training_kg_co2 == pytest.approx(0.5472)
+    assert result.inference_kg_co2_per_note == pytest.approx(2.65e-8)
     assert result.inference_cost_czk_per_note == pytest.approx(5.152778e-7)
     assert result.operation_matches_training_notes == pytest.approx(20649056.6)
     assert result.break_even == BreakEven.EQUAL
@@ -470,6 +478,7 @@ def test_pareto_refuses_foreign_lineage(
         step.run()
     sink.write.assert_not_called()
     fold_write(step).assert_not_called()
+    cast("Mock", step.comparison_sink).write.assert_not_called()
 
 
 # Pevný kontrakt záměrně obsahuje nezměřené hodnoty v druhém řádku.
@@ -504,12 +513,11 @@ PARETO_FIXTURE_ROWS = (
         training_machines="CPU",
         training_energy_kwh=1.52,
         training_cost_czk=10.64,
+        training_kg_co2=0.5472,
         inference_cost_czk_per_note=5e-7,
+        inference_kg_co2_per_note=2.5e-8,
         false_negatives_per_note=0.375,
         false_positives_per_note=0.25,
-        czk_per_avoided_mismatch=None,
-        czk_per_avoided_false_negative=None,
-        czk_per_avoided_false_positive=None,
         operation_matches_training_notes=2e7,
         break_even=BreakEven.EQUAL,
         break_even_notes=None,
@@ -548,12 +556,11 @@ PARETO_FIXTURE_ROWS = (
         training_machines="CPU",
         training_energy_kwh=None,
         training_cost_czk=None,
+        training_kg_co2=None,
         inference_cost_czk_per_note=None,
+        inference_kg_co2_per_note=None,
         false_negatives_per_note=0.375,
         false_positives_per_note=0.25,
-        czk_per_avoided_mismatch=None,
-        czk_per_avoided_false_negative=None,
-        czk_per_avoided_false_positive=None,
         operation_matches_training_notes=None,
         break_even=None,
         break_even_notes=None,
@@ -615,11 +622,36 @@ COST_FOLDS_FIXTURE_ROWS += (
 )
 
 
+COST_COMPARISONS_FIXTURE_ROWS = (
+    CostComparison(
+        "other",
+        "smoketest",
+        2.5e-7,
+        1.25e-5,
+        None,
+        6.25e-6,
+        "a" * 64,
+        "c" * 64,
+        "a" * 64,
+        "c" * 64,
+        "b" * 64,
+        "c" * 64,
+        "e" * 64,
+    ),
+)
+
+
 @pytest.mark.parametrize(
     ("name", "writer", "records", "schema"),
     [
         ("pareto", ParquetParetoTable, PARETO_FIXTURE_ROWS, PARETO_SCHEMA),
         ("cost_folds", ParquetCostFolds, COST_FOLDS_FIXTURE_ROWS, COST_FOLDS_SCHEMA),
+        (
+            "cost_comparisons",
+            ParquetCostComparisons,
+            COST_COMPARISONS_FIXTURE_ROWS,
+            COST_COMPARISONS_SCHEMA,
+        ),
     ],
 )
 def test_pareto_fixture_matches_writer(
@@ -633,10 +665,15 @@ def test_pareto_fixture_matches_writer(
 
 
 @pytest.mark.parametrize(
-    ("record", "schema"), [(ParetoRecord, PARETO_SCHEMA), (CostFold, COST_FOLDS_SCHEMA)]
+    ("record", "schema"),
+    [
+        (ParetoRecord, PARETO_SCHEMA),
+        (CostFold, COST_FOLDS_SCHEMA),
+        (CostComparison, COST_COMPARISONS_SCHEMA),
+    ],
 )
 def test_pareto_schema_nullability_matches_record(
-    record: type[ParetoRecord | CostFold], schema: pa.Schema
+    record: type[ParetoRecord | CostFold | CostComparison], schema: pa.Schema
 ) -> None:
     """Jen volitelná pole záznamu smějí mít v kontraktu NULL."""
     hints = get_type_hints(
@@ -728,6 +765,7 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
         cost_model=cost_model,
         output=experiment / "pareto.parquet",
         cost_folds=experiment / "cost_folds.parquet",
+        cost_comparisons=experiment / "cost_comparisons.parquet",
     )
 
 
@@ -747,10 +785,12 @@ def test_entrypoint_writes_pareto_and_refuses_foreign_costs(tmp_path: Path) -> N
         paths,
         output=tmp_path / "refused.parquet",
         cost_folds=tmp_path / "refused-folds.parquet",
+        cost_comparisons=tmp_path / "refused-comparisons.parquet",
     )
     assert run(paths=refused) is ExitCode.REFUSED
     assert not refused.output.exists()
     assert not refused.cost_folds.exists()
+    assert not refused.cost_comparisons.exists()
 
 
 def test_pareto_table_reads_public_results_in_guarded_environment(
@@ -818,6 +858,7 @@ def test_missing_reference_refuses_write() -> None:
         step.run()
     sink.write.assert_not_called()
     fold_write(step).assert_not_called()
+    cast("Mock", step.comparison_sink).write.assert_not_called()
 
 
 def test_median_of_fold_sums() -> None:
@@ -869,8 +910,12 @@ def other_row() -> ParetoRow:
         evaluated=replace(
             evaluated,
             manifest=FixedInput(
-                evaluated.manifest.read().value.model_copy(update={"row_id": "other"})
+                evaluated.manifest.read().value.model_copy(
+                    update={"row_id": "other", "metrics_sha256": "9" * 64}
+                ),
+                sha256="8" * 64,
             ),
+            metrics_file=FixedArtifact(digest="9" * 64),
             metrics=Mock(
                 read=Mock(
                     return_value=tuple(
@@ -949,6 +994,7 @@ def test_record_preserves_ablation() -> None:
         )
     step, _ = pareto_step(row)
     assert step.run()[0].ablation is Ablation.STRIP
+    cast("Mock", step.comparison_sink).write.assert_called_once_with(())
     assert [fold.ablation for fold in fold_write(step).call_args.args[0]] == [
         Ablation.STRIP,
         Ablation.STRIP,
@@ -968,7 +1014,6 @@ def test_cost_folds_and_mismatches() -> None:
     (result,) = step.run()
     assert result.false_negatives_per_note == pytest.approx(0.375)
     assert result.false_positives_per_note == pytest.approx(0.25)
-    assert all(getattr(result, field) is None for field in RATIOS)
     folds = fold_write(step).call_args.args[0]
     for actual, expected in zip(folds, COST_FOLDS_FIXTURE_ROWS[:2], strict=True):
         for field in (
@@ -991,9 +1036,12 @@ def test_cost_folds_and_mismatches() -> None:
 
 
 @pytest.mark.parametrize("unknown_cpu", [None, "other", "smoketest"])
-def test_incremental_cost_independent_of_training(unknown_cpu: str | None) -> None:
-    """Nezměřený trénink nevymaže cenu odstraněné neshody."""
-    rows = [pareto_row(), other_row()]
+@pytest.mark.parametrize("reverse", [False, True])
+def test_incremental_cost_independent_of_training(
+    unknown_cpu: str | None, *, reverse: bool
+) -> None:
+    """Párová cena provozu nezávisí na dostupnosti měření tréninku."""
+    rows = [other_row(), pareto_row()]
     for i, row in enumerate(rows):
         if row.evaluated.manifest.read().value.row_id == unknown_cpu:
             hardware = row.folds[0].training_manifest.read().value.hardware
@@ -1003,32 +1051,69 @@ def test_incremental_cost_independent_of_training(unknown_cpu: str | None) -> No
                 hardware=hardware.model_copy(update={"cpu_model": "Unknown CPU"}),
             )
     step, _ = pareto_step(rows[0])
-    model = step.cost_model.read().value.model_copy(update={"reference_row": "other"})
-    step = replace(step, rows=tuple(rows), cost_model=FixedInput(model))
-    result, reference = step.run()
-    assert result.inference_cost_czk_per_note is not None
-    assert reference.inference_cost_czk_per_note is not None
-    assert (
-        result.inference_cost_czk_per_note - reference.inference_cost_czk_per_note
-        == pytest.approx(7.777778e-8)
+    step = replace(
+        step,
+        rows=tuple(reversed(rows)) if reverse else tuple(rows),
+        cost_model=FixedInput(
+            step.cost_model.read().value.model_copy(update={"reference_row": "other"})
+        ),
     )
-    assert [getattr(result, field) for field in RATIOS] == pytest.approx([
-        1.244444e-7,
-        2.074074e-7,
-        3.111111e-7,
-    ])
-    assert all(getattr(reference, field) is None for field in RATIOS)
-    if unknown_cpu:
-        assert result.break_even is None
+    results = step.run()
     assert [
         (fold.row_id, fold.fold) for fold in fold_write(step).call_args.args[0]
-    ] == [("smoketest", 0), ("smoketest", 1), ("other", 0), ("other", 1)]
+    ] == (
+        [("smoketest", 0), ("smoketest", 1), ("other", 0), ("other", 1)]
+        if reverse
+        else [("other", 0), ("other", 1), ("smoketest", 0), ("smoketest", 1)]
+    )
+    if unknown_cpu:
+        assert (
+            next(
+                result for result in results if result.row_id == "smoketest"
+            ).break_even
+            is None
+        )
+    (comparison,) = cast("Mock", step.comparison_sink).write.call_args.args[0]
+    baseline, row = (item.evaluated for item in step.rows)
+    evaluation = row.manifest.read()
+    reference = baseline.manifest.read()
+    assert (comparison.row_id, comparison.baseline_row_id) == (
+        ("other", "smoketest") if reverse else ("smoketest", "other")
+    )
+    assert {
+        field: getattr(comparison, field)
+        for field in (
+            "evaluation_manifest_sha256",
+            "metrics_sha256",
+            "baseline_evaluation_manifest_sha256",
+            "baseline_metrics_sha256",
+            "dataset_sha256",
+            "split_sha256",
+            "cost_model_sha256",
+        )
+    } == {
+        "evaluation_manifest_sha256": evaluation.sha256,
+        "metrics_sha256": row.metrics_file.sha256(),
+        "baseline_evaluation_manifest_sha256": reference.sha256,
+        "baseline_metrics_sha256": baseline.metrics_file.sha256(),
+        "dataset_sha256": evaluation.value.dataset_sha256,
+        "split_sha256": evaluation.value.split_sha256,
+        "cost_model_sha256": step.cost_model.read().sha256,
+    }
+    assert comparison.inference_cost_czk_per_note_difference == pytest.approx(
+        -7.777778e-8 if reverse else 7.777778e-8
+    )
+    assert [getattr(comparison, field) for field in RATIOS] == (
+        [None, None, None]
+        if reverse
+        else pytest.approx([1.244444e-7, 2.074074e-7, 3.111111e-7])
+    )
 
 
 def test_missing_fold_preserves_latency_and_throughput() -> None:
     """Nezměřené GPU smaže jen energii a ceny konkrétního foldu."""
     step, _ = pareto_step(_with_gpu_energy(pareto_row(), "inference.costs", 1, None))
-    (result,) = step.run()
+    step.run()
     first, missing = fold_write(step).call_args.args[0]
     assert first.inference_joules_per_note == pytest.approx(0.33125)
     assert missing.inference_latency_p95_seconds == pytest.approx(0.04)
@@ -1039,7 +1124,6 @@ def test_missing_fold_preserves_latency_and_throughput() -> None:
         for f in fields(CostFold)
         if f.name.startswith("inference_cost")
     )
-    assert all(getattr(result, field) is None for field in RATIOS)
 
 
 def test_incremental_cost_requires_measured_reference() -> None:
@@ -1048,7 +1132,9 @@ def test_incremental_cost_requires_measured_reference() -> None:
     step = replace(step, rows=(*step.rows, other_row()))
     for result in step.run():
         assert result.false_negatives_per_note > 0
-        assert all(getattr(result, field) is None for field in RATIOS)
+    (comparison,) = cast("Mock", step.comparison_sink).write.call_args.args[0]
+    assert comparison.inference_cost_czk_per_note_difference is None
+    assert all(getattr(comparison, field) is None for field in RATIOS)
 
 
 def test_empty_metrics_refuse_both_writes() -> None:
@@ -1062,6 +1148,7 @@ def test_empty_metrics_refuse_both_writes() -> None:
         step.run()
     sink.write.assert_not_called()
     fold_write(step).assert_not_called()
+    cast("Mock", step.comparison_sink).write.assert_not_called()
 
 
 def cpu_inference(fold: FoldMeasurements) -> InferenceMeasurement:
@@ -1141,6 +1228,7 @@ def test_cpu_inference_on_main_device_is_refused(
         step.run()
     sink.write.assert_not_called()
     fold_write(step).assert_not_called()
+    cast("Mock", step.comparison_sink).write.assert_not_called()
 
 
 def test_main_inference_devices_must_match_across_folds() -> None:
@@ -1151,6 +1239,7 @@ def test_main_inference_devices_must_match_across_folds() -> None:
         step.run()
     sink.write.assert_not_called()
     fold_write(step).assert_not_called()
+    cast("Mock", step.comparison_sink).write.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -1184,6 +1273,7 @@ def test_cpu_inference_refuses_foreign_lineage(
         step.run()
     sink.write.assert_not_called()
     fold_write(step).assert_not_called()
+    cast("Mock", step.comparison_sink).write.assert_not_called()
 
 
 @pytest.mark.parametrize("include_cpu", [True, False])
@@ -1227,10 +1317,12 @@ def test_entrypoint_reads_cpu_inference_of_listed_rows(
         cpu_rows=frozenset({"smoketest"}),
         output=tmp_path / "refused.parquet",
         cost_folds=tmp_path / "refused-folds.parquet",
+        cost_comparisons=tmp_path / "refused-comparisons.parquet",
     )
     assert run(paths=refused) is ExitCode.REFUSED
     assert not refused.output.exists()
     assert not refused.cost_folds.exists()
+    assert not refused.cost_comparisons.exists()
 
 
 @pytest.mark.parametrize(

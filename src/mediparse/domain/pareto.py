@@ -50,12 +50,11 @@ class ParetoRecord:
     training_machines: str
     training_energy_kwh: float | None
     training_cost_czk: float | None
+    training_kg_co2: float | None
     inference_cost_czk_per_note: float | None
+    inference_kg_co2_per_note: float | None
     false_negatives_per_note: float
     false_positives_per_note: float
-    czk_per_avoided_mismatch: float | None
-    czk_per_avoided_false_negative: float | None
-    czk_per_avoided_false_positive: float | None
     operation_matches_training_notes: float | None
     break_even: BreakEven | None
     break_even_notes: float | None
@@ -63,6 +62,25 @@ class ParetoRecord:
     tuning_trials: int
     tuning_seconds: float
     tuning_machines: str
+
+
+@dataclass(frozen=True)
+class CostComparison:
+    """Cena párového zlepšení se samostatným původem obou evaluací."""
+
+    row_id: RowId
+    baseline_row_id: RowId
+    inference_cost_czk_per_note_difference: float | None
+    czk_per_avoided_mismatch: float | None
+    czk_per_avoided_false_negative: float | None
+    czk_per_avoided_false_positive: float | None
+    evaluation_manifest_sha256: str
+    metrics_sha256: str
+    baseline_evaluation_manifest_sha256: str
+    baseline_metrics_sha256: str
+    dataset_sha256: str
+    split_sha256: str
+    cost_model_sha256: str
 
 
 @dataclass(frozen=True)

@@ -55,18 +55,18 @@ test_that("graf rozliší šest překrývajících se řádků bez posunu hodnot
   expect_identical(plot$theme$text$family, "Libertinus Serif")
 })
 
-test_that("report zapíše šest tabulek, dvě PDF a sidecary s původem", {
+test_that("report zapíše pět tabulek, dvě PDF a sidecary s původem", {
   dir <- withr::local_tempdir()
   pareto_chain(dir)
   out <- file.path(dir, "out")
   result <- withVisible(write_pareto_report(dir, out))
   expect_false(result$visible)
-  outputs <- c("pareto.tex", "pareto-model.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf", "total-cost.tex", "total-cost.pdf", "incremental-cost.tex")
+  outputs <- c("pareto.tex", "pareto-model.tex", "pareto-training.tex", "pareto-hardware.tex", "pareto.pdf", "total-cost.tex", "total-cost.pdf")
   expect_setequal(basename(result$value), c(outputs, paste0(outputs, ".meta.json")))
   expect_true(all(file.exists(result$value)))
   for (name in outputs) {
     sidecar <- jsonlite::fromJSON(file.path(out, paste0(name, ".meta.json")), simplifyVector = FALSE)
-    expect_identical(sidecar$input$sha256, coreutils_sha256(file.path(dir, "pareto.parquet")))
+    expect_identical(sidecar$inputs[[1]]$sha256, coreutils_sha256(file.path(dir, "pareto.parquet")))
     expect_length(sidecar$evaluation_manifests, 2)
   }
   path <- file.path(out, "pareto.pdf")
@@ -178,27 +178,6 @@ test_that("report vynechá ablace ze všech tabulek i grafů a ověří jejich p
 test_that("graf odmítne víc řádků než dostupných tvarů", {
   expect_error(row_shapes(paste0("synthetic-", 1:8)), "řádků je 8")
 })
-
-
-test_that("přírůstková cena převádí neshody i poměry na tisíc a zachová nezměřeno", {
-  data <- read_pareto(PARETO_FIXTURE)
-  data$czk_per_avoided_mismatch[1] <- 0.0003406
-  data$czk_per_avoided_false_negative[1] <- 0.0006314
-  data$czk_per_avoided_false_positive[1] <- 0.00073952
-  table <- incremental_cost_table(data)
-  expect_identical(names(table), c("Řádek", "Neshody", "FN", "FP", "Provoz (Kč/mil. zpráv)",
-      "Kč/1 000 odstr. neshod", "Kč/1 000 odstr. FN", "Kč/1 000 odstr. FP"))
-  expect_identical(unname(unlist(table[1, 2:8])), c("625", "375", "250", "0,500", "0,341", "0,631", "0,740"))
-  expect_true(all(table[2, 5:8] == "–"))
-  for (field in c("false_negatives_per_note", "false_positives_per_note", "czk_per_avoided_mismatch", "czk_per_avoided_false_negative", "czk_per_avoided_false_positive")) {
-    for (change in c(sprintf("EXCLUDE (%s)", field), sprintf("REPLACE (TRUE AS %s)", field))) {
-      path <- write_contract_parquet(sprintf("SELECT * %s FROM read_parquet('%s')", change, PARETO_FIXTURE))
-      withr::defer(unlink(path))
-      expect_error(read_pareto(path), field)
-    }
-  }
-})
-
 
 test_that("doplňkové CPU zachová tvary všech hlavních řádků", {
   main <- c("d", "b", "a", "c")

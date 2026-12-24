@@ -1,0 +1,24 @@
+\noindent
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.3\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.2333333\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.2333333\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.2333333\linewidth-2\tabcolsep\relax}}
+\toprule
+Vlastnost & en-classical & en-embeddings & en-networks\\
+\midrule
+Macro-F1 [95\% interval] & 0,879 [0,877; 0,881] & 0,809 [0,807; 0,811] & 0,894 [0,892; 0,896]\\
+Macro-F1, rozsah foldů & 0,877; 0,881 & 0,805; 0,813 & 0,892; 0,896\\
+FN na 1 000 zpráv [interval] & 79,9 [78,5; 81,2] & 140,6 [138,6; 142,6] & 70,0 [68,7; 71,2]\\
+FP na 1 000 zpráv [interval] & 69,0 [67,7; 70,5] & 108,6 [106,9; 110,3] & 60,6 [59,5; 61,8]\\
+Zařízení inference & CPU & CPU & GPU\\
+Latence p95 (ms) & 5,03 & 7,44 & 35,6\\
+Latence p95 na CPU (ms) & 5,03 & 7,44 & 61,7\\
+Energie (J/zprávu) & 0,0695 & 0,111 & 0,230\\
+Elektřina (Kč/mil. zpráv) & 0,135 & 0,217 & 0,447\\
+CO₂ (g/mil. zpráv) & 6,37 & 10,2 & 21,1\\
+RAM (GiB) & 5,64 & 8,94 & 5,96\\
+VRAM (GiB) & 0 & 0 & 3,65\\
+Trénink (h) & 0,349 & 1,67 & 4,94\\
+Trénink (GPU-h) & 0 & 0 & 4,93\\
+Trénink (kWh) & 0,00259 & 0,0339 & 0,783\\
+Trénink (Kč) & 0,0182 & 0,238 & 5,49\\
+CO₂ tréninku (kg) & 0,000855 & 0,0112 & 0,258\\
+\bottomrule
+\end{tabular}\par

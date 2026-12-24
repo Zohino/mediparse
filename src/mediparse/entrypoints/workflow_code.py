@@ -69,6 +69,15 @@ def experiment_runs(matrix: str) -> dict[str, str]:
     return {row.id: row.stage for row in load_matrix(Path(matrix)).rows}
 
 
+def compared_rows(matrix: str) -> list[str]:
+    """Vybere hlavní řádky v deklarovaném pořadí matice.
+
+    Returns:
+        Identity řádků bez ablace.
+    """
+    return [row.id for row in load_matrix(Path(matrix)).rows if row.ablation is None]
+
+
 def experiment_folds(split: str) -> list[int]:
     """Přečte všechny foldy experimentu.
 

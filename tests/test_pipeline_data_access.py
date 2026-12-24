@@ -24,6 +24,7 @@ from mediparse.entrypoints import (
     model_inference,
     model_training,
     note_lemmatization,
+    quality_table,
     split_materialization,
     stage_refinement,
     stage_tuning,
@@ -229,6 +230,21 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             revision=fixed_revision,
             environ=environ,
         ),
+        "quality_table": partial(
+            quality_table.run,
+            paths=quality_table.QualityTablePaths(
+                predictions=(predictions, root / "predictions-1.parquet"),
+                folds=2,
+                metrics=(root / "metrics.parquet",),
+                evaluations=(root / "evaluation_manifest.json",),
+                cohort=notes,
+                plan=REPOSITORY / "config/quality_intervals.json",
+                output=root / "quality.parquet",
+                manifest=root / "quality.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
         "wall_power": partial(
             wall_power.run,
             paths=replace(
@@ -322,6 +338,7 @@ GUARD_CASES: Final = {
         ("cohort", "lemmas", "split"), corpus=True, native=False
     ),
     "model_evaluation": _GuardCase(("predictions", "cohort", "split")),
+    "quality_table": _GuardCase(("predictions", "cohort")),
     "model_inference": _GuardCase(("cohort", "lemmas", "model", "predictions")),
     "wall_power": _GuardCase(
         ("cohort", "lemmas", "model", "predictions"), native=False

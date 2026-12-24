@@ -51,6 +51,10 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
             f"{logs}/experiment/run_table.log",
             f"{results}/experiment/pareto.parquet",
             f"{results}/experiment/cost_folds.parquet",
+            f"{results}/experiment/cost_comparisons.parquet",
+            f"{results}/experiment/quality.parquet",
+            f"{results}/experiment/quality_manifest.json",
+            f"{logs}/experiment/quality_table.log",
             f"{logs}/experiment/pareto_table.log",
         }
     )
@@ -118,6 +122,7 @@ def test_synthetic_mode_writes_only_its_paths(
         "evaluate_model",
         "run_table",
         "pareto_table",
+        "quality_table",
         "infer_model",
         "smoketest",
     }
@@ -182,6 +187,7 @@ def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
                 "infer_model",
                 "run_table",
                 "pareto_table",
+                "quality_table",
             )
         )
     )

@@ -67,7 +67,7 @@ test_that("report ověří i ablace, vyřadí je a zapíše tři výstupy se sid
   expect_true(all(file.exists(result$value)))
   for (name in outputs) {
     sidecar <- jsonlite::fromJSON(file.path(out, paste0(name, ".meta.json")), simplifyVector = FALSE)
-    expect_identical(sidecar$input$sha256, coreutils_sha256(file.path(dir, "cost_folds.parquet")))
+    expect_identical(sidecar$inputs[[1]]$sha256, coreutils_sha256(file.path(dir, "cost_folds.parquet")))
     expect_length(sidecar$evaluation_manifests, 2)
     text <- if (grepl("\\.pdf$", name)) system2("pdftotext", c(shQuote(file.path(out, name)), "-"), stdout = TRUE) else readLines(file.path(out, name))
     expect_true(any(grepl("en-classical", text, fixed = TRUE)))

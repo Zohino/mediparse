@@ -134,6 +134,29 @@ rule run_table:
         "../scripts/run_table.py"
 
 
+rule quality_table:
+    input:
+        predictions=expand(
+            rules.train_model.output.predictions, row=COMPARED_ROWS, fold=FOLDS
+        ),
+        metrics=expand(rules.evaluate_model.output.metrics, row=COMPARED_ROWS),
+        evaluations=expand(rules.evaluate_model.output.manifest, row=COMPARED_ROWS),
+        cohort="<resources>/cohort.parquet",
+        plan="config/quality_intervals.json",
+    output:
+        quality="<results>/experiment/quality.parquet",
+        manifest="<results>/experiment/quality_manifest.json",
+    log:
+        "<logs>/experiment/quality_table.log",
+    resources:
+        mem_mb=EVALUATION_MEMORY_MB,
+    params:
+        folds=FOLDS,
+        code=code_fingerprint("workflow/scripts/quality_table.py"),
+    script:
+        "../scripts/quality_table.py"
+
+
 rule pareto_table:
     input:
         **stage_manifests(RUNS),
@@ -160,6 +183,7 @@ rule pareto_table:
     output:
         pareto="<results>/experiment/pareto.parquet",
         cost_folds="<results>/experiment/cost_folds.parquet",
+        cost_comparisons="<results>/experiment/cost_comparisons.parquet",
     log:
         "<logs>/experiment/pareto_table.log",
     params:

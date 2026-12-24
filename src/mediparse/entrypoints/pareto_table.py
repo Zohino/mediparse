@@ -19,6 +19,7 @@ from mediparse.entrypoints.stage_paths import (
     refinement_manifest_path,
     screening_manifest_path,
 )
+from mediparse.infrastructure.cost_comparisons import ParquetCostComparisons
 from mediparse.infrastructure.cost_folds import ParquetCostFolds
 from mediparse.infrastructure.cost_model_file import load_cost_model
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
@@ -58,6 +59,7 @@ class ParetoTablePaths:
     protocol: Path
     output: Path
     cost_folds: Path
+    cost_comparisons: Path
 
 
 def main(*, paths: ParetoTablePaths, log: Path) -> ExitCode:
@@ -113,6 +115,7 @@ def run(*, paths: ParetoTablePaths) -> ExitCode:
         LoadedFile(paths.cost_model, load_cost_model),
         ParquetParetoTable(paths.output),
         ParquetCostFolds(paths.cost_folds),
+        ParquetCostComparisons(paths.cost_comparisons),
     ).run()
     return ExitCode.OK
 

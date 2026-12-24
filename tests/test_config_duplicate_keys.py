@@ -11,6 +11,7 @@ import pytest
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure import data_access_rules
 from mediparse.infrastructure.assertion_rules_file import load_assertion_rules
+from mediparse.infrastructure.bootstrap_plan_file import load_bootstrap_plan
 from mediparse.infrastructure.cost_model_file import load_cost_model
 from mediparse.infrastructure.diagnosis_candidates_file import (
     load_candidate_prefixes,
@@ -50,6 +51,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG_LOADERS = (
+    pytest.param("quality_intervals.json", load_bootstrap_plan, id="quality-intervals"),
     pytest.param("ext_notes.json", load_ext_notes_config, id="ext-notes"),
     pytest.param("assertion_rules.json", load_assertion_rules, id="assertion-rules"),
     pytest.param(
