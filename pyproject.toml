@@ -445,6 +445,7 @@ ignore = [
 # Těžké knihovny a modul se sítí se importují až ve funkci; torch v default není.
 # Ruff pro ně vyjme PLC0415 a zakáže import nahoře. Výjimka z TID253 ruší i vyjmutí PLC0415.
 banned-module-level-imports = [
+    "stanza",
     "torch",
     "transformers",
     "tokenizers",
@@ -491,7 +492,7 @@ unresolved-reference = "ignore"  # globál snakemake vkládá Snakemake před sp
 include = ["translation/**"]
 
 [tool.ty.overrides.analysis]
-allowed-unresolved-imports = ["torch", "transformers", "vllm", "vllm.**"]
+allowed-unresolved-imports = ["torch", "transformers", "stanza", "vllm", "vllm.**"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
@@ -518,6 +519,7 @@ torch = { version = "==2.14.1", index = "https://download.pytorch.org/whl/cpu" }
 
 [tool.pixi.feature.gpu.pypi-dependencies]
 torch = { version = "==2.14.1", index = "https://download.pytorch.org/whl/cu130" }
+stanza = "==1.15.1"
 
 [tool.pixi.feature.translate.dependencies]
 python = "3.13.*"
