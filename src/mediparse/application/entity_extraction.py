@@ -116,6 +116,14 @@ class NoteSlotSink(Protocol):
         """Spotřebuje a zapíše všechny záznamy."""
 
 
+@dataclass(frozen=True)
+class TaggedMentions:
+    """Soubor nálezů s manifestem jejich původu."""
+
+    file: Artifact
+    manifest: LoadedInput[MentionManifest]
+
+
 @dataclass(frozen=True, kw_only=True)
 class EntityExtractionRun:
     """Složení řádků kohorty se součty včetně nulových kandidátů."""
@@ -128,17 +136,16 @@ class EntityExtractionRun:
     sink: NoteSlotSink
     slots: Artifact
     manifest: ManifestSink[SlotManifest]
-    tagging: LoadedInput[MentionManifest] | None = None
-    mentions: Artifact | None = None
+    tagged: TaggedMentions | None = None
 
     def run(self) -> None:
         """Zjistí provenance před čtením textů a zapíše tabulku i manifest."""
         configs = {key: artifact.sha256() for key, artifact in self.configs.items()}
         cohort = self.cohort.sha256()
-        mentions = self.mentions.sha256() if self.mentions is not None else None
-        if self.tagging is not None:
+        mentions = self.tagged.file.sha256() if self.tagged is not None else None
+        if self.tagged is not None:
             ensure_lineage(
-                self.tagging.read().value,
+                self.tagged.manifest.read().value,
                 {"cohort_sha256": cohort, "mentions_sha256": mentions},
                 subject="Manifest nálezů neodpovídá extrakci",
             )

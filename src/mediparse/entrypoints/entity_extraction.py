@@ -11,6 +11,7 @@ from mediparse.application.entity_extraction import (
     EntityExtractionRun,
     LinkedModelMentions,
     RuleMentions,
+    TaggedMentions,
 )
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.inputs import InvalidInputError
@@ -43,7 +44,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, kw_only=True)
 class EntityExtractionPaths:
-    """Cesty kohorty, šesti configů a obou výstupů."""
+    """Vstupy a výstupy extrakce s volitelnými nálezy modelu."""
 
     cohort: Path
     terms: Path
@@ -113,13 +114,17 @@ def run(
             ParquetNoteMentions(paths.mentions),
             search,
         ),
-        tagging=LoadedFile(
-            paths.mentions_manifest,
-            lambda path: parse_config_file(path, MentionManifest.model_validate_json),
+        tagged=TaggedMentions(
+            FileArtifact(paths.mentions),
+            LoadedFile(
+                paths.mentions_manifest,
+                lambda path: parse_config_file(
+                    path, MentionManifest.model_validate_json
+                ),
+            ),
         )
-        if paths.mentions_manifest is not None
+        if paths.mentions is not None and paths.mentions_manifest is not None
         else None,
-        mentions=FileArtifact(paths.mentions) if paths.mentions is not None else None,
         configs={
             "terms": FileArtifact(paths.terms),
             "candidates": FileArtifact(paths.candidates),
