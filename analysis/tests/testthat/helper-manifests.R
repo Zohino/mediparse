@@ -110,6 +110,14 @@ model_map_chain <- function(dir) {
                                    paste(replacements, collapse = ", "), fixtures[[name]]),
                             file.path(dir, paste0(name, ".parquet")))
   }
+  for (name in c("pareto", "cost_folds")) {
+    path <- file.path(dir, paste0(name, ".parquet"))
+    augmented <- write_contract_parquet(sprintf(
+      "SELECT * FROM read_parquet('%s') UNION ALL SELECT * REPLACE ('ablation' AS row_id, 'strip' AS ablation) FROM read_parquet('%s') WHERE row_id = 'en-classical'",
+      path, path))
+    file.copy(augmented, path, overwrite = TRUE)
+    unlink(augmented)
+  }
   evaluation <- jsonlite::fromJSON(EVALUATION_MANIFEST_FIXTURE, simplifyVector = FALSE)
   manifest <- list(
     bootstrap = list(resamples = 2000L, confidence = 0.95, seed = 0L),

@@ -36,27 +36,39 @@ test_that("mapa zapíše pět výstupů se všemi vstupy a ručně zvolenými bu
     }))
     expect_length(sidecar$evaluation_manifests, 2)
   }
-  map <- readLines(file.path(out, "model-map.tex"))
-  for (cell in c("0,879 [0,877; 0,881]", "80,0 [78,0; 82,0]", "25,0", "–")) {
-    expect_true(any(grepl(cell, map, fixed = TRUE)))
-  }
-  differences <- readLines(file.path(out, "model-differences.tex"))
-  expect_true(any(grepl("+0,015 [+0,013; +0,017]", differences, fixed = TRUE)))
-  costs <- readLines(file.path(out, "incremental-cost.tex"))
-  for (cell in c("−18,4 [−21,4; −15,4]", "+0,250", "0,0125", "–", "0,00625")) {
-    expect_true(any(grepl(cell, costs, fixed = TRUE)))
+  quality <- read_quality(file.path(dir, "quality.parquet"))
+  pareto <- read_pareto(file.path(dir, "pareto.parquet"))
+  folds <- read_cost_folds(file.path(dir, "cost_folds.parquet"))
+  table <- model_map_table(quality, pareto[is.na(pareto$ablation), ], folds[is.na(folds$ablation), ])
+  expect_identical(table[["en-classical"]][match(
+    c("Macro-F1 [95% interval]", "FN na 1 000 zpráv [interval]", "FP na 1 000 zpráv [interval]",
+      "CO₂ (g/mil. zpráv)", "CO₂ tréninku (kg)"), table$Vlastnost)],
+    c("0,879 [0,877; 0,881]", "80,0 [78,0; 82,0]", "69,0 [67,0; 71,0]", "25,0", "0,547"))
+  expect_identical(model_differences_table(quality), data.frame(
+    Dvojice = "en-classical-strip − en-classical",
+    `Δ macro-F1 [95% interval]` = "+0,015 [+0,013; +0,017]",
+    `Rozsah foldů` = "+0,012; +0,018",
+    `Δ FN na 1 000 zpráv [interval]` = "−10,0 [−12,0; −8,0]",
+    `Δ FP na 1 000 zpráv [interval]` = "−8,4 [−10,4; −6,4]", check.names = FALSE
+  ))
+  expect_identical(pair_cost_table(quality, read_cost_comparisons(file.path(dir, "cost_comparisons.parquet"))), data.frame(
+    Dvojice = "en-classical-strip − en-classical",
+    `Δ neshody na 1 000 zpráv [interval]` = "−18,4 [−21,4; −15,4]",
+    `Δ provoz (Kč/mil. zpráv)` = "+0,250",
+    `Kč/1 000 odstr. neshod` = "0,0125", `Kč/1 000 odstr. FN` = "–",
+    `Kč/1 000 odstr. FP` = "0,00625", check.names = FALSE
+  ))
+  for (name in outputs[grepl("\\.tex$", outputs)]) {
+    expect_false(any(grepl("ablation", readLines(file.path(out, name)), fixed = TRUE)))
   }
   diagnoses <- readLines(file.path(out, "quality-diagnoses.tex"))
   expect_true(any(grepl("0,900 [0,890; 0,910]", diagnoses, fixed = TRUE)))
-  table <- model_map_table(read_quality(file.path(dir, "quality.parquet")),
-                           read_pareto(file.path(dir, "pareto.parquet")),
-                           read_cost_folds(file.path(dir, "cost_folds.parquet")))
   expect_identical(table[["en-classical-strip"]][table$Vlastnost == "Zařízení inference"], "CPU")
   expect_identical(table[["en-classical-strip"]][table$Vlastnost == "Latence p95 na CPU (ms)"], "800")
 })
 
 test_that("mapa odmítne cizí manifest základny, změnu kvality a chybějící řádek", {
-  for (corruption in c("baseline", "quality", "row")) {
+  for (corruption in c("baseline", "quality", "row", "pairs")) {
     dir <- withr::local_tempdir()
     model_map_chain(dir)
     out <- file.path(dir, "out")
@@ -72,6 +84,12 @@ test_that("mapa odmítne cizí manifest základny, změnu kvality a chybějící
       changed <- write_contract_parquet(sprintf("SELECT * REPLACE (estimate + 0.001 AS estimate) FROM read_parquet('%s')", path))
       file.copy(changed, path, overwrite = TRUE)
       message <- "quality_sha256"
+    } else if (corruption == "pairs") {
+      path <- file.path(dir, "cost_comparisons.parquet")
+      changed <- write_contract_parquet(sprintf(
+        "SELECT * REPLACE (baseline_row_id AS row_id, row_id AS baseline_row_id, baseline_evaluation_manifest_sha256 AS evaluation_manifest_sha256, baseline_metrics_sha256 AS metrics_sha256, evaluation_manifest_sha256 AS baseline_evaluation_manifest_sha256, metrics_sha256 AS baseline_metrics_sha256) FROM read_parquet('%s')", path))
+      file.copy(changed, path, overwrite = TRUE)
+      message <- "dvojic"
     } else {
       path <- file.path(dir, "pareto.parquet")
       changed <- write_contract_parquet(sprintf("SELECT * FROM read_parquet('%s') WHERE row_id = 'en-classical'", path))
