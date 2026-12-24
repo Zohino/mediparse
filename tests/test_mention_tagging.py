@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -18,15 +19,18 @@ from mediparse.domain.model_mentions import (
     MentionType,
     ModelMention,
     NerConfig,
+    NoteMentions,
 )
 from mediparse.domain.shard import Shard
+from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.entrypoints.mention_tagging import AssemblyPaths, run_assembly
 from mediparse.infrastructure.file_digest import FileArtifact
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.note_mentions_table import ParquetNoteMentions
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.package_versions import InstalledEnvironment
 from tests.mention_support import MODEL, SENTENCES
-from tests.support import fixed_revision
+from tests.support import fixed_revision, mark_synthetic
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -95,6 +99,15 @@ def test_shards_and_assembly(tmp_path: Path) -> None:
     manifest = MentionManifest.model_validate_json(
         (tmp_path / "manifest.json").read_bytes()
     )
+    assert (
+        manifest.mentions_sha256 == hashlib.sha256(target.path.read_bytes()).hexdigest()
+    )
+    assert (
+        manifest.cohort_sha256 == hashlib.sha256(cohort.path.read_bytes()).hexdigest()
+    )
+    assert manifest.config_sha256 == hashlib.sha256(config.read_bytes()).hexdigest()
+    assert manifest.model == MODEL
+    assert manifest.sentences == SENTENCES
     assert manifest.notes == 5
     assert manifest.shards == 2
     assert manifest.counts == {
@@ -115,3 +128,54 @@ def test_stanza_revision_mismatch_refused() -> None:
             sentences=SENTENCES,
             models={"stanza-i2b2": MODEL.model_copy(update={"revision": "b" * 40})},
         )
+
+
+def test_assembly_entrypoint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Entrypoint složí označenou syntetiku i bez modelových balíčků."""
+    mark_synthetic(tmp_path)
+    monkeypatch.setattr(
+        "mediparse.infrastructure.package_versions.installed_versions",
+        lambda packages: dict.fromkeys(packages, "synthetic-version"),
+    )
+    paths = AssemblyPaths(
+        cohort=tmp_path / "cohort.parquet",
+        config=tmp_path / "config.json",
+        parts=(tmp_path / "part.parquet",),
+        mentions=tmp_path / "mentions.parquet",
+        manifest=tmp_path / "manifest.json",
+    )
+    ParquetNoteTable(paths.cohort).write([
+        InputNote("1-DS-1", 1, Language.EN, "Pain", frozenset())
+    ])
+    notes = [
+        NoteMentions("1-DS-1", (ModelMention(MentionSpan(0, 4), MentionType.PROBLEM),))
+    ]
+    ParquetNoteMentions(paths.parts[0]).write(notes)
+    JsonModelFile(paths.config).write(
+        NerConfig(sentences=SENTENCES, models={"stanza-i2b2": MODEL})
+    )
+    assert (
+        run_assembly(
+            paths=paths,
+            model="stanza-i2b2",
+            environ={"CODEX_THREAD_ID": "test"},
+            revision=fixed_revision,
+        )
+        is ExitCode.OK
+    )
+    assert list(ParquetNoteMentions(paths.mentions).read()) == notes
+    manifest = MentionManifest.model_validate_json(paths.manifest.read_bytes())
+    assert manifest.environment.source == fixed_revision()
+    assert manifest.environment.packages == dict.fromkeys(
+        (
+            "python",
+            "torch",
+            "transformers",
+            "tokenizers",
+            "stanza",
+            "pyarrow",
+            "pydantic",
+            "snakemake",
+        ),
+        "synthetic-version",
+    )
