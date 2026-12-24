@@ -13,7 +13,7 @@ class Sex(StrEnum):
 
     @property
     def code(self) -> str:
-        """Hodnota pole Sex v preambuli.
+        """Kód F nebo M pro pole Sex preambule i sloupec patients.gender.
 
         Returns:
             ``F`` nebo ``M``.
@@ -22,7 +22,7 @@ class Sex(StrEnum):
 
     @classmethod
     def of_code(cls, code: str) -> Sex | None:
-        """Převede přesný kód pole Sex na pohlaví.
+        """Převede přesný kód F nebo M z pole Sex preambule či patients.gender.
 
         Returns:
             Pohlaví pro F nebo M, jinak None.
