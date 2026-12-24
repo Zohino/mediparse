@@ -4,6 +4,8 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from mediparse.domain.inputs import InvalidInputError
+
 
 class Shard(BaseModel):
     """Pořadové číslo dílu v úplném rozkladu tabulky."""
@@ -29,3 +31,14 @@ class Shard(BaseModel):
         return range(
             (self.index - 1) * total // self.count, self.index * total // self.count
         )
+
+
+def ensure_complete(notes: int, cohort: int) -> None:
+    """Ověří, že složené díly pokrývají neprázdnou kohortu.
+
+    Raises:
+        InvalidInputError: Počet zpráv neodpovídá neprázdné kohortě.
+    """
+    if notes < 1 or notes != cohort:
+        msg = "Počet zpráv složených dílů neodpovídá neprázdné kohortě."
+        raise InvalidInputError(msg)

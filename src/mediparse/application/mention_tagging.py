@@ -7,8 +7,8 @@ from dataclasses import dataclass
 from itertools import batched, chain
 from typing import TYPE_CHECKING, Final, Protocol
 
-from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.model_mentions import MentionManifest, MentionType, NoteMentions
+from mediparse.domain.shard import ensure_complete
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
@@ -106,9 +106,7 @@ class MentionAssembly:
                 yield note
 
         self.sink.write(notes())
-        if count < 1 or count != self.cohort.count():
-            msg = "Počet zpráv složených dílů neodpovídá neprázdné kohortě."
-            raise InvalidInputError(msg)
+        ensure_complete(count, self.cohort.count())
         self.manifest.write(
             MentionManifest(
                 mentions_sha256=self.mentions_file.sha256(),
