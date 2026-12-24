@@ -1,5 +1,5 @@
 {
-  "training_manifest_sha256": "c70ea6e7f9e8443bcbb799dc674425fe8f8d6410c722067e199d61194664adbe",
+  "training_manifest_sha256": "a12efd374cd2c2c193651cbc727f171230fdf548e81811d3c7e57cfacdffbae2",
   "device": "cpu",
   "threads": 6,
   "plan": {
@@ -8,21 +8,21 @@
     "seed": 0
   },
   "size": {
-    "file_bytes": 2009644911,
-    "parameters": 38131615
+    "file_bytes": 167239589,
+    "parameters": 17332905
   },
   "cold_start": {
-    "load_seconds": 32.348227493000195,
-    "first_call_seconds": 0.03312360099971556,
+    "load_seconds": 0.16348629001004156,
+    "first_call_seconds": 0.012760122001054697,
     "gpu": {
-      "seconds": 34.027399775999584,
+      "seconds": 0.19293017500604037,
       "devices": [
         {
           "device": {
             "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
             "memory_total_bytes": 6439305216
           },
-          "energy_joules": 30.802,
+          "energy_joules": 2.681,
           "memory_used_start_bytes": 231735296,
           "memory_used_peak_bytes": 231735296
         }
@@ -31,13 +31,13 @@
   },
   "latency": {
     "samples": 1000,
-    "p50_seconds": 0.026349722999839287,
-    "p95_seconds": 0.03316826399986894
+    "p50_seconds": 0.0025786210026126355,
+    "p95_seconds": 0.005067997990408912
   },
   "batch": {
     "notes": 55267,
-    "seconds": 275.78613811800005,
-    "cpu_package_joules": 7120.427703001187
+    "seconds": 150.3772256129887,
+    "cpu_package_joules": 3784.3979099974968
   },
   "hardware": {
     "cpu_model": "Intel(R) Core(TM) Ultra 9 185H",
@@ -52,14 +52,14 @@
     ]
   },
   "gpu": {
-    "seconds": 278.43830388399965,
+    "seconds": 153.16004200700263,
     "devices": [
       {
         "device": {
           "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
           "memory_total_bytes": 6439305216
         },
-        "energy_joules": 27.078,
+        "energy_joules": 54.569,
         "memory_used_start_bytes": 231735296,
         "memory_used_peak_bytes": 231735296
       }

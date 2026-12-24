@@ -1,8 +1,8 @@
 {
-  "training_manifest_sha256": "27732e8936d01145b0dc5ee8e4cc95815da7f18f38e3b6252d7b9404d67488bc",
-  "model_files_sha256": "027c50936b12ed6562c2bd62c5f50a0720195136591f06b018aa6228be40fbbb",
-  "predictions_sha256": "71c3acd764554f8e2837a87f52b1870ef5a041324b3a72d6b8d9abb83ab26c34",
-  "inference_sha256": "cf3de0526fb6815c588c4290463eb3bd6da7a1af5c6286692b9ca37dd4996795",
+  "training_manifest_sha256": "76a14da464ea5add1c731f712cefbdfb9e620c89785781d8c26eac236e4d9ff6",
+  "model_files_sha256": "2880ca383627e06b4b5afcadc9ebb91b33f2859a24b32392dbc400d0fb13e1b9",
+  "predictions_sha256": "3a61802dfb7fb41c3793db49a865a7186ea68e1be6912979f1db93f1916a02f2",
+  "inference_sha256": "e9f8fcc964c5fb2fc7bea64d1fc447d9498f23e5e441ac76f973f11820dadf69",
   "borderline_labels": 0,
   "max_score_difference": 0.0,
   "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
@@ -23,7 +23,7 @@
       "snakemake": "9.27.2"
     },
     "source": {
-      "commit": "c56f9148106ae8f40e88e5b8cb3d7620701c65a1",
+      "commit": "180b66f8b3c2e0ddbdf9a65ef3b3ad103a84232f",
       "dirty": false
     }
   }
