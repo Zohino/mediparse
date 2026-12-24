@@ -18,6 +18,7 @@ from mediparse.synthetic.domain.mentions import Mention, MentionStatus
 from mediparse.synthetic.domain.note_plan import NotePlan
 from mediparse.synthetic.domain.synthetic_bhc import bhc_rows
 from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
+from mediparse.synthetic.entrypoints.synthetic_mimic import SyntheticMimicPaths
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from mediparse.synthetic.infrastructure.synthetic_corpus import CorpusDirectory
 from tests.support import (
@@ -30,6 +31,7 @@ from tests.support import (
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from pathlib import Path
 
     from mediparse.domain.icd import DiagnosisCodes
     from mediparse.domain.input_note import InputNote
@@ -252,4 +254,24 @@ def half_era_notes() -> tuple[list[dict[str, str]], dict[int, IcdVersion]]:
             for k in range(400)
         ],
         {k: IcdVersion.NINE if k < 200 else IcdVersion.TEN for k in range(400)},
+    )
+
+
+def synthetic_mimic_paths(tables: Path, artifacts: Path) -> SyntheticMimicPaths:
+    """Připraví cesty syntetického exportu s výchozími vstupy repozitáře.
+
+    Returns:
+        Cesty vstupů a tabulek v zadaných adresářích.
+    """
+    return SyntheticMimicPaths(
+        plans=REPOSITORY_PLANS,
+        corpus=REPOSITORY_CORPUS,
+        candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+        manifest=REPOSITORY_MIMIC_MANIFEST,
+        discharge=tables / "discharge.parquet",
+        diagnoses=tables / "diagnoses_icd.parquet",
+        procedures=tables / "procedures_icd.parquet",
+        prescriptions=tables / "prescriptions.parquet",
+        patients=tables / "patients.parquet",
+        artifacts=artifacts,
     )

@@ -44,11 +44,9 @@ from tests.support import (
     COMMIT,
     GENERATION_ARGS,
     REPOSITORY_CONFIG,
-    REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_EXTRACTION_TERMS,
     REPOSITORY_INPUT_CORPUS,
-    REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
     REPOSITORY_TEMPLATE,
     TRANSLATION,
@@ -56,6 +54,7 @@ from tests.support import (
     load_script,
     write_czech,
 )
+from tests.synthetic_support import synthetic_mimic_paths
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -402,26 +401,9 @@ def synthetic_tables(tmp_path: Path) -> tuple[Path, Path]:
     Returns:
         Cesty k discharge a diagnoses_icd s vazbami zdrojů.
     """
-    discharge = tmp_path / "mimic" / "parquet" / "discharge.parquet"
-    diagnoses = discharge.with_name("diagnoses_icd.parquet")
-    assert (
-        synthetic_mimic.run(
-            paths=synthetic_mimic.SyntheticMimicPaths(
-                plans=REPOSITORY_PLANS,
-                corpus=REPOSITORY_CORPUS,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-                manifest=REPOSITORY_MIMIC_MANIFEST,
-                discharge=discharge,
-                diagnoses=diagnoses,
-                procedures=discharge.parent / "procedures_icd.parquet",
-                prescriptions=discharge.parent / "prescriptions.parquet",
-                patients=discharge.parent / "patients.parquet",
-                artifacts=tmp_path,
-            )
-        )
-        is ExitCode.OK
-    )
-    return discharge, diagnoses
+    paths = synthetic_mimic_paths(tmp_path / "mimic" / "parquet", tmp_path)
+    assert synthetic_mimic.run(paths=paths) is ExitCode.OK
+    return paths.discharge, paths.diagnoses
 
 
 @pytest.fixture

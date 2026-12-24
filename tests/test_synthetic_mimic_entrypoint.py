@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Final
 
 import pyarrow as pa
@@ -18,10 +19,10 @@ from mediparse.synthetic.entrypoints import synthetic_mimic
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from tests.support import (
     REPOSITORY_CORPUS,
-    REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
 )
+from tests.synthetic_support import synthetic_mimic_paths
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -130,30 +131,13 @@ def test_unpaired_corpus_is_refused_before_writing(
     """Plán bez zprávy odmítne generátor s důvodem a bez kteréhokoli výstupu."""
     plans = tmp_path / "plans.jsonl"
     PlansFile(plans).save([planned_note.plan])
-    discharge = tmp_path / "discharge.parquet"
-    diagnoses = tmp_path / "diagnoses_icd.parquet"
-
-    assert (
-        synthetic_mimic.run(
-            paths=synthetic_mimic.SyntheticMimicPaths(
-                plans=plans,
-                corpus=tmp_path,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-                manifest=REPOSITORY_MIMIC_MANIFEST,
-                discharge=discharge,
-                diagnoses=diagnoses,
-                procedures=discharge.parent / "procedures_icd.parquet",
-                prescriptions=discharge.parent / "prescriptions.parquet",
-                patients=discharge.parent / "patients.parquet",
-                artifacts=tmp_path,
-            )
-        )
-        is ExitCode.REFUSED
+    paths = replace(
+        synthetic_mimic_paths(tmp_path, tmp_path), plans=plans, corpus=tmp_path
     )
-    assert not discharge.exists()
-    assert not diagnoses.exists()
-    assert not provenance_path(discharge).exists()
-    assert not provenance_path(diagnoses).exists()
+    assert synthetic_mimic.run(paths=paths) is ExitCode.REFUSED
+    for path in (paths.discharge, paths.diagnoses):
+        assert not path.exists()
+        assert not provenance_path(path).exists()
     assert f"Plány bez zprávy v jazyce en: {planned_note.plan.note_id}" in caplog.text
 
 
@@ -162,17 +146,9 @@ def test_missing_manifest_is_refused_before_writing(tmp_path: Path) -> None:
     output = tmp_path / "output"
     assert (
         synthetic_mimic.run(
-            paths=synthetic_mimic.SyntheticMimicPaths(
-                plans=REPOSITORY_PLANS,
-                corpus=REPOSITORY_CORPUS,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+            paths=replace(
+                synthetic_mimic_paths(output, output),
                 manifest=tmp_path / "missing.json",
-                discharge=output / "discharge.parquet",
-                diagnoses=output / "diagnoses_icd.parquet",
-                procedures=output / "procedures_icd.parquet",
-                prescriptions=output / "prescriptions.parquet",
-                patients=output / "patients.parquet",
-                artifacts=output,
             )
         )
         is ExitCode.REFUSED
@@ -190,23 +166,9 @@ def test_written_columns_follow_manifest(tmp_path: Path, table: str) -> None:
     selected["columns"].reverse()
     manifest = tmp_path / "manifest.json"
     manifest.write_text(json.dumps(inventory), encoding="utf-8")
-    discharge = tmp_path / "discharge.parquet"
-    diagnoses = tmp_path / "diagnoses_icd.parquet"
-
     assert (
         synthetic_mimic.run(
-            paths=synthetic_mimic.SyntheticMimicPaths(
-                plans=REPOSITORY_PLANS,
-                corpus=REPOSITORY_CORPUS,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-                manifest=manifest,
-                discharge=discharge,
-                diagnoses=diagnoses,
-                procedures=discharge.parent / "procedures_icd.parquet",
-                prescriptions=discharge.parent / "prescriptions.parquet",
-                patients=discharge.parent / "patients.parquet",
-                artifacts=tmp_path,
-            )
+            paths=replace(synthetic_mimic_paths(tmp_path, tmp_path), manifest=manifest)
         )
         is ExitCode.OK
     )

@@ -16,18 +16,22 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.infrastructure.synthetic_marker import MARKER_NAME, read_marker
 from mediparse.synthetic.entrypoints.eda_synthetic_tables import run
-from mediparse.synthetic.entrypoints.synthetic_mimic import SyntheticMimicPaths
 from mediparse.synthetic.entrypoints.synthetic_mimic import run as run_mimic
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
 from tests.support import (
     REPOSITORY,
     REPOSITORY_CORPUS,
-    REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
 )
-from tests.synthetic_support import PLANS, PREFIX, TOKEN_PATTERN, remove_section_tokens
+from tests.synthetic_support import (
+    PLANS,
+    PREFIX,
+    TOKEN_PATTERN,
+    remove_section_tokens,
+    synthetic_mimic_paths,
+)
 
 EXPECTED_NOTES: Final = 400
 
@@ -44,18 +48,7 @@ def _arguments(out: Path, **overrides: Path) -> list[str]:
     source = root / SYNTHETIC_MIMIC_TABLES
     assert (
         run_mimic(
-            paths=SyntheticMimicPaths(
-                plans=REPOSITORY_PLANS,
-                corpus=REPOSITORY_CORPUS,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-                manifest=REPOSITORY_MIMIC_MANIFEST,
-                discharge=source / "discharge.parquet",
-                diagnoses=source / "diagnoses_icd.parquet",
-                procedures=source / "procedures_icd.parquet",
-                prescriptions=source / "prescriptions.parquet",
-                patients=source / "patients.parquet",
-                artifacts=root / SYNTHETIC_MIMIC_TABLES.parent,
-            )
+            paths=synthetic_mimic_paths(source, root / SYNTHETIC_MIMIC_TABLES.parent)
         )
         is ExitCode.OK
     )
