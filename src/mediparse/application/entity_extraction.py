@@ -53,9 +53,7 @@ class EntityExtractionRun:
 
     def run(self) -> None:
         """Zjistí provenance před čtením textů a zapíše tabulku i manifest."""
-        configs = {
-            key: artifact.sha256() for key, artifact in sorted(self.configs.items())
-        }
+        configs = {key: artifact.sha256() for key, artifact in self.configs.items()}
         cohort = self.cohort.sha256()
         environment = self.environment.capture()
         counts = {}

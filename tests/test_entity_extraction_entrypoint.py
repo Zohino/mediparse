@@ -59,6 +59,10 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
         ("synthetic-note-d", "diagnoses", "diagnoses", "copd", "affirmed", True),
     ]
     manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
+    assert list(manifest["counts"]) == sorted(manifest["counts"])
+    assert list(manifest["counts"]["diagnoses"]) == sorted(
+        manifest["counts"]["diagnoses"]
+    )
     assert manifest["notes"] == 4
     assert manifest["counts"]["diagnoses"]["copd"] == {"affirmed": 2, "uncertain": 1}
     assert manifest["counts"]["diagnoses"]["pneumonia"] == {
