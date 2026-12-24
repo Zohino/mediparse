@@ -362,6 +362,12 @@ def test_ner_target_scatters_cohort(tmp_path: Path) -> None:
     )
     tagging = [job for job in jobs if job["rule"] == "tag_mentions"]
     assert len(tagging) == 20
+    assert {
+        path for job in tagging for path in cast("list[str]", job["benchmark"])
+    } == {
+        f"results/entity_extraction/mentions/benchmarks/clinical-mobilebert-{index}-of-20.tsv"
+        for index in range(1, 21)
+    }
     assert all(job["gpu"] == 1 for job in tagging)
     assert {job["scatteritem"] for job in tagging} == {
         f"{index}-of-20" for index in range(1, 21)

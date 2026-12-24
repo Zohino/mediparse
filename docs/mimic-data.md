@@ -138,7 +138,10 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    a ClinicalMobileBERT používají týž klinický dělič vět Stanzy. Krok
    `tag_mentions` zpracuje každý model ve 20 souvislých dílech, po dávkách
    20 zpráv; dva díly sdílejí jednu kartu. Po přerušení se dopočítají jen
-   chybějící díly. `gather_mentions` složí soukromé tabulky
+   chybějící díly. Veřejné benchmarky dílů jsou v
+   `results/entity_extraction/mentions/benchmarks/{model}-{scatteritem}.tsv`.
+   Časy v nich vznikají při souběhu dílů na jedné kartě; při převzetí výsledků
+   zahrň i tyto soubory. `gather_mentions` složí soukromé tabulky
    `resources/mimic/ner-mentions-{model}.parquet` s pozicemi a typy úseků,
    včetně řádku pro zprávu bez nálezu. Veřejné manifesty
    `results/entity_extraction/mentions/{model}.json` nesou počty nálezů podle

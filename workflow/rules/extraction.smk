@@ -43,6 +43,8 @@ rule tag_mentions:
         temp("<resources>/ner-mentions-{model}-{scatteritem}.parquet"),
     log:
         "<logs>/entity_extraction/mentions/{model}-{scatteritem}.log",
+    benchmark:
+        "<results>/entity_extraction/mentions/benchmarks/{model}-{scatteritem}.tsv"
     resources:
         gpu=1,
     params:
