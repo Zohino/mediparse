@@ -211,19 +211,19 @@ def _records(
     manifest = row.manifest.value
     return tuple(
         QualityRecord(
-            manifest.row_id,
-            baseline,
-            value.metric,
-            value.diagnosis,
-            value.estimate,
-            value.interval.low,
-            value.interval.high,
-            value.fold_min,
-            value.fold_max,
-            row.manifest.sha256,
-            manifest.metrics_sha256,
-            manifest.dataset_sha256,
-            manifest.split_sha256,
+            row_id=manifest.row_id,
+            baseline_row_id=baseline,
+            metric=value.metric,
+            diagnosis=value.diagnosis,
+            estimate=value.estimate,
+            low=value.interval.low,
+            high=value.interval.high,
+            fold_min=value.fold_min,
+            fold_max=value.fold_max,
+            evaluation_manifest_sha256=row.manifest.sha256,
+            metrics_sha256=manifest.metrics_sha256,
+            dataset_sha256=manifest.dataset_sha256,
+            split_sha256=manifest.split_sha256,
         )
         for value in values
     )

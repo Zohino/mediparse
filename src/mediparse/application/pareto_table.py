@@ -511,19 +511,19 @@ def _cost_comparisons(
         evaluation = row.manifest.value
         records.append(
             CostComparison(
-                row_id,
-                baseline_id,
-                difference,
-                per_mismatch,
-                per_false_negative,
-                per_false_positive,
-                row.manifest.sha256,
-                evaluation.metrics_sha256,
-                baseline.manifest.sha256,
-                baseline.manifest.value.metrics_sha256,
-                evaluation.dataset_sha256,
-                evaluation.split_sha256,
-                model.sha256,
+                row_id=row_id,
+                baseline_row_id=baseline_id,
+                inference_cost_czk_per_note_difference=difference,
+                czk_per_avoided_mismatch=per_mismatch,
+                czk_per_avoided_false_negative=per_false_negative,
+                czk_per_avoided_false_positive=per_false_positive,
+                evaluation_manifest_sha256=row.manifest.sha256,
+                metrics_sha256=evaluation.metrics_sha256,
+                baseline_evaluation_manifest_sha256=baseline.manifest.sha256,
+                baseline_metrics_sha256=baseline.manifest.value.metrics_sha256,
+                dataset_sha256=evaluation.dataset_sha256,
+                split_sha256=evaluation.split_sha256,
+                cost_model_sha256=model.sha256,
             )
         )
     return tuple(records)
