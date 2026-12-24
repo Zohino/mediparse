@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.synthetic.domain.note_plan import patient_sexes
 from mediparse.synthetic.domain.synthetic_coverage import coverage_diagnoses
 from mediparse.synthetic.domain.synthetic_drugs import drug_tables
 from mediparse.synthetic.domain.synthetic_mimic import TIMESTAMP
@@ -19,7 +20,6 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.domain.icd import DiagnosisCodes
-    from mediparse.domain.sex import Sex
     from mediparse.synthetic.domain.note_plan import NotePlan
 
 _ERAS: Final = {IcdVersion.NINE: "2008 - 2010", IcdVersion.TEN: "2017 - 2019"}
@@ -45,6 +45,7 @@ def corpus_tables(
             nebo kód nepatří do očekávané skupiny.
     """
     _validate_plans_for_notes(plans, {row["note_id"] for row in discharge})
+    sexes = patient_sexes(plans)
     versions = _patient_versions(discharge, diagnoses)
     # Kódy bez labelu jsou svědci EDA; smoketest dál používá jen fakta plánu.
     coverage = coverage_diagnoses(
@@ -54,13 +55,12 @@ def corpus_tables(
         "discharge": [dict(row) for row in discharge],
         "diagnoses_icd": [*map(dict, diagnoses), *coverage],
     }
-    by_subject = {plan.subject_id: plan for plan in plans}
     subjects = sorted(versions)
     indices = {subject: index for index, subject in enumerate(subjects)}
     tables["patients"] = [
         {
             "subject_id": str(subject),
-            "gender": by_subject[subject].sex.code,
+            "gender": sexes[subject].code,
             "anchor_age": str(_ANCHOR_AGES[indices[subject] % len(_ANCHOR_AGES)]),
             "anchor_year": "2150",
             "anchor_year_group": _ERAS[versions[subject]],
@@ -117,12 +117,6 @@ def _validate_plans_for_notes(
     if without_note := by_note.keys() - note_ids:
         msg = f"Plány bez zprávy: {', '.join(sorted(without_note))}."
         raise InvalidInputError(msg)
-    sexes: dict[int, Sex] = {}
-    for plan in plans:
-        sex = sexes.setdefault(plan.subject_id, plan.sex)
-        if sex is not plan.sex:
-            msg = f"Pacient {plan.subject_id} má v plánech různé pohlaví."
-            raise InvalidInputError(msg)
 
 
 def _admission(

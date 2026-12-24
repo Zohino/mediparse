@@ -9,6 +9,7 @@ from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note import order_of
+from mediparse.synthetic.domain.note_plan import patient_sexes
 from mediparse.synthetic.domain.synthetic_drugs import drug_tables
 from mediparse.synthetic.domain.synthetic_procedures import procedure_tables
 
@@ -134,7 +135,7 @@ def patient_rows(
     Returns:
         Řádky pacientů doplněné na sloupce manifestu.
     """
-    sexes = {plan.subject_id: plan.sex for plan in plans}
+    sexes = patient_sexes(plans)
     return _complete_rows(
         "patients",
         [

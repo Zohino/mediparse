@@ -16,16 +16,18 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.mimic_table import TableShape
 from mediparse.domain.note import subject_of
+from mediparse.domain.sex import Sex
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
 from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.synthetic.domain.synthetic_mimic import (
     UnpairedNotesError,
     input_notes,
+    patient_rows,
     synthetic_mimic_rows,
 )
 from tests.cohort_support import CODES, PREFIXES
 from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES, REPOSITORY_MIMIC_MANIFEST
-from tests.synthetic_support import NOTES
+from tests.synthetic_support import NOTES, PLANS
 
 if TYPE_CHECKING:
     from mediparse.synthetic.domain.note_plan import NotePlan
@@ -316,3 +318,12 @@ def test_missing_cells_are_explicit_nulls() -> None:
     assert any(row["drug"] is None for row in tables["prescriptions"])
     for name in ("procedures_icd", "prescriptions"):
         assert all(set(row) == set(SHAPES[name].columns) for row in tables[name])
+
+
+def test_conflicting_patient_sexes_are_refused() -> None:
+    """Tabulka pacientů odmítne rozpor plánů místo převzetí posledního pohlaví."""
+    plans = (PLANS[0], PLANS[1].model_copy(update={"sex": Sex.MALE}), PLANS[2])
+    with pytest.raises(
+        InvalidInputError, match="Pacient 90000001 má v plánech různé pohlaví"
+    ):
+        patient_rows(plans, SHAPES)
