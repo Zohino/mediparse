@@ -6,7 +6,7 @@
   "tuning_trials": 20,
   "refinement_sha256": "ff23ee953b4f4497e18b3d9cb6be9cb0d0ebcd5f4b8bd86df97cc19df71d1bc6",
   "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
-  "predictions_sha256": "f5a8e5369dc3d9a4e1ce096a914f4cfd99fd8935ac7e212f95387ecb5b862876",
+  "predictions_sha256": "1316e31d23fd7c742d495081cc2761a9f5ec7ac65ddf991fd380538d0f5c424b",
   "config_sha256": "f15545068dde5d167e89bbc4fd092743d3ac0089b203271c2a278d6d9014776b",
   "parameters": {
     "branch": "word/nb_svm",
@@ -20,11 +20,11 @@
     "word.sublinear_tf": true
   },
   "thresholds": {
-    "diabetes": -0.22685322826609677,
-    "copd": -0.05686892774530533,
-    "ckd": -0.10861791250462985,
-    "pneumonia": -0.2088097078894692,
-    "atrial_fibrillation": -0.09487664261849274
+    "diabetes": -0.22685322826609897,
+    "copd": -0.05686892774530422,
+    "ckd": -0.1086179125046276,
+    "pneumonia": -0.20880970788947342,
+    "atrial_fibrillation": -0.09487664261849246
   },
   "validation_parts": 10,
   "stage_config_sha256": "f1a363b3f86c141e7a107f31228516df0ea7338e7e554bec51944456c1773db6",
@@ -101,27 +101,27 @@
   "tokenizer_revision": null,
   "environment": {
     "packages": {
-      "python": "3.13.18",
+      "python": "3.13.16",
       "numpy": "2.5.5",
       "scipy": "1.18.1",
       "scikit-learn": "1.9.1",
       "threadpoolctl": "3.8.0",
       "skops": "0.16.0",
       "safetensors": "0.8.0",
-      "pyarrow": "26.0.1",
-      "pydantic": "2.14.3",
-      "snakemake": "9.27.2"
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0",
+      "snakemake": "9.27.0"
     },
     "source": {
-      "commit": "d07402d9f731e5360b5b175748047b671fa4e822",
+      "commit": "56a2a4914239e4f72da0b0a8637b00a8b1f32fc4",
       "dirty": false
     }
   },
   "hardware": {
-    "cpu_model": "AMD EPYC 7543 32-Core Processor",
-    "logical_cores": 64,
-    "available_cores": 40,
-    "memory_bytes": 540814364672,
+    "cpu_model": "AMD EPYC 9474F 48-Core Processor",
+    "logical_cores": 192,
+    "available_cores": 4,
+    "memory_bytes": 811139465216,
     "gpus": []
   }
 }

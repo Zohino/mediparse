@@ -3,45 +3,45 @@
   "folds": [
     {
       "fold": 0,
-      "training_manifest_sha256": "29bc7242f097138094e9e8507ccf704d407ba6cf394c5370950a052e004c75ec",
-      "predictions_sha256": "92ab6b4bc6bb4cbc00bcc133449c9df05b34727af97ea8477d16994d1ccc69e5"
+      "training_manifest_sha256": "81c96d188ab993d13956e9105021f36fd0204d0402a43199ae991db12af2459d",
+      "predictions_sha256": "17d8a6100618cec0c37ee6f6036b883a0526b651f3f5c8391243e687e3633462"
     },
     {
       "fold": 1,
-      "training_manifest_sha256": "d17a1335d1b0776a0716380ebae9de7713665d38a7516ba2b5d2e93762715438",
-      "predictions_sha256": "224de407daecf99033f9ac0275924ceaae217fdb118e39cb0948a0d1b27c2989"
+      "training_manifest_sha256": "ee16ea3266ec41a9f3978dd851e9b2bdb37f73a14b495271acb7223adfe4dbc7",
+      "predictions_sha256": "afbfc61bb0dfcf5b2ae1f6b6023d272724b4c85a630eff0a31ba1eb3e7132616"
     },
     {
       "fold": 2,
-      "training_manifest_sha256": "90d854689de4f023b4ab76f61a9d2b158956bd0564ef19d19f36a9f91d7bd76a",
-      "predictions_sha256": "8aac8ebdabf8cb083fd6e6273e7c5a8ea4198cd826e08514fb988944eb3f8c61"
+      "training_manifest_sha256": "a1df47ba4c9c39ec0f7cc5bba421c35027051dcb69ec6ec07c45a51b23451c69",
+      "predictions_sha256": "d482c364aa9864e9af1726c1de19d420c7b666ca3afd4953fcc9e05306be2e32"
     },
     {
       "fold": 3,
-      "training_manifest_sha256": "151d197dc20d09aa4d675b42c411529b3c719fc1bf367b66d6f6c6ba82856980",
-      "predictions_sha256": "eb5447a4adf8b1b4206b6e216a6d2dac90a4f39803727f4c1b25a6e31b4c6ea2"
+      "training_manifest_sha256": "ce1640840f6cf1df30be46eb63fbe12f29f6a5abc9d564fc3f1b77d44f360809",
+      "predictions_sha256": "346d8ad59eef47cb02667b5db45740e5cb8266c9580889728147ef9da82ba97f"
     },
     {
       "fold": 4,
-      "training_manifest_sha256": "f9ee6f9496f8e91bacba47f18cc33d6e84b5817d6ff74989db8a54ac64feaa76",
-      "predictions_sha256": "39f052d1233f6ac3220f033c3557328da181abe42fc01f21ae967df09b10874d"
+      "training_manifest_sha256": "687be31bb72c0855b0a81c8021592253355ae38a37f83f2f9d7f82b172f53879",
+      "predictions_sha256": "b6968cc7f0242e8419b8487042f93736d15f7046fe85f717e0d94722bf05ccfa"
     }
   ],
   "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
   "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
-  "metrics_sha256": "5ca5978ea20ac0a564fbf50a568d7bb3646d3f856d40abacb09f4a6dc8b26ed9",
+  "metrics_sha256": "9a8a77163bebfcaf307ac738e14c2ebb667d0c8440267234becf2adb6d4fd41c",
   "environment": {
     "packages": {
-      "python": "3.13.18",
+      "python": "3.13.16",
       "numpy": "2.5.5",
       "scipy": "1.18.1",
       "scikit-learn": "1.9.1",
-      "pyarrow": "26.0.1",
-      "pydantic": "2.14.3",
-      "snakemake": "9.27.2"
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0",
+      "snakemake": "9.27.0"
     },
     "source": {
-      "commit": "d07402d9f731e5360b5b175748047b671fa4e822",
+      "commit": "56a2a4914239e4f72da0b0a8637b00a8b1f32fc4",
       "dirty": false
     }
   }
