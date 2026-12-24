@@ -22,13 +22,14 @@ from mediparse.domain.measurement import (
     throughput,
 )
 from mediparse.domain.measurement_protocol import MeasurementProtocol
-from mediparse.domain.mismatches import Mismatches, count_mismatches
-from mediparse.domain.pareto import CostFold, ParetoRecord, fold_median
+from mediparse.domain.mismatches import count_mismatches
+from mediparse.domain.pareto import CostComparison, CostFold, ParetoRecord, fold_median
+from mediparse.domain.quality import compared_pairs
 from mediparse.domain.run_manifest import ensure_lineage, ensure_row_folds
 from mediparse.domain.total_cost import EnergyCost, czk_per_avoided
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from mediparse.application.ports.provenance import LoadedInput
     from mediparse.domain.costs import InferenceCosts, TrainingCosts
@@ -124,12 +125,11 @@ class CostFoldSink(Protocol):
         """Zapíše záznamy v pořadí řádků a foldů."""
 
 
-@dataclass(frozen=True)
-class _Reference:
-    """Energie a odlišná rozhodnutí referenčního řádku."""
+class CostComparisonSink(Protocol):
+    """Zapisovač veřejných cen všech dvojic hlavních modelů."""
 
-    energy: _RowEnergy
-    mismatches: Mismatches
+    def write(self, records: Sequence[CostComparison]) -> None:
+        """Zapíše dvojice v pořadí matice."""
 
 
 @dataclass(frozen=True)
@@ -141,6 +141,7 @@ class ParetoTable:
     cost_model: LoadedInput[CostModel]
     sink: ParetoSink
     fold_sink: CostFoldSink
+    comparison_sink: CostComparisonSink
 
     def run(self) -> tuple[ParetoRecord, ...]:
         """Ověří vstupy a zapíše jeden záznam na řádek matice.
@@ -163,18 +164,13 @@ class ParetoTable:
         if reference_id not in energies:
             msg = f"Referenční řádek {reference_id} není v matici."
             raise InvalidInputError(msg)
-        reference_row = next(row for row in measurements if row.row_id == reference_id)
-        reference = _Reference(
-            energies[reference_id],
-            count_mismatches(reference_row.metrics),
-        )
         records = tuple(
             _record(
                 row,
                 protocol.value,
                 cost_model=cost_model,
                 energy=energies[row.row_id],
-                reference=reference,
+                reference=energies[reference_id],
             )
             for row in measurements
         )
@@ -188,8 +184,10 @@ class ParetoTable:
                     for costs in (main, cpu)
                     if costs is not None
                 )
+        comparisons = _cost_comparisons(measurements, energies, cost_model)
         self.sink.write(records)
         self.fold_sink.write(folds)
+        self.comparison_sink.write(comparisons)
         logger.info("Zapsána tabulka kvality a nákladů: %d řádků.", len(records))
         return records
 
@@ -351,12 +349,12 @@ def _record(
     *,
     cost_model: Loaded[CostModel],
     energy: _RowEnergy,
-    reference: _Reference,
+    reference: _RowEnergy,
 ) -> ParetoRecord:
     verified = row.verified
     evaluation = verified.manifest.value
     complete = energy.complete()
-    reference_complete = reference.energy.complete()
+    reference_complete = reference.complete()
     break_even, notes = (
         complete.break_even(reference_complete)
         if complete is not None and reference_complete is not None
@@ -364,24 +362,6 @@ def _record(
     )
     training_energies = [gpu_energy_kwh(costs.gpu) for costs in row.training_costs]
     mismatches = count_mismatches(row.metrics)
-    extra_czk = (
-        None
-        if energy.inference_joules is None or reference.energy.inference_joules is None
-        else cost_model.value.cost_czk(
-            (energy.inference_joules - reference.energy.inference_joules)
-            / JOULES_PER_KWH
-        )
-    )
-    per_mismatch, per_false_negative, per_false_positive = (
-        None if extra_czk is None else czk_per_avoided(extra_czk, avoided)
-        for avoided in (
-            reference.mismatches.total_per_note - mismatches.total_per_note,
-            reference.mismatches.false_negatives_per_note
-            - mismatches.false_negatives_per_note,
-            reference.mismatches.false_positives_per_note
-            - mismatches.false_positives_per_note,
-        )
-    )
     return ParetoRecord(
         row_id=evaluation.row_id,
         stage=row.trainings[0].stage,
@@ -446,14 +426,15 @@ def _record(
         ]),
         training_energy_kwh=energy.training_kwh,
         training_cost_czk=cost_model.value.cost_czk(energy.training_kwh),
+        training_kg_co2=cost_model.value.co2_kg(energy.training_kwh),
         inference_cost_czk_per_note=cost_model.value.cost_czk(
+            joules_to_kwh(energy.inference_joules)
+        ),
+        inference_kg_co2_per_note=cost_model.value.co2_kg(
             joules_to_kwh(energy.inference_joules)
         ),
         false_negatives_per_note=mismatches.false_negatives_per_note,
         false_positives_per_note=mismatches.false_positives_per_note,
-        czk_per_avoided_mismatch=per_mismatch,
-        czk_per_avoided_false_negative=per_false_negative,
-        czk_per_avoided_false_positive=per_false_positive,
         operation_matches_training_notes=(
             None if complete is None else complete.operation_matches_training_notes()
         ),
@@ -498,3 +479,51 @@ def _cost_fold(
         inference_cost_czk_per_note_max_price=max_price,
         cost_model_sha256=model.sha256,
     )
+
+
+def _cost_comparisons(
+    rows: Sequence[_RowMeasurements],
+    energies: Mapping[RowId, _RowEnergy],
+    model: Loaded[CostModel],
+) -> tuple[CostComparison, ...]:
+    main = {row.row_id: row for row in rows if row.trainings[0].ablation is None}
+    records = []
+    for baseline_id, row_id in compared_pairs(tuple(main)):
+        row = main[row_id].verified
+        baseline = main[baseline_id].verified
+        energy = energies[row_id].inference_joules
+        baseline_energy = energies[baseline_id].inference_joules
+        difference = (
+            None
+            if energy is None or baseline_energy is None
+            else model.value.cost_czk((energy - baseline_energy) / JOULES_PER_KWH)
+        )
+        current = count_mismatches(main[row_id].metrics)
+        reference = count_mismatches(main[baseline_id].metrics)
+        per_mismatch, per_false_negative, per_false_positive = (
+            None if difference is None else czk_per_avoided(difference, avoided)
+            for avoided in (
+                reference.total_per_note - current.total_per_note,
+                reference.false_negatives_per_note - current.false_negatives_per_note,
+                reference.false_positives_per_note - current.false_positives_per_note,
+            )
+        )
+        evaluation = row.manifest.value
+        records.append(
+            CostComparison(
+                row_id,
+                baseline_id,
+                difference,
+                per_mismatch,
+                per_false_negative,
+                per_false_positive,
+                row.manifest.sha256,
+                evaluation.metrics_sha256,
+                baseline.manifest.sha256,
+                baseline.manifest.value.metrics_sha256,
+                evaluation.dataset_sha256,
+                evaluation.split_sha256,
+                model.sha256,
+            )
+        )
+    return tuple(records)

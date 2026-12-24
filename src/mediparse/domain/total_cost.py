@@ -30,12 +30,19 @@ class CostModel(BaseModel):
     Rozsah cen 4,2886 až 7,5199 Kč/kWh pochází z Eurostatu nrg_pc_205,
     ČR, firemní pásma 2 000 až 19 999 MWh a pod 20 MWh, všechny daně,
     2026-S1 (aktualizace 2026-10-19); základ je cena domácností.
+
+    Přímé emise CO₂: MPO, Oddělení analýz a datové podpory koncepcí,
+    „Hodnota emisního faktoru CO2 z výroby a spotřeby elektřiny v roce 2025“,
+    duben 2026, tabulka 1: 0,33 t CO₂/MWh hrubé výroby v ČR, bez dovozu,
+    vývozu a životního cyklu (ověřeno 2026-12-24).
+    https://mpo.gov.cz/assets/cz/energetika/statistika/elektrina-a-teplo/2026/4/Metodika-emisni-faktor-CO2_elektrina_2025.pdf
     """
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
     cpu_watts_per_core: dict[str, Annotated[float, Field(gt=0)]]
     electricity_czk_per_kwh: Annotated[float, Field(gt=0)]
+    electricity_kg_co2_per_kwh: Annotated[float, Field(gt=0)]
     reference_row: RowId
     electricity_czk_per_kwh_min: Annotated[float, Field(gt=0)]
     electricity_czk_per_kwh_max: Annotated[float, Field(gt=0)]
@@ -103,6 +110,16 @@ class CostModel(BaseModel):
             Cena v Kč, nezměřená energie zůstane None.
         """
         return None if energy_kwh is None else energy_kwh * self.electricity_czk_per_kwh
+
+    def co2_kg(self, energy_kwh: float | None) -> float | None:
+        """Převede celou energii na přímé emise CO₂.
+
+        Returns:
+            Emise v kg, nezměřená energie zůstane None.
+        """
+        return (
+            None if energy_kwh is None else energy_kwh * self.electricity_kg_co2_per_kwh
+        )
 
 
 class BreakEven(StrEnum):

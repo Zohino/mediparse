@@ -183,6 +183,7 @@ rule pareto_table:
     output:
         pareto="<results>/experiment/pareto.parquet",
         cost_folds="<results>/experiment/cost_folds.parquet",
+        cost_comparisons="<results>/experiment/cost_comparisons.parquet",
     log:
         "<logs>/experiment/pareto_table.log",
     params:
