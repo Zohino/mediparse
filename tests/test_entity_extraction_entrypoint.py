@@ -39,6 +39,7 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
         ("synthetic-note-a", TEXT),
         ("synthetic-note-b", "No pneumonia."),
         ("synthetic-note-c", "Possible COPD."),
+        ("synthetic-note-d", "COPD."),
     ])
     with caplog.at_level(logging.INFO):
         assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
@@ -53,10 +54,13 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
     ])
     assert [tuple(row.values()) for row in table.to_pylist()] == [
         ("synthetic-note-a", *row) for row in EXPECTED
-    ] + [("synthetic-note-c", "diagnoses", "diagnoses", "copd", "uncertain", True)]
+    ] + [
+        ("synthetic-note-c", "diagnoses", "diagnoses", "copd", "uncertain", True),
+        ("synthetic-note-d", "diagnoses", "diagnoses", "copd", "affirmed", True),
+    ]
     manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
-    assert manifest["notes"] == 3
-    assert manifest["counts"]["diagnoses"]["copd"] == {"affirmed": 1, "uncertain": 1}
+    assert manifest["notes"] == 4
+    assert manifest["counts"]["diagnoses"]["copd"] == {"affirmed": 2, "uncertain": 1}
     assert manifest["counts"]["diagnoses"]["pneumonia"] == {
         "affirmed": 0,
         "uncertain": 0,
@@ -87,6 +91,6 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
         )
     }
     assert manifest["environment"]["source"] == fixed_revision().model_dump(mode="json")
-    assert "3 zpráv, 11 záznamů entit" in caplog.text
+    assert "4 zpráv, 12 záznamů entit" in caplog.text
     assert "synthetic-note-" not in caplog.text
     assert "Patient with diabetes" not in caplog.text
