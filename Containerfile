@@ -1,4 +1,4 @@
-FROM ghcr.io/prefix-dev/pixi:0.73.0@sha256:702f3a3c966aa63a0a57906466ec33ce9a463b532446f5584498fa429d069fd8 AS builder
+FROM ghcr.io/prefix-dev/pixi:0.87.0@sha256:ff21b2b5774812c3b1aa41f9c820b5d558af9f4c53ccc5f7ca8cfaba5983c497 AS builder
 
 WORKDIR /app
 
