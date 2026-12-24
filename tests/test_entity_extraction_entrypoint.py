@@ -315,3 +315,25 @@ def test_model_mention_boundaries(
         ],
     )
     assert run(paths=paths, environ={}, revision=fixed_revision) is expected
+
+
+def test_model_mention_keeps_assertion_context(tmp_path: Path) -> None:
+    """Not v názvu výkonu nepopírá sepsi ani při výběru samotné sepse."""
+    paths = _model_paths(
+        tmp_path,
+        [("synthetic-note-a", "Do not resuscitate, sepsis.")],
+        [
+            NoteMentions(
+                "synthetic-note-a",
+                (ModelMention(MentionSpan(20, 26), MentionType.PROBLEM),),
+            )
+        ],
+    )
+    assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
+    assert [
+        tuple(row.values())[1:] for row in pq.read_table(paths.slots).to_pylist()
+    ] == [
+        ("diagnoses", "diagnoses", "sepsis", "affirmed", False),
+    ]
+    manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
+    assert manifest["links"]["problem"] == {"linked": 1, "unlinked": 0}

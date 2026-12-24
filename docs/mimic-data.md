@@ -148,8 +148,9 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    typu, otisky kohorty, configu a nálezů, revize modelů a prostředí běhu.
 
    Společný `extract_entities` ověří otisky kohorty i nálezů a najde výrazy
-   slovníku v celém textu. Ponechá ty, které se s úsekem modelu překrývají
-   alespoň jedním znakem; stav určuje pouze nad těmito výrazy. Tabulky
+   slovníku v celém textu. Stav určí nad všemi výrazy slovníku a teprve poté
+   ponechá ty, které se s úsekem modelu překrývají alespoň jedním znakem.
+   Celé úseky modelu do určení stavu nevstupují. Tabulky
    `resources/mimic/entity-extraction-{model}.parquet` mají stejný formát jako
    pravidla. Jejich veřejné manifesty `results/entity_extraction/{model}.json`
    navíc nesou `mentions_sha256` a `links`: za každý typ počty úseků modelu,

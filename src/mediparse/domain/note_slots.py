@@ -102,18 +102,23 @@ class SlotRules:
         )
 
     def slots(
-        self, note_id: str, text: str, mentions: Sequence[MentionSpan]
+        self,
+        note_id: str,
+        text: str,
+        terms: Sequence[MentionSpan],
+        mentions: Sequence[MentionSpan],
     ) -> tuple[NoteSlot, ...]:
-        """Sloučí počítané zmínky s předností tvrzeného stavu.
+        """Určí stavy všech výrazů a sloučí vybrané zmínky s předností tvrzeného stavu.
 
         Returns:
             Jedinečné entity seřazené podle kategorie, třídy a klíče.
         """
         sections = section_spans(note_id, text, self.lexicon)
-        statuses = self._classifier.statuses(text, mentions, sections)
+        statuses = self._classifier.statuses(text, terms, sections)
+        selected = set(mentions)
         slots: dict[tuple[str, Entity], AssertionStatus] = {}
-        for mention, status in zip(mentions, statuses, strict=True):
-            if status not in COUNTED_STATUSES:
+        for mention, status in zip(terms, statuses, strict=True):
+            if mention not in selected or status not in COUNTED_STATUSES:
                 continue
             section = section_at(sections, mention.start)
             for entity in self.gazetteer.entities_of(text[mention.start : mention.end]):

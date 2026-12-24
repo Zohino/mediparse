@@ -43,6 +43,7 @@ class FoundMentions(NamedTuple):
 
     note_id: str
     text: str
+    terms: Sequence[MentionSpan]
     mentions: Sequence[MentionSpan]
     links: tuple[tuple[MentionType, bool], ...] = ()
 
@@ -68,7 +69,8 @@ class RuleMentions:
             Text a výrazy jedné zprávy.
         """
         for note_id, text in chain.from_iterable(self.texts.batches()):
-            yield FoundMentions(note_id, text, self.search.mentions(text))
+            terms = self.search.mentions(text)
+            yield FoundMentions(note_id, text, terms, terms)
 
 
 @dataclass(frozen=True)
@@ -105,8 +107,9 @@ class LinkedModelMentions:
                 linked = linked_spans(terms, mention.span)
                 spans.update(linked)
                 links.append((mention.mention_type, bool(linked)))
-            # Asertace ignoruje signály uvnitř zmínky, proto dostane jen výrazy slovníku.
-            yield FoundMentions(note_id, text, sorted(spans), tuple(links))
+            # Asertace potřebuje všechny výrazy slovníku, aby „not“ v názvu
+            # „Do not resuscitate“ nepopíralo i vybrané zmínky; úseky modelu nedostává.
+            yield FoundMentions(note_id, text, terms, sorted(spans), tuple(links))
 
 
 class NoteSlotSink(Protocol):
@@ -163,7 +166,9 @@ class EntityExtractionRun:
             for found in self.source.notes():
                 notes += 1
                 links.update(found.links)
-                for slot in self.rules.slots(found.note_id, found.text, found.mentions):
+                for slot in self.rules.slots(
+                    found.note_id, found.text, found.terms, found.mentions
+                ):
                     counts[slot.category][slot.entity.key][slot.status] += 1
                     yield slot
 
