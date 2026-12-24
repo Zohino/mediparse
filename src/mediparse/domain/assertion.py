@@ -281,7 +281,7 @@ class AssertionClassifier:
     ) -> bool:
         return any(
             section.section in self.rules.family_sections
-            and section.body_start <= mention.start < section.body_end
+            and section.contains(mention.start)
             for section in sections
         )
 

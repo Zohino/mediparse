@@ -25,6 +25,14 @@ class SectionSpan:
     body_start: int
     body_end: int
 
+    def contains(self, position: int) -> bool:
+        """Ověří příslušnost pozice k tělu oddílu.
+
+        Returns:
+            Zda pozice leží uvnitř polootevřeného intervalu těla.
+        """
+        return self.body_start <= position < self.body_end
+
 
 def section_spans(
     note_id: str, text: str, lexicon: SectionLexicon
