@@ -103,7 +103,7 @@ class PatientQualityBootstrap:
         Returns:
             Devět metrik každého řádku a dvojice v pořadí vstupu.
         """
-        row_ids = list(rows)
+        order = {row_id: index for index, row_id in enumerate(rows)}
         first = next(iter(rows.values()))
         subjects = sorted(first)
         counts = np.empty((len(subjects), len(rows), len(Diagnosis), 3), dtype=np.int64)
@@ -131,21 +131,21 @@ class PatientQualityBootstrap:
             len(rows),
         )
         resampled = _quality_metrics(_resampled_totals(packed, plan), len(rows))
+        values = (point, fold_values, resampled)
         return QualityEstimates(
             tuple(
                 _quality_estimates(
-                    point[index], fold_values[:, index], resampled[:, index], plan
+                    *(value[..., index, :] for value in values), plan=plan
                 )
-                for index in range(len(rows))
+                for index in order.values()
             ),
             tuple(
                 _quality_estimates(
-                    point[row_ids.index(row)] - point[row_ids.index(baseline)],
-                    fold_values[:, row_ids.index(row)]
-                    - fold_values[:, row_ids.index(baseline)],
-                    resampled[:, row_ids.index(row)]
-                    - resampled[:, row_ids.index(baseline)],
-                    plan,
+                    *(
+                        value[..., order[row], :] - value[..., order[baseline], :]
+                        for value in values
+                    ),
+                    plan=plan,
                 )
                 for baseline, row in pairs
             ),
@@ -166,6 +166,7 @@ def _quality_estimates(
     point: NDArray[np.float64],
     folds: NDArray[np.float64],
     samples: NDArray[np.float64],
+    *,
     plan: BootstrapPlan,
 ) -> tuple[QualityEstimate, ...]:
     tail = (1 - plan.confidence) / 2
