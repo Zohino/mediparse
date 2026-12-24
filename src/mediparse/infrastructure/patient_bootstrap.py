@@ -1,4 +1,4 @@
-"""Percentilový párový bootstrap F1 po pacientech pomocí numpy."""
+"""Percentilový párový bootstrap kvality po pacientech pomocí numpy."""
 
 from __future__ import annotations
 
