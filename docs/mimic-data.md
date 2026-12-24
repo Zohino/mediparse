@@ -127,6 +127,24 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Zpráva bez entity nemá řádek. Veřejný `results/entity_extraction/rules.json`
    nese počty zpráv a entit včetně nul, otisky vstupů a tabulky a prostředí běhu.
 
+9. **Extrakce pohlaví z preambule.** Po doběhnutí ostatních běhů ve stejném checkoutu spusť:
+
+   ```bash
+   pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules extract_sex -- results/sex_extraction/manifest.json
+   ```
+
+   Pravidlo přijímá pouze přesné F/M z prvního pole `Sex` před první
+   rozpoznanou sekcí anglické zprávy. Veřejný
+   `results/sex_extraction/manifest.json` nese otisky kohorty a lexikonu,
+   provenance tabulky `patients`, prostředí a souhrn `agreement`.
+   `counts` je tabulka četností: řádky `female` a `male` podle `patients.gender`,
+   sloupce `female`, `male` a `missing` podle nálezu v textu. Počítá se po
+   zprávách. `accuracy` je počet shod dělený všemi zprávami včetně nenalezených;
+   `majority_share` je podíl většinového pohlaví reference po zprávách,
+   tedy přesnost konstantní odpovědi. Chybějící pacient, neplatná reference
+   nebo opakovaný pacient krok zastaví. Neshoda může být rozporem textu
+   a tabulky; souhrn její příčinu nerozliší.
+
 Validace selže, pokud otisk CSV nesouhlasí s configem, tabulka nejde rozbalit, nemá hlavičku ani záznam nebo
 končí neuzavřeným polem v uvozovkách. Takhle vypadá useknutý gzip nebo rozbitý
 CSV. Počet záznamů se nepočítá z fyzických řádků, protože text zpráv má
@@ -153,7 +171,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, měření asertace, splitu, tréninku, evaluace a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, extrakce pohlaví, měření asertace, splitu, tréninku, evaluace a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných
