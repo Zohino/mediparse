@@ -37,7 +37,7 @@ class PatientSexes(Protocol):
 
 @dataclass(frozen=True, kw_only=True)
 class SexExtractionRun:
-    """Ověření vstupů a zápis veřejného souhrnu shody pohlaví."""
+    """Ověření vstupů a zápis veřejného souhrnu souladu pohlaví."""
 
     lexicon: LoadedInput[SectionLexicon]
     notes: NoteStream
@@ -48,7 +48,7 @@ class SexExtractionRun:
     manifest: ManifestSink[SexExtractionManifest]
 
     def run(self) -> None:
-        """Spočte shodu pro všechny zprávy bez ukládání řádkových dat.
+        """Spočte soulad pro všechny zprávy bez ukládání řádkových dat.
 
         Raises:
             InvalidInputError: Pacient zprávy chybí v referenci.

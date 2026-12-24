@@ -1,4 +1,4 @@
-"""Extrakce pohlaví z preambule a souhrn shody se strukturovanou referencí."""
+"""Extrakce pohlaví z preambule a souhrn souladu se strukturovanou referencí."""
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ class ExtractedCounts(BaseModel):
 
 
 class SexAgreement(BaseModel):
-    """Tabulka shody po zprávách, přesnost a podíl většinové reference."""
+    """Tabulka souladu po zprávách, přesnost a podíl většinové reference."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
@@ -53,7 +53,7 @@ class SexAgreement(BaseModel):
 
 
 def sex_agreement(pairs: Counter[tuple[Sex, Sex | None]]) -> SexAgreement:
-    """Spočte shodu včetně nenalezených hodnot ve jmenovateli.
+    """Spočte soulad včetně nenalezených hodnot ve jmenovateli.
 
     Returns:
         Přesné počty a podíly za celou neprázdnou kohortu.

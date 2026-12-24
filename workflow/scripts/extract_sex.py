@@ -1,4 +1,4 @@
-"""Krok Snakemake: extrakce pohlaví z preambule a souhrn shody."""
+"""Krok Snakemake: extrakce pohlaví z preambule a souhrn souladu."""
 
 from pathlib import Path
 
