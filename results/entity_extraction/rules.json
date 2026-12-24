@@ -1,0 +1,3584 @@
+{
+  "slots_sha256": "4101d02866cf99775f2b18d1d4ce4844f03e3a95da0291eeb8ee067f8205f451",
+  "cohort_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "configs_sha256": {
+    "terms": "ddc91d3f3e70135d6a300966a2f218903180f312927bbe71d51e0f4926464f43",
+    "candidates": "bba484ea704d8663c60f1dfaf0ee610bf943f880c4d445aa8d80fe567158b981",
+    "lexicon": "f8ce7abcb4ee18a31069d713600ed247bbe00a14b148b267fc3a13bc8cae958c",
+    "categories": "208e81db666f1dae9bfd15ec1f99c6b90e762be83c7d5fe5e3905fa92858db35",
+    "selection": "57bfec33c1a30a5fb7b4c89c203e48daa77779272f378cdc725fa507e642fd65",
+    "assertion": "3c3734ba81cc75ec3d88ac3578eed8488f317280d3696d58875663b47b0cd606"
+  },
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0"
+    },
+    "source": {
+      "commit": "134e38c00dbd86af8ed6439ce03db65ac765cae5",
+      "dirty": false
+    }
+  },
+  "notes": 331604,
+  "counts": {
+    "allergies": {
+      "acetaminophen": {
+        "affirmed": 2732,
+        "uncertain": 0
+      },
+      "acetaminophen-caffeine-butalbital": {
+        "affirmed": 125,
+        "uncertain": 0
+      },
+      "acetylcysteine": {
+        "affirmed": 49,
+        "uncertain": 0
+      },
+      "acyclovir": {
+        "affirmed": 164,
+        "uncertain": 0
+      },
+      "albumin": {
+        "affirmed": 27,
+        "uncertain": 0
+      },
+      "albuterol": {
+        "affirmed": 621,
+        "uncertain": 0
+      },
+      "allopurinol": {
+        "affirmed": 1051,
+        "uncertain": 0
+      },
+      "alprazolam": {
+        "affirmed": 221,
+        "uncertain": 0
+      },
+      "aluminum hydroxide-magnesium hydroxide-simethicone": {
+        "affirmed": 36,
+        "uncertain": 0
+      },
+      "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine": {
+        "affirmed": 2,
+        "uncertain": 0
+      },
+      "amiodarone": {
+        "affirmed": 898,
+        "uncertain": 0
+      },
+      "amitriptyline": {
+        "affirmed": 979,
+        "uncertain": 0
+      },
+      "amlodipine": {
+        "affirmed": 2884,
+        "uncertain": 0
+      },
+      "amoxicillin-clavulanic acid": {
+        "affirmed": 2998,
+        "uncertain": 0
+      },
+      "ampicillin-sulbactam": {
+        "affirmed": 273,
+        "uncertain": 0
+      },
+      "apixaban": {
+        "affirmed": 36,
+        "uncertain": 0
+      },
+      "aripiprazole": {
+        "affirmed": 385,
+        "uncertain": 0
+      },
+      "artificial tears": {
+        "affirmed": 1,
+        "uncertain": 0
+      },
+      "ascorbic acid": {
+        "affirmed": 44,
+        "uncertain": 0
+      },
+      "aspirin": {
+        "affirmed": 11023,
+        "uncertain": 0
+      },
+      "atenolol": {
+        "affirmed": 1495,
+        "uncertain": 0
+      },
+      "atorvastatin": {
+        "affirmed": 6041,
+        "uncertain": 0
+      },
+      "atovaquone": {
+        "affirmed": 99,
+        "uncertain": 0
+      },
+      "atropine": {
+        "affirmed": 152,
+        "uncertain": 0
+      },
+      "azithromycin": {
+        "affirmed": 2502,
+        "uncertain": 0
+      },
+      "baclofen": {
+        "affirmed": 373,
+        "uncertain": 0
+      },
+      "barium sulfate": {
+        "affirmed": 143,
+        "uncertain": 0
+      },
+      "benzocaine-menthol": {
+        "affirmed": 0,
+        "uncertain": 0
+      },
+      "benzonatate": {
+        "affirmed": 176,
+        "uncertain": 0
+      },
+      "bisacodyl": {
+        "affirmed": 27,
+        "uncertain": 0
+      },
+      "brimonidine": {
+        "affirmed": 177,
+        "uncertain": 0
+      },
+      "bupropion": {
+        "affirmed": 1343,
+        "uncertain": 0
+      },
+      "calcitriol": {
+        "affirmed": 32,
+        "uncertain": 0
+      },
+      "calcium acetate": {
+        "affirmed": 19,
+        "uncertain": 0
+      },
+      "calcium carbonate": {
+        "affirmed": 59,
+        "uncertain": 0
+      },
+      "calcium gluconate": {
+        "affirmed": 1,
+        "uncertain": 0
+      },
+      "camphor-menthol": {
+        "affirmed": 16,
+        "uncertain": 0
+      },
+      "captopril": {
+        "affirmed": 310,
+        "uncertain": 0
+      },
+      "carvedilol": {
+        "affirmed": 359,
+        "uncertain": 0
+      },
+      "cefazolin": {
+        "affirmed": 1044,
+        "uncertain": 0
+      },
+      "cefepime": {
+        "affirmed": 1645,
+        "uncertain": 0
+      },
+      "cefpodoxime": {
+        "affirmed": 224,
+        "uncertain": 0
+      },
+      "ceftazidime": {
+        "affirmed": 198,
+        "uncertain": 0
+      },
+      "ceftriaxone": {
+        "affirmed": 1508,
+        "uncertain": 0
+      },
+      "cephalexin": {
+        "affirmed": 5595,
+        "uncertain": 0
+      },
+      "cetirizine": {
+        "affirmed": 154,
+        "uncertain": 0
+      },
+      "chlorhexidine": {
+        "affirmed": 575,
+        "uncertain": 0
+      },
+      "ciprofloxacin": {
+        "affirmed": 8735,
+        "uncertain": 0
+      },
+      "citalopram": {
+        "affirmed": 1026,
+        "uncertain": 0
+      },
+      "clindamycin": {
+        "affirmed": 3481,
+        "uncertain": 0
+      },
+      "clonazepam": {
+        "affirmed": 312,
+        "uncertain": 0
+      },
+      "clonidine": {
+        "affirmed": 571,
+        "uncertain": 0
+      },
+      "clopidogrel": {
+        "affirmed": 844,
+        "uncertain": 0
+      },
+      "colchicine": {
+        "affirmed": 475,
+        "uncertain": 0
+      },
+      "cyanocobalamin": {
+        "affirmed": 5,
+        "uncertain": 0
+      },
+      "cyclobenzaprine": {
+        "affirmed": 853,
+        "uncertain": 0
+      },
+      "dexamethasone": {
+        "affirmed": 206,
+        "uncertain": 0
+      },
+      "dexmedetomidine": {
+        "affirmed": 44,
+        "uncertain": 0
+      },
+      "dextrose": {
+        "affirmed": 4,
+        "uncertain": 0
+      },
+      "diazepam": {
+        "affirmed": 901,
+        "uncertain": 0
+      },
+      "digoxin": {
+        "affirmed": 241,
+        "uncertain": 0
+      },
+      "diltiazem": {
+        "affirmed": 999,
+        "uncertain": 0
+      },
+      "diphenhydramine": {
+        "affirmed": 2024,
+        "uncertain": 0
+      },
+      "docusate": {
+        "affirmed": 55,
+        "uncertain": 0
+      },
+      "donepezil": {
+        "affirmed": 213,
+        "uncertain": 0
+      },
+      "doxazosin": {
+        "affirmed": 309,
+        "uncertain": 0
+      },
+      "doxycycline": {
+        "affirmed": 2527,
+        "uncertain": 0
+      },
+      "duloxetine": {
+        "affirmed": 754,
+        "uncertain": 0
+      },
+      "enoxaparin": {
+        "affirmed": 406,
+        "uncertain": 0
+      },
+      "epinephrine": {
+        "affirmed": 1135,
+        "uncertain": 0
+      },
+      "epoetin alfa": {
+        "affirmed": 75,
+        "uncertain": 0
+      },
+      "escitalopram": {
+        "affirmed": 247,
+        "uncertain": 0
+      },
+      "ezetimibe": {
+        "affirmed": 490,
+        "uncertain": 0
+      },
+      "famotidine": {
+        "affirmed": 117,
+        "uncertain": 0
+      },
+      "fentanyl": {
+        "affirmed": 1614,
+        "uncertain": 0
+      },
+      "ferric gluconate": {
+        "affirmed": 77,
+        "uncertain": 0
+      },
+      "ferrous sulfate": {
+        "affirmed": 76,
+        "uncertain": 0
+      },
+      "fexofenadine": {
+        "affirmed": 180,
+        "uncertain": 0
+      },
+      "finasteride": {
+        "affirmed": 64,
+        "uncertain": 0
+      },
+      "fluconazole": {
+        "affirmed": 521,
+        "uncertain": 0
+      },
+      "fluoxetine": {
+        "affirmed": 831,
+        "uncertain": 0
+      },
+      "fluticasone": {
+        "affirmed": 288,
+        "uncertain": 0
+      },
+      "fluticasone-salmeterol": {
+        "affirmed": 244,
+        "uncertain": 0
+      },
+      "folic acid": {
+        "affirmed": 30,
+        "uncertain": 0
+      },
+      "furosemide": {
+        "affirmed": 988,
+        "uncertain": 1
+      },
+      "gabapentin": {
+        "affirmed": 3418,
+        "uncertain": 0
+      },
+      "glipizide": {
+        "affirmed": 159,
+        "uncertain": 0
+      },
+      "glucagon": {
+        "affirmed": 21,
+        "uncertain": 0
+      },
+      "glycopyrrolate": {
+        "affirmed": 16,
+        "uncertain": 0
+      },
+      "guaifenesin": {
+        "affirmed": 296,
+        "uncertain": 0
+      },
+      "guaifenesin-codeine": {
+        "affirmed": 0,
+        "uncertain": 0
+      },
+      "guaifenesin-dextromethorphan": {
+        "affirmed": 28,
+        "uncertain": 0
+      },
+      "haloperidol": {
+        "affirmed": 2309,
+        "uncertain": 0
+      },
+      "heparin": {
+        "affirmed": 2488,
+        "uncertain": 0
+      },
+      "hydralazine": {
+        "affirmed": 643,
+        "uncertain": 0
+      },
+      "hydrochlorothiazide": {
+        "affirmed": 3019,
+        "uncertain": 0
+      },
+      "hydrocodone-acetaminophen": {
+        "affirmed": 3232,
+        "uncertain": 0
+      },
+      "hydrocortisone": {
+        "affirmed": 105,
+        "uncertain": 0
+      },
+      "hydromorphone": {
+        "affirmed": 3975,
+        "uncertain": 0
+      },
+      "hydroxyzine": {
+        "affirmed": 263,
+        "uncertain": 0
+      },
+      "ibuprofen": {
+        "affirmed": 6559,
+        "uncertain": 0
+      },
+      "influenza vaccine": {
+        "affirmed": 580,
+        "uncertain": 1
+      },
+      "insulin": {
+        "affirmed": 125,
+        "uncertain": 0
+      },
+      "insulin glargine": {
+        "affirmed": 150,
+        "uncertain": 0
+      },
+      "insulin human regular": {
+        "affirmed": 11,
+        "uncertain": 0
+      },
+      "ipratropium": {
+        "affirmed": 139,
+        "uncertain": 0
+      },
+      "ipratropium-albuterol": {
+        "affirmed": 47,
+        "uncertain": 0
+      },
+      "isosorbide dinitrate": {
+        "affirmed": 149,
+        "uncertain": 0
+      },
+      "isosorbide mononitrate": {
+        "affirmed": 125,
+        "uncertain": 0
+      },
+      "ketorolac": {
+        "affirmed": 1529,
+        "uncertain": 0
+      },
+      "labetalol": {
+        "affirmed": 416,
+        "uncertain": 0
+      },
+      "lactulose": {
+        "affirmed": 80,
+        "uncertain": 0
+      },
+      "lamotrigine": {
+        "affirmed": 959,
+        "uncertain": 0
+      },
+      "lansoprazole": {
+        "affirmed": 191,
+        "uncertain": 0
+      },
+      "latanoprost": {
+        "affirmed": 86,
+        "uncertain": 0
+      },
+      "levetiracetam": {
+        "affirmed": 521,
+        "uncertain": 0
+      },
+      "levofloxacin": {
+        "affirmed": 5718,
+        "uncertain": 0
+      },
+      "levothyroxine": {
+        "affirmed": 123,
+        "uncertain": 0
+      },
+      "lidocaine": {
+        "affirmed": 1077,
+        "uncertain": 0
+      },
+      "lisinopril": {
+        "affirmed": 14879,
+        "uncertain": 0
+      },
+      "loperamide": {
+        "affirmed": 143,
+        "uncertain": 0
+      },
+      "loratadine": {
+        "affirmed": 241,
+        "uncertain": 0
+      },
+      "lorazepam": {
+        "affirmed": 1829,
+        "uncertain": 0
+      },
+      "losartan": {
+        "affirmed": 762,
+        "uncertain": 0
+      },
+      "magnesium citrate": {
+        "affirmed": 69,
+        "uncertain": 0
+      },
+      "magnesium hydroxide": {
+        "affirmed": 23,
+        "uncertain": 0
+      },
+      "magnesium oxide": {
+        "affirmed": 19,
+        "uncertain": 0
+      },
+      "magnesium sulfate": {
+        "affirmed": 73,
+        "uncertain": 0
+      },
+      "menthol": {
+        "affirmed": 46,
+        "uncertain": 0
+      },
+      "meperidine": {
+        "affirmed": 4616,
+        "uncertain": 0
+      },
+      "meropenem": {
+        "affirmed": 491,
+        "uncertain": 0
+      },
+      "metformin": {
+        "affirmed": 1962,
+        "uncertain": 0
+      },
+      "methadone": {
+        "affirmed": 393,
+        "uncertain": 0
+      },
+      "methylprednisolone": {
+        "affirmed": 239,
+        "uncertain": 0
+      },
+      "metoclopramide": {
+        "affirmed": 3163,
+        "uncertain": 0
+      },
+      "metolazone": {
+        "affirmed": 78,
+        "uncertain": 0
+      },
+      "metoprolol": {
+        "affirmed": 1513,
+        "uncertain": 0
+      },
+      "metronidazole": {
+        "affirmed": 3031,
+        "uncertain": 0
+      },
+      "miconazole": {
+        "affirmed": 76,
+        "uncertain": 0
+      },
+      "midazolam": {
+        "affirmed": 495,
+        "uncertain": 0
+      },
+      "midodrine": {
+        "affirmed": 67,
+        "uncertain": 0
+      },
+      "mirtazapine": {
+        "affirmed": 378,
+        "uncertain": 0
+      },
+      "montelukast": {
+        "affirmed": 219,
+        "uncertain": 0
+      },
+      "morphine": {
+        "affirmed": 14470,
+        "uncertain": 0
+      },
+      "multivitamins": {
+        "affirmed": 77,
+        "uncertain": 0
+      },
+      "mupirocin": {
+        "affirmed": 75,
+        "uncertain": 0
+      },
+      "mycophenolic acid": {
+        "affirmed": 285,
+        "uncertain": 0
+      },
+      "nadolol": {
+        "affirmed": 246,
+        "uncertain": 0
+      },
+      "naloxone": {
+        "affirmed": 46,
+        "uncertain": 0
+      },
+      "naproxen": {
+        "affirmed": 2284,
+        "uncertain": 0
+      },
+      "neomycin-polymyxin b-bacitracin": {
+        "affirmed": 506,
+        "uncertain": 0
+      },
+      "neostigmine": {
+        "affirmed": 0,
+        "uncertain": 0
+      },
+      "nicardipine": {
+        "affirmed": 10,
+        "uncertain": 0
+      },
+      "nicotine": {
+        "affirmed": 51,
+        "uncertain": 0
+      },
+      "nifedipine": {
+        "affirmed": 1345,
+        "uncertain": 0
+      },
+      "nitroglycerin": {
+        "affirmed": 627,
+        "uncertain": 0
+      },
+      "norepinephrine": {
+        "affirmed": 7,
+        "uncertain": 0
+      },
+      "nystatin": {
+        "affirmed": 82,
+        "uncertain": 0
+      },
+      "octreotide": {
+        "affirmed": 72,
+        "uncertain": 0
+      },
+      "olanzapine": {
+        "affirmed": 480,
+        "uncertain": 0
+      },
+      "omega-3 fatty acids": {
+        "affirmed": 99,
+        "uncertain": 0
+      },
+      "omeprazole": {
+        "affirmed": 1236,
+        "uncertain": 0
+      },
+      "ondansetron": {
+        "affirmed": 1030,
+        "uncertain": 0
+      },
+      "oxybutynin": {
+        "affirmed": 402,
+        "uncertain": 0
+      },
+      "oxycodone": {
+        "affirmed": 5073,
+        "uncertain": 1
+      },
+      "oxycodone-acetaminophen": {
+        "affirmed": 8319,
+        "uncertain": 0
+      },
+      "pancrelipase": {
+        "affirmed": 43,
+        "uncertain": 0
+      },
+      "pantoprazole": {
+        "affirmed": 770,
+        "uncertain": 0
+      },
+      "paroxetine": {
+        "affirmed": 665,
+        "uncertain": 0
+      },
+      "phenol": {
+        "affirmed": 15,
+        "uncertain": 0
+      },
+      "phenylephrine": {
+        "affirmed": 68,
+        "uncertain": 0
+      },
+      "phytonadione": {
+        "affirmed": 57,
+        "uncertain": 0
+      },
+      "piperacillin-tazobactam": {
+        "affirmed": 1053,
+        "uncertain": 0
+      },
+      "pneumococcal polysaccharide vaccine": {
+        "affirmed": 164,
+        "uncertain": 0
+      },
+      "polyethylene glycol": {
+        "affirmed": 127,
+        "uncertain": 0
+      },
+      "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid": {
+        "affirmed": 3,
+        "uncertain": 0
+      },
+      "potassium chloride": {
+        "affirmed": 94,
+        "uncertain": 0
+      },
+      "potassium phosphate": {
+        "affirmed": 4,
+        "uncertain": 0
+      },
+      "potassium phosphate-sodium phosphate": {
+        "affirmed": 2,
+        "uncertain": 0
+      },
+      "pravastatin": {
+        "affirmed": 1250,
+        "uncertain": 0
+      },
+      "prednisone": {
+        "affirmed": 1634,
+        "uncertain": 0
+      },
+      "pregabalin": {
+        "affirmed": 1045,
+        "uncertain": 0
+      },
+      "prochlorperazine": {
+        "affirmed": 5094,
+        "uncertain": 0
+      },
+      "promethazine": {
+        "affirmed": 1078,
+        "uncertain": 0
+      },
+      "propofol": {
+        "affirmed": 219,
+        "uncertain": 0
+      },
+      "quetiapine": {
+        "affirmed": 1041,
+        "uncertain": 0
+      },
+      "ramelteon": {
+        "affirmed": 8,
+        "uncertain": 0
+      },
+      "ranitidine": {
+        "affirmed": 749,
+        "uncertain": 0
+      },
+      "rifaximin": {
+        "affirmed": 74,
+        "uncertain": 0
+      },
+      "risperidone": {
+        "affirmed": 554,
+        "uncertain": 0
+      },
+      "rivaroxaban": {
+        "affirmed": 92,
+        "uncertain": 0
+      },
+      "rosuvastatin": {
+        "affirmed": 963,
+        "uncertain": 0
+      },
+      "scopolamine": {
+        "affirmed": 220,
+        "uncertain": 0
+      },
+      "senna": {
+        "affirmed": 91,
+        "uncertain": 0
+      },
+      "sertraline": {
+        "affirmed": 882,
+        "uncertain": 0
+      },
+      "sevelamer": {
+        "affirmed": 33,
+        "uncertain": 0
+      },
+      "simethicone": {
+        "affirmed": 3,
+        "uncertain": 0
+      },
+      "simvastatin": {
+        "affirmed": 3304,
+        "uncertain": 0
+      },
+      "sodium bicarbonate": {
+        "affirmed": 15,
+        "uncertain": 0
+      },
+      "sodium chloride": {
+        "affirmed": 0,
+        "uncertain": 0
+      },
+      "sodium phosphate": {
+        "affirmed": 14,
+        "uncertain": 0
+      },
+      "sodium polystyrene sulfonate": {
+        "affirmed": 7,
+        "uncertain": 0
+      },
+      "spironolactone": {
+        "affirmed": 1024,
+        "uncertain": 0
+      },
+      "sucralfate": {
+        "affirmed": 131,
+        "uncertain": 0
+      },
+      "sulfamethoxazole-trimethoprim": {
+        "affirmed": 11968,
+        "uncertain": 0
+      },
+      "tacrolimus": {
+        "affirmed": 159,
+        "uncertain": 0
+      },
+      "tamsulosin": {
+        "affirmed": 430,
+        "uncertain": 0
+      },
+      "thiamine": {
+        "affirmed": 24,
+        "uncertain": 0
+      },
+      "timolol": {
+        "affirmed": 116,
+        "uncertain": 0
+      },
+      "tiotropium": {
+        "affirmed": 238,
+        "uncertain": 0
+      },
+      "tizanidine": {
+        "affirmed": 365,
+        "uncertain": 0
+      },
+      "topiramate": {
+        "affirmed": 756,
+        "uncertain": 0
+      },
+      "torsemide": {
+        "affirmed": 107,
+        "uncertain": 0
+      },
+      "tramadol": {
+        "affirmed": 3788,
+        "uncertain": 0
+      },
+      "trazodone": {
+        "affirmed": 1409,
+        "uncertain": 0
+      },
+      "tuberculin purified protein derivative": {
+        "affirmed": 50,
+        "uncertain": 0
+      },
+      "ursodiol": {
+        "affirmed": 94,
+        "uncertain": 0
+      },
+      "valsartan": {
+        "affirmed": 623,
+        "uncertain": 0
+      },
+      "vancomycin": {
+        "affirmed": 6223,
+        "uncertain": 0
+      },
+      "vasopressin": {
+        "affirmed": 0,
+        "uncertain": 0
+      },
+      "venlafaxine": {
+        "affirmed": 542,
+        "uncertain": 0
+      },
+      "vitamin b complex-vitamin c-folic acid": {
+        "affirmed": 5,
+        "uncertain": 0
+      },
+      "vitamin d": {
+        "affirmed": 70,
+        "uncertain": 0
+      },
+      "warfarin": {
+        "affirmed": 740,
+        "uncertain": 0
+      },
+      "zolpidem": {
+        "affirmed": 1488,
+        "uncertain": 0
+      }
+    },
+    "diagnoses": {
+      "101": {
+        "affirmed": 74459,
+        "uncertain": 1266
+      },
+      "103": {
+        "affirmed": 27017,
+        "uncertain": 1702
+      },
+      "105": {
+        "affirmed": 17064,
+        "uncertain": 387
+      },
+      "106": {
+        "affirmed": 16170,
+        "uncertain": 890
+      },
+      "114": {
+        "affirmed": 22788,
+        "uncertain": 504
+      },
+      "115": {
+        "affirmed": 10593,
+        "uncertain": 372
+      },
+      "117": {
+        "affirmed": 37674,
+        "uncertain": 1450
+      },
+      "118": {
+        "affirmed": 56583,
+        "uncertain": 1090
+      },
+      "120": {
+        "affirmed": 11793,
+        "uncertain": 248
+      },
+      "121": {
+        "affirmed": 11223,
+        "uncertain": 316
+      },
+      "126": {
+        "affirmed": 12422,
+        "uncertain": 1284
+      },
+      "128": {
+        "affirmed": 38335,
+        "uncertain": 225
+      },
+      "129": {
+        "affirmed": 5781,
+        "uncertain": 1334
+      },
+      "130": {
+        "affirmed": 74231,
+        "uncertain": 5191
+      },
+      "131": {
+        "affirmed": 15292,
+        "uncertain": 175
+      },
+      "133": {
+        "affirmed": 26112,
+        "uncertain": 2183
+      },
+      "134": {
+        "affirmed": 7045,
+        "uncertain": 254
+      },
+      "135": {
+        "affirmed": 23795,
+        "uncertain": 527
+      },
+      "138": {
+        "affirmed": 81861,
+        "uncertain": 757
+      },
+      "139": {
+        "affirmed": 12295,
+        "uncertain": 445
+      },
+      "14": {
+        "affirmed": 5695,
+        "uncertain": 171
+      },
+      "140": {
+        "affirmed": 16119,
+        "uncertain": 842
+      },
+      "141": {
+        "affirmed": 7937,
+        "uncertain": 506
+      },
+      "143": {
+        "affirmed": 32787,
+        "uncertain": 274
+      },
+      "144": {
+        "affirmed": 8845,
+        "uncertain": 167
+      },
+      "145": {
+        "affirmed": 17574,
+        "uncertain": 1225
+      },
+      "146": {
+        "affirmed": 27061,
+        "uncertain": 341
+      },
+      "148": {
+        "affirmed": 3360,
+        "uncertain": 322
+      },
+      "149": {
+        "affirmed": 28115,
+        "uncertain": 1045
+      },
+      "151": {
+        "affirmed": 25441,
+        "uncertain": 2347
+      },
+      "152": {
+        "affirmed": 17685,
+        "uncertain": 814
+      },
+      "153": {
+        "affirmed": 30048,
+        "uncertain": 1222
+      },
+      "155": {
+        "affirmed": 85812,
+        "uncertain": 6348
+      },
+      "156": {
+        "affirmed": 2654,
+        "uncertain": 162
+      },
+      "159": {
+        "affirmed": 44091,
+        "uncertain": 2239
+      },
+      "16": {
+        "affirmed": 5116,
+        "uncertain": 340
+      },
+      "160": {
+        "affirmed": 16200,
+        "uncertain": 305
+      },
+      "161": {
+        "affirmed": 7886,
+        "uncertain": 171
+      },
+      "162": {
+        "affirmed": 4185,
+        "uncertain": 112
+      },
+      "163": {
+        "affirmed": 1618,
+        "uncertain": 87
+      },
+      "164": {
+        "affirmed": 23977,
+        "uncertain": 249
+      },
+      "17": {
+        "affirmed": 3470,
+        "uncertain": 273
+      },
+      "181": {
+        "affirmed": 338,
+        "uncertain": 10
+      },
+      "19": {
+        "affirmed": 7258,
+        "uncertain": 518
+      },
+      "197": {
+        "affirmed": 17670,
+        "uncertain": 1120
+      },
+      "198": {
+        "affirmed": 10101,
+        "uncertain": 82
+      },
+      "199": {
+        "affirmed": 4743,
+        "uncertain": 82
+      },
+      "200": {
+        "affirmed": 4640,
+        "uncertain": 46
+      },
+      "201": {
+        "affirmed": 10322,
+        "uncertain": 1294
+      },
+      "202": {
+        "affirmed": 5683,
+        "uncertain": 111
+      },
+      "203": {
+        "affirmed": 30575,
+        "uncertain": 206
+      },
+      "204": {
+        "affirmed": 3876,
+        "uncertain": 47
+      },
+      "205": {
+        "affirmed": 62867,
+        "uncertain": 281
+      },
+      "206": {
+        "affirmed": 18491,
+        "uncertain": 180
+      },
+      "207": {
+        "affirmed": 1418,
+        "uncertain": 208
+      },
+      "210": {
+        "affirmed": 5565,
+        "uncertain": 194
+      },
+      "211": {
+        "affirmed": 15530,
+        "uncertain": 895
+      },
+      "212": {
+        "affirmed": 2151,
+        "uncertain": 151
+      },
+      "213": {
+        "affirmed": 6351,
+        "uncertain": 378
+      },
+      "22": {
+        "affirmed": 4704,
+        "uncertain": 74
+      },
+      "229": {
+        "affirmed": 4238,
+        "uncertain": 34
+      },
+      "23": {
+        "affirmed": 4190,
+        "uncertain": 33
+      },
+      "230": {
+        "affirmed": 11168,
+        "uncertain": 78
+      },
+      "231": {
+        "affirmed": 9881,
+        "uncertain": 248
+      },
+      "233": {
+        "affirmed": 4358,
+        "uncertain": 177
+      },
+      "234": {
+        "affirmed": 1595,
+        "uncertain": 113
+      },
+      "235": {
+        "affirmed": 978,
+        "uncertain": 4
+      },
+      "237": {
+        "affirmed": 2404,
+        "uncertain": 113
+      },
+      "238": {
+        "affirmed": 2380,
+        "uncertain": 346
+      },
+      "239": {
+        "affirmed": 7958,
+        "uncertain": 384
+      },
+      "24": {
+        "affirmed": 11445,
+        "uncertain": 68
+      },
+      "244": {
+        "affirmed": 1529,
+        "uncertain": 90
+      },
+      "253": {
+        "affirmed": 7511,
+        "uncertain": 562
+      },
+      "29": {
+        "affirmed": 9369,
+        "uncertain": 98
+      },
+      "3": {
+        "affirmed": 3153,
+        "uncertain": 573
+      },
+      "32": {
+        "affirmed": 3255,
+        "uncertain": 76
+      },
+      "33": {
+        "affirmed": 3817,
+        "uncertain": 515
+      },
+      "38": {
+        "affirmed": 5465,
+        "uncertain": 32
+      },
+      "39": {
+        "affirmed": 6631,
+        "uncertain": 201
+      },
+      "4": {
+        "affirmed": 6747,
+        "uncertain": 371
+      },
+      "42": {
+        "affirmed": 22969,
+        "uncertain": 2657
+      },
+      "44": {
+        "affirmed": 3037,
+        "uncertain": 469
+      },
+      "47": {
+        "affirmed": 7990,
+        "uncertain": 1017
+      },
+      "48": {
+        "affirmed": 49239,
+        "uncertain": 395
+      },
+      "5": {
+        "affirmed": 19145,
+        "uncertain": 62
+      },
+      "51": {
+        "affirmed": 16979,
+        "uncertain": 889
+      },
+      "52": {
+        "affirmed": 14752,
+        "uncertain": 495
+      },
+      "53": {
+        "affirmed": 126455,
+        "uncertain": 127
+      },
+      "54": {
+        "affirmed": 22568,
+        "uncertain": 244
+      },
+      "55": {
+        "affirmed": 80527,
+        "uncertain": 4868
+      },
+      "58": {
+        "affirmed": 41950,
+        "uncertain": 507
+      },
+      "59": {
+        "affirmed": 83134,
+        "uncertain": 461
+      },
+      "6": {
+        "affirmed": 35941,
+        "uncertain": 428
+      },
+      "60": {
+        "affirmed": 5340,
+        "uncertain": 105
+      },
+      "62": {
+        "affirmed": 24574,
+        "uncertain": 459
+      },
+      "63": {
+        "affirmed": 42983,
+        "uncertain": 756
+      },
+      "651": {
+        "affirmed": 61133,
+        "uncertain": 692
+      },
+      "652": {
+        "affirmed": 3825,
+        "uncertain": 53
+      },
+      "653": {
+        "affirmed": 24295,
+        "uncertain": 1200
+      },
+      "657": {
+        "affirmed": 90781,
+        "uncertain": 588
+      },
+      "659": {
+        "affirmed": 11813,
+        "uncertain": 284
+      },
+      "660": {
+        "affirmed": 14561,
+        "uncertain": 347
+      },
+      "661": {
+        "affirmed": 10051,
+        "uncertain": 183
+      },
+      "670": {
+        "affirmed": 1847,
+        "uncertain": 88
+      },
+      "7": {
+        "affirmed": 9860,
+        "uncertain": 1398
+      },
+      "79": {
+        "affirmed": 474,
+        "uncertain": 16
+      },
+      "8": {
+        "affirmed": 3699,
+        "uncertain": 316
+      },
+      "81": {
+        "affirmed": 3628,
+        "uncertain": 221
+      },
+      "82": {
+        "affirmed": 8689,
+        "uncertain": 143
+      },
+      "83": {
+        "affirmed": 6392,
+        "uncertain": 229
+      },
+      "84": {
+        "affirmed": 19092,
+        "uncertain": 334
+      },
+      "87": {
+        "affirmed": 13241,
+        "uncertain": 105
+      },
+      "88": {
+        "affirmed": 12498,
+        "uncertain": 72
+      },
+      "89": {
+        "affirmed": 5300,
+        "uncertain": 58
+      },
+      "91": {
+        "affirmed": 6800,
+        "uncertain": 78
+      },
+      "94": {
+        "affirmed": 9589,
+        "uncertain": 59
+      },
+      "95": {
+        "affirmed": 35467,
+        "uncertain": 850
+      },
+      "96": {
+        "affirmed": 61867,
+        "uncertain": 213
+      },
+      "97": {
+        "affirmed": 31587,
+        "uncertain": 1850
+      },
+      "98": {
+        "affirmed": 199427,
+        "uncertain": 349
+      },
+      "99": {
+        "affirmed": 4706,
+        "uncertain": 177
+      },
+      "aki": {
+        "affirmed": 29187,
+        "uncertain": 279
+      },
+      "ami": {
+        "affirmed": 38701,
+        "uncertain": 3369
+      },
+      "atrial_fibrillation": {
+        "affirmed": 62503,
+        "uncertain": 372
+      },
+      "cerebrovascular": {
+        "affirmed": 47037,
+        "uncertain": 1674
+      },
+      "ckd": {
+        "affirmed": 57952,
+        "uncertain": 347
+      },
+      "copd": {
+        "affirmed": 38668,
+        "uncertain": 927
+      },
+      "diabetes": {
+        "affirmed": 97339,
+        "uncertain": 250
+      },
+      "heart_failure": {
+        "affirmed": 54997,
+        "uncertain": 1252
+      },
+      "pneumonia": {
+        "affirmed": 53725,
+        "uncertain": 6527
+      },
+      "sepsis": {
+        "affirmed": 31096,
+        "uncertain": 2618
+      }
+    },
+    "health_factors": {
+      "chemotherapy": {
+        "affirmed": 31033,
+        "uncertain": 552
+      },
+      "dnr": {
+        "affirmed": 18191,
+        "uncertain": 42
+      },
+      "homelessness": {
+        "affirmed": 3220,
+        "uncertain": 34
+      },
+      "long_term_antibiotics": {
+        "affirmed": 793,
+        "uncertain": 36
+      },
+      "long_term_anticoagulants": {
+        "affirmed": 43571,
+        "uncertain": 660
+      },
+      "long_term_antiplatelets": {
+        "affirmed": 2392,
+        "uncertain": 71
+      },
+      "long_term_aspirin": {
+        "affirmed": 5554,
+        "uncertain": 19
+      },
+      "long_term_bisphosphonates": {
+        "affirmed": 1105,
+        "uncertain": 65
+      },
+      "long_term_insulin": {
+        "affirmed": 4528,
+        "uncertain": 40
+      },
+      "long_term_nsaids": {
+        "affirmed": 122,
+        "uncertain": 16
+      },
+      "long_term_steroids": {
+        "affirmed": 3677,
+        "uncertain": 187
+      },
+      "mrsa_carrier": {
+        "affirmed": 284,
+        "uncertain": 10
+      },
+      "nonadherence": {
+        "affirmed": 8677,
+        "uncertain": 1126
+      },
+      "palliative_care": {
+        "affirmed": 14313,
+        "uncertain": 121
+      },
+      "radiotherapy": {
+        "affirmed": 17711,
+        "uncertain": 245
+      },
+      "smoking": {
+        "affirmed": 19327,
+        "uncertain": 300
+      }
+    },
+    "home_medications": {
+      "acetaminophen": {
+        "affirmed": 56276,
+        "uncertain": 0
+      },
+      "acetaminophen-caffeine-butalbital": {
+        "affirmed": 899,
+        "uncertain": 0
+      },
+      "acetylcysteine": {
+        "affirmed": 739,
+        "uncertain": 0
+      },
+      "acyclovir": {
+        "affirmed": 8912,
+        "uncertain": 0
+      },
+      "albumin": {
+        "affirmed": 34,
+        "uncertain": 0
+      },
+      "albuterol": {
+        "affirmed": 45690,
+        "uncertain": 2
+      },
+      "allopurinol": {
+        "affirmed": 15123,
+        "uncertain": 0
+      },
+      "alprazolam": {
+        "affirmed": 6994,
+        "uncertain": 0
+      },
+      "aluminum hydroxide-magnesium hydroxide-simethicone": {
+        "affirmed": 657,
+        "uncertain": 0
+      },
+      "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine": {
+        "affirmed": 683,
+        "uncertain": 0
+      },
+      "amiodarone": {
+        "affirmed": 6287,
+        "uncertain": 1
+      },
+      "amitriptyline": {
+        "affirmed": 4901,
+        "uncertain": 0
+      },
+      "amlodipine": {
+        "affirmed": 38161,
+        "uncertain": 2
+      },
+      "amoxicillin-clavulanic acid": {
+        "affirmed": 1561,
+        "uncertain": 0
+      },
+      "ampicillin-sulbactam": {
+        "affirmed": 158,
+        "uncertain": 0
+      },
+      "apixaban": {
+        "affirmed": 5161,
+        "uncertain": 0
+      },
+      "aripiprazole": {
+        "affirmed": 3527,
+        "uncertain": 1
+      },
+      "artificial tears": {
+        "affirmed": 3369,
+        "uncertain": 0
+      },
+      "ascorbic acid": {
+        "affirmed": 11736,
+        "uncertain": 1
+      },
+      "aspirin": {
+        "affirmed": 101681,
+        "uncertain": 4
+      },
+      "atenolol": {
+        "affirmed": 20017,
+        "uncertain": 1
+      },
+      "atorvastatin": {
+        "affirmed": 50751,
+        "uncertain": 2
+      },
+      "atovaquone": {
+        "affirmed": 2381,
+        "uncertain": 0
+      },
+      "atropine": {
+        "affirmed": 1821,
+        "uncertain": 0
+      },
+      "azithromycin": {
+        "affirmed": 1754,
+        "uncertain": 0
+      },
+      "baclofen": {
+        "affirmed": 3643,
+        "uncertain": 0
+      },
+      "barium sulfate": {
+        "affirmed": 1,
+        "uncertain": 0
+      },
+      "benzocaine-menthol": {
+        "affirmed": 44,
+        "uncertain": 0
+      },
+      "benzonatate": {
+        "affirmed": 2805,
+        "uncertain": 0
+      },
+      "bisacodyl": {
+        "affirmed": 13432,
+        "uncertain": 0
+      },
+      "brimonidine": {
+        "affirmed": 4019,
+        "uncertain": 0
+      },
+      "bupropion": {
+        "affirmed": 10371,
+        "uncertain": 0
+      },
+      "calcitriol": {
+        "affirmed": 6694,
+        "uncertain": 0
+      },
+      "calcium acetate": {
+        "affirmed": 2989,
+        "uncertain": 0
+      },
+      "calcium carbonate": {
+        "affirmed": 27018,
+        "uncertain": 0
+      },
+      "calcium gluconate": {
+        "affirmed": 41,
+        "uncertain": 0
+      },
+      "camphor-menthol": {
+        "affirmed": 1707,
+        "uncertain": 0
+      },
+      "captopril": {
+        "affirmed": 791,
+        "uncertain": 0
+      },
+      "carvedilol": {
+        "affirmed": 11860,
+        "uncertain": 1
+      },
+      "cefazolin": {
+        "affirmed": 296,
+        "uncertain": 0
+      },
+      "cefepime": {
+        "affirmed": 413,
+        "uncertain": 0
+      },
+      "cefpodoxime": {
+        "affirmed": 622,
+        "uncertain": 0
+      },
+      "ceftazidime": {
+        "affirmed": 197,
+        "uncertain": 0
+      },
+      "ceftriaxone": {
+        "affirmed": 777,
+        "uncertain": 0
+      },
+      "cephalexin": {
+        "affirmed": 1979,
+        "uncertain": 0
+      },
+      "cetirizine": {
+        "affirmed": 5837,
+        "uncertain": 0
+      },
+      "chlorhexidine": {
+        "affirmed": 1290,
+        "uncertain": 0
+      },
+      "ciprofloxacin": {
+        "affirmed": 5593,
+        "uncertain": 1
+      },
+      "citalopram": {
+        "affirmed": 18554,
+        "uncertain": 1
+      },
+      "clindamycin": {
+        "affirmed": 1675,
+        "uncertain": 0
+      },
+      "clonazepam": {
+        "affirmed": 14721,
+        "uncertain": 3
+      },
+      "clonidine": {
+        "affirmed": 5823,
+        "uncertain": 3
+      },
+      "clopidogrel": {
+        "affirmed": 19264,
+        "uncertain": 2
+      },
+      "colchicine": {
+        "affirmed": 3736,
+        "uncertain": 0
+      },
+      "cyanocobalamin": {
+        "affirmed": 15700,
+        "uncertain": 0
+      },
+      "cyclobenzaprine": {
+        "affirmed": 4959,
+        "uncertain": 0
+      },
+      "dexamethasone": {
+        "affirmed": 4493,
+        "uncertain": 1
+      },
+      "dexmedetomidine": {
+        "affirmed": 7,
+        "uncertain": 0
+      },
+      "dextrose": {
+        "affirmed": 377,
+        "uncertain": 0
+      },
+      "diazepam": {
+        "affirmed": 5577,
+        "uncertain": 0
+      },
+      "digoxin": {
+        "affirmed": 6360,
+        "uncertain": 1
+      },
+      "diltiazem": {
+        "affirmed": 9864,
+        "uncertain": 1
+      },
+      "diphenhydramine": {
+        "affirmed": 4651,
+        "uncertain": 0
+      },
+      "docusate": {
+        "affirmed": 51041,
+        "uncertain": 2
+      },
+      "donepezil": {
+        "affirmed": 4650,
+        "uncertain": 0
+      },
+      "doxazosin": {
+        "affirmed": 3591,
+        "uncertain": 0
+      },
+      "doxycycline": {
+        "affirmed": 1993,
+        "uncertain": 0
+      },
+      "duloxetine": {
+        "affirmed": 7719,
+        "uncertain": 0
+      },
+      "enoxaparin": {
+        "affirmed": 6854,
+        "uncertain": 0
+      },
+      "epinephrine": {
+        "affirmed": 1571,
+        "uncertain": 0
+      },
+      "epoetin alfa": {
+        "affirmed": 2073,
+        "uncertain": 0
+      },
+      "escitalopram": {
+        "affirmed": 5722,
+        "uncertain": 1
+      },
+      "ezetimibe": {
+        "affirmed": 3756,
+        "uncertain": 0
+      },
+      "famotidine": {
+        "affirmed": 6173,
+        "uncertain": 1
+      },
+      "fentanyl": {
+        "affirmed": 4031,
+        "uncertain": 0
+      },
+      "ferric gluconate": {
+        "affirmed": 78,
+        "uncertain": 0
+      },
+      "ferrous sulfate": {
+        "affirmed": 19016,
+        "uncertain": 1
+      },
+      "fexofenadine": {
+        "affirmed": 3390,
+        "uncertain": 0
+      },
+      "finasteride": {
+        "affirmed": 8107,
+        "uncertain": 0
+      },
+      "fluconazole": {
+        "affirmed": 2790,
+        "uncertain": 0
+      },
+      "fluoxetine": {
+        "affirmed": 10665,
+        "uncertain": 0
+      },
+      "fluticasone": {
+        "affirmed": 26071,
+        "uncertain": 0
+      },
+      "fluticasone-salmeterol": {
+        "affirmed": 14533,
+        "uncertain": 0
+      },
+      "folic acid": {
+        "affirmed": 25354,
+        "uncertain": 0
+      },
+      "furosemide": {
+        "affirmed": 44689,
+        "uncertain": 6
+      },
+      "gabapentin": {
+        "affirmed": 36877,
+        "uncertain": 4
+      },
+      "glipizide": {
+        "affirmed": 10046,
+        "uncertain": 0
+      },
+      "glucagon": {
+        "affirmed": 677,
+        "uncertain": 0
+      },
+      "glycopyrrolate": {
+        "affirmed": 291,
+        "uncertain": 0
+      },
+      "guaifenesin": {
+        "affirmed": 5577,
+        "uncertain": 0
+      },
+      "guaifenesin-codeine": {
+        "affirmed": 855,
+        "uncertain": 0
+      },
+      "guaifenesin-dextromethorphan": {
+        "affirmed": 687,
+        "uncertain": 0
+      },
+      "haloperidol": {
+        "affirmed": 1476,
+        "uncertain": 0
+      },
+      "heparin": {
+        "affirmed": 3995,
+        "uncertain": 1
+      },
+      "hydralazine": {
+        "affirmed": 5600,
+        "uncertain": 0
+      },
+      "hydrochlorothiazide": {
+        "affirmed": 26479,
+        "uncertain": 2
+      },
+      "hydrocodone-acetaminophen": {
+        "affirmed": 5633,
+        "uncertain": 0
+      },
+      "hydrocortisone": {
+        "affirmed": 4635,
+        "uncertain": 0
+      },
+      "hydromorphone": {
+        "affirmed": 8511,
+        "uncertain": 0
+      },
+      "hydroxyzine": {
+        "affirmed": 4378,
+        "uncertain": 0
+      },
+      "ibuprofen": {
+        "affirmed": 12941,
+        "uncertain": 1
+      },
+      "influenza vaccine": {
+        "affirmed": 338,
+        "uncertain": 0
+      },
+      "insulin": {
+        "affirmed": 22382,
+        "uncertain": 4
+      },
+      "insulin glargine": {
+        "affirmed": 9737,
+        "uncertain": 3
+      },
+      "insulin human regular": {
+        "affirmed": 886,
+        "uncertain": 1
+      },
+      "ipratropium": {
+        "affirmed": 6804,
+        "uncertain": 0
+      },
+      "ipratropium-albuterol": {
+        "affirmed": 6628,
+        "uncertain": 0
+      },
+      "isosorbide dinitrate": {
+        "affirmed": 1466,
+        "uncertain": 0
+      },
+      "isosorbide mononitrate": {
+        "affirmed": 10913,
+        "uncertain": 0
+      },
+      "ketorolac": {
+        "affirmed": 450,
+        "uncertain": 0
+      },
+      "labetalol": {
+        "affirmed": 5698,
+        "uncertain": 0
+      },
+      "lactulose": {
+        "affirmed": 11336,
+        "uncertain": 1
+      },
+      "lamotrigine": {
+        "affirmed": 6015,
+        "uncertain": 0
+      },
+      "lansoprazole": {
+        "affirmed": 3404,
+        "uncertain": 0
+      },
+      "latanoprost": {
+        "affirmed": 7057,
+        "uncertain": 0
+      },
+      "levetiracetam": {
+        "affirmed": 8835,
+        "uncertain": 2
+      },
+      "levofloxacin": {
+        "affirmed": 2674,
+        "uncertain": 0
+      },
+      "levothyroxine": {
+        "affirmed": 41530,
+        "uncertain": 2
+      },
+      "lidocaine": {
+        "affirmed": 12378,
+        "uncertain": 0
+      },
+      "lisinopril": {
+        "affirmed": 59132,
+        "uncertain": 6
+      },
+      "loperamide": {
+        "affirmed": 5424,
+        "uncertain": 0
+      },
+      "loratadine": {
+        "affirmed": 8154,
+        "uncertain": 0
+      },
+      "lorazepam": {
+        "affirmed": 32507,
+        "uncertain": 4
+      },
+      "losartan": {
+        "affirmed": 16265,
+        "uncertain": 1
+      },
+      "magnesium citrate": {
+        "affirmed": 514,
+        "uncertain": 0
+      },
+      "magnesium hydroxide": {
+        "affirmed": 5468,
+        "uncertain": 0
+      },
+      "magnesium oxide": {
+        "affirmed": 7403,
+        "uncertain": 0
+      },
+      "magnesium sulfate": {
+        "affirmed": 119,
+        "uncertain": 0
+      },
+      "menthol": {
+        "affirmed": 570,
+        "uncertain": 0
+      },
+      "meperidine": {
+        "affirmed": 147,
+        "uncertain": 1
+      },
+      "meropenem": {
+        "affirmed": 254,
+        "uncertain": 0
+      },
+      "metformin": {
+        "affirmed": 28232,
+        "uncertain": 1
+      },
+      "methadone": {
+        "affirmed": 4149,
+        "uncertain": 0
+      },
+      "methylprednisolone": {
+        "affirmed": 751,
+        "uncertain": 0
+      },
+      "metoclopramide": {
+        "affirmed": 5200,
+        "uncertain": 1
+      },
+      "metolazone": {
+        "affirmed": 2050,
+        "uncertain": 0
+      },
+      "metoprolol": {
+        "affirmed": 67841,
+        "uncertain": 2
+      },
+      "metronidazole": {
+        "affirmed": 3043,
+        "uncertain": 0
+      },
+      "miconazole": {
+        "affirmed": 2367,
+        "uncertain": 0
+      },
+      "midazolam": {
+        "affirmed": 84,
+        "uncertain": 0
+      },
+      "midodrine": {
+        "affirmed": 2593,
+        "uncertain": 0
+      },
+      "mirtazapine": {
+        "affirmed": 10166,
+        "uncertain": 0
+      },
+      "montelukast": {
+        "affirmed": 6979,
+        "uncertain": 0
+      },
+      "morphine": {
+        "affirmed": 6118,
+        "uncertain": 0
+      },
+      "multivitamins": {
+        "affirmed": 48997,
+        "uncertain": 1
+      },
+      "mupirocin": {
+        "affirmed": 1626,
+        "uncertain": 0
+      },
+      "mycophenolic acid": {
+        "affirmed": 5896,
+        "uncertain": 0
+      },
+      "nadolol": {
+        "affirmed": 4124,
+        "uncertain": 1
+      },
+      "naloxone": {
+        "affirmed": 1467,
+        "uncertain": 5
+      },
+      "naproxen": {
+        "affirmed": 4124,
+        "uncertain": 0
+      },
+      "neomycin-polymyxin b-bacitracin": {
+        "affirmed": 29,
+        "uncertain": 0
+      },
+      "neostigmine": {
+        "affirmed": 1,
+        "uncertain": 0
+      },
+      "nicardipine": {
+        "affirmed": 66,
+        "uncertain": 0
+      },
+      "nicotine": {
+        "affirmed": 2504,
+        "uncertain": 0
+      },
+      "nifedipine": {
+        "affirmed": 5794,
+        "uncertain": 1
+      },
+      "nitroglycerin": {
+        "affirmed": 14376,
+        "uncertain": 0
+      },
+      "norepinephrine": {
+        "affirmed": 59,
+        "uncertain": 0
+      },
+      "nystatin": {
+        "affirmed": 5626,
+        "uncertain": 0
+      },
+      "octreotide": {
+        "affirmed": 357,
+        "uncertain": 0
+      },
+      "olanzapine": {
+        "affirmed": 3805,
+        "uncertain": 0
+      },
+      "omega-3 fatty acids": {
+        "affirmed": 11835,
+        "uncertain": 0
+      },
+      "omeprazole": {
+        "affirmed": 66549,
+        "uncertain": 2
+      },
+      "ondansetron": {
+        "affirmed": 20588,
+        "uncertain": 1
+      },
+      "oxybutynin": {
+        "affirmed": 4084,
+        "uncertain": 0
+      },
+      "oxycodone": {
+        "affirmed": 31113,
+        "uncertain": 2
+      },
+      "oxycodone-acetaminophen": {
+        "affirmed": 8483,
+        "uncertain": 1
+      },
+      "pancrelipase": {
+        "affirmed": 3564,
+        "uncertain": 1
+      },
+      "pantoprazole": {
+        "affirmed": 29195,
+        "uncertain": 4
+      },
+      "paroxetine": {
+        "affirmed": 5196,
+        "uncertain": 0
+      },
+      "phenol": {
+        "affirmed": 232,
+        "uncertain": 0
+      },
+      "phenylephrine": {
+        "affirmed": 104,
+        "uncertain": 0
+      },
+      "phytonadione": {
+        "affirmed": 524,
+        "uncertain": 0
+      },
+      "piperacillin-tazobactam": {
+        "affirmed": 593,
+        "uncertain": 0
+      },
+      "pneumococcal polysaccharide vaccine": {
+        "affirmed": 21,
+        "uncertain": 0
+      },
+      "polyethylene glycol": {
+        "affirmed": 19217,
+        "uncertain": 0
+      },
+      "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid": {
+        "affirmed": 12,
+        "uncertain": 0
+      },
+      "potassium chloride": {
+        "affirmed": 12033,
+        "uncertain": 1
+      },
+      "potassium phosphate": {
+        "affirmed": 36,
+        "uncertain": 0
+      },
+      "potassium phosphate-sodium phosphate": {
+        "affirmed": 261,
+        "uncertain": 0
+      },
+      "pravastatin": {
+        "affirmed": 13204,
+        "uncertain": 0
+      },
+      "prednisone": {
+        "affirmed": 19083,
+        "uncertain": 1
+      },
+      "pregabalin": {
+        "affirmed": 4504,
+        "uncertain": 1
+      },
+      "prochlorperazine": {
+        "affirmed": 10703,
+        "uncertain": 0
+      },
+      "promethazine": {
+        "affirmed": 1947,
+        "uncertain": 1
+      },
+      "propofol": {
+        "affirmed": 105,
+        "uncertain": 0
+      },
+      "quetiapine": {
+        "affirmed": 9478,
+        "uncertain": 1
+      },
+      "ramelteon": {
+        "affirmed": 694,
+        "uncertain": 0
+      },
+      "ranitidine": {
+        "affirmed": 16882,
+        "uncertain": 1
+      },
+      "rifaximin": {
+        "affirmed": 5055,
+        "uncertain": 0
+      },
+      "risperidone": {
+        "affirmed": 3670,
+        "uncertain": 1
+      },
+      "rivaroxaban": {
+        "affirmed": 3367,
+        "uncertain": 1
+      },
+      "rosuvastatin": {
+        "affirmed": 9931,
+        "uncertain": 0
+      },
+      "scopolamine": {
+        "affirmed": 433,
+        "uncertain": 0
+      },
+      "senna": {
+        "affirmed": 33689,
+        "uncertain": 1
+      },
+      "sertraline": {
+        "affirmed": 14486,
+        "uncertain": 0
+      },
+      "sevelamer": {
+        "affirmed": 6285,
+        "uncertain": 0
+      },
+      "simethicone": {
+        "affirmed": 5281,
+        "uncertain": 0
+      },
+      "simvastatin": {
+        "affirmed": 39454,
+        "uncertain": 2
+      },
+      "sodium bicarbonate": {
+        "affirmed": 3121,
+        "uncertain": 0
+      },
+      "sodium chloride": {
+        "affirmed": 1167,
+        "uncertain": 0
+      },
+      "sodium phosphate": {
+        "affirmed": 296,
+        "uncertain": 0
+      },
+      "sodium polystyrene sulfonate": {
+        "affirmed": 1019,
+        "uncertain": 0
+      },
+      "spironolactone": {
+        "affirmed": 13495,
+        "uncertain": 1
+      },
+      "sucralfate": {
+        "affirmed": 4443,
+        "uncertain": 1
+      },
+      "sulfamethoxazole-trimethoprim": {
+        "affirmed": 4519,
+        "uncertain": 0
+      },
+      "tacrolimus": {
+        "affirmed": 6456,
+        "uncertain": 0
+      },
+      "tamsulosin": {
+        "affirmed": 16451,
+        "uncertain": 0
+      },
+      "thiamine": {
+        "affirmed": 7585,
+        "uncertain": 0
+      },
+      "timolol": {
+        "affirmed": 6307,
+        "uncertain": 1
+      },
+      "tiotropium": {
+        "affirmed": 10477,
+        "uncertain": 0
+      },
+      "tizanidine": {
+        "affirmed": 3268,
+        "uncertain": 0
+      },
+      "topiramate": {
+        "affirmed": 4033,
+        "uncertain": 1
+      },
+      "torsemide": {
+        "affirmed": 10916,
+        "uncertain": 0
+      },
+      "tramadol": {
+        "affirmed": 12988,
+        "uncertain": 4
+      },
+      "trazodone": {
+        "affirmed": 18428,
+        "uncertain": 0
+      },
+      "tuberculin purified protein derivative": {
+        "affirmed": 7,
+        "uncertain": 0
+      },
+      "ursodiol": {
+        "affirmed": 4121,
+        "uncertain": 0
+      },
+      "valsartan": {
+        "affirmed": 9324,
+        "uncertain": 0
+      },
+      "vancomycin": {
+        "affirmed": 3510,
+        "uncertain": 0
+      },
+      "vasopressin": {
+        "affirmed": 22,
+        "uncertain": 0
+      },
+      "venlafaxine": {
+        "affirmed": 7024,
+        "uncertain": 1
+      },
+      "vitamin b complex-vitamin c-folic acid": {
+        "affirmed": 4253,
+        "uncertain": 0
+      },
+      "vitamin d": {
+        "affirmed": 19968,
+        "uncertain": 0
+      },
+      "warfarin": {
+        "affirmed": 28648,
+        "uncertain": 5
+      },
+      "zolpidem": {
+        "affirmed": 11108,
+        "uncertain": 1
+      }
+    },
+    "hospital_medications": {
+      "acetaminophen": {
+        "affirmed": 164506,
+        "uncertain": 148
+      },
+      "acetaminophen-caffeine-butalbital": {
+        "affirmed": 2163,
+        "uncertain": 11
+      },
+      "acetylcysteine": {
+        "affirmed": 2731,
+        "uncertain": 9
+      },
+      "acyclovir": {
+        "affirmed": 14026,
+        "uncertain": 74
+      },
+      "albumin": {
+        "affirmed": 1771,
+        "uncertain": 1
+      },
+      "albuterol": {
+        "affirmed": 57429,
+        "uncertain": 40
+      },
+      "allopurinol": {
+        "affirmed": 17602,
+        "uncertain": 45
+      },
+      "alprazolam": {
+        "affirmed": 7699,
+        "uncertain": 16
+      },
+      "aluminum hydroxide-magnesium hydroxide-simethicone": {
+        "affirmed": 2815,
+        "uncertain": 21
+      },
+      "aluminum hydroxide-magnesium hydroxide-simethicone-diphenhydramine-lidocaine": {
+        "affirmed": 1677,
+        "uncertain": 7
+      },
+      "amiodarone": {
+        "affirmed": 14426,
+        "uncertain": 55
+      },
+      "amitriptyline": {
+        "affirmed": 6005,
+        "uncertain": 12
+      },
+      "amlodipine": {
+        "affirmed": 45079,
+        "uncertain": 21
+      },
+      "amoxicillin-clavulanic acid": {
+        "affirmed": 13068,
+        "uncertain": 83
+      },
+      "ampicillin-sulbactam": {
+        "affirmed": 17180,
+        "uncertain": 80
+      },
+      "apixaban": {
+        "affirmed": 9164,
+        "uncertain": 19
+      },
+      "aripiprazole": {
+        "affirmed": 5028,
+        "uncertain": 5
+      },
+      "artificial tears": {
+        "affirmed": 5704,
+        "uncertain": 1
+      },
+      "ascorbic acid": {
+        "affirmed": 13978,
+        "uncertain": 1
+      },
+      "aspirin": {
+        "affirmed": 166663,
+        "uncertain": 87
+      },
+      "atenolol": {
+        "affirmed": 19903,
+        "uncertain": 8
+      },
+      "atorvastatin": {
+        "affirmed": 65005,
+        "uncertain": 34
+      },
+      "atovaquone": {
+        "affirmed": 3813,
+        "uncertain": 15
+      },
+      "atropine": {
+        "affirmed": 3965,
+        "uncertain": 10
+      },
+      "azithromycin": {
+        "affirmed": 16511,
+        "uncertain": 310
+      },
+      "baclofen": {
+        "affirmed": 4548,
+        "uncertain": 8
+      },
+      "barium sulfate": {
+        "affirmed": 31,
+        "uncertain": 0
+      },
+      "benzocaine-menthol": {
+        "affirmed": 239,
+        "uncertain": 0
+      },
+      "benzonatate": {
+        "affirmed": 6167,
+        "uncertain": 6
+      },
+      "bisacodyl": {
+        "affirmed": 33127,
+        "uncertain": 10
+      },
+      "brimonidine": {
+        "affirmed": 4512,
+        "uncertain": 0
+      },
+      "bupropion": {
+        "affirmed": 12520,
+        "uncertain": 20
+      },
+      "calcitriol": {
+        "affirmed": 7408,
+        "uncertain": 6
+      },
+      "calcium acetate": {
+        "affirmed": 3601,
+        "uncertain": 1
+      },
+      "calcium carbonate": {
+        "affirmed": 37457,
+        "uncertain": 19
+      },
+      "calcium gluconate": {
+        "affirmed": 2464,
+        "uncertain": 21
+      },
+      "camphor-menthol": {
+        "affirmed": 5650,
+        "uncertain": 8
+      },
+      "captopril": {
+        "affirmed": 2278,
+        "uncertain": 11
+      },
+      "carvedilol": {
+        "affirmed": 15024,
+        "uncertain": 5
+      },
+      "cefazolin": {
+        "affirmed": 16985,
+        "uncertain": 46
+      },
+      "cefepime": {
+        "affirmed": 31162,
+        "uncertain": 354
+      },
+      "cefpodoxime": {
+        "affirmed": 6380,
+        "uncertain": 35
+      },
+      "ceftazidime": {
+        "affirmed": 14541,
+        "uncertain": 41
+      },
+      "ceftriaxone": {
+        "affirmed": 37843,
+        "uncertain": 511
+      },
+      "cephalexin": {
+        "affirmed": 11542,
+        "uncertain": 72
+      },
+      "cetirizine": {
+        "affirmed": 6073,
+        "uncertain": 2
+      },
+      "chlorhexidine": {
+        "affirmed": 2968,
+        "uncertain": 7
+      },
+      "ciprofloxacin": {
+        "affirmed": 49809,
+        "uncertain": 255
+      },
+      "citalopram": {
+        "affirmed": 21373,
+        "uncertain": 15
+      },
+      "clindamycin": {
+        "affirmed": 12822,
+        "uncertain": 94
+      },
+      "clonazepam": {
+        "affirmed": 17171,
+        "uncertain": 16
+      },
+      "clonidine": {
+        "affirmed": 7745,
+        "uncertain": 14
+      },
+      "clopidogrel": {
+        "affirmed": 35131,
+        "uncertain": 172
+      },
+      "colchicine": {
+        "affirmed": 5721,
+        "uncertain": 17
+      },
+      "cyanocobalamin": {
+        "affirmed": 18371,
+        "uncertain": 1
+      },
+      "cyclobenzaprine": {
+        "affirmed": 7239,
+        "uncertain": 8
+      },
+      "dexamethasone": {
+        "affirmed": 13470,
+        "uncertain": 77
+      },
+      "dexmedetomidine": {
+        "affirmed": 972,
+        "uncertain": 13
+      },
+      "dextrose": {
+        "affirmed": 4884,
+        "uncertain": 5
+      },
+      "diazepam": {
+        "affirmed": 14065,
+        "uncertain": 54
+      },
+      "digoxin": {
+        "affirmed": 8713,
+        "uncertain": 10
+      },
+      "diltiazem": {
+        "affirmed": 15251,
+        "uncertain": 21
+      },
+      "diphenhydramine": {
+        "affirmed": 11756,
+        "uncertain": 83
+      },
+      "docusate": {
+        "affirmed": 138135,
+        "uncertain": 10
+      },
+      "donepezil": {
+        "affirmed": 5164,
+        "uncertain": 11
+      },
+      "doxazosin": {
+        "affirmed": 3826,
+        "uncertain": 0
+      },
+      "doxycycline": {
+        "affirmed": 7679,
+        "uncertain": 93
+      },
+      "duloxetine": {
+        "affirmed": 9149,
+        "uncertain": 13
+      },
+      "enoxaparin": {
+        "affirmed": 31754,
+        "uncertain": 73
+      },
+      "epinephrine": {
+        "affirmed": 5417,
+        "uncertain": 37
+      },
+      "epoetin alfa": {
+        "affirmed": 3088,
+        "uncertain": 32
+      },
+      "escitalopram": {
+        "affirmed": 6535,
+        "uncertain": 4
+      },
+      "ezetimibe": {
+        "affirmed": 4038,
+        "uncertain": 2
+      },
+      "famotidine": {
+        "affirmed": 13380,
+        "uncertain": 23
+      },
+      "fentanyl": {
+        "affirmed": 11215,
+        "uncertain": 53
+      },
+      "ferric gluconate": {
+        "affirmed": 759,
+        "uncertain": 6
+      },
+      "ferrous sulfate": {
+        "affirmed": 25712,
+        "uncertain": 7
+      },
+      "fexofenadine": {
+        "affirmed": 4382,
+        "uncertain": 5
+      },
+      "finasteride": {
+        "affirmed": 9181,
+        "uncertain": 4
+      },
+      "fluconazole": {
+        "affirmed": 8049,
+        "uncertain": 48
+      },
+      "fluoxetine": {
+        "affirmed": 12694,
+        "uncertain": 11
+      },
+      "fluticasone": {
+        "affirmed": 28617,
+        "uncertain": 8
+      },
+      "fluticasone-salmeterol": {
+        "affirmed": 17942,
+        "uncertain": 13
+      },
+      "folic acid": {
+        "affirmed": 34267,
+        "uncertain": 2
+      },
+      "furosemide": {
+        "affirmed": 73769,
+        "uncertain": 156
+      },
+      "gabapentin": {
+        "affirmed": 46335,
+        "uncertain": 30
+      },
+      "glipizide": {
+        "affirmed": 11049,
+        "uncertain": 10
+      },
+      "glucagon": {
+        "affirmed": 2779,
+        "uncertain": 13
+      },
+      "glycopyrrolate": {
+        "affirmed": 780,
+        "uncertain": 5
+      },
+      "guaifenesin": {
+        "affirmed": 11468,
+        "uncertain": 6
+      },
+      "guaifenesin-codeine": {
+        "affirmed": 1450,
+        "uncertain": 0
+      },
+      "guaifenesin-dextromethorphan": {
+        "affirmed": 1577,
+        "uncertain": 2
+      },
+      "haloperidol": {
+        "affirmed": 7277,
+        "uncertain": 43
+      },
+      "heparin": {
+        "affirmed": 62241,
+        "uncertain": 343
+      },
+      "hydralazine": {
+        "affirmed": 11390,
+        "uncertain": 22
+      },
+      "hydrochlorothiazide": {
+        "affirmed": 28489,
+        "uncertain": 41
+      },
+      "hydrocodone-acetaminophen": {
+        "affirmed": 9075,
+        "uncertain": 2280
+      },
+      "hydrocortisone": {
+        "affirmed": 7466,
+        "uncertain": 19
+      },
+      "hydromorphone": {
+        "affirmed": 43682,
+        "uncertain": 2340
+      },
+      "hydroxyzine": {
+        "affirmed": 6300,
+        "uncertain": 6
+      },
+      "ibuprofen": {
+        "affirmed": 48170,
+        "uncertain": 87
+      },
+      "influenza vaccine": {
+        "affirmed": 1908,
+        "uncertain": 12
+      },
+      "insulin": {
+        "affirmed": 57947,
+        "uncertain": 131
+      },
+      "insulin glargine": {
+        "affirmed": 20422,
+        "uncertain": 24
+      },
+      "insulin human regular": {
+        "affirmed": 2946,
+        "uncertain": 11
+      },
+      "ipratropium": {
+        "affirmed": 16024,
+        "uncertain": 26
+      },
+      "ipratropium-albuterol": {
+        "affirmed": 10335,
+        "uncertain": 16
+      },
+      "isosorbide dinitrate": {
+        "affirmed": 2613,
+        "uncertain": 3
+      },
+      "isosorbide mononitrate": {
+        "affirmed": 13616,
+        "uncertain": 9
+      },
+      "ketorolac": {
+        "affirmed": 8662,
+        "uncertain": 40
+      },
+      "labetalol": {
+        "affirmed": 9974,
+        "uncertain": 15
+      },
+      "lactulose": {
+        "affirmed": 16250,
+        "uncertain": 30
+      },
+      "lamotrigine": {
+        "affirmed": 7588,
+        "uncertain": 16
+      },
+      "lansoprazole": {
+        "affirmed": 5605,
+        "uncertain": 1
+      },
+      "latanoprost": {
+        "affirmed": 8220,
+        "uncertain": 0
+      },
+      "levetiracetam": {
+        "affirmed": 17360,
+        "uncertain": 42
+      },
+      "levofloxacin": {
+        "affirmed": 31131,
+        "uncertain": 409
+      },
+      "levothyroxine": {
+        "affirmed": 45355,
+        "uncertain": 11
+      },
+      "lidocaine": {
+        "affirmed": 25553,
+        "uncertain": 40
+      },
+      "lisinopril": {
+        "affirmed": 68605,
+        "uncertain": 55
+      },
+      "loperamide": {
+        "affirmed": 8380,
+        "uncertain": 28
+      },
+      "loratadine": {
+        "affirmed": 8174,
+        "uncertain": 4
+      },
+      "lorazepam": {
+        "affirmed": 52356,
+        "uncertain": 128
+      },
+      "losartan": {
+        "affirmed": 18231,
+        "uncertain": 9
+      },
+      "magnesium citrate": {
+        "affirmed": 1596,
+        "uncertain": 2
+      },
+      "magnesium hydroxide": {
+        "affirmed": 15904,
+        "uncertain": 3
+      },
+      "magnesium oxide": {
+        "affirmed": 8196,
+        "uncertain": 1
+      },
+      "magnesium sulfate": {
+        "affirmed": 1418,
+        "uncertain": 7
+      },
+      "menthol": {
+        "affirmed": 1305,
+        "uncertain": 0
+      },
+      "meperidine": {
+        "affirmed": 864,
+        "uncertain": 5
+      },
+      "meropenem": {
+        "affirmed": 17445,
+        "uncertain": 87
+      },
+      "metformin": {
+        "affirmed": 30735,
+        "uncertain": 38
+      },
+      "methadone": {
+        "affirmed": 6551,
+        "uncertain": 19
+      },
+      "methylprednisolone": {
+        "affirmed": 5267,
+        "uncertain": 58
+      },
+      "metoclopramide": {
+        "affirmed": 10010,
+        "uncertain": 31
+      },
+      "metolazone": {
+        "affirmed": 3416,
+        "uncertain": 10
+      },
+      "metoprolol": {
+        "affirmed": 93114,
+        "uncertain": 47
+      },
+      "metronidazole": {
+        "affirmed": 30247,
+        "uncertain": 294
+      },
+      "miconazole": {
+        "affirmed": 6483,
+        "uncertain": 14
+      },
+      "midazolam": {
+        "affirmed": 3841,
+        "uncertain": 33
+      },
+      "midodrine": {
+        "affirmed": 4702,
+        "uncertain": 20
+      },
+      "mirtazapine": {
+        "affirmed": 12956,
+        "uncertain": 12
+      },
+      "montelukast": {
+        "affirmed": 7704,
+        "uncertain": 1
+      },
+      "morphine": {
+        "affirmed": 37093,
+        "uncertain": 114
+      },
+      "multivitamins": {
+        "affirmed": 66476,
+        "uncertain": 27
+      },
+      "mupirocin": {
+        "affirmed": 2576,
+        "uncertain": 2
+      },
+      "mycophenolic acid": {
+        "affirmed": 8680,
+        "uncertain": 12
+      },
+      "nadolol": {
+        "affirmed": 5154,
+        "uncertain": 20
+      },
+      "naloxone": {
+        "affirmed": 4144,
+        "uncertain": 26
+      },
+      "naproxen": {
+        "affirmed": 12368,
+        "uncertain": 32
+      },
+      "neomycin-polymyxin b-bacitracin": {
+        "affirmed": 215,
+        "uncertain": 2
+      },
+      "neostigmine": {
+        "affirmed": 76,
+        "uncertain": 2
+      },
+      "nicardipine": {
+        "affirmed": 1585,
+        "uncertain": 9
+      },
+      "nicotine": {
+        "affirmed": 8035,
+        "uncertain": 1
+      },
+      "nifedipine": {
+        "affirmed": 7051,
+        "uncertain": 7
+      },
+      "nitroglycerin": {
+        "affirmed": 20751,
+        "uncertain": 29
+      },
+      "norepinephrine": {
+        "affirmed": 6755,
+        "uncertain": 26
+      },
+      "nystatin": {
+        "affirmed": 9329,
+        "uncertain": 21
+      },
+      "octreotide": {
+        "affirmed": 3421,
+        "uncertain": 30
+      },
+      "olanzapine": {
+        "affirmed": 8961,
+        "uncertain": 17
+      },
+      "omega-3 fatty acids": {
+        "affirmed": 10526,
+        "uncertain": 320
+      },
+      "omeprazole": {
+        "affirmed": 75604,
+        "uncertain": 29
+      },
+      "ondansetron": {
+        "affirmed": 45471,
+        "uncertain": 77
+      },
+      "oxybutynin": {
+        "affirmed": 4849,
+        "uncertain": 5
+      },
+      "oxycodone": {
+        "affirmed": 90341,
+        "uncertain": 1806
+      },
+      "oxycodone-acetaminophen": {
+        "affirmed": 27308,
+        "uncertain": 2098
+      },
+      "pancrelipase": {
+        "affirmed": 3934,
+        "uncertain": 4
+      },
+      "pantoprazole": {
+        "affirmed": 47939,
+        "uncertain": 33
+      },
+      "paroxetine": {
+        "affirmed": 6053,
+        "uncertain": 5
+      },
+      "phenol": {
+        "affirmed": 1041,
+        "uncertain": 1
+      },
+      "phenylephrine": {
+        "affirmed": 4969,
+        "uncertain": 12
+      },
+      "phytonadione": {
+        "affirmed": 7126,
+        "uncertain": 123
+      },
+      "piperacillin-tazobactam": {
+        "affirmed": 21485,
+        "uncertain": 257
+      },
+      "pneumococcal polysaccharide vaccine": {
+        "affirmed": 549,
+        "uncertain": 5
+      },
+      "polyethylene glycol": {
+        "affirmed": 39010,
+        "uncertain": 9
+      },
+      "polyethylene glycol-sodium sulfate-sodium chloride-potassium chloride-sodium ascorbate-ascorbic acid": {
+        "affirmed": 433,
+        "uncertain": 5
+      },
+      "potassium chloride": {
+        "affirmed": 18700,
+        "uncertain": 11
+      },
+      "potassium phosphate": {
+        "affirmed": 66,
+        "uncertain": 0
+      },
+      "potassium phosphate-sodium phosphate": {
+        "affirmed": 690,
+        "uncertain": 4
+      },
+      "pravastatin": {
+        "affirmed": 14180,
+        "uncertain": 6
+      },
+      "prednisone": {
+        "affirmed": 37591,
+        "uncertain": 152
+      },
+      "pregabalin": {
+        "affirmed": 5518,
+        "uncertain": 4
+      },
+      "prochlorperazine": {
+        "affirmed": 15067,
+        "uncertain": 11
+      },
+      "promethazine": {
+        "affirmed": 2990,
+        "uncertain": 7
+      },
+      "propofol": {
+        "affirmed": 4493,
+        "uncertain": 42
+      },
+      "quetiapine": {
+        "affirmed": 14767,
+        "uncertain": 27
+      },
+      "ramelteon": {
+        "affirmed": 2705,
+        "uncertain": 4
+      },
+      "ranitidine": {
+        "affirmed": 24638,
+        "uncertain": 17
+      },
+      "rifaximin": {
+        "affirmed": 7165,
+        "uncertain": 14
+      },
+      "risperidone": {
+        "affirmed": 5935,
+        "uncertain": 7
+      },
+      "rivaroxaban": {
+        "affirmed": 5916,
+        "uncertain": 14
+      },
+      "rosuvastatin": {
+        "affirmed": 13137,
+        "uncertain": 4
+      },
+      "scopolamine": {
+        "affirmed": 1551,
+        "uncertain": 4
+      },
+      "senna": {
+        "affirmed": 83683,
+        "uncertain": 10
+      },
+      "sertraline": {
+        "affirmed": 17002,
+        "uncertain": 9
+      },
+      "sevelamer": {
+        "affirmed": 7772,
+        "uncertain": 1
+      },
+      "simethicone": {
+        "affirmed": 9757,
+        "uncertain": 6
+      },
+      "simvastatin": {
+        "affirmed": 44446,
+        "uncertain": 11
+      },
+      "sodium bicarbonate": {
+        "affirmed": 5259,
+        "uncertain": 16
+      },
+      "sodium chloride": {
+        "affirmed": 2407,
+        "uncertain": 2
+      },
+      "sodium phosphate": {
+        "affirmed": 697,
+        "uncertain": 0
+      },
+      "sodium polystyrene sulfonate": {
+        "affirmed": 3314,
+        "uncertain": 16
+      },
+      "spironolactone": {
+        "affirmed": 17779,
+        "uncertain": 39
+      },
+      "sucralfate": {
+        "affirmed": 6886,
+        "uncertain": 4
+      },
+      "sulfamethoxazole-trimethoprim": {
+        "affirmed": 25776,
+        "uncertain": 153
+      },
+      "tacrolimus": {
+        "affirmed": 8824,
+        "uncertain": 12
+      },
+      "tamsulosin": {
+        "affirmed": 22634,
+        "uncertain": 11
+      },
+      "thiamine": {
+        "affirmed": 16546,
+        "uncertain": 25
+      },
+      "timolol": {
+        "affirmed": 7248,
+        "uncertain": 1
+      },
+      "tiotropium": {
+        "affirmed": 12131,
+        "uncertain": 13
+      },
+      "tizanidine": {
+        "affirmed": 4563,
+        "uncertain": 3
+      },
+      "topiramate": {
+        "affirmed": 5086,
+        "uncertain": 5
+      },
+      "torsemide": {
+        "affirmed": 15083,
+        "uncertain": 11
+      },
+      "tramadol": {
+        "affirmed": 23408,
+        "uncertain": 40
+      },
+      "trazodone": {
+        "affirmed": 23676,
+        "uncertain": 26
+      },
+      "tuberculin purified protein derivative": {
+        "affirmed": 51,
+        "uncertain": 0
+      },
+      "ursodiol": {
+        "affirmed": 5616,
+        "uncertain": 3
+      },
+      "valsartan": {
+        "affirmed": 10054,
+        "uncertain": 5
+      },
+      "vancomycin": {
+        "affirmed": 50919,
+        "uncertain": 799
+      },
+      "vasopressin": {
+        "affirmed": 1516,
+        "uncertain": 5
+      },
+      "venlafaxine": {
+        "affirmed": 8250,
+        "uncertain": 6
+      },
+      "vitamin b complex-vitamin c-folic acid": {
+        "affirmed": 6037,
+        "uncertain": 0
+      },
+      "vitamin d": {
+        "affirmed": 26118,
+        "uncertain": 7
+      },
+      "warfarin": {
+        "affirmed": 54038,
+        "uncertain": 113
+      },
+      "zolpidem": {
+        "affirmed": 12343,
+        "uncertain": 11
+      }
+    },
+    "procedures": {
+      "142": {
+        "affirmed": 123,
+        "uncertain": 2
+      },
+      "158": {
+        "affirmed": 4541,
+        "uncertain": 16
+      },
+      "160": {
+        "affirmed": 3818,
+        "uncertain": 49
+      },
+      "191": {
+        "affirmed": 4429,
+        "uncertain": 23
+      },
+      "193": {
+        "affirmed": 63626,
+        "uncertain": 309
+      },
+      "216": {
+        "affirmed": 28566,
+        "uncertain": 218
+      },
+      "222": {
+        "affirmed": 34835,
+        "uncertain": 345
+      },
+      "223": {
+        "affirmed": 14334,
+        "uncertain": 100
+      },
+      "224": {
+        "affirmed": 25115,
+        "uncertain": 618
+      },
+      "225": {
+        "affirmed": 8639,
+        "uncertain": 148
+      },
+      "227": {
+        "affirmed": 728,
+        "uncertain": 23
+      },
+      "231": {
+        "affirmed": 2555,
+        "uncertain": 45
+      },
+      "3": {
+        "affirmed": 10334,
+        "uncertain": 35
+      },
+      "37": {
+        "affirmed": 8528,
+        "uncertain": 126
+      },
+      "39": {
+        "affirmed": 11817,
+        "uncertain": 91
+      },
+      "4": {
+        "affirmed": 5590,
+        "uncertain": 71
+      },
+      "43": {
+        "affirmed": 11453,
+        "uncertain": 165
+      },
+      "44": {
+        "affirmed": 27260,
+        "uncertain": 97
+      },
+      "45": {
+        "affirmed": 15627,
+        "uncertain": 96
+      },
+      "47": {
+        "affirmed": 25904,
+        "uncertain": 290
+      },
+      "49": {
+        "affirmed": 4102,
+        "uncertain": 37
+      },
+      "50": {
+        "affirmed": 2169,
+        "uncertain": 10
+      },
+      "54": {
+        "affirmed": 31155,
+        "uncertain": 118
+      },
+      "58": {
+        "affirmed": 10332,
+        "uncertain": 84
+      },
+      "61": {
+        "affirmed": 435,
+        "uncertain": 5
+      },
+      "63": {
+        "affirmed": 1208,
+        "uncertain": 20
+      },
+      "67": {
+        "affirmed": 6189,
+        "uncertain": 84
+      },
+      "70": {
+        "affirmed": 30627,
+        "uncertain": 333
+      },
+      "76": {
+        "affirmed": 27868,
+        "uncertain": 359
+      },
+      "84": {
+        "affirmed": 29860,
+        "uncertain": 431
+      },
+      "88": {
+        "affirmed": 6983,
+        "uncertain": 40
+      },
+      "9": {
+        "affirmed": 2228,
+        "uncertain": 19
+      },
+      "96": {
+        "affirmed": 908,
+        "uncertain": 13
+      },
+      "97": {
+        "affirmed": 378,
+        "uncertain": 2
+      },
+      "98": {
+        "affirmed": 5600,
+        "uncertain": 72
+      },
+      "99": {
+        "affirmed": 5201,
+        "uncertain": 63
+      }
+    },
+    "symptoms": {
+      "R00": {
+        "affirmed": 56976,
+        "uncertain": 778
+      },
+      "R06": {
+        "affirmed": 111236,
+        "uncertain": 234
+      },
+      "R07": {
+        "affirmed": 75720,
+        "uncertain": 170
+      },
+      "R09": {
+        "affirmed": 9280,
+        "uncertain": 246
+      },
+      "R10": {
+        "affirmed": 81678,
+        "uncertain": 190
+      },
+      "R11": {
+        "affirmed": 116253,
+        "uncertain": 337
+      },
+      "R13": {
+        "affirmed": 16719,
+        "uncertain": 176
+      },
+      "R18": {
+        "affirmed": 19672,
+        "uncertain": 221
+      },
+      "R19": {
+        "affirmed": 62347,
+        "uncertain": 346
+      },
+      "R26": {
+        "affirmed": 7935,
+        "uncertain": 88
+      },
+      "R29": {
+        "affirmed": 1671,
+        "uncertain": 57
+      },
+      "R31": {
+        "affirmed": 16583,
+        "uncertain": 124
+      },
+      "R32": {
+        "affirmed": 9174,
+        "uncertain": 86
+      },
+      "R33": {
+        "affirmed": 14801,
+        "uncertain": 203
+      },
+      "R40": {
+        "affirmed": 12382,
+        "uncertain": 163
+      },
+      "R41": {
+        "affirmed": 60855,
+        "uncertain": 442
+      },
+      "R42": {
+        "affirmed": 54290,
+        "uncertain": 205
+      },
+      "R45": {
+        "affirmed": 25845,
+        "uncertain": 288
+      },
+      "R47": {
+        "affirmed": 12899,
+        "uncertain": 171
+      },
+      "R50": {
+        "affirmed": 99375,
+        "uncertain": 525
+      },
+      "R51": {
+        "affirmed": 51463,
+        "uncertain": 212
+      },
+      "R53": {
+        "affirmed": 87702,
+        "uncertain": 717
+      },
+      "R55": {
+        "affirmed": 18018,
+        "uncertain": 483
+      },
+      "R56": {
+        "affirmed": 36132,
+        "uncertain": 1496
+      },
+      "R57": {
+        "affirmed": 7812,
+        "uncertain": 507
+      },
+      "R60": {
+        "affirmed": 103048,
+        "uncertain": 1488
+      },
+      "R62": {
+        "affirmed": 5052,
+        "uncertain": 91
+      },
+      "R63": {
+        "affirmed": 53415,
+        "uncertain": 510
+      }
+    }
+  }
+}
