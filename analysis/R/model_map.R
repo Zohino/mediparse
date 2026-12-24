@@ -34,7 +34,7 @@ per_thousand_text <- function(x) {
 quality_interval_text <- function(data, scale = 1, signed = FALSE) {
   formatter <- if (scale == 1000) per_thousand_text else metric_text
   render <- if (signed) function(x) signed_text(x, formatter) else formatter
-  paste0(render(data$estimate * scale), " [", render(data$low * scale), "; ", render(data$high * scale), "]")
+  paste0(render(data$estimate * scale), " [", render(data$low * scale), ";", NBSP, render(data$high * scale), "]")
 }
 
 quality_fold_text <- function(data, signed = FALSE) {
@@ -175,12 +175,19 @@ write_model_map_report <- function(experiment_dir, out_dir, candidates_path) {
     `model-differences` = model_differences_table(quality),
     `incremental-cost` = pair_cost_table(quality, comparisons)
   )
+  model_widths <- c(30, rep(70 / nrow(pareto), nrow(pareto)))
+  widths <- list(
+    `model-map` = model_widths,
+    `quality-diagnoses` = model_widths,
+    `model-differences` = c(30, 20, 10, 20, 20),
+    `incremental-cost` = c(30, 24, 13, 13, 10, 10)
+  )
   outputs <- file.path(out_dir, c(paste0(names(tables), ".tex"), "model-differences.pdf"))
   export_with_sidecars(outputs, c(paths, manifest_path), evaluations, function() {
     for (name in names(tables)) {
       table <- tables[[name]]
       export_table(table, col.names = names(table), align = paste0("l", strrep("r", ncol(table) - 1)),
-                   label = name, widths = c(30, rep(70 / (ncol(table) - 1), ncol(table) - 1)),
+                   label = name, widths = widths[[name]],
                    dir = out_dir, indent = FALSE)
     }
     export_figure(model_differences_figure(quality, labels), height_cm = 2 + 6 * ceiling(length(unique(pair_keys(comparisons))) / 2),

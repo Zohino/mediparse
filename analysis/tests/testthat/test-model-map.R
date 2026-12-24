@@ -43,17 +43,17 @@ test_that("mapa zapíše pět výstupů se všemi vstupy a ručně zvolenými bu
   expect_identical(table[["en-classical"]][match(
     c("Macro-F1 [95% interval]", "FN na 1 000 zpráv [interval]", "FP na 1 000 zpráv [interval]",
       "CO₂ (g/mil. zpráv)", "CO₂ tréninku (kg)"), table$Vlastnost)],
-    c("0,879 [0,877; 0,881]", "80,0 [78,0; 82,0]", "69,0 [67,0; 71,0]", "25,0", "0,547"))
+    c("0,879 [0,877; 0,881]", "80,0 [78,0; 82,0]", "69,0 [67,0; 71,0]", "25,0", "0,547"))
   expect_identical(model_differences_table(quality), data.frame(
     Dvojice = "en-classical-strip − en-classical",
-    `Δ macro-F1 [95% interval]` = "+0,015 [+0,013; +0,017]",
+    `Δ macro-F1 [95% interval]` = "+0,015 [+0,013; +0,017]",
     `Rozsah foldů` = "+0,012; +0,018",
-    `Δ FN na 1 000 zpráv [interval]` = "−10,0 [−12,0; −8,0]",
-    `Δ FP na 1 000 zpráv [interval]` = "−8,4 [−10,4; −6,4]", check.names = FALSE
+    `Δ FN na 1 000 zpráv [interval]` = "−10,0 [−12,0; −8,0]",
+    `Δ FP na 1 000 zpráv [interval]` = "−8,4 [−10,4; −6,4]", check.names = FALSE
   ))
   expect_identical(pair_cost_table(quality, read_cost_comparisons(file.path(dir, "cost_comparisons.parquet"))), data.frame(
     Dvojice = "en-classical-strip − en-classical",
-    `Δ neshody na 1 000 zpráv [interval]` = "−18,4 [−21,4; −15,4]",
+    `Δ neshody na 1 000 zpráv [interval]` = "−18,4 [−21,4; −15,4]",
     `Δ provoz (Kč/mil. zpráv)` = "+0,250",
     `Kč/1 000 odstr. neshod` = "0,0125", `Kč/1 000 odstr. FN` = "–",
     `Kč/1 000 odstr. FP` = "0,00625", check.names = FALSE
@@ -62,7 +62,7 @@ test_that("mapa zapíše pět výstupů se všemi vstupy a ručně zvolenými bu
     expect_false(any(grepl("ablation", readLines(file.path(out, name)), fixed = TRUE)))
   }
   diagnoses <- readLines(file.path(out, "quality-diagnoses.tex"))
-  expect_true(any(grepl("0,900 [0,890; 0,910]", diagnoses, fixed = TRUE)))
+  expect_true(any(grepl("0,900 [0,890; 0,910]", diagnoses, fixed = TRUE)))
   expect_identical(table[["en-classical-strip"]][table$Vlastnost == "Zařízení inference"], "CPU")
   expect_identical(table[["en-classical-strip"]][table$Vlastnost == "Latence p95 na CPU (ms)"], "800")
 })
