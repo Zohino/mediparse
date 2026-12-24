@@ -198,7 +198,7 @@ def test_records_and_manifest_preserve_lineage() -> None:
     """Zápis zachová párové odhady i celý původ různých vstupů."""
     step, _ = quality_step()
     records = step.run()
-    cast("Mock", step.sink).write.assert_called_once_with(records)
+    cast("Mock", step.sink).write.assert_called_once_with(list(records))
     estimates = PatientQualityBootstrap().estimates(
         *cast("Mock", step.bootstrap).estimates.call_args.args
     )
