@@ -33,15 +33,12 @@ class ParquetPatientSexes:
         patients: dict[SubjectId, Sex] = {}
         for row in read_string_columns(self.path, ("subject_id", "gender")):
             sex = Sex.of_code(row["gender"])
-            try:
-                subject = int(row["subject_id"])
-            except ValueError:
-                subject = None
-            if subject is None or sex is None:
+            if not row["subject_id"].isdecimal() or sex is None:
                 msg = "Tabulka patients má neplatného pacienta nebo pohlaví."
-                raise InvalidInputError(msg) from None
+                raise InvalidInputError(msg)
+            subject = int(row["subject_id"])
             if subject in patients:
                 msg = "Tabulka patients obsahuje opakovaného pacienta."
-                raise InvalidInputError(msg) from None
+                raise InvalidInputError(msg)
             patients[subject] = sex
         return patients
