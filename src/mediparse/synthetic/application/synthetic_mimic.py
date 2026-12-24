@@ -9,7 +9,11 @@ from typing import TYPE_CHECKING
 from mediparse.domain.language import Language
 from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.synthetic.application.synthetic_tables import write_tables
-from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
+from mediparse.synthetic.domain.synthetic_mimic import (
+    input_notes,
+    patient_rows,
+    synthetic_mimic_rows,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -32,12 +36,14 @@ class SyntheticMimicExport:
 
     def run(self, codes: DiagnosisCodes, shapes: Mapping[str, TableShape]) -> None:
         """Ověří celé vstupy a zapíše tabulky se značkou syntetiky."""
-        notes = input_notes(
-            self.plans.load(), self.corpus.notes(Language.EN), Language.EN
-        )
+        plans = self.plans.load()
+        notes = input_notes(plans, self.corpus.notes(Language.EN), Language.EN)
         rows = synthetic_mimic_rows(notes, codes, shapes)
         write_tables(
-            self.tables, shapes, rows, SyntheticMarker(prefix=None, rows=len(notes))
+            self.tables,
+            shapes,
+            {**rows, "patients": patient_rows(plans, shapes)},
+            SyntheticMarker(prefix=None, rows=len(notes)),
         )
         logger.info(
             "Syntetické tabulky MIMIC: %d zpráv v %s.", len(notes), self.tables.target

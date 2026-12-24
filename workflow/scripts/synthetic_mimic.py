@@ -13,6 +13,7 @@ paths = SyntheticMimicPaths(
     diagnoses=Path(snakemake.output.diagnoses),
     procedures=Path(snakemake.output.procedures),
     prescriptions=Path(snakemake.output.prescriptions),
+    patients=Path(snakemake.output.patients),
     artifacts=Path(snakemake.output.artifacts_marker).parent,
 )
 

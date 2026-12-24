@@ -412,6 +412,7 @@ def synthetic_tables(tmp_path: Path) -> tuple[Path, Path]:
                 diagnoses=diagnoses,
                 procedures=discharge.parent / "procedures_icd.parquet",
                 prescriptions=discharge.parent / "prescriptions.parquet",
+                patients=discharge.parent / "patients.parquet",
                 artifacts=tmp_path,
             )
         )

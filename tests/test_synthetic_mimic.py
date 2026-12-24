@@ -154,7 +154,8 @@ def test_rows_have_fixed_identity_values_and_diagnosis_order() -> None:
 
 
 @pytest.mark.parametrize(
-    "table", ["discharge", "diagnoses_icd", "procedures_icd", "prescriptions"]
+    "table",
+    ["discharge", "diagnoses_icd", "procedures_icd", "prescriptions", "patients"],
 )
 def test_missing_table_is_refused(table: str) -> None:
     """Chybějící tabulka manifestu se nesmí nahradit vlastním schématem."""

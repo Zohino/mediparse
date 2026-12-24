@@ -30,6 +30,7 @@ class SyntheticMimicPaths:
     diagnoses: Path
     procedures: Path
     prescriptions: Path
+    patients: Path
     artifacts: Path
 
 
@@ -62,6 +63,7 @@ def run(*, paths: SyntheticMimicPaths) -> ExitCode:
                 "diagnoses_icd": paths.diagnoses,
                 "procedures_icd": paths.procedures,
                 "prescriptions": paths.prescriptions,
+                "patients": paths.patients,
             },
             artifacts=paths.artifacts,
         ),

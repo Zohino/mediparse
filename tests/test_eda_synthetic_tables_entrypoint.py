@@ -53,6 +53,7 @@ def _arguments(out: Path, **overrides: Path) -> list[str]:
                 diagnoses=source / "diagnoses_icd.parquet",
                 procedures=source / "procedures_icd.parquet",
                 prescriptions=source / "prescriptions.parquet",
+                patients=source / "patients.parquet",
                 artifacts=root / SYNTHETIC_MIMIC_TABLES.parent,
             )
         )

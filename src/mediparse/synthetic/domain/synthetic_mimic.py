@@ -126,6 +126,25 @@ def synthetic_mimic_rows(
     }
 
 
+def patient_rows(
+    plans: Sequence[NotePlan], shapes: Mapping[str, TableShape]
+) -> list[dict[str, str | None]]:
+    """Připraví jednu referenci pohlaví za pacienta podle číselného pořadí.
+
+    Returns:
+        Řádky pacientů doplněné na sloupce manifestu.
+    """
+    sexes = {plan.subject_id: plan.sex for plan in plans}
+    return _complete_rows(
+        "patients",
+        [
+            {"subject_id": str(subject), "gender": sexes[subject].code}
+            for subject in sorted(sexes)
+        ],
+        shapes,
+    )
+
+
 def _complete_rows(
     name: str, rows: Sequence[Mapping[str, str]], shapes: Mapping[str, TableShape]
 ) -> list[dict[str, str | None]]:
@@ -148,7 +167,13 @@ def _validate_shapes(
     shapes: Mapping[str, TableShape], tables: Mapping[str, list[dict[str, str]]]
 ) -> None:
     if (
-        missing := {"discharge", "diagnoses_icd", "procedures_icd", "prescriptions"}
+        missing := {
+            "discharge",
+            "diagnoses_icd",
+            "procedures_icd",
+            "prescriptions",
+            "patients",
+        }
         - shapes.keys()
     ):
         msg = f"V manifestu chybí tabulky {', '.join(sorted(missing))}."

@@ -118,6 +118,7 @@ def test_tables_have_string_columns_and_synthetic_urls(
         diagnoses,
         discharge.with_name("procedures_icd.parquet"),
         discharge.with_name("prescriptions.parquet"),
+        discharge.with_name("patients.parquet"),
     ):
         assert all(field.type == pa.string() for field in pq.read_schema(path))
         written = json.loads(provenance_path(path).read_text(encoding="utf-8"))
@@ -149,6 +150,7 @@ def test_unpaired_corpus_is_refused_before_writing(
                 diagnoses=diagnoses,
                 procedures=discharge.parent / "procedures_icd.parquet",
                 prescriptions=discharge.parent / "prescriptions.parquet",
+                patients=discharge.parent / "patients.parquet",
                 artifacts=tmp_path,
             )
         )
@@ -175,6 +177,7 @@ def test_missing_manifest_is_refused_before_writing(tmp_path: Path) -> None:
                 diagnoses=output / "diagnoses_icd.parquet",
                 procedures=output / "procedures_icd.parquet",
                 prescriptions=output / "prescriptions.parquet",
+                patients=output / "patients.parquet",
                 artifacts=output,
             )
         )
@@ -207,6 +210,7 @@ def test_written_columns_follow_manifest(tmp_path: Path, table: str) -> None:
                 diagnoses=diagnoses,
                 procedures=discharge.parent / "procedures_icd.parquet",
                 prescriptions=discharge.parent / "prescriptions.parquet",
+                patients=discharge.parent / "patients.parquet",
                 artifacts=tmp_path,
             )
         )
@@ -214,3 +218,19 @@ def test_written_columns_follow_manifest(tmp_path: Path, table: str) -> None:
     )
 
     assert pq.read_schema(tmp_path / f"{table}.parquet").names == selected["columns"]
+
+
+def test_patients_match_plans(synthetic_tables: tuple[Path, Path]) -> None:
+    """167 pacientů má pohlaví podle nezávisle přečtených plánů."""
+    discharge, _ = synthetic_tables
+    plans = [
+        json.loads(line)
+        for line in REPOSITORY_PLANS.read_text(encoding="utf-8").splitlines()
+    ]
+    expected = {
+        (str(plan["subject_id"]), {"female": "F", "male": "M"}[plan["sex"]])
+        for plan in plans
+    }
+    rows = pq.read_table(discharge.with_name("patients.parquet")).to_pylist()
+    assert len(rows) == 167
+    assert {(row["subject_id"], row["gender"]) for row in rows} == expected
