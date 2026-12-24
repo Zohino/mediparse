@@ -7,10 +7,14 @@ from typing import TYPE_CHECKING, Final
 
 import pytest
 
+from mediparse.domain.assertion import AssertionStatus
+from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.note_slots import SlotRules
+from mediparse.domain.mention_span import MentionSpan
+from mediparse.domain.note_sections import section_spans
+from mediparse.domain.note_slots import NoteSlot, SlotRules
 from mediparse.infrastructure.assertion_rules_file import load_assertion_rules
 from mediparse.infrastructure.extraction_config import (
     load_entity_selection,
@@ -107,3 +111,35 @@ def test_invalid_rules_rejected(gazetteer: Gazetteer, problem: str) -> None:
     )
     with pytest.raises(InvalidInputError, match=problem):
         replace(rules, **changes)
+
+
+def test_slot_at_body_start(gazetteer: Gazetteer) -> None:
+    """Zmínka hned za dvojtečkou patří do těla alergií."""
+    text = "Allergies:aspirin"
+    assert slot_rules(gazetteer).slots(
+        "synthetic-note-a", text, GazetteerSearch(gazetteer).mentions(text)
+    ) == (
+        NoteSlot(
+            "synthetic-note-a",
+            "allergies",
+            Entity(EntityClass.DRUGS, "aspirin"),
+            AssertionStatus.AFFIRMED,
+            selected=True,
+        ),
+    )
+
+
+def test_header_mention_has_no_slot(gazetteer: Gazetteer) -> None:
+    """Zmínka mimo těla oddílů nevyžaduje nalezený oddíl."""
+    assert (
+        slot_rules(gazetteer).slots(
+            "synthetic-note-a", "Allergies:\naspirin", (MentionSpan(0, 9),)
+        )
+        == ()
+    )
+
+
+def test_body_end_is_outside_section() -> None:
+    """Konec těla je vyloučený z polootevřeného intervalu."""
+    span = section_spans("synthetic-note-a", "Allergies:aspirin", REPOSITORY_LEXICON)[0]
+    assert not span.contains(span.body_end)
