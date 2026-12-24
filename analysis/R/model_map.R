@@ -126,10 +126,13 @@ model_differences_figure <- function(quality, labels) {
   data$pair <- factor(pair_label(data), levels = unique(pair_label(data)))
   data$diagnosis <- factor(ifelse(is.na(data$diagnosis), "Macro-F1", labels[data$diagnosis]),
                            levels = rev(c(unname(labels), "Macro-F1")))
+  # Na společné ose by úzké intervaly byly užší než bod.
   ggplot2::ggplot(data, ggplot2::aes(x = estimate, y = diagnosis)) +
     ggplot2::geom_vline(xintercept = 0, linewidth = 0.3) +
-    ggplot2::geom_segment(ggplot2::aes(x = low, xend = high, yend = diagnosis)) +
-    ggplot2::geom_point() + ggplot2::facet_wrap(~pair, ncol = 2) +
+    ggplot2::geom_segment(ggplot2::aes(x = low, xend = high, yend = diagnosis),
+                          linewidth = 0.8, colour = "grey40") +
+    ggplot2::geom_point(size = 0.7, stroke = 0) +
+    ggplot2::facet_wrap(~pair, ncol = 2, scales = "free_x") +
     ggplot2::scale_x_continuous(labels = signed_text) +
     ggplot2::labs(x = "Δ F1 [95% interval]", y = NULL) + theme_thesis()
 }
