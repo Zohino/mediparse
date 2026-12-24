@@ -20,7 +20,7 @@ runs:
       if: steps.pixi-cache.outputs.cache-hit != 'true'
       shell: bash
       env:
-        PIXI_VERSION: v0.73.0
+        PIXI_VERSION: v0.87.0
         PIXI_DIR: ${{ runner.temp }}/pixi-bin
       run: |
         mkdir -p "$PIXI_DIR"
@@ -30,7 +30,7 @@ runs:
     - name: Add pixi to PATH
       shell: bash
       env:
-        PIXI_SHA256: 7127a393da11ff7c76b1fbc458731e24ab8105c3ddb415459cd85fd84a75e715
+        PIXI_SHA256: 51d801ebdaec6e04d8f3c50bc1d011b3781124314d9847ad46ce84034d9f4723
         PIXI_DIR: ${{ runner.temp }}/pixi-bin
       run: |
         echo "$PIXI_SHA256  $PIXI_DIR/pixi" | sha256sum --check
