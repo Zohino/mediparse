@@ -11,9 +11,10 @@ from typing import TYPE_CHECKING, Annotated, Final, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from mediparse.domain.language import Language
+from mediparse.domain.note_text import alternation
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
 # Hlavičky a synonyma v config/section_headers.json jsou anglické (šablona MIMIC-IV-Note),
 # strip a validace matice proto smí pracovat jen se zprávami v tomto jazyce.
@@ -256,3 +257,17 @@ def _require_recognizable(name: str, kind: str, min_normalized_chars: int) -> No
     if len(normalized(name)) < min_normalized_chars:
         msg = f"{kind} {name!r} má normalizovaný tvar kratší než {min_normalized_chars} znaky."
         raise ValueError(msg)
+
+
+def preamble_values(preamble: str, names: Iterable[str]) -> dict[str, str]:
+    """Přečte první hodnotu každého pojmenovaného pole preambule.
+
+    Returns:
+        Hodnoty polí bez okolních mezer.
+    """
+    names_pattern = alternation(names)
+    pattern = rf"\b(?P<name>{names_pattern}):[ \t]*(?P<value>.*?)[ \t]*(?=\b(?:{names_pattern}):|$)"
+    values: dict[str, str] = {}
+    for match in re.finditer(pattern, preamble, re.MULTILINE):
+        values.setdefault(match["name"], match["value"])
+    return values

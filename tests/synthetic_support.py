@@ -9,13 +9,13 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.icd import IcdVersion
 from mediparse.domain.language import Language
 from mediparse.domain.section_headers import LexiconSection, SectionLexicon
+from mediparse.domain.sex import Sex
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
 from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.synthetic.domain.corpus_tables import corpus_tables
 from mediparse.synthetic.domain.mentions import Mention, MentionStatus
 from mediparse.synthetic.domain.note_plan import NotePlan
-from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.domain.synthetic_bhc import bhc_rows
 from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
 from mediparse.synthetic.infrastructure.plans_file import PlansFile

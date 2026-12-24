@@ -21,12 +21,12 @@ from hypothesis import settings
 from joblib.externals.loky import get_reusable_executor
 
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.sex import Sex
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.gazetteer_file import load_gazetteer
 from mediparse.infrastructure.morphodita_model import MorphoditaModel
 from mediparse.synthetic.domain.mentions import Mention, MentionStatus
 from mediparse.synthetic.domain.note_plan import NotePlan
-from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.entrypoints import (
     corpus_audit,
     corpus_provenance,

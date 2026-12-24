@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.domain.synthetic_coverage import coverage_diagnoses
 from mediparse.synthetic.domain.synthetic_drugs import drug_tables
 from mediparse.synthetic.domain.synthetic_mimic import TIMESTAMP
@@ -20,6 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.domain.icd import DiagnosisCodes
+    from mediparse.domain.sex import Sex
     from mediparse.synthetic.domain.note_plan import NotePlan
 
 _ERAS: Final = {IcdVersion.NINE: "2008 - 2010", IcdVersion.TEN: "2017 - 2019"}
@@ -60,7 +60,7 @@ def corpus_tables(
     tables["patients"] = [
         {
             "subject_id": str(subject),
-            "gender": {Sex.FEMALE: "F", Sex.MALE: "M"}[by_subject[subject].sex],
+            "gender": by_subject[subject].sex.code,
             "anchor_age": str(_ANCHOR_AGES[indices[subject] % len(_ANCHOR_AGES)]),
             "anchor_year": "2150",
             "anchor_year_group": _ERAS[versions[subject]],

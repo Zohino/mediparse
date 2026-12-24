@@ -9,8 +9,8 @@ from pydantic import BaseModel, ConfigDict, NonNegativeInt, model_validator
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.identity import SubjectId
 from mediparse.domain.note import subject_of
+from mediparse.domain.sex import Sex
 from mediparse.synthetic.domain.mentions import Mention
-from mediparse.synthetic.domain.note_structure import Sex
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
