@@ -22,6 +22,7 @@ from joblib.externals.loky import get_reusable_executor
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.sex import Sex
+from mediparse.entrypoints import cohort
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.gazetteer_file import load_gazetteer
 from mediparse.infrastructure.morphodita_model import MorphoditaModel
@@ -46,10 +47,12 @@ from tests.support import (
     REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_EXTRACTION_TERMS,
+    REPOSITORY_INPUT_CORPUS,
     REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
     REPOSITORY_TEMPLATE,
     TRANSLATION,
+    fixed_revision,
     load_script,
     write_czech,
 )
@@ -419,6 +422,28 @@ def synthetic_tables(tmp_path: Path) -> tuple[Path, Path]:
         is ExitCode.OK
     )
     return discharge, diagnoses
+
+
+@pytest.fixture
+def synthetic_cohort(
+    tmp_path: Path, synthetic_tables: tuple[Path, Path]
+) -> cohort.CohortPaths:
+    """Sestaví kohortu smoketestu nad syntetickými tabulkami.
+
+    Returns:
+        Cesty vstupů a ověřené kohorty s manifestem.
+    """
+    discharge, diagnoses = synthetic_tables
+    paths = cohort.CohortPaths(
+        discharge=discharge,
+        diagnoses=diagnoses,
+        candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+        corpus_rule=REPOSITORY_INPUT_CORPUS,
+        cohort=tmp_path / "cohort.parquet",
+        manifest=tmp_path / "cohort" / "manifest.json",
+    )
+    assert cohort.run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
+    return paths
 
 
 @pytest.fixture

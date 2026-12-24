@@ -24,8 +24,7 @@ from mediparse.infrastructure.duckdb_reference import DuckDbReference
 from mediparse.infrastructure.extraction_config import load_extraction_categories
 from mediparse.infrastructure.parquet_file import write_string_table
 from mediparse.infrastructure.reference_rules_file import ICD_FILES
-from mediparse.infrastructure.table_provenance import write_table_provenance
-from tests.reference_support import ICD, reference_rules
+from tests.reference_support import ICD, reference_rules, write_source_table
 from tests.section_support import REPOSITORY_LEXICON
 from tests.support import (
     REPOSITORY,
@@ -33,13 +32,11 @@ from tests.support import (
     REPOSITORY_ENTITY_AGREEMENT,
     REPOSITORY_EXTRACTION_CATEGORIES,
     REPOSITORY_EXTRACTION_TERMS,
-    REPOSITORY_INPUT_CORPUS,
     REPOSITORY_POOL_AGREEMENT,
     fixed_revision,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
     from pathlib import Path
 
 
@@ -58,17 +55,6 @@ def _paths(root: Path) -> extraction_reference.ExtractionReferencePaths:
     )
 
 
-def _table(
-    path: Path, columns: tuple[str, ...], rows: Sequence[Mapping[str, str | None]]
-) -> None:
-    write_string_table(path, columns, rows)
-    write_table_provenance(
-        path,
-        source="https://mediparse.invalid/synthetic/table",
-        source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-    )
-
-
 @pytest.fixture
 def constructed(tmp_path: Path) -> extraction_reference.ExtractionReferencePaths:
     """Připraví sdílenou hospitalizaci, zprávu bez kódů a zprávu s cizí verzí ICD.
@@ -83,8 +69,10 @@ def constructed(tmp_path: Path) -> extraction_reference.ExtractionReferencePaths
         "synthetic-note-c": "empty",
         "synthetic-note-other-era": "other-era",
     }
-    _table(paths.cohort, ("note_id",), [{"note_id": key} for key in admissions])
-    _table(
+    write_source_table(
+        paths.cohort, ("note_id",), [{"note_id": key} for key in admissions]
+    )
+    write_source_table(
         paths.discharge,
         ("note_id", "hadm_id"),
         [{"note_id": key, "hadm_id": hadm} for key, hadm in admissions.items()],
@@ -110,8 +98,10 @@ def constructed(tmp_path: Path) -> extraction_reference.ExtractionReferencePaths
         {"hadm_id": "other", "icd_version": "10", "icd_code": "I10"},
         {"hadm_id": "h", "icd_version": "unknown", "icd_code": "private-cell"},
     ])
-    _table(paths.diagnoses, ("hadm_id", "icd_version", "icd_code"), diagnoses)
-    _table(
+    write_source_table(
+        paths.diagnoses, ("hadm_id", "icd_version", "icd_code"), diagnoses
+    )
+    write_source_table(
         paths.procedures,
         ("hadm_id", "icd_version", "icd_code"),
         [
@@ -119,7 +109,7 @@ def constructed(tmp_path: Path) -> extraction_reference.ExtractionReferencePaths
             for version, code in ((9, "9604"), (10, "0BH17EZ"))
         ],
     )
-    _table(
+    write_source_table(
         paths.prescriptions,
         ("hadm_id", "drug"),
         [
@@ -204,7 +194,7 @@ def test_missing_admission_refused(
     if missing == "hadm_id":
         rows.append({"note_id": "synthetic-note-c", "hadm_id": None})
     columns = ("note_id",) if missing == "column" else ("note_id", "hadm_id")
-    _table(constructed.discharge, columns, rows)
+    write_source_table(constructed.discharge, columns, rows)
     assert _run(constructed) is ExitCode.REFUSED
     assert not constructed.reference.exists()
     assert not constructed.manifest.exists()
@@ -235,30 +225,16 @@ def test_invalid_map_refused(
     assert not constructed.manifest.exists()
 
 
-def test_smoketest_counts(tmp_path: Path, synthetic_tables: tuple[Path, Path]) -> None:
+def test_smoketest_counts(tmp_path: Path, synthetic_cohort: cohort.CohortPaths) -> None:
     """Ruční počty rozvrhu nad 400 zprávami platí pro celou referenci."""
-    discharge, diagnoses = synthetic_tables
+    discharge, diagnoses = synthetic_cohort.discharge, synthetic_cohort.diagnoses
     paths = replace(
         _paths(tmp_path),
+        cohort=synthetic_cohort.cohort,
         discharge=discharge,
         diagnoses=diagnoses,
         procedures=discharge.with_name("procedures_icd.parquet"),
         prescriptions=discharge.with_name("prescriptions.parquet"),
-    )
-    assert (
-        cohort.run(
-            paths=cohort.CohortPaths(
-                discharge=discharge,
-                diagnoses=diagnoses,
-                candidates=paths.candidates,
-                corpus_rule=REPOSITORY_INPUT_CORPUS,
-                cohort=paths.cohort,
-                manifest=tmp_path / "cohort-manifest.json",
-            ),
-            environ={},
-            revision=fixed_revision,
-        )
-        is ExitCode.OK
     )
     assert _run(paths) is ExitCode.OK
     manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))

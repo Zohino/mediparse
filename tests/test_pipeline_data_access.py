@@ -26,6 +26,7 @@ from mediparse.entrypoints import (
     model_training,
     note_lemmatization,
     quality_table,
+    sex_extraction,
     split_materialization,
     stage_refinement,
     stage_tuning,
@@ -101,6 +102,17 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 corpus_rule=REPOSITORY_INPUT_CORPUS,
                 cohort=notes,
                 manifest=root / "cohort/manifest.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
+        "sex_extraction": partial(
+            sex_extraction.run,
+            paths=sex_extraction.SexExtractionPaths(
+                cohort=notes,
+                patients=tables / "patients.parquet",
+                lexicon=REPOSITORY_SECTION_HEADERS,
+                manifest=root / "sex_extraction/manifest.json",
             ),
             revision=fixed_revision,
             environ=environ,
@@ -346,6 +358,7 @@ GUARD_CASES: Final = {
     "extraction_reference": _GuardCase(
         ("cohort", "discharge", "diagnoses", "procedures", "prescriptions"), native=True
     ),
+    "sex_extraction": _GuardCase(("cohort", "patients")),
     "entity_extraction": _GuardCase(("cohort",)),
     "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),

@@ -11,7 +11,6 @@ import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.synthetic_marker import SyntheticMarker
-from mediparse.entrypoints import cohort
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.synthetic_marker import read_marker
 from mediparse.infrastructure.table_provenance import provenance_path
@@ -20,15 +19,14 @@ from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from tests.support import (
     REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
-    REPOSITORY_INPUT_CORPUS,
     REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
-    fixed_revision,
 )
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from mediparse.entrypoints import cohort
     from tests.conftest import PlannedNote
 
 EXPECTED_NOTES: Final = 400
@@ -46,27 +44,11 @@ def test_tables_and_artifacts_have_synthetic_markers(
 
 
 def test_cohort_matches_plans_and_source_hashes(
-    tmp_path: Path, synthetic_tables: tuple[Path, Path]
+    synthetic_cohort: cohort.CohortPaths,
 ) -> None:
     """Kohorta zachová 400 zpráv v pořadí note_id, celé řádky i pravdivou provenance."""
-    discharge, diagnoses = synthetic_tables
-    output = tmp_path / "cohort.parquet"
-    manifest = tmp_path / "cohort" / "manifest.json"
-    assert (
-        cohort.run(
-            paths=cohort.CohortPaths(
-                discharge=discharge,
-                diagnoses=diagnoses,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-                corpus_rule=REPOSITORY_INPUT_CORPUS,
-                cohort=output,
-                manifest=manifest,
-            ),
-            environ={},
-            revision=fixed_revision,
-        )
-        is ExitCode.OK
-    )
+    discharge, diagnoses = synthetic_cohort.discharge, synthetic_cohort.diagnoses
+    output, manifest = synthetic_cohort.cohort, synthetic_cohort.manifest
 
     plans = [
         json.loads(line)

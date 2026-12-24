@@ -1,3 +1,19 @@
+rule extract_sex:
+    input:
+        cohort="<resources>/cohort.parquet",
+        patients="<resources>/parquet/patients.parquet",
+        patients_source="<resources>/parquet/patients.source.json",
+        lexicon="config/section_headers.json",
+    output:
+        manifest="<results>/sex_extraction/manifest.json",
+    log:
+        "<logs>/sex_extraction/extract_sex.log",
+    params:
+        code=code_fingerprint("workflow/scripts/extract_sex.py"),
+    script:
+        "../scripts/extract_sex.py"
+
+
 rule build_extraction_reference:
     input:
         cohort="<resources>/cohort.parquet",
