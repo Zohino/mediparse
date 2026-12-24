@@ -319,6 +319,8 @@ def test_foreign_inputs_are_refused(corruption: str) -> None:
     step = replace(step, rows=(first, second))
     with pytest.raises(InvalidInputError) as error:
         step.run()
+    if corruption == "missing-note":
+        assert str(error.value) == "Počet predikcí bez zprávy v kohortě: 15."
     assert "99-DS-1" not in str(error.value)
     assert "subject_id" not in str(error.value)
     assert "note_id" not in str(error.value)

@@ -174,10 +174,12 @@ def _patient_outcomes(
     notes: dict[SubjectId, set[str]] = {}
     folds = {}
     for file in files:
-        for prediction in file.source.read():
-            if prediction.note_id not in labels:
-                msg = "Predikce bez zprávy v kohortě: nejméně 1."
-                raise InvalidInputError(msg)
+        predictions = file.source.read()
+        missing = sum(prediction.note_id not in labels for prediction in predictions)
+        if missing:
+            msg = f"Počet predikcí bez zprávy v kohortě: {missing}."
+            raise InvalidInputError(msg)
+        for prediction in predictions:
             subject = prediction.subject_id
             if subject not in counts:
                 counts[subject] = {diagnosis: [0, 0, 0] for diagnosis in Diagnosis}
