@@ -133,7 +133,9 @@ model_differences_figure <- function(quality, labels) {
                           linewidth = 0.8, colour = "grey40") +
     ggplot2::geom_point(size = 0.7, stroke = 0) +
     ggplot2::facet_wrap(~pair, ncol = 2, scales = "free_x") +
-    ggplot2::scale_x_continuous(labels = signed_text) +
+    ggplot2::scale_x_continuous(
+      n.breaks = 3, labels = function(x) ifelse(x == 0, "0", signed_text(x))
+    ) +
     ggplot2::labs(x = "Δ F1 [95% interval]", y = NULL) + theme_thesis()
 }
 
