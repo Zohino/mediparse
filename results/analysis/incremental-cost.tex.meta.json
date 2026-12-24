@@ -1,24 +1,30 @@
 {
-  "input": {
-    "path": "results/experiment/pareto.parquet",
-    "sha256": "90dd6b13341118aa058ecbca9fd6a99d88634511a40b065284fe42ebe33d9f29"
-  },
+  "inputs": [
+    {
+      "path": "results/experiment/quality.parquet",
+      "sha256": "ea8d2b0072a21d8b630e6aae225334d2257027ab54b506003e9e4c07b52e4c37"
+    },
+    {
+      "path": "results/experiment/pareto.parquet",
+      "sha256": "11bb84cb644b502703a998dab11185c73e0ad2397f8fe9acd3d784119a3883b5"
+    },
+    {
+      "path": "results/experiment/cost_folds.parquet",
+      "sha256": "a557ec6e2aaeaaa007a7614fe951ff692f26db6d57c52cc5819015766f9b4b96"
+    },
+    {
+      "path": "results/experiment/cost_comparisons.parquet",
+      "sha256": "6d9b57cddf02d50160d4f32fa124b79705656d9ab256f533a7bc194f4c698de7"
+    },
+    {
+      "path": "results/experiment/quality_manifest.json",
+      "sha256": "a4fe545d9573f4c68d655bb7cbf6a38adce6cf4bd34fa21f0011ab74d03327ba"
+    }
+  ],
   "evaluation_manifests": [
     {
       "path": "results/experiment/en-classical/evaluation_manifest.json",
       "sha256": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064"
-    },
-    {
-      "path": "results/experiment/en-classical-strip/evaluation_manifest.json",
-      "sha256": "44e76024c37890db0459b21e8e018630251db2b399dfd6e869143a4e3860bfb3"
-    },
-    {
-      "path": "results/experiment/en-classical-nonorm/evaluation_manifest.json",
-      "sha256": "bf5af42badd43da576ec6ec02e17ef5329dc446d3683392396523cf48f7ad16a"
-    },
-    {
-      "path": "results/experiment/en-classical-novariants/evaluation_manifest.json",
-      "sha256": "7b69f7cef1a7eb73c42bb665f0b52aa8a0eb75a0b26b5bac5edb1ee699471450"
     },
     {
       "path": "results/experiment/en-embeddings/evaluation_manifest.json",

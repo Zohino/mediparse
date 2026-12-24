@@ -1,8 +1,10 @@
 {
-  "input": {
-    "path": "results/experiment/cost_folds.parquet",
-    "sha256": "40f45f0f6cf1a41f48f496ca59999be8b2f1f9516056f640e9e76c5cb918ce9e"
-  },
+  "inputs": [
+    {
+      "path": "results/experiment/cost_folds.parquet",
+      "sha256": "a557ec6e2aaeaaa007a7614fe951ff692f26db6d57c52cc5819015766f9b4b96"
+    }
+  ],
   "evaluation_manifests": [
     {
       "path": "results/experiment/en-classical/evaluation_manifest.json",

@@ -1,8 +1,10 @@
 {
-  "input": {
-    "path": "results/experiment/pareto.parquet",
-    "sha256": "90dd6b13341118aa058ecbca9fd6a99d88634511a40b065284fe42ebe33d9f29"
-  },
+  "inputs": [
+    {
+      "path": "results/experiment/pareto.parquet",
+      "sha256": "11bb84cb644b502703a998dab11185c73e0ad2397f8fe9acd3d784119a3883b5"
+    }
+  ],
   "evaluation_manifests": [
     {
       "path": "results/experiment/en-classical/evaluation_manifest.json",

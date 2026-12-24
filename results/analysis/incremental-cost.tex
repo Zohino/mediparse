@@ -1,10 +1,10 @@
 \noindent
-\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.19\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.11\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.09\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.09\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.14\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.14\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.12\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.12\linewidth-2\tabcolsep\relax}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.3\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.24\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.13\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.13\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.1\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.1\linewidth-2\tabcolsep\relax}}
 \toprule
-Řádek & Neshody & FN & FP & Provoz (Kč/mil. zpráv) & Kč/1 000 odstr. neshod & Kč/1 000 odstr. FN & Kč/1 000 odstr. FP\\
+Dvojice & Δ neshody na 1 000 zpráv [interval] & Δ provoz (Kč/mil. zpráv) & Kč/1 000 odstr. neshod & Kč/1 000 odstr. FN & Kč/1 000 odstr. FP\\
 \midrule
-en-classical & 149 & 79,9 & 69,0 & 0,135 & – & – & –\\
-en-embeddings & 249 & 141 & 109 & 0,217 & – & – & –\\
-en-networks & 131 & 70,0 & 60,6 & 0,447 & 0,0170 & 0,0316 & 0,0370\\
+en-embeddings − en-classical & +100,3 [+98,3; +102,3] & +0,081 & – & – & –\\
+en-networks − en-classical & −18,3 [−19,6; −17,1] & +0,312 & 0,0170 & 0,0316 & 0,0370\\
+en-networks − en-embeddings & −118,6 [−120,7; −116,6] & +0,231 & 0,00195 & 0,00327 & 0,00481\\
 \bottomrule
 \end{tabular}\par

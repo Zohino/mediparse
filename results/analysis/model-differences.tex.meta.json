@@ -1,0 +1,38 @@
+{
+  "inputs": [
+    {
+      "path": "results/experiment/quality.parquet",
+      "sha256": "ea8d2b0072a21d8b630e6aae225334d2257027ab54b506003e9e4c07b52e4c37"
+    },
+    {
+      "path": "results/experiment/pareto.parquet",
+      "sha256": "11bb84cb644b502703a998dab11185c73e0ad2397f8fe9acd3d784119a3883b5"
+    },
+    {
+      "path": "results/experiment/cost_folds.parquet",
+      "sha256": "a557ec6e2aaeaaa007a7614fe951ff692f26db6d57c52cc5819015766f9b4b96"
+    },
+    {
+      "path": "results/experiment/cost_comparisons.parquet",
+      "sha256": "6d9b57cddf02d50160d4f32fa124b79705656d9ab256f533a7bc194f4c698de7"
+    },
+    {
+      "path": "results/experiment/quality_manifest.json",
+      "sha256": "a4fe545d9573f4c68d655bb7cbf6a38adce6cf4bd34fa21f0011ab74d03327ba"
+    }
+  ],
+  "evaluation_manifests": [
+    {
+      "path": "results/experiment/en-classical/evaluation_manifest.json",
+      "sha256": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064"
+    },
+    {
+      "path": "results/experiment/en-embeddings/evaluation_manifest.json",
+      "sha256": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff"
+    },
+    {
+      "path": "results/experiment/en-networks/evaluation_manifest.json",
+      "sha256": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b"
+    }
+  ]
+}
