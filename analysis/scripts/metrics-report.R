@@ -15,3 +15,6 @@ source("analysis/R/provenance.R")
 invisible(write_runs_report(args[[1]], args[[2]], args[[3]]))
 invisible(write_pareto_report(args[[1]], args[[2]]))
 invisible(write_cost_folds_report(args[[1]], args[[2]]))
+
+source("analysis/R/model_map.R")
+invisible(write_model_map_report(args[[1]], args[[2]], args[[3]]))

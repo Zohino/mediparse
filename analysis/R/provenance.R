@@ -79,7 +79,9 @@ ensure_runs_lineage <- function(runs, experiment_dir) {
 write_sidecar <- function(output, input, evaluations) {
   path <- paste0(output, ".meta.json")
   provenance <- list(
-    input = list(path = input, sha256 = unname(tools::sha256sum(input))),
+    inputs = lapply(input, function(path) {
+      list(path = path, sha256 = unname(tools::sha256sum(path)))
+    }),
     evaluation_manifests = lapply(evaluations, function(evaluation) {
       list(path = evaluation, sha256 = unname(tools::sha256sum(evaluation)))
     })
