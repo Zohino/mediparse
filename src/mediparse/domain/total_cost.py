@@ -18,7 +18,8 @@ class CostModel(BaseModel):
     Metoda Green Algorithms (Lannelongue a kol., 2021, arXiv:2007.07610)
     odhaduje energii CPU z TDP na jádro a CPU-sekund. AMD EPYC 7543, 225 W / 32 jader
     (AMD, https://www.amd.com/en/products/processors/server/epyc/7003-series/amd-epyc-7543.html,
-    zdroj k 2026-12-19). Core Ultra 9 185H: Processor Base Power 45 W / 16 jader
+    zdroj k 2026-12-19). AMD EPYC 9474F, 360 W / 48 jader = 7,5 W (AMD, datasheet
+    EPYC 9004, zdroj k 2026-12-23). Core Ultra 9 185H: Processor Base Power 45 W / 16 jader
     (6P + 8E + 2LP) = 2,8125 W; Intel, specifikace SKU 236849, ověřeno 2026-11-15.
     Směr odchylky odhadu není znám: jednovláknová zátěž v turbu bere víc,
     souběh dvou vláken jednoho jádra méně.
