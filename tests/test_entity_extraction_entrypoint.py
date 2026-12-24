@@ -9,10 +9,23 @@ from typing import TYPE_CHECKING
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+import pytest
 
+from mediparse.domain.mention_span import MentionSpan
+from mediparse.domain.model_mentions import (
+    MentionManifest,
+    MentionType,
+    ModelMention,
+    NoteMentions,
+)
+from mediparse.domain.note_slots import SlotManifest
 from mediparse.entrypoints.entity_extraction import EntityExtractionPaths, run
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.infrastructure.file_digest import file_sha256
+from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.note_mentions_table import ParquetNoteMentions
 from mediparse.infrastructure.note_texts_parquet import NoteTextTable
+from tests.mention_support import ENVIRONMENT, MODEL, SENTENCES
 from tests.note_slots_support import EXPECTED, TEXT
 from tests.support import (
     REPOSITORY_ASSERTION_RULES,
@@ -26,8 +39,6 @@ from tests.support import (
 
 if TYPE_CHECKING:
     from pathlib import Path
-
-    import pytest
 
 
 def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
@@ -106,3 +117,146 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
     assert "4 zpráv, 12 záznamů entit" in caplog.text
     assert "synthetic-note-" not in caplog.text
     assert "Patient with diabetes" not in caplog.text
+
+
+def _model_paths(
+    tmp_path: Path, texts: list[tuple[str, str]], tagged: list[NoteMentions]
+) -> EntityExtractionPaths:
+    paths = EntityExtractionPaths(
+        cohort=tmp_path / "cohort.parquet",
+        terms=REPOSITORY_EXTRACTION_TERMS,
+        candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+        lexicon=REPOSITORY_SECTION_HEADERS,
+        categories=REPOSITORY_EXTRACTION_CATEGORIES,
+        selection=REPOSITORY_ENTITY_SELECTION,
+        assertion=REPOSITORY_ASSERTION_RULES,
+        slots=tmp_path / "slots.parquet",
+        manifest=tmp_path / "manifest.json",
+        mentions=tmp_path / "mentions.parquet",
+        mentions_manifest=tmp_path / "mentions.json",
+    )
+    assert paths.mentions is not None
+    assert paths.mentions_manifest is not None
+    NoteTextTable(paths.cohort).write(texts)
+    ParquetNoteMentions(paths.mentions).write(tagged)
+    JsonModelFile(paths.mentions_manifest).write(
+        MentionManifest(
+            mentions_sha256=file_sha256(paths.mentions),
+            cohort_sha256=file_sha256(paths.cohort),
+            config_sha256="0" * 64,
+            model=MODEL,
+            sentences=SENTENCES,
+            environment=ENVIRONMENT,
+            notes=len(texts),
+            shards=1,
+            counts={},
+        )
+    )
+    return paths
+
+
+def test_unlinked_mention_keeps_negation(tmp_path: Path) -> None:
+    """Úsek mimo slovník nesmaže signál popření výčtu."""
+    paths = _model_paths(
+        tmp_path,
+        [("synthetic-note-a", "No focal deficits or pneumonia.")],
+        [
+            NoteMentions(
+                "synthetic-note-a",
+                tuple(
+                    ModelMention(MentionSpan(*span), MentionType.PROBLEM)
+                    for span in ((0, 17), (21, 30))
+                ),
+            )
+        ],
+    )
+    assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
+    assert pq.read_table(paths.slots).num_rows == 0
+    manifest = json.loads(paths.manifest.read_text())
+    assert manifest["links"]["problem"] == {"linked": 1, "unlinked": 1}
+
+
+def test_extraction_from_model_mentions(tmp_path: Path) -> None:
+    """Pouze první zmínka diabetu projde společnými vrstvami."""
+    start = TEXT.index("diabetes")
+    paths = _model_paths(
+        tmp_path,
+        [("synthetic-note-a", TEXT)],
+        [
+            NoteMentions(
+                "synthetic-note-a",
+                (ModelMention(MentionSpan(start, start + 8), MentionType.PROBLEM),),
+            )
+        ],
+    )
+    assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
+    assert [
+        tuple(row.values())[1:] for row in pq.read_table(paths.slots).to_pylist()
+    ] == [("diagnoses", "diagnoses", "diabetes", "affirmed", True)]
+    assert paths.mentions is not None
+    assert json.loads(paths.manifest.read_text())["mentions_sha256"] == file_sha256(
+        paths.mentions
+    )
+
+
+@pytest.mark.parametrize(
+    "ids",
+    [
+        ["synthetic-note-b", "synthetic-note-a"],
+        ["synthetic-note-a"],
+        ["synthetic-note-a", "synthetic-note-b", "synthetic-note-c"],
+    ],
+)
+def test_mentions_of_other_cohort_refused(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, ids: list[str]
+) -> None:
+    """Neshoda identity i délky proudu je odmítnutá bez identifikátorů."""
+    paths = _model_paths(
+        tmp_path,
+        [("synthetic-note-a", TEXT), ("synthetic-note-b", TEXT)],
+        [NoteMentions(note_id, ()) for note_id in ids],
+    )
+    assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.REFUSED
+    assert "synthetic-note-" not in caplog.text
+    assert not paths.manifest.exists()
+
+
+@pytest.mark.parametrize("changed", ["cohort", "mentions"])
+def test_mentions_of_changed_text_refused(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, changed: str
+) -> None:
+    """Otisky odmítnou změněné texty i nálezy při stejné identitě."""
+    paths = _model_paths(
+        tmp_path, [("synthetic-note-a", TEXT)], [NoteMentions("synthetic-note-a", ())]
+    )
+    if changed == "cohort":
+        NoteTextTable(paths.cohort).write([
+            ("synthetic-note-a", "Changed synthetic text.")
+        ])
+    else:
+        assert paths.mentions is not None
+        ParquetNoteMentions(paths.mentions).write([
+            NoteMentions(
+                "synthetic-note-a",
+                (ModelMention(MentionSpan(0, 1), MentionType.PROBLEM),),
+            )
+        ])
+    assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.REFUSED
+    assert changed + "_sha256" in caplog.text
+    assert not paths.manifest.exists()
+
+
+def test_manifest_without_links_loads() -> None:
+    """Dřívější manifest pravidel nevyžaduje nová pole."""
+    manifest = SlotManifest.model_validate_json(
+        json.dumps({
+            "slots_sha256": "0" * 64,
+            "cohort_sha256": "1" * 64,
+            "configs_sha256": {},
+            "environment": ENVIRONMENT.model_dump(mode="json"),
+            "notes": 1,
+            "counts": {},
+        })
+    )
+    assert manifest.links == {}
+    assert manifest.mentions_sha256 is None

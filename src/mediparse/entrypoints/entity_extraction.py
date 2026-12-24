@@ -7,8 +7,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from mediparse.application.entity_extraction import EntityExtractionRun
+from mediparse.application.entity_extraction import (
+    EntityExtractionRun,
+    LinkedModelMentions,
+    RuleMentions,
+)
 from mediparse.domain.gazetteer_search import GazetteerSearch
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.model_mentions import MentionManifest
 from mediparse.domain.note_slots import SlotRules
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
@@ -18,9 +24,11 @@ from mediparse.infrastructure.extraction_config import (
     load_entity_selection,
     load_extraction_categories,
 )
-from mediparse.infrastructure.file_digest import FileArtifact
+from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.gazetteer_file import load_gazetteer
+from mediparse.infrastructure.input_file import parse_config_file
 from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.note_mentions_table import ParquetNoteMentions
 from mediparse.infrastructure.note_slots_table import ParquetNoteSlots
 from mediparse.infrastructure.note_texts_parquet import ParquetNoteTexts
 from mediparse.infrastructure.package_versions import InstalledEnvironment
@@ -46,6 +54,8 @@ class EntityExtractionPaths:
     assertion: Path
     slots: Path
     manifest: Path
+    mentions: Path | None = None
+    mentions_manifest: Path | None = None
 
 
 def main(*, paths: EntityExtractionPaths, log: Path) -> ExitCode:
@@ -73,8 +83,17 @@ def run(
 
     Returns:
         OK po zápisu; REFUSED pro neplatný vstup.
+
+    Raises:
+        InvalidInputError: Nálezy a jejich manifest nebyly předány společně.
     """
-    check_inputs_access(environ, (paths.cohort,))
+    if (paths.mentions is None) != (paths.mentions_manifest is None):
+        msg = "Nálezy a jejich manifest musí být předány společně."
+        raise InvalidInputError(msg)
+    check_inputs_access(
+        environ,
+        (paths.cohort, *((paths.mentions,) if paths.mentions is not None else ())),
+    )
     gazetteer = load_gazetteer(paths.terms, paths.candidates)
     lexicon = load_section_lexicon(paths.lexicon)
     EntityExtractionRun(
@@ -85,8 +104,20 @@ def run(
             selection=load_entity_selection(paths.selection),
             assertion=load_assertion_rules(paths.assertion),
         ),
-        finder=GazetteerSearch(gazetteer),
-        texts=ParquetNoteTexts(paths.cohort),
+        source=RuleMentions(ParquetNoteTexts(paths.cohort), GazetteerSearch(gazetteer))
+        if paths.mentions is None
+        else LinkedModelMentions(
+            ParquetNoteTexts(paths.cohort),
+            ParquetNoteMentions(paths.mentions),
+            GazetteerSearch(gazetteer),
+        ),
+        tagging=LoadedFile(
+            paths.mentions_manifest,
+            lambda path: parse_config_file(path, MentionManifest.model_validate_json),
+        )
+        if paths.mentions_manifest is not None
+        else None,
+        mentions=FileArtifact(paths.mentions) if paths.mentions is not None else None,
         configs={
             "terms": FileArtifact(paths.terms),
             "candidates": FileArtifact(paths.candidates),

@@ -14,6 +14,7 @@ from mediparse.domain.environment import Environment
 from mediparse.domain.extraction_entity import Entity, entity_names
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.model_mentions import MentionType
 from mediparse.domain.note_sections import section_at, section_spans
 
 if TYPE_CHECKING:
@@ -135,6 +136,15 @@ class SlotRules:
         )
 
 
+class LinkCounts(BaseModel):
+    """Počty úseků modelu s výrazem slovníku a bez něj."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    linked: int
+    unlinked: int
+
+
 class SlotManifest(BaseModel):
     """Otisky vstupů a tabulky, prostředí a počty zpráv s entitami."""
 
@@ -146,3 +156,6 @@ class SlotManifest(BaseModel):
     environment: Environment
     notes: int
     counts: dict[str, dict[str, dict[AssertionStatus, int]]]
+
+    mentions_sha256: Sha256 | None = None
+    links: dict[MentionType, LinkCounts] = {}
