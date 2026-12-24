@@ -260,3 +260,34 @@ def test_manifest_without_links_loads() -> None:
     )
     assert manifest.links == {}
     assert manifest.mentions_sha256 is None
+
+
+def test_links_accumulate_across_notes(tmp_path: Path) -> None:
+    """Ruční počty rozliší propojené úseky i jejich součet přes zprávy."""
+    paths = _model_paths(
+        tmp_path,
+        [("synthetic-note-a", "pneumonia xyzzy"), ("synthetic-note-b", "COPD xyzzy")],
+        [
+            NoteMentions(
+                "synthetic-note-a",
+                (
+                    ModelMention(MentionSpan(0, 9), MentionType.PROBLEM),
+                    ModelMention(MentionSpan(10, 15), MentionType.PROBLEM),
+                ),
+            ),
+            NoteMentions(
+                "synthetic-note-b",
+                (
+                    ModelMention(MentionSpan(0, 4), MentionType.PROBLEM),
+                    ModelMention(MentionSpan(5, 10), MentionType.TEST),
+                ),
+            ),
+        ],
+    )
+    assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
+    manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
+    assert manifest["links"] == {
+        "problem": {"linked": 2, "unlinked": 1},
+        "test": {"linked": 0, "unlinked": 1},
+        "treatment": {"linked": 0, "unlinked": 0},
+    }
