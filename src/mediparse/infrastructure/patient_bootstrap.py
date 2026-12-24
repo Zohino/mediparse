@@ -8,14 +8,17 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from mediparse.domain.bootstrap import Interval, PairedIntervals
+from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.quality import QualityEstimate, QualityEstimates, QualityMetric
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Mapping, Sequence
 
     from numpy.typing import NDArray
 
     from mediparse.domain.bootstrap import BootstrapPlan
-    from mediparse.domain.identity import SubjectId
+    from mediparse.domain.identity import RowId, SubjectId
+    from mediparse.domain.quality import PatientOutcome
 
 
 @dataclass(frozen=True)
@@ -82,4 +85,108 @@ def _f1(
         denominator,
         out=np.zeros_like(denominator, dtype=float),
         where=denominator != 0,
+    )
+
+
+@dataclass(frozen=True)
+class PatientQualityBootstrap:
+    """Párové intervaly všech modelů při společném losování pacientů."""
+
+    @staticmethod
+    def estimates(
+        rows: Mapping[RowId, Mapping[SubjectId, PatientOutcome]],
+        pairs: Sequence[tuple[RowId, RowId]],
+        plan: BootstrapPlan,
+    ) -> QualityEstimates:
+        """Převede součty pacientů na bodové, foldové a bootstrapové odhady.
+
+        Returns:
+            Devět metrik každého řádku a dvojice v pořadí vstupu.
+        """
+        row_ids = list(rows)
+        first = next(iter(rows.values()))
+        subjects = sorted(first)
+        counts = np.asarray(
+            [
+                [
+                    [
+                        (
+                            row[subject].counts[diagnosis].true_positives,
+                            row[subject].counts[diagnosis].false_positives,
+                            row[subject].counts[diagnosis].false_negatives,
+                        )
+                        for diagnosis in Diagnosis
+                    ]
+                    for row in rows.values()
+                ]
+                for subject in subjects
+            ],
+            dtype=np.int64,
+        )
+        packed = np.column_stack((
+            counts.reshape(len(subjects), -1),
+            [first[subject].notes for subject in subjects],
+        ))
+        folds = np.asarray([first[subject].fold for subject in subjects])
+        point = _quality_metrics(packed.sum(axis=0), len(rows))
+        fold_values = _quality_metrics(
+            np.asarray(
+                [packed[folds == fold].sum(axis=0) for fold in np.unique(folds)],
+                dtype=np.int64,
+            ),
+            len(rows),
+        )
+        resampled = _quality_metrics(_resampled_totals(packed, plan), len(rows))
+        return QualityEstimates(
+            tuple(
+                _quality_estimates(
+                    point[index], fold_values[:, index], resampled[:, index], plan
+                )
+                for index in range(len(rows))
+            ),
+            tuple(
+                _quality_estimates(
+                    point[row_ids.index(row)] - point[row_ids.index(baseline)],
+                    fold_values[:, row_ids.index(row)]
+                    - fold_values[:, row_ids.index(baseline)],
+                    resampled[:, row_ids.index(row)]
+                    - resampled[:, row_ids.index(baseline)],
+                    plan,
+                )
+                for baseline, row in pairs
+            ),
+        )
+
+
+def _quality_metrics(totals: NDArray[np.int64], rows: int) -> NDArray[np.float64]:
+    counts = totals[..., :-1].reshape((*totals.shape[:-1], rows, len(Diagnosis), 3))
+    f1 = _f1(counts[..., 0], counts[..., 1], counts[..., 2])
+    fp = counts[..., 1].sum(axis=-1) / totals[..., -1, None]
+    fn = counts[..., 2].sum(axis=-1) / totals[..., -1, None]
+    return np.concatenate(
+        (f1, np.stack((f1.mean(axis=-1), fn, fp, fn + fp), axis=-1)), axis=-1
+    )
+
+
+def _quality_estimates(
+    point: NDArray[np.float64],
+    folds: NDArray[np.float64],
+    samples: NDArray[np.float64],
+    plan: BootstrapPlan,
+) -> tuple[QualityEstimate, ...]:
+    tail = (1 - plan.confidence) / 2
+    low, high = np.quantile(samples, (tail, 1 - tail), axis=0)
+    metrics = [(QualityMetric.F1, diagnosis) for diagnosis in Diagnosis] + [
+        (metric, None) for metric in QualityMetric if metric is not QualityMetric.F1
+    ]
+    return tuple(
+        QualityEstimate(
+            metric,
+            diagnosis,
+            float(point[index]),
+            Interval(float(low[index]), float(high[index])),
+            float(folds[:, index].min()),
+            float(folds[:, index].max()),
+        )
+        for index, (metric, diagnosis) in enumerate(metrics)
     )
