@@ -89,6 +89,11 @@ def constructed(tmp_path: Path) -> sex_extraction.SexExtractionPaths:
             "Pacient zprávy chybí v tabulce patients.",
         ),
         (
+            [{"subject_id": "neciselny-pacient", "gender": "F"}],
+            ("subject_id", "gender"),
+            "neplatného pacienta nebo pohlaví",
+        ),
+        (
             [{"subject_id": "90000001", "gender": "X"}],
             ("subject_id", "gender"),
             "neplatného pacienta nebo pohlaví",
@@ -139,6 +144,7 @@ def test_invalid_reference_is_refused(
         "90000001-DS-1",
         "90000002-DS-1",
         "X",
+        "neciselny-pacient",
     ):
         assert value not in caplog.text
 
