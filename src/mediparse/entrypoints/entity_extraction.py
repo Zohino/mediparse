@@ -88,15 +88,12 @@ def run(
         finder=GazetteerSearch(gazetteer),
         texts=ParquetNoteTexts(paths.cohort),
         configs={
-            key: FileArtifact(getattr(paths, key))
-            for key in (
-                "terms",
-                "candidates",
-                "lexicon",
-                "categories",
-                "selection",
-                "assertion",
-            )
+            "terms": FileArtifact(paths.terms),
+            "candidates": FileArtifact(paths.candidates),
+            "lexicon": FileArtifact(paths.lexicon),
+            "categories": FileArtifact(paths.categories),
+            "selection": FileArtifact(paths.selection),
+            "assertion": FileArtifact(paths.assertion),
         },
         cohort=FileArtifact(paths.cohort),
         environment=InstalledEnvironment(("python", "pyarrow", "pydantic"), revision),
