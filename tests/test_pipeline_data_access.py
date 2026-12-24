@@ -18,6 +18,7 @@ import pytest
 from mediparse.entrypoints import (
     assertion_evaluation,
     cohort,
+    entity_extraction,
     extraction_reference,
     mimic_parquet,
     model_evaluation,
@@ -40,7 +41,10 @@ from mediparse.synthetic.entrypoints import czech_cohort
 from tests.model_support import split_config_json
 from tests.support import (
     REPOSITORY,
+    REPOSITORY_ASSERTION_RULES,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
+    REPOSITORY_ENTITY_SELECTION,
+    REPOSITORY_EXTRACTION_CATEGORIES,
     REPOSITORY_EXTRACTION_TERMS,
     REPOSITORY_INPUT_CORPUS,
     REPOSITORY_MEASUREMENT_PROTOCOL,
@@ -72,7 +76,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             paths=assertion_evaluation.AssertionEvaluationPaths(
                 notes=root / "ext-notes/notes.csv",
                 labels=root / "ext-notes/labels.csv",
-                rules=REPOSITORY / "config/assertion_rules.json",
+                rules=REPOSITORY_ASSERTION_RULES,
                 config=REPOSITORY / "config/ext_notes.json",
                 mentions=root / "assertion/development.parquet",
                 manifest=root / "assertion/development.json",
@@ -114,6 +118,22 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 icd=REPOSITORY / "resources/icd",
                 reference=root / "extraction-reference.parquet",
                 manifest=root / "extraction_reference/manifest.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
+        "entity_extraction": partial(
+            entity_extraction.run,
+            paths=entity_extraction.EntityExtractionPaths(
+                cohort=notes,
+                terms=REPOSITORY_EXTRACTION_TERMS,
+                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+                lexicon=REPOSITORY_SECTION_HEADERS,
+                categories=REPOSITORY_EXTRACTION_CATEGORIES,
+                selection=REPOSITORY_ENTITY_SELECTION,
+                assertion=REPOSITORY_ASSERTION_RULES,
+                slots=root / "entity-extraction-rules.parquet",
+                manifest=root / "entity_extraction/rules.json",
             ),
             revision=fixed_revision,
             environ=environ,
@@ -326,6 +346,7 @@ GUARD_CASES: Final = {
     "extraction_reference": _GuardCase(
         ("cohort", "discharge", "diagnoses", "procedures", "prescriptions"), native=True
     ),
+    "entity_extraction": _GuardCase(("cohort",)),
     "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),
     "lemmatize_shard": _GuardCase(("cohort",)),

@@ -9,6 +9,8 @@ from mediparse.domain.note_text import DEID
 from mediparse.domain.section_headers import split_sections
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from mediparse.domain.section_headers import SectionLexicon
 
 
@@ -24,6 +26,14 @@ class SectionSpan:
     body_masked: bool
     body_start: int
     body_end: int
+
+    def contains(self, position: int) -> bool:
+        """Ověří příslušnost pozice k tělu oddílu.
+
+        Returns:
+            Zda pozice leží uvnitř polootevřeného intervalu těla.
+        """
+        return self.body_start <= position < self.body_end
 
 
 def section_spans(
@@ -53,3 +63,14 @@ def section_spans(
             )
         )
     return rows
+
+
+def section_at(sections: Sequence[SectionSpan], position: int) -> str | None:
+    """Najde oddíl, do jehož těla patří pozice.
+
+    Returns:
+        Klíč oddílu, nebo None mimo těla oddílů.
+    """
+    return next(
+        (section.section for section in sections if section.contains(position)), None
+    )

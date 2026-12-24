@@ -118,6 +118,22 @@ class ExtractionCategories(BaseModel):
                     raise ValueError(msg)
         return self
 
+    def category_of(self, entity_class: EntityClass, section: str | None) -> str:
+        """Určí kategorii třídy podle oddílu, jinak její zbytkovou kategorii.
+
+        Returns:
+            Klíč kategorie výstupu.
+        """
+        remainder = ""
+        for key, category in self.categories.items():
+            if category.entity_class != entity_class:
+                continue
+            if category.sections == REMAINDER:
+                remainder = key
+            elif section in category.sections:
+                return key
+        return remainder
+
     @property
     def verified(self) -> dict[EntityClass, str]:
         """Vrátí ověřovanou kategorii každé třídy se zdrojem.

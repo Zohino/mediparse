@@ -24,3 +24,23 @@ rule build_extraction_reference:
         code=code_fingerprint("workflow/scripts/build_extraction_reference.py"),
     script:
         "../scripts/build_extraction_reference.py"
+
+
+rule extract_entities:
+    input:
+        cohort="<resources>/cohort.parquet",
+        terms="config/extraction_terms.json",
+        candidates="config/diagnosis_candidates.json",
+        lexicon="config/section_headers.json",
+        categories="config/extraction_categories.json",
+        selection="config/extraction_entities.json",
+        assertion="config/assertion_rules.json",
+    output:
+        slots="<resources>/entity-extraction-rules.parquet",
+        manifest="<results>/entity_extraction/rules.json",
+    log:
+        "<logs>/entity_extraction/rules.log",
+    params:
+        code=code_fingerprint("workflow/scripts/extract_entities.py"),
+    script:
+        "../scripts/extract_entities.py"
