@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -32,6 +32,19 @@ if TYPE_CHECKING:
 EXPECTED_NOTES: Final = 400
 
 
+@pytest.fixture
+def raw_plans() -> list[dict[str, Any]]:
+    """Přečte orákulum přímo přes JSON bez validátoru plánů.
+
+    Returns:
+        Surové plány korpusu z repozitáře.
+    """
+    return [
+        json.loads(line)
+        for line in REPOSITORY_PLANS.read_text(encoding="utf-8").splitlines()
+    ]
+
+
 def test_tables_and_artifacts_have_synthetic_markers(
     tmp_path: Path, synthetic_tables: tuple[Path, Path]
 ) -> None:
@@ -45,16 +58,13 @@ def test_tables_and_artifacts_have_synthetic_markers(
 
 def test_cohort_matches_plans_and_source_hashes(
     synthetic_cohort: cohort.CohortPaths,
+    raw_plans: list[dict[str, Any]],
 ) -> None:
     """Kohorta zachová 400 zpráv v pořadí note_id, celé řádky i pravdivou provenance."""
     discharge, diagnoses = synthetic_cohort.discharge, synthetic_cohort.diagnoses
     output, manifest = synthetic_cohort.cohort, synthetic_cohort.manifest
 
-    plans = [
-        json.loads(line)
-        for line in REPOSITORY_PLANS.read_text(encoding="utf-8").splitlines()
-    ]
-    expected = {plan["note_id"]: plan for plan in plans}
+    expected = {plan["note_id"]: plan for plan in raw_plans}
     positives = {
         "diabetes": 94,
         "atrial_fibrillation": 72,
@@ -64,7 +74,9 @@ def test_cohort_matches_plans_and_source_hashes(
     }
     rows = pq.read_table(output).to_pylist()
     assert len(rows) == EXPECTED_NOTES
-    assert [row["note_id"] for row in rows] == sorted(plan["note_id"] for plan in plans)
+    assert [row["note_id"] for row in rows] == sorted(
+        plan["note_id"] for plan in raw_plans
+    )
     for row in rows:
         plan = expected[row["note_id"]]
         assert row["subject_id"] == plan["subject_id"]
@@ -202,16 +214,14 @@ def test_written_columns_follow_manifest(tmp_path: Path, table: str) -> None:
     assert pq.read_schema(tmp_path / f"{table}.parquet").names == selected["columns"]
 
 
-def test_patients_match_plans(synthetic_tables: tuple[Path, Path]) -> None:
+def test_patients_match_plans(
+    synthetic_tables: tuple[Path, Path], raw_plans: list[dict[str, Any]]
+) -> None:
     """167 pacientů má pohlaví podle nezávisle přečtených plánů."""
     discharge, _ = synthetic_tables
-    plans = [
-        json.loads(line)
-        for line in REPOSITORY_PLANS.read_text(encoding="utf-8").splitlines()
-    ]
     expected = {
         (str(plan["subject_id"]), {"female": "F", "male": "M"}[plan["sex"]])
-        for plan in plans
+        for plan in raw_plans
     }
     rows = pq.read_table(discharge.with_name("patients.parquet")).to_pylist()
     assert len(rows) == 167

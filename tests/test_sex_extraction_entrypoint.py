@@ -22,15 +22,6 @@ if TYPE_CHECKING:
     from mediparse.entrypoints.cohort import CohortPaths
 
 
-def _paths(root: Path) -> sex_extraction.SexExtractionPaths:
-    return sex_extraction.SexExtractionPaths(
-        cohort=root / "cohort.parquet",
-        patients=root / "patients.parquet",
-        lexicon=REPOSITORY_SECTION_HEADERS,
-        manifest=root / "sex_manifest.json",
-    )
-
-
 def test_agreement_of_synthetic_corpus(synthetic_cohort: CohortPaths) -> None:
     """400 zpráv má shodu 1,0 a většinový podíl 223/400 podle plánů."""
     paths = sex_extraction.SexExtractionPaths(
@@ -76,7 +67,12 @@ def constructed(tmp_path: Path) -> sex_extraction.SexExtractionPaths:
     Returns:
         Cesty ke kohortě a cíli souhrnu.
     """
-    paths = _paths(tmp_path)
+    paths = sex_extraction.SexExtractionPaths(
+        cohort=tmp_path / "cohort.parquet",
+        patients=tmp_path / "patients.parquet",
+        lexicon=REPOSITORY_SECTION_HEADERS,
+        manifest=tmp_path / "sex_manifest.json",
+    )
     ParquetNoteTable(paths.cohort).write([
         InputNote("90000001-DS-1", 90000001, Language.EN, "Sex: F", frozenset()),
         InputNote("90000002-DS-1", 90000002, Language.EN, "Sex: M", frozenset()),

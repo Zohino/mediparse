@@ -201,7 +201,9 @@ def read_string_columns(path: Path, columns: Sequence[str]) -> list[dict[str, st
     """
     with _parquet_errors(path):
         table = pq.read_table(path, columns=list(columns))
-        _ensure_schema(path, table.schema, _string_schema(columns))
+        if any(field.type != pa.string() for field in table.schema):
+            msg = f"Soubor {path} neodpovídá schématu: čekané řetězcové sloupce."
+            raise InvalidInputError(msg)
     return _non_null_string_rows(path, table)
 
 

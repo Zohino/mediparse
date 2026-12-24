@@ -397,7 +397,7 @@ def repository_plans() -> tuple[NotePlan, ...]:
 
 @pytest.fixture
 def synthetic_tables(tmp_path: Path) -> tuple[Path, Path]:
-    """Zapíše obě vstupní tabulky a otisky skutečným entrypointem.
+    """Zapíše vstupní tabulky smoketestu a otisky skutečným entrypointem.
 
     Returns:
         Cesty k discharge a diagnoses_icd s vazbami zdrojů.

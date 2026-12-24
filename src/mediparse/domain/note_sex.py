@@ -59,19 +59,20 @@ def sex_agreement(pairs: Counter[tuple[Sex, Sex | None]]) -> SexAgreement:
         Přesné počty a podíly za celou neprázdnou kohortu.
     """
     notes = pairs.total()
+    counts = {
+        sex: ExtractedCounts(
+            female=pairs[sex, Sex.FEMALE],
+            male=pairs[sex, Sex.MALE],
+            missing=pairs[sex, None],
+        )
+        for sex in Sex
+    }
     return SexAgreement(
         notes=notes,
-        counts={
-            sex: ExtractedCounts(
-                female=pairs[sex, Sex.FEMALE],
-                male=pairs[sex, Sex.MALE],
-                missing=pairs[sex, None],
-            )
-            for sex in Sex
-        },
+        counts=counts,
         accuracy=sum(pairs[sex, sex] for sex in Sex) / notes,
         majority_share=max(
-            sum(pairs[sex, found] for found in (*Sex, None)) for sex in Sex
+            row.female + row.male + row.missing for row in counts.values()
         )
         / notes,
     )

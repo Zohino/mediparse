@@ -27,4 +27,4 @@ class Sex(StrEnum):
         Returns:
             Pohlaví pro F nebo M, jinak None.
         """
-        return {"F": cls.FEMALE, "M": cls.MALE}.get(code)
+        return next((sex for sex in cls if sex.code == code), None)
