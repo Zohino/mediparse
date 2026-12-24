@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from itertools import batched, chain
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, Final, Protocol
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.model_mentions import MentionManifest, MentionType, NoteMentions
@@ -27,6 +27,9 @@ if TYPE_CHECKING:
     from mediparse.domain.shard import Shard
 
 logger = logging.getLogger(__name__)
+
+# Dvacet zpráv v dávce zkrátilo inferenci v sondě 6 oproti běhu po zprávách.
+NOTES_PER_BATCH: Final = 20
 
 
 class MentionTagger(Protocol):
@@ -52,7 +55,9 @@ class ShardTagging:
 
         def notes() -> Iterator[NoteMentions]:
             nonlocal count
-            for batch in batched(self.source.stream_rows(rows), 20, strict=False):
+            for batch in batched(
+                self.source.stream_rows(rows), NOTES_PER_BATCH, strict=False
+            ):
                 tagged = self.tagger.tag([note.text for note in batch])
                 for note, mentions in zip(batch, tagged, strict=True):
                     count += len(mentions)

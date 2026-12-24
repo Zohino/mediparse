@@ -44,6 +44,7 @@ class TransformerTagger:
                 sentences.extend(
                     (index, span, text[span.start : span.end]) for span in spans
                 )
+            # Podobně dlouhé věty v dávce šetří výplň.
             sentences.sort(key=lambda item: -len(item[2]))
             result: list[list[ModelMention]] = [[] for _ in texts]
             if not sentences:
