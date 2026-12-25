@@ -89,6 +89,7 @@ rule experiment:
         runs=rules.run_table.output,
         pareto=rules.pareto_table.output,
         quality=rules.quality_table.output,
+        importance=expand(rules.feature_importance.output, row=IMPORTANCE_ROWS),
         inference=expand(rules.infer_model.output.inference, row=RUNS, fold=FOLDS),
 
 

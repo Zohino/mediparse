@@ -193,3 +193,36 @@ rule pareto_table:
         code=code_fingerprint("workflow/scripts/pareto_table.py"),
     script:
         "../scripts/pareto_table.py"
+
+
+IMPORTANCE_ROWS = [row for row in COMPARED_ROWS if RUNS[row] == "classical"]
+
+
+rule feature_importance:
+    input:
+        models=expand(rules.train_model.output.model, fold=FOLDS, allow_missing=True),
+        predictions=expand(
+            rules.train_model.output.predictions, fold=FOLDS, allow_missing=True
+        ),
+        training_manifests=expand(
+            rules.train_model.output.manifest, fold=FOLDS, allow_missing=True
+        ),
+        inference_manifests=expand(
+            rules.infer_model.output.manifest, fold=FOLDS, allow_missing=True
+        ),
+        metrics=rules.evaluate_model.output.metrics,
+        evaluation=rules.evaluate_model.output.manifest,
+        cohort="<resources>/cohort.parquet",
+        lemmas="<resources>/lemmas-en.parquet",
+        lexicon="config/section_headers.json",
+    output:
+        importance="<results>/experiment/{row}/feature_importance.parquet",
+        manifest="<results>/experiment/{row}/feature_importance_manifest.json",
+    log:
+        "<logs>/experiment/{row}/feature_importance.log",
+    resources:
+        mem_mb=EVALUATION_MEMORY_MB,
+    params:
+        code=code_fingerprint("workflow/scripts/feature_importance.py"),
+    script:
+        "../scripts/feature_importance.py"

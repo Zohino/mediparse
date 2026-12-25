@@ -1,0 +1,32 @@
+{
+  "row_id": "en-classical",
+  "top_features": 15,
+  "candidate_features": 1000,
+  "evaluation_manifest_sha256": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064",
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
+  "lemmas_sha256": null,
+  "model_files_sha256": [
+    "fc6f3ea6745394620cc7aa3b1a7aaaf7e3a61b594f6149aad9a33309e9dd66fc",
+    "407a420e4a7b92c5f9fbbda5fdb7c43eda50e02f1086ee1d38f686c0a7ff3b0a",
+    "7a0a205bb67b6664de2dfe1e092cdf9b59b9ed7563e69b422ade0b04e11650b3",
+    "0cb19d7dadbcb6914650a25c65d8cac5450b647c32f51def9b718e6b19ed1fb5",
+    "462ae9e6c53ea893d20617e54e537e3d688c88f67462f66e4c987d581ea15427"
+  ],
+  "importance_sha256": "8403b27a08414c0f22f982201d307da02ee17a0f625e035b8ad7034d88630a22",
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "numpy": "2.5.5",
+      "scikit-learn": "1.9.1",
+      "safetensors": "0.8.0",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0",
+      "snakemake": "9.27.0"
+    },
+    "source": {
+      "commit": "6274835e1dfffb0f8b8f34b5d6e07eaf03038c10",
+      "dirty": false
+    }
+  }
+}

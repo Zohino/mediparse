@@ -62,6 +62,12 @@ def test_matches_nb_svm_over_vectorizer(
     weights = WordNgramWeights.from_nb_svm(
         vectorizer.vocabulary_, ngram_range[1], classifiers
     )
+    nonzero = {
+        text
+        for text, values in zip(weights.texts(), weights.weights, strict=True)
+        if np.any(values != 0)
+    }
+    assert nonzero == set(vectorizer.vocabulary_)
     text_matrix = vectorizer.transform([" ".join(tokens)])
     expected = [
         classifier.decision_function(text_matrix)[0] for classifier in classifiers
