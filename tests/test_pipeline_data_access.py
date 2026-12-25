@@ -29,6 +29,7 @@ from mediparse.entrypoints import (
     split_materialization,
     stage_refinement,
     stage_tuning,
+    text_table_gap,
     wall_power,
 )
 from mediparse.entrypoints.exit_code import ExitCode
@@ -134,6 +135,21 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
                 assertion=REPOSITORY_ASSERTION_RULES,
                 slots=root / "entity-extraction-rules.parquet",
                 manifest=root / "entity_extraction/rules.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
+        "text_table_gap": partial(
+            text_table_gap.run,
+            paths=text_table_gap.TextTableGapPaths(
+                slots=root / "entity-extraction-rules.parquet",
+                reference=root / "extraction-reference.parquet",
+                slots_manifest=root / "entity_extraction/rules.json",
+                reference_manifest=root / "extraction_reference/manifest.json",
+                lexicon=REPOSITORY_SECTION_HEADERS,
+                categories=REPOSITORY_EXTRACTION_CATEGORIES,
+                selection=REPOSITORY_ENTITY_SELECTION,
+                manifest=root / "text_table_gap/manifest.json",
             ),
             revision=fixed_revision,
             environ=environ,
@@ -347,6 +363,7 @@ GUARD_CASES: Final = {
         ("cohort", "discharge", "diagnoses", "procedures", "prescriptions"), native=True
     ),
     "entity_extraction": _GuardCase(("cohort",)),
+    "text_table_gap": _GuardCase(("slots", "reference")),
     "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),
     "lemmatize_shard": _GuardCase(("cohort",)),
