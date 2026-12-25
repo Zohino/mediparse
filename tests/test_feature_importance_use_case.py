@@ -45,8 +45,13 @@ def importance_step() -> FeatureImportance:
     folds = []
     evaluated_folds = []
     for index in range(2):
-        training = training_manifest(row_id="smoketest").model_copy(
-            update={"fold": index}
+        training = training_manifest(row_id="smoketest")
+        training = training.model_copy(
+            update={
+                "fold": index,
+                "input": training.input.model_copy(update={"lemmatized": True}),
+                "lemmas_sha256": "9" * 64,
+            }
         )
         training_digest = str(index + 1) * 64
         model_digest = str(index + 3) * 64
@@ -61,6 +66,7 @@ def importance_step() -> FeatureImportance:
             update={
                 "training_manifest_sha256": training_digest,
                 "model_files_sha256": model_digest,
+                "lemmas_sha256": "9" * 64,
             }
         )
         predictions = tuple(
@@ -87,8 +93,15 @@ def importance_step() -> FeatureImportance:
                         return_value=FoldFeatures(
                             1,
                             tuple(
-                                FeatureInfluence(d, "synthetic", 0.1, 0.2, 1)
+                                FeatureInfluence(
+                                    d,
+                                    f"synthetic-{number:02d}",
+                                    (17 - number) / 100,
+                                    0.2,
+                                    1,
+                                )
                                 for d in Diagnosis
+                                for number in range(1, 17)
                             ),
                         )
                     )
@@ -97,7 +110,7 @@ def importance_step() -> FeatureImportance:
         )
     evaluation = evaluation.model_copy(update={"folds": tuple(evaluated_folds)})
     corpus = NoteCorpus(
-        Mock(read=Mock(return_value=notes)), None, evaluation.dataset_sha256, None
+        Mock(read=Mock(return_value=notes)), None, evaluation.dataset_sha256, "9" * 64
     )
     return FeatureImportance(
         EvaluatedRow(
@@ -122,7 +135,13 @@ def test_measures_only_held_out_texts() -> None:
         cast("Mock", fold.features).measure.assert_called_once_with((
             f"Synthetic text {index}.",
         ))
-    assert len(records) == 5
+    assert len(records) == 75
+    for diagnosis in Diagnosis:
+        assert {
+            record.ranked.feature
+            for record in records
+            if record.ranked.diagnosis == diagnosis
+        } == {f"synthetic-{number:02d}" for number in range(1, 16)}
     for record in records:
         assert (
             record.row_id,
@@ -135,7 +154,7 @@ def test_measures_only_held_out_texts() -> None:
             record.ranked.feature,
             record.ranked.notes,
             record.ranked.evaluated_notes,
-        ) == ("synthetic", 2, 2)
+        ) == (f"synthetic-{record.ranked.rank:02d}", 2, 2)
     cast("Mock", step.sink).write.assert_called_once_with(records)
     cast("Mock", step.manifest).write.assert_called_once_with(
         FeatureImportanceManifest(
@@ -145,7 +164,7 @@ def test_measures_only_held_out_texts() -> None:
             evaluation_manifest_sha256="e" * 64,
             dataset_sha256="b" * 64,
             split_sha256="c" * 64,
-            lemmas_sha256=None,
+            lemmas_sha256="9" * 64,
             model_files_sha256=("3" * 64, "4" * 64),
             importance_sha256="f" * 64,
             environment=step.environment.capture(),
