@@ -11,8 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from mediparse.domain.assertion import AssertionClassifier, AssertionStatus
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
-from mediparse.domain.extraction_entity import Entity, entity_names
-from mediparse.domain.extraction_scope import EntityClass
+from mediparse.domain.extraction_entity import Entity, entity_names, selected_entities
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_sections import section_at, section_spans
 
@@ -66,17 +65,7 @@ class SlotRules:
 
     @cached_property
     def _selected(self) -> frozenset[Entity]:
-        return frozenset(
-            Entity(cls, key)
-            for cls, keys in self.selection.entities.items()
-            for key in keys
-        ) | frozenset(
-            Entity(EntityClass.DIAGNOSES, key)
-            for key in (
-                *self.selection.pool.by_threshold,
-                *self.selection.pool.exceptions,
-            )
-        )
+        return selected_entities(self.selection)
 
     @cached_property
     def _classifier(self) -> AssertionClassifier:

@@ -127,6 +127,32 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Zpráva bez entity nemá řádek. Veřejný `results/entity_extraction/rules.json`
    nese počty zpráv a entit včetně nul, otisky vstupů a tabulky a prostředí běhu.
 
+9. **Nesoulad textu a tabulky.** Nad hotovou extrakcí a referencí spusť:
+
+   ```bash
+   pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules measure_text_table_gap -- results/text_table_gap/manifest.json
+   ```
+
+   Veřejný `results/text_table_gap/manifest.json` počítá dvojice zpráva–entita
+   a uvádí oba směry zvlášť: `text_only_share` je počet dvojic pouze v textu
+   dělený všemi dvojicemi z textu, `table_only_share` je počet dvojic pouze
+   v tabulce dělený všemi dvojicemi z tabulky. Při nulovém jmenovateli je podíl
+   `null`. Text zahrnuje tvrzené i nejisté zmínky; počty jednotlivých entit
+   zachovávají rozdělení podle stavu.
+
+   Hlavní souhrn `candidates` zahrnuje všech 436 kandidátů, vedle stojí
+   `selected` pro vybrané entity. Domácí medikace a alergie nemají vlastní
+   referenční tabulku, proto v obou rozsazích berou celý slovník léků.
+   Jejich `table` a `table_only_share` jsou `null`; porovnání s předpisy ve
+   směru jen v textu popisuje zdroje, nikoli úspěšnost extrakce.
+   `whole_note` deduplikuje entity přes kategorie celé zprávy: nový údaj nese
+   jen u léků, u ostatních tříd se rovná jejich jediné kategorii.
+
+   „Text“ je to, co našel slovník a pravidla stavu. Nesoulad zahrnuje odlišnosti
+   zdrojů i přehlédnutí a omyly pravidel; bez anotací je nelze oddělit.
+   Krok nečte texty ani neopakuje extrakci. Před čtením tabulek odmítne
+   nesoulad otisků tabulek, kohorty nebo společných configů.
+
 Validace selže, pokud otisk CSV nesouhlasí s configem, tabulka nejde rozbalit, nemá hlavičku ani záznam nebo
 končí neuzavřeným polem v uvozovkách. Takhle vypadá useknutý gzip nebo rozbitý
 CSV. Počet záznamů se nepočítá z fyzických řádků, protože text zpráv má
@@ -153,7 +179,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, měření asertace, splitu, tréninku, evaluace a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, extrakce entit, měření nesouladu textu a tabulky, měření asertace, splitu, tréninku, evaluace a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných

@@ -44,3 +44,22 @@ rule extract_entities:
         code=code_fingerprint("workflow/scripts/extract_entities.py"),
     script:
         "../scripts/extract_entities.py"
+
+
+rule measure_text_table_gap:
+    input:
+        slots="<resources>/entity-extraction-rules.parquet",
+        reference="<resources>/extraction-reference.parquet",
+        slots_manifest="<results>/entity_extraction/rules.json",
+        reference_manifest="<results>/extraction_reference/manifest.json",
+        lexicon="config/section_headers.json",
+        categories="config/extraction_categories.json",
+        selection="config/extraction_entities.json",
+    output:
+        manifest="<results>/text_table_gap/manifest.json",
+    log:
+        "<logs>/text_table_gap/measure_text_table_gap.log",
+    params:
+        code=code_fingerprint("workflow/scripts/measure_text_table_gap.py"),
+    script:
+        "../scripts/measure_text_table_gap.py"

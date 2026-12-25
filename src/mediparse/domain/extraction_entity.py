@@ -5,11 +5,12 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final, NamedTuple
 
+from mediparse.domain.extraction_scope import EntityClass
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from mediparse.domain.extraction_scope import EntityClass
-
+    from mediparse.domain.extraction_scope import EntitySelection
 
 # RE2 slučuje uvnitř jen tyto znaky; split by sloučil i nedělitelné mezery.
 BLANKS: Final = r"[\t\n\f\r ]+"
@@ -39,4 +40,18 @@ def entity_names(entities: Iterable[Entity]) -> str:
     """
     return ", ".join(
         sorted(f"{entity.entity_class}/{entity.key}" for entity in entities)
+    )
+
+
+def selected_entities(selection: EntitySelection) -> frozenset[Entity]:
+    """Vrátí vybrané entity všech tříd včetně poolu diagnóz.
+
+    Returns:
+        Množina identit vybraných entit.
+    """
+    return frozenset(
+        Entity(cls, key) for cls, keys in selection.entities.items() for key in keys
+    ) | frozenset(
+        Entity(EntityClass.DIAGNOSES, key)
+        for key in (*selection.pool.by_threshold, *selection.pool.exceptions)
     )

@@ -115,6 +115,7 @@ else:
             reference=rules.build_extraction_reference.output,
             extraction=rules.extract_entities.output,
             lemmas_cs=SMOKETEST / "lemmas-cs.parquet",
+            gap=rules.measure_text_table_gap.output,
         params:
             code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
             corpus=SYNTHETIC,
