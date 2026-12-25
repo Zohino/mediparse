@@ -23,10 +23,6 @@ COST_COMPARISONS_NULLABLE <- c(
 read_quality <- function(path) read_contract_table(path, QUALITY_COLUMNS, QUALITY_NULLABLE)
 read_cost_comparisons <- function(path) read_contract_table(path, COST_COMPARISONS_COLUMNS, COST_COMPARISONS_NULLABLE)
 
-signed_text <- function(x, format = metric_text) {
-  ifelse(is.na(x), "–", paste0(ifelse(x < 0, "−", "+"), format(abs(x))))
-}
-
 per_thousand_text <- function(x) {
   ifelse(is.na(x), "–", formatC(x, format = "f", digits = 1, decimal.mark = ","))
 }
@@ -34,11 +30,11 @@ per_thousand_text <- function(x) {
 quality_interval_text <- function(data, scale = 1, signed = FALSE) {
   formatter <- if (scale == 1000) per_thousand_text else metric_text
   render <- if (signed) function(x) signed_text(x, formatter) else formatter
-  paste0(render(data$estimate * scale), " [", render(data$low * scale), ";", NBSP, render(data$high * scale), "]")
+  interval_text(data$estimate * scale, data$low * scale, data$high * scale, render)
 }
 
 quality_fold_text <- function(data, signed = FALSE) {
-  render <- if (signed) signed_text else metric_text
+  render <- if (signed) function(x) signed_text(x, metric_text) else metric_text
   paste0(render(data$fold_min), "; ", render(data$fold_max))
 }
 
@@ -113,7 +109,7 @@ pair_cost_table <- function(quality, comparisons) {
   data.frame(
     Dvojice = pair_label(comparisons),
     `Δ neshody na 1 000 zpráv [interval]` = quality_interval_text(mismatches, 1000, TRUE),
-    `Δ provoz (Kč/mil. zpráv)` = signed_text(comparisons$inference_cost_czk_per_note_difference * 1e6),
+    `Δ provoz (Kč/mil. zpráv)` = signed_text(comparisons$inference_cost_czk_per_note_difference * 1e6, metric_text),
     `Kč/1 000 odstr. neshod` = significant_text(comparisons$czk_per_avoided_mismatch * 1000),
     `Kč/1 000 odstr. FN` = significant_text(comparisons$czk_per_avoided_false_negative * 1000),
     `Kč/1 000 odstr. FP` = significant_text(comparisons$czk_per_avoided_false_positive * 1000),
@@ -134,7 +130,7 @@ model_differences_figure <- function(quality, labels) {
     ggplot2::geom_point(size = 0.7, stroke = 0) +
     ggplot2::facet_wrap(~pair, ncol = 2, scales = "free_x") +
     ggplot2::scale_x_continuous(
-      n.breaks = 3, labels = function(x) ifelse(x == 0, "0", signed_text(x))
+      n.breaks = 3, labels = function(x) signed_axis_text(x, metric_text)
     ) +
     ggplot2::labs(x = "Δ F1 [95% interval]", y = NULL) + theme_thesis()
 }

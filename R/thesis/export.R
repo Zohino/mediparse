@@ -197,6 +197,18 @@ significant_text <- function(x, digits = 3) {
   out
 }
 
+signed_text <- function(x, render) {
+  ifelse(is.na(x), "–", paste0(ifelse(x < 0, "−", "+"), render(abs(x))))
+}
+
+interval_text <- function(value, low, high, render) {
+  paste0(render(value), " [", render(low), ";", NBSP, render(high), "]")
+}
+
+signed_axis_text <- function(x, render) {
+  ifelse(x == 0, "0", signed_text(x, render))
+}
+
 percent_axis <- function(x) {
   paste0(format(100 * x, decimal.mark = ",", trim = TRUE), NBSP, "%")
 }

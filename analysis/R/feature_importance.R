@@ -11,15 +11,11 @@ read_feature_importance <- function(path) read_contract_table(path, FEATURE_IMPO
 
 feature_importance_table <- function(data, labels) {
   data <- data[data$rank <= 5, ]
-  interval <- function(field, formatter) {
-    paste0(formatter(data[[field]]), " [", formatter(data[[paste0(field, "_min")]]),
-           "; ", formatter(data[[paste0(field, "_max")]]), "]")
-  }
   data.frame(
     Diagnóza = ifelse(duplicated(data$diagnosis), "", labels[data$diagnosis]),
     Příznak = data$feature,
-    `Vliv [rozsah foldů]` = interval("influence", significant_text),
-    `Váha [rozsah foldů]` = interval("weight", function(x) signed_text(x, significant_text)),
+    `Vliv [rozsah foldů]` = interval_text(data$influence, data$influence_min, data$influence_max, significant_text),
+    `Váha [rozsah foldů]` = interval_text(data$weight, data$weight_min, data$weight_max, function(x) signed_text(x, significant_text)),
     `Podíl zpráv (%)` = percent_text(data$notes, data$evaluated_notes),
     check.names = FALSE
   )
@@ -40,7 +36,7 @@ feature_importance_figure <- function(data, labels) {
                           linewidth = 0.6, colour = "grey30") +
     ggplot2::facet_wrap(~diagnóza, ncol = 2, scales = "free") +
     ggplot2::scale_y_discrete(labels = function(x) sub("^[^|]+\\|", "", x)) +
-    ggplot2::scale_x_continuous(labels = function(x) signed_text(x, significant_text)) +
+    ggplot2::scale_x_continuous(labels = function(x) signed_axis_text(x, significant_text)) +
     ggplot2::labs(x = "Vliv na skóre [rozsah foldů]", y = NULL, fill = NULL) +
     theme_thesis() + ggplot2::theme(legend.position = "bottom")
 }
