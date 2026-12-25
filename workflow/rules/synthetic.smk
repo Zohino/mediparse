@@ -10,6 +10,8 @@ rule synthetic_mimic:
         diagnoses=SMOKETEST / "parquet/diagnoses_icd.parquet",
         procedures=SMOKETEST / "parquet/procedures_icd.parquet",
         prescriptions=SMOKETEST / "parquet/prescriptions.parquet",
+        patients=SMOKETEST / "parquet/patients.parquet",
+        patients_source=SMOKETEST / "parquet/patients.source.json",
         procedures_source=SMOKETEST / "parquet/procedures_icd.source.json",
         prescriptions_source=SMOKETEST / "parquet/prescriptions.source.json",
         discharge_source=SMOKETEST / "parquet/discharge.source.json",

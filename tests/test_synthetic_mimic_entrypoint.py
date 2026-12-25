@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import TYPE_CHECKING, Final
+from dataclasses import replace
+from typing import TYPE_CHECKING, Any, Final
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.synthetic_marker import SyntheticMarker
-from mediparse.entrypoints import cohort
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.synthetic_marker import read_marker
 from mediparse.infrastructure.table_provenance import provenance_path
@@ -19,19 +19,31 @@ from mediparse.synthetic.entrypoints import synthetic_mimic
 from mediparse.synthetic.infrastructure.plans_file import PlansFile
 from tests.support import (
     REPOSITORY_CORPUS,
-    REPOSITORY_DIAGNOSIS_CANDIDATES,
-    REPOSITORY_INPUT_CORPUS,
     REPOSITORY_MIMIC_MANIFEST,
     REPOSITORY_PLANS,
-    fixed_revision,
 )
+from tests.synthetic_support import synthetic_mimic_paths
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from mediparse.entrypoints import cohort
     from tests.conftest import PlannedNote
 
 EXPECTED_NOTES: Final = 400
+
+
+@pytest.fixture
+def raw_plans() -> list[dict[str, Any]]:
+    """Přečte orákulum přímo přes JSON bez validátoru plánů.
+
+    Returns:
+        Surové plány korpusu z repozitáře.
+    """
+    return [
+        json.loads(line)
+        for line in REPOSITORY_PLANS.read_text(encoding="utf-8").splitlines()
+    ]
 
 
 def test_tables_and_artifacts_have_synthetic_markers(
@@ -46,33 +58,14 @@ def test_tables_and_artifacts_have_synthetic_markers(
 
 
 def test_cohort_matches_plans_and_source_hashes(
-    tmp_path: Path, synthetic_tables: tuple[Path, Path]
+    synthetic_cohort: cohort.CohortPaths,
+    raw_plans: list[dict[str, Any]],
 ) -> None:
     """Kohorta zachová 400 zpráv v pořadí note_id, celé řádky i pravdivou provenance."""
-    discharge, diagnoses = synthetic_tables
-    output = tmp_path / "cohort.parquet"
-    manifest = tmp_path / "cohort" / "manifest.json"
-    assert (
-        cohort.run(
-            paths=cohort.CohortPaths(
-                discharge=discharge,
-                diagnoses=diagnoses,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-                corpus_rule=REPOSITORY_INPUT_CORPUS,
-                cohort=output,
-                manifest=manifest,
-            ),
-            environ={},
-            revision=fixed_revision,
-        )
-        is ExitCode.OK
-    )
+    discharge, diagnoses = synthetic_cohort.discharge, synthetic_cohort.diagnoses
+    output, manifest = synthetic_cohort.cohort, synthetic_cohort.manifest
 
-    plans = [
-        json.loads(line)
-        for line in REPOSITORY_PLANS.read_text(encoding="utf-8").splitlines()
-    ]
-    expected = {plan["note_id"]: plan for plan in plans}
+    expected = {plan["note_id"]: plan for plan in raw_plans}
     positives = {
         "diabetes": 94,
         "atrial_fibrillation": 72,
@@ -82,7 +75,9 @@ def test_cohort_matches_plans_and_source_hashes(
     }
     rows = pq.read_table(output).to_pylist()
     assert len(rows) == EXPECTED_NOTES
-    assert [row["note_id"] for row in rows] == sorted(plan["note_id"] for plan in plans)
+    assert [row["note_id"] for row in rows] == sorted(
+        plan["note_id"] for plan in raw_plans
+    )
     for row in rows:
         plan = expected[row["note_id"]]
         assert row["subject_id"] == plan["subject_id"]
@@ -118,6 +113,7 @@ def test_tables_have_string_columns_and_synthetic_urls(
         diagnoses,
         discharge.with_name("procedures_icd.parquet"),
         discharge.with_name("prescriptions.parquet"),
+        discharge.with_name("patients.parquet"),
     ):
         assert all(field.type == pa.string() for field in pq.read_schema(path))
         written = json.loads(provenance_path(path).read_text(encoding="utf-8"))
@@ -135,29 +131,13 @@ def test_unpaired_corpus_is_refused_before_writing(
     """Plán bez zprávy odmítne generátor s důvodem a bez kteréhokoli výstupu."""
     plans = tmp_path / "plans.jsonl"
     PlansFile(plans).save([planned_note.plan])
-    discharge = tmp_path / "discharge.parquet"
-    diagnoses = tmp_path / "diagnoses_icd.parquet"
-
-    assert (
-        synthetic_mimic.run(
-            paths=synthetic_mimic.SyntheticMimicPaths(
-                plans=plans,
-                corpus=tmp_path,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-                manifest=REPOSITORY_MIMIC_MANIFEST,
-                discharge=discharge,
-                diagnoses=diagnoses,
-                procedures=discharge.parent / "procedures_icd.parquet",
-                prescriptions=discharge.parent / "prescriptions.parquet",
-                artifacts=tmp_path,
-            )
-        )
-        is ExitCode.REFUSED
+    paths = replace(
+        synthetic_mimic_paths(tmp_path, tmp_path), plans=plans, corpus=tmp_path
     )
-    assert not discharge.exists()
-    assert not diagnoses.exists()
-    assert not provenance_path(discharge).exists()
-    assert not provenance_path(diagnoses).exists()
+    assert synthetic_mimic.run(paths=paths) is ExitCode.REFUSED
+    for path in (paths.discharge, paths.diagnoses):
+        assert not path.exists()
+        assert not provenance_path(path).exists()
     assert f"Plány bez zprávy v jazyce en: {planned_note.plan.note_id}" in caplog.text
 
 
@@ -166,16 +146,9 @@ def test_missing_manifest_is_refused_before_writing(tmp_path: Path) -> None:
     output = tmp_path / "output"
     assert (
         synthetic_mimic.run(
-            paths=synthetic_mimic.SyntheticMimicPaths(
-                plans=REPOSITORY_PLANS,
-                corpus=REPOSITORY_CORPUS,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+            paths=replace(
+                synthetic_mimic_paths(output, output),
                 manifest=tmp_path / "missing.json",
-                discharge=output / "discharge.parquet",
-                diagnoses=output / "diagnoses_icd.parquet",
-                procedures=output / "procedures_icd.parquet",
-                prescriptions=output / "prescriptions.parquet",
-                artifacts=output,
             )
         )
         is ExitCode.REFUSED
@@ -193,24 +166,25 @@ def test_written_columns_follow_manifest(tmp_path: Path, table: str) -> None:
     selected["columns"].reverse()
     manifest = tmp_path / "manifest.json"
     manifest.write_text(json.dumps(inventory), encoding="utf-8")
-    discharge = tmp_path / "discharge.parquet"
-    diagnoses = tmp_path / "diagnoses_icd.parquet"
-
     assert (
         synthetic_mimic.run(
-            paths=synthetic_mimic.SyntheticMimicPaths(
-                plans=REPOSITORY_PLANS,
-                corpus=REPOSITORY_CORPUS,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-                manifest=manifest,
-                discharge=discharge,
-                diagnoses=diagnoses,
-                procedures=discharge.parent / "procedures_icd.parquet",
-                prescriptions=discharge.parent / "prescriptions.parquet",
-                artifacts=tmp_path,
-            )
+            paths=replace(synthetic_mimic_paths(tmp_path, tmp_path), manifest=manifest)
         )
         is ExitCode.OK
     )
 
     assert pq.read_schema(tmp_path / f"{table}.parquet").names == selected["columns"]
+
+
+def test_patients_match_plans(
+    synthetic_tables: tuple[Path, Path], raw_plans: list[dict[str, Any]]
+) -> None:
+    """167 pacientů má pohlaví podle nezávisle přečtených plánů."""
+    discharge, _ = synthetic_tables
+    expected = {
+        (str(plan["subject_id"]), {"female": "F", "male": "M"}[plan["sex"]])
+        for plan in raw_plans
+    }
+    rows = pq.read_table(discharge.with_name("patients.parquet")).to_pylist()
+    assert len(rows) == 167
+    assert [(row["subject_id"], row["gender"]) for row in rows] == sorted(expected)

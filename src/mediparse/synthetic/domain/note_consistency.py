@@ -13,6 +13,7 @@ from mediparse.domain.note_text import (
     alternation,
     deid_markers,
 )
+from mediparse.domain.section_headers import preamble_values
 from mediparse.synthetic.domain.mentions import MentionStatus
 from mediparse.synthetic.domain.note_structure import PreambleValue
 
@@ -112,7 +113,7 @@ def _length_violations(
 def _preamble_violations(
     preamble: str, plan: NotePlan, fields: Sequence[PreambleField]
 ) -> list[str]:
-    values = _preamble_values(preamble, fields)
+    values = preamble_values(preamble, (field.name for field in fields))
     violations: list[str] = []
     for field in fields:
         value = values.get(field.name)
@@ -123,15 +124,6 @@ def _preamble_violations(
         if field.value is PreambleValue.TEXT and value in {None, "", DEID}:
             violations.append(f"Pole {field.name} nemá hodnotu.")
     return violations
-
-
-def _preamble_values(preamble: str, fields: Sequence[PreambleField]) -> dict[str, str]:
-    names = alternation(field.name for field in fields)
-    pattern = rf"\b(?P<name>{names}):[ \t]*(?P<value>.*?)[ \t]*(?=\b(?:{names}):|$)"
-    return {
-        match["name"]: match["value"]
-        for match in re.finditer(pattern, preamble, re.MULTILINE)
-    }
 
 
 def _marked_place_violations(

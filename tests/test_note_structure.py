@@ -9,13 +9,13 @@ from statistics import median, stdev
 import pytest
 from pydantic import ValidationError
 
+from mediparse.domain.sex import Sex
 from mediparse.synthetic.domain.note_structure import (
     NarrativeModel,
     NoteStructure,
     PreambleField,
     PreambleValue,
     SectionModel,
-    Sex,
     StructureModel,
     Subheading,
     sample_structure,

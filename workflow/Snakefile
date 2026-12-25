@@ -114,6 +114,7 @@ else:
             cohort=rules.build_cohort.output.cohort,
             reference=rules.build_extraction_reference.output,
             extraction=rules.extract_entities.output,
+            sex=rules.extract_sex.output,
             lemmas_cs=SMOKETEST / "lemmas-cs.parquet",
         params:
             code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
