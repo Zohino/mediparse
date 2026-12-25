@@ -54,7 +54,7 @@ class WordNgramFeatures:
         counts = np.zeros(len(vocabulary), dtype=np.int64)
         # Matice celého foldu by měla stovky milionů prvků.
         for batch in batched(texts, 1000, strict=False):
-            counts += np.asarray(vectorizer.transform(batch).sum(axis=0)).ravel()
+            counts += vectorizer.transform(batch).getnnz(axis=0)
         p = counts / len(texts)
         features = []
         for column, diagnosis in enumerate(Diagnosis):
