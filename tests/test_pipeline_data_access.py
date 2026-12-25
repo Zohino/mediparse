@@ -20,6 +20,7 @@ from mediparse.entrypoints import (
     cohort,
     entity_extraction,
     extraction_reference,
+    feature_importance,
     mimic_parquet,
     model_evaluation,
     model_inference,
@@ -265,6 +266,30 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             revision=fixed_revision,
             environ=environ,
         ),
+        "feature_importance": partial(
+            feature_importance.run,
+            paths=feature_importance.FeatureImportancePaths(
+                models=(model, root / "model-1"),
+                predictions=(predictions, root / "predictions-1.parquet"),
+                training_manifests=(
+                    root / "run_manifest.json",
+                    root / "run_manifest-1.json",
+                ),
+                inference_manifests=(
+                    root / "inference_manifest.json",
+                    root / "inference_manifest-1.json",
+                ),
+                metrics=root / "metrics.parquet",
+                evaluation=root / "evaluation_manifest.json",
+                cohort=notes,
+                lemmas=root / "lemmas-en.parquet",
+                lexicon=REPOSITORY_SECTION_HEADERS,
+                output=root / "feature_importance.parquet",
+                manifest=root / "feature_importance_manifest.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
         "wall_power": partial(
             wall_power.run,
             paths=replace(
@@ -361,6 +386,9 @@ GUARD_CASES: Final = {
     "model_evaluation": _GuardCase(("predictions", "cohort", "split")),
     "quality_table": _GuardCase(("predictions", "cohort")),
     "model_inference": _GuardCase(("cohort", "lemmas", "model", "predictions")),
+    "feature_importance": _GuardCase(
+        ("cohort", "lemmas", "models", "predictions"), native=False
+    ),
     "wall_power": _GuardCase(
         ("cohort", "lemmas", "model", "predictions"), native=False
     ),
