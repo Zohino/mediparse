@@ -23,8 +23,8 @@ feature_importance_table <- function(data, labels) {
 
 feature_importance_figure <- function(data, labels) {
   data$diagnóza <- factor(labels[data$diagnosis], levels = unname(labels))
-  data$key <- factor(paste(data$diagnosis, data$feature, sep = "|"),
-                     levels = rev(unique(paste(data$diagnosis, data$feature, sep = "|"))))
+  keys <- paste(data$diagnosis, data$feature, sep = "|")
+  data$key <- factor(keys, levels = rev(keys))
   data$direction <- factor(ifelse(data$weight < 0, "snižuje skóre", "zvyšuje skóre"),
                            levels = c("zvyšuje skóre", "snižuje skóre"))
   data$signed_influence <- sign(data$weight) * data$influence
