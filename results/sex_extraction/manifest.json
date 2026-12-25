@@ -1,0 +1,39 @@
+{
+  "cohort_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "lexicon_sha256": "f8ce7abcb4ee18a31069d713600ed247bbe00a14b148b267fc3a13bc8cae958c",
+  "sources": {
+    "patients": {
+      "source": "patients.csv.gz",
+      "source_sha256": "4c7507de7ecad8c5ba7647ea4d26018e88ff6672c5fc22ab59c2a5697d687cdd",
+      "sha256": "40272b1a4799f542882bd4f7f07a30da38977c31e19f8fb1b0a6c636d2b548a0"
+    }
+  },
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0"
+    },
+    "source": {
+      "commit": "9a6a1ca06937dfe2096c82b4b0e4802c3bdb2822",
+      "dirty": false
+    }
+  },
+  "agreement": {
+    "notes": 331604,
+    "counts": {
+      "female": {
+        "female": 169290,
+        "male": 69,
+        "missing": 14
+      },
+      "male": {
+        "female": 69,
+        "male": 162151,
+        "missing": 11
+      }
+    },
+    "accuracy": 0.9995084498377583,
+    "majority_share": 0.5107688688918107
+  }
+}
