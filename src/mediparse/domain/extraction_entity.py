@@ -5,12 +5,12 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final, NamedTuple
 
+from mediparse.domain.extraction_scope import EntityClass
+
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
     from mediparse.domain.extraction_scope import EntitySelection
-
-from mediparse.domain.extraction_scope import EntityClass
 
 # RE2 slučuje uvnitř jen tyto znaky; split by sloučil i nedělitelné mezery.
 BLANKS: Final = r"[\t\n\f\r ]+"
