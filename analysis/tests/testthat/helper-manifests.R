@@ -130,3 +130,28 @@ model_map_chain <- function(dir) {
   jsonlite::write_json(manifest, file.path(dir, "quality_manifest.json"), auto_unbox = TRUE)
   invisible(dir)
 }
+
+FEATURE_IMPORTANCE_FIXTURE <- "../../../tests/fixtures/contracts/feature_importance.parquet"
+
+feature_importance_chain <- function(dir) {
+  runs_chain(dir)
+  row_id <- "en-classical"
+  row <- chain_runs(dir)
+  row <- row[row$row_id == row_id, ][1, ]
+  row_dir <- file.path(dir, row_id)
+  path <- file.path(row_dir, "feature_importance.parquet")
+  write_contract_parquet(sprintf(
+    "SELECT * REPLACE ('%s' AS evaluation_manifest_sha256, '%s' AS metrics_sha256) FROM read_parquet('%s')",
+    row$evaluation_manifest_sha256, row$metrics_sha256, FEATURE_IMPORTANCE_FIXTURE), path)
+  evaluation <- jsonlite::fromJSON(file.path(row_dir, "evaluation_manifest.json"), simplifyVector = FALSE)
+  manifest <- list(
+    row_id = row_id, top_features = 15L, candidate_features = 1000L,
+    evaluation_manifest_sha256 = row$evaluation_manifest_sha256,
+    dataset_sha256 = row$dataset_sha256, split_sha256 = row$split_sha256,
+    lemmas_sha256 = NULL,
+    model_files_sha256 = as.list(rep(paste(rep("a", 64), collapse = ""), 2)),
+    importance_sha256 = coreutils_sha256(path), environment = evaluation$environment
+  )
+  jsonlite::write_json(manifest, file.path(row_dir, "feature_importance_manifest.json"), auto_unbox = TRUE)
+  invisible(dir)
+}
