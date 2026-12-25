@@ -46,5 +46,6 @@ class ParquetFeatureImportanceTable:
         rows = []
         for record in records:
             row = asdict(record)
-            rows.append(row | row.pop("ranked"))
+            row.update(row.pop("ranked"))
+            rows.append(row)
         write_rows(self.path, rows, FEATURE_IMPORTANCE_SCHEMA)

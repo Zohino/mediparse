@@ -97,10 +97,10 @@ def rank_features(
     Raises:
         InvalidInputError: Diagnóza nemá společného kandidáta.
     """
-    indexed = [
-        {(item.diagnosis, item.feature): item for item in fold.features}
-        for fold in folds
-    ]
+    indexed = []
+    for fold in folds:
+        by_feature = {(item.diagnosis, item.feature): item for item in fold.features}
+        indexed.append(by_feature)
     common = set.intersection(*(set(items) for items in indexed)) if indexed else set()
     result = []
     for diagnosis in Diagnosis:

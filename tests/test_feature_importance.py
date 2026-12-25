@@ -29,20 +29,17 @@ if TYPE_CHECKING:
 
 def test_ranks_match_hand_computation() -> None:
     """Průměry foldů nejsou vážené jejich velikostí."""
-    folds = tuple(
-        FoldFeatures(
-            notes,
-            tuple(
-                FeatureInfluence(diagnosis, feature, influence, weight, count)
-                for diagnosis in Diagnosis
-                for feature, influence, weight, count in values
-            ),
+    folds = []
+    for notes, values in (
+        (100, (("bb", 0.5, -1.0, 50), ("aa", 0.16, 0.5, 20), ("cc", 4.5, 9.0, 50))),
+        (200, (("bb", 0.108, -0.6, 20), ("aa", 0.15, 0.3, 100))),
+    ):
+        features = tuple(
+            FeatureInfluence(diagnosis, feature, influence, weight, count)
+            for diagnosis in Diagnosis
+            for feature, influence, weight, count in values
         )
-        for notes, values in (
-            (100, (("bb", 0.5, -1.0, 50), ("aa", 0.16, 0.5, 20), ("cc", 4.5, 9.0, 50))),
-            (200, (("bb", 0.108, -0.6, 20), ("aa", 0.15, 0.3, 100))),
-        )
-    )
+        folds.append(FoldFeatures(notes, features))
     ranked = rank_features(folds, 2)
     for index, diagnosis in enumerate(Diagnosis):
         bb, aa = ranked[index * 2 : index * 2 + 2]
