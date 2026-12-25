@@ -36,7 +36,8 @@ feature_importance_figure <- function(data, labels) {
                           linewidth = 0.6, colour = "grey30") +
     ggplot2::facet_wrap(~diagnóza, ncol = 2, scales = "free") +
     ggplot2::scale_y_discrete(labels = function(x) sub("^[^|]+\\|", "", x)) +
-    ggplot2::scale_x_continuous(labels = function(x) signed_axis_text(x, significant_text)) +
+    # Se třemi požadovanými značkami ponechá ggplot v rozsahu kolem ±0,06 jen nulu.
+    ggplot2::scale_x_continuous(n.breaks = 4, labels = function(x) signed_axis_text(x, significant_text)) +
     ggplot2::labs(x = "Vliv na skóre [rozsah foldů]", y = NULL, fill = NULL) +
     theme_thesis() + ggplot2::theme(legend.position = "bottom")
 }
