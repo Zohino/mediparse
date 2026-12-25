@@ -14,23 +14,14 @@ import pytest
 
 from mediparse.domain.note_slots import SlotManifest
 from mediparse.domain.text_table_gap import TextTableGapManifest
-from mediparse.entrypoints.entity_extraction import EntityExtractionPaths
 from mediparse.entrypoints.entity_extraction import run as extract
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.text_table_gap import TextTableGapPaths, run
 from mediparse.infrastructure.duckdb_reference import SCHEMA
 from mediparse.infrastructure.note_texts_parquet import NoteTextTable
-from tests.support import (
-    REPOSITORY_ASSERTION_RULES,
-    REPOSITORY_DIAGNOSIS_CANDIDATES,
-    REPOSITORY_ENTITY_SELECTION,
-    REPOSITORY_EXTRACTION_CATEGORIES,
-    REPOSITORY_EXTRACTION_TERMS,
-    REPOSITORY_SECTION_HEADERS,
-    fixed_revision,
-)
+from tests.note_slots_support import NOTES, extraction_paths
+from tests.support import fixed_revision
 from tests.text_table_gap_support import (
-    NOTES,
     REFERENCE,
     assert_summary,
     reference_manifest,
@@ -47,17 +38,7 @@ def gap_paths(tmp_path: Path) -> TextTableGapPaths:
     Returns:
         Cesty připravené pro měření i porušení původu.
     """
-    extraction = EntityExtractionPaths(
-        cohort=tmp_path / "cohort.parquet",
-        terms=REPOSITORY_EXTRACTION_TERMS,
-        candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-        lexicon=REPOSITORY_SECTION_HEADERS,
-        categories=REPOSITORY_EXTRACTION_CATEGORIES,
-        selection=REPOSITORY_ENTITY_SELECTION,
-        assertion=REPOSITORY_ASSERTION_RULES,
-        slots=tmp_path / "slots.parquet",
-        manifest=tmp_path / "slots.json",
-    )
+    extraction = extraction_paths(tmp_path)
     NoteTextTable(extraction.cohort).write(NOTES)
     assert extract(paths=extraction, environ={}, revision=fixed_revision) is ExitCode.OK
     paths = TextTableGapPaths(

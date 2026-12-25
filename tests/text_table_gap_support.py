@@ -12,7 +12,6 @@ from mediparse.domain.text_table_gap import GapScope
 from mediparse.infrastructure.extraction_config import load_extraction_categories
 from mediparse.infrastructure.gazetteer_file import load_gazetteer
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
-from tests.note_slots_support import EXPECTED, TEXT
 from tests.support import (
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_EXTRACTION_CATEGORIES,
@@ -25,16 +24,6 @@ if TYPE_CHECKING:
     from mediparse.domain.note_slots import SlotManifest
     from mediparse.domain.text_table_gap import GapSummary
 
-NOTES: Final = [
-    ("synthetic-note-a", TEXT),
-    ("synthetic-note-b", "No pneumonia."),
-    ("synthetic-note-c", "Possible COPD."),
-    ("synthetic-note-d", "COPD."),
-]
-SLOTS: Final = [("synthetic-note-a", *row) for row in EXPECTED] + [
-    ("synthetic-note-c", "diagnoses", "diagnoses", "copd", "uncertain", True),
-    ("synthetic-note-d", "diagnoses", "diagnoses", "copd", "affirmed", True),
-]
 REFERENCE: Final = [
     ("synthetic-note-a", "drugs", "aspirin"),
     ("synthetic-note-a", "drugs", "heparin"),

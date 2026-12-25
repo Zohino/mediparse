@@ -1,6 +1,21 @@
 """Konstruovaný text a ruční orákulum řádku entit S76."""
 
-from typing import Final
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+from mediparse.entrypoints.entity_extraction import EntityExtractionPaths
+from tests.support import (
+    REPOSITORY_ASSERTION_RULES,
+    REPOSITORY_DIAGNOSIS_CANDIDATES,
+    REPOSITORY_ENTITY_SELECTION,
+    REPOSITORY_EXTRACTION_CATEGORIES,
+    REPOSITORY_EXTRACTION_TERMS,
+    REPOSITORY_SECTION_HEADERS,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 TEXT: Final = """Allergies:
 aspirin
@@ -32,3 +47,33 @@ EXPECTED: Final = [
     ("hospital_medications", "drugs", "magnesium citrate", "affirmed", False),
     ("procedures", "procedures", "216", "affirmed", True),
 ]
+
+NOTES: Final = [
+    ("synthetic-note-a", TEXT),
+    ("synthetic-note-b", "No pneumonia."),
+    ("synthetic-note-c", "Possible COPD."),
+    ("synthetic-note-d", "COPD."),
+]
+SLOTS: Final = [("synthetic-note-a", *row) for row in EXPECTED] + [
+    ("synthetic-note-c", "diagnoses", "diagnoses", "copd", "uncertain", True),
+    ("synthetic-note-d", "diagnoses", "diagnoses", "copd", "affirmed", True),
+]
+
+
+def extraction_paths(root: Path) -> EntityExtractionPaths:
+    """Sestaví cesty konstruované kohorty a configů extrakce z repa.
+
+    Returns:
+        Cesty vstupů a výstupů extrakce v testovacím adresáři.
+    """
+    return EntityExtractionPaths(
+        cohort=root / "cohort.parquet",
+        terms=REPOSITORY_EXTRACTION_TERMS,
+        candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+        lexicon=REPOSITORY_SECTION_HEADERS,
+        categories=REPOSITORY_EXTRACTION_CATEGORIES,
+        selection=REPOSITORY_ENTITY_SELECTION,
+        assertion=REPOSITORY_ASSERTION_RULES,
+        slots=root / "slots.parquet",
+        manifest=root / "manifest.json",
+    )

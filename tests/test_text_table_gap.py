@@ -13,9 +13,9 @@ from mediparse.domain.text_table_gap import (
     summarize_gaps,
 )
 from mediparse.infrastructure.extraction_config import load_entity_selection
+from tests.note_slots_support import SLOTS
 from tests.support import REPOSITORY_ENTITY_SELECTION, fixed_revision
 from tests.text_table_gap_support import (
-    SLOTS,
     assert_summary,
     reference_manifest,
     repository_categories,
