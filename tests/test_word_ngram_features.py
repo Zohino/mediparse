@@ -27,8 +27,8 @@ def test_influence_matches_mean_contribution(tmp_path: Path, candidates: int) ->
         WordNgramModel("word/nb_svm", hand_word_ngrams(), None),
         dict.fromkeys(Diagnosis, 0.5),
     )
-    result = WordNgramFeatures(directory, candidates).measure(
-        ["aa bb aa"] * 10 + ["aa bb"] * 5 + ["bb cc"] * 5
+    result = WordNgramFeatures(directory).measure(
+        ["aa bb aa"] * 10 + ["aa bb"] * 5 + ["bb cc"] * 5, candidates
     )
     assert result.notes == 20
     for multiplier, diagnosis in enumerate(Diagnosis, 1):
@@ -55,7 +55,7 @@ def test_other_model_is_refused(tmp_path: Path) -> None:
     directory = BranchModelDirectory(tmp_path / "model")
     directory.save(model, dict.fromkeys(Diagnosis, 0.5))
     with pytest.raises(InvalidInputError, match="jen slovní NB-SVM"):
-        WordNgramFeatures(directory, 10).measure(("aa bb",))
+        WordNgramFeatures(directory).measure(("aa bb",), 10)
 
 
 def test_normalized_counts_accumulate_across_batches(tmp_path: Path) -> None:
@@ -69,8 +69,8 @@ def test_normalized_counts_accumulate_across_batches(tmp_path: Path) -> None:
         ),
         dict.fromkeys(Diagnosis, 0.5),
     )
-    result = WordNgramFeatures(directory, 10).measure(
-        ["AB aa"] * 1200 + ["bb cc"] * 400
+    result = WordNgramFeatures(directory).measure(
+        ["AB aa"] * 1200 + ["bb cc"] * 400, 10
     )
     assert result.notes == 1600
     features = [

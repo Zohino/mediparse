@@ -26,9 +26,8 @@ class WordNgramFeatures:
     """Průměrný absolutní Linear SHAP nad odloženými zprávami."""
 
     model: BranchModelDirectory
-    candidates: int
 
-    def measure(self, texts: Sequence[str]) -> FoldFeatures:
+    def measure(self, texts: Sequence[str], limit: int) -> FoldFeatures:
         """Spočítá vliv 2p(1 - p)|w| a vybere kandidáty každé diagnózy.
 
         Pro x ∈ {0, 1} je průměr |w(x - p)| roven 2p(1 - p)|w|,
@@ -69,7 +68,7 @@ class WordNgramFeatures:
                     float(weights[index]),
                     int(counts[index]),
                 )
-                for index in np.argsort(-influence, kind="stable")[: self.candidates]
+                for index in np.argsort(-influence, kind="stable")[:limit]
                 if influence[index] > 0
             )
         return FoldFeatures(len(texts), tuple(features))

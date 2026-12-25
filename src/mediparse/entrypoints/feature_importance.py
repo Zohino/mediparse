@@ -9,7 +9,6 @@ from typing import TYPE_CHECKING, Final, Self, cast
 
 from mediparse.application.feature_importance import FeatureImportance, MeasuredFold
 from mediparse.application.run_table import EvaluatedRow
-from mediparse.domain.feature_importance import CANDIDATE_FEATURES
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.model_corpus import FileInputTables
@@ -132,7 +131,7 @@ def run(
                 ParquetPredictionTable(predictions),
                 FileArtifact(predictions),
                 DirectoryArtifact(model),
-                WordNgramFeatures(BranchModelDirectory(model), CANDIDATE_FEATURES),
+                WordNgramFeatures(BranchModelDirectory(model)),
             )
             for model, predictions, training, inference in zip(
                 paths.models,

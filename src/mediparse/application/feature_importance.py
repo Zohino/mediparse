@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 class FeatureMeasurement(Protocol):
     """Měření kandidátů jednoho modelu na zadaných textech."""
 
-    def measure(self, texts: Sequence[str]) -> FoldFeatures:
+    def measure(self, texts: Sequence[str], limit: int) -> FoldFeatures:
         """Vrátí vliv kandidátů všech diagnóz."""
 
 
@@ -111,7 +111,7 @@ class FeatureImportance:
                 training.value, self.tables, fold.predictions_file
             )
             texts = held_out_texts(corpus.table, fold.predictions.read())
-            measured = fold.features.measure(tuple(texts.values()))
+            measured = fold.features.measure(tuple(texts.values()), CANDIDATE_FEATURES)
             del texts, corpus
             measurements.append(measured)
             logger.info(

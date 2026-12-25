@@ -132,9 +132,9 @@ def test_measures_only_held_out_texts() -> None:
     step = importance_step()
     records = step.run()
     for index, fold in enumerate(step.folds, 1):
-        cast("Mock", fold.features).measure.assert_called_once_with((
-            f"Synthetic text {index}.",
-        ))
+        cast("Mock", fold.features).measure.assert_called_once_with(
+            (f"Synthetic text {index}.",), 1000
+        )
     assert len(records) == 75
     for diagnosis in Diagnosis:
         assert {
