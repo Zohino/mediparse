@@ -95,7 +95,7 @@ class FeatureImportance:
             ensure_lineage(
                 expected,
                 {"training_manifest_sha256": training.sha256},
-                subject="Evaluace foldu",
+                subject=f"Evaluace foldu {expected.fold}",
             )
             ensure_lineage(
                 fold.inference.read().value,
@@ -103,7 +103,7 @@ class FeatureImportance:
                     "training_manifest_sha256": training.sha256,
                     "model_files_sha256": digest,
                 },
-                subject="Manifest inference",
+                subject=f"Manifest inference foldu {expected.fold}",
             )
         measurements = []
         for fold, training in zip(self.folds, trainings, strict=True):

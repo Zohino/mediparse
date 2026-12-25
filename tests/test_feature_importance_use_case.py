@@ -156,9 +156,9 @@ def test_measures_only_held_out_texts() -> None:
 @pytest.mark.parametrize(
     ("corruption", "message"),
     [
-        ("evaluation", "training_manifest_sha256"),
-        ("inference-training", "training_manifest_sha256"),
-        ("model", "model_files_sha256"),
+        ("evaluation", "Evaluace foldu 1: training_manifest_sha256"),
+        ("inference-training", "Manifest inference foldu 1: training_manifest_sha256"),
+        ("model", "Manifest inference foldu 1: model_files_sha256"),
         ("predictions", "predictions_sha256"),
         ("cohort", "dataset_sha256"),
         ("fold-count", "Počet"),
