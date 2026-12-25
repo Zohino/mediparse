@@ -34,13 +34,12 @@ def test_gaps_of_constructed_notes() -> None:
         counts={},
     )
     reference = reference_manifest(slots, "4" * 64)
-    counts = {
-        name: {
+    counts = {}
+    for name, category in categories.categories.items():
+        counts[name] = {
             key: dict.fromkeys(COUNTED_STATUSES, 0)
             for key in reference.counts[category.entity_class]
         }
-        for name, category in categories.categories.items()
-    }
     for _, name, _, key, status, _ in SLOTS:
         counts[name][key][AssertionStatus(status)] += 1
     slots = slots.model_copy(update={"counts": counts})

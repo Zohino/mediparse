@@ -1,4 +1,4 @@
-"""Vstupní bod měření neshody entit textu a tabulky."""
+"""Vstupní bod měření rozdílu entit textu a tabulky."""
 
 from __future__ import annotations
 

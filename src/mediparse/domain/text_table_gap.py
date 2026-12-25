@@ -1,4 +1,4 @@
-"""Neshoda dvojic zprávy a entity mezi textem a strukturovanou referencí."""
+"""Rozdíl dvojic zprávy a entity mezi textem a strukturovanou referencí."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ class EntityGap(BaseModel):
 
 
 class SourceGap(BaseModel):
-    """Dva směry neshody s vlastními jmenovateli."""
+    """Dva směry rozdílu s vlastními jmenovateli."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
@@ -79,7 +79,7 @@ class SharedCounts:
 
 
 class TextTableGapManifest(BaseModel):
-    """Veřejné počty neshody se společným původem vstupů."""
+    """Veřejné počty rozdílu se společným původem vstupů."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
@@ -114,18 +114,24 @@ def entity_gaps(
                 table=table,
                 whole_note=shared.whole_note.get(entity, TextCounts(text=0, both=0)),
                 categories={
-                    name: {
-                        status: TextCounts(
-                            text=slots.counts[name][key][status],
-                            both=shared.by_category.get((name, entity, status), 0),
-                        )
-                        for status in COUNTED_STATUSES
-                    }
+                    name: _status_counts(entity, name, slots, shared)
                     for name, category in categories.categories.items()
                     if category.entity_class == cls
                 },
             )
     return result
+
+
+def _status_counts(
+    entity: Entity, category: str, slots: SlotManifest, shared: SharedCounts
+) -> dict[AssertionStatus, TextCounts]:
+    return {
+        status: TextCounts(
+            text=slots.counts[category][entity.key][status],
+            both=shared.by_category.get((category, entity, status), 0),
+        )
+        for status in COUNTED_STATUSES
+    }
 
 
 def _source_gap(text: int, table: int | None, both: int) -> SourceGap:
@@ -148,12 +154,13 @@ def summarize_gaps(
     Celá zpráva nese nový údaj jen u léků; jinde se rovná jediné kategorii třídy.
 
     Returns:
-        Neshody kategorií a celých zpráv s podíly bez zaokrouhlení.
+        Rozdíly kategorií a celých zpráv s podíly bez zaokrouhlení.
     """
-    selected = {
-        cls: [gap for key, gap in counts.items() if Entity(cls, key) in scope]
-        for cls, counts in entities.items()
-    }
+    selected = {}
+    for cls, counts in entities.items():
+        selected[cls] = [
+            gap for key, gap in counts.items() if Entity(cls, key) in scope
+        ]
     by_category = {}
     for name, category in categories.categories.items():
         gaps = (
