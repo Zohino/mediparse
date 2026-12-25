@@ -98,6 +98,18 @@ def test_gap_of_constructed_cohort(
     content = gap_paths.manifest.read_text(encoding="utf-8")
     manifest = TextTableGapManifest.model_validate_json(content)
     assert manifest.notes == 4
+    assert (
+        manifest.cohort_sha256
+        == hashlib.sha256(
+            gap_paths.slots.with_name("cohort.parquet").read_bytes()
+        ).hexdigest()
+    )
+    assert (
+        manifest.configs_sha256
+        == json.loads(gap_paths.slots_manifest.read_text(encoding="utf-8"))[
+            "configs_sha256"
+        ]
+    )
     assert_summary(manifest.summary)
     for key in ("slots", "reference"):
         assert (
