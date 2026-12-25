@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from mediparse.domain.clinical_text import TextNormalization
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.branch_model import WordNgramModel
@@ -55,3 +56,29 @@ def test_other_model_is_refused(tmp_path: Path) -> None:
     directory.save(model, dict.fromkeys(Diagnosis, 0.5))
     with pytest.raises(InvalidInputError, match="jen slovní NB-SVM"):
         WordNgramFeatures(directory, 10).measure(("aa bb",))
+
+
+def test_normalized_counts_accumulate_across_batches(tmp_path: Path) -> None:
+    """Rozvinutí zkratky i součet dávek odpovídají ručnímu podílu 0,75."""
+    directory = BranchModelDirectory(tmp_path / "model")
+    directory.save(
+        WordNgramModel(
+            "word/nb_svm",
+            hand_word_ngrams(),
+            TextNormalization(acronyms={"AB": "aa bb"}, variants={}),
+        ),
+        dict.fromkeys(Diagnosis, 0.5),
+    )
+    result = WordNgramFeatures(directory, 10).measure(
+        ["AB aa"] * 1200 + ["bb cc"] * 400
+    )
+    assert result.notes == 1600
+    features = [
+        item for item in result.features if item.diagnosis == Diagnosis.DIABETES
+    ]
+    assert [(item.feature, item.notes) for item in features] == [
+        ("aa bb aa", 1200),
+        ("aa bb", 1200),
+        ("aa", 1200),
+    ]
+    assert [item.influence for item in features] == pytest.approx([375, 37.5, 0.375])
