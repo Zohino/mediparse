@@ -134,7 +134,9 @@ def _status_counts(
     }
 
 
-def _source_gap(text: int, table: int | None, both: int) -> SourceGap:
+def _source_gap(counts: Collection[TextCounts], table: int | None) -> SourceGap:
+    text = sum(count.text for count in counts)
+    both = sum(count.both for count in counts)
     return SourceGap(
         text=text,
         table=table,
@@ -157,10 +159,8 @@ def summarize_gaps(
         Nesoulad kategorií a celých zpráv s podíly bez zaokrouhlení.
     """
     selected = {}
-    for cls, counts in entities.items():
-        selected[cls] = [
-            gap for key, gap in counts.items() if Entity(cls, key) in scope
-        ]
+    for cls, gaps in entities.items():
+        selected[cls] = [gap for key, gap in gaps.items() if Entity(cls, key) in scope]
     by_category = {}
     for name, category in categories.categories.items():
         gaps = (
@@ -170,18 +170,15 @@ def summarize_gaps(
         )
         counts = [count for gap in gaps for count in gap.categories[name].values()]
         by_category[name] = _source_gap(
-            sum(count.text for count in counts),
+            counts,
             sum(gap.table for gap in gaps) if category.reference is not None else None,
-            sum(count.both for count in counts),
         )
     return GapSummary(
         categories=by_category,
         whole_note={
             cls: _source_gap(
-                sum(gap.whole_note.text for gap in selected[cls]),
-                sum(gap.table for gap in selected[cls]),
-                sum(gap.whole_note.both for gap in selected[cls]),
+                [gap.whole_note for gap in gaps], sum(gap.table for gap in gaps)
             )
-            for cls in EntityClass
+            for cls, gaps in selected.items()
         },
     )
