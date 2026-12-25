@@ -101,7 +101,7 @@ def rank_features(
     for fold in folds:
         by_feature = {(item.diagnosis, item.feature): item for item in fold.features}
         indexed.append(by_feature)
-    common = set.intersection(*(set(items) for items in indexed)) if indexed else set()
+    common = set.intersection(*(set(items) for items in indexed))
     result = []
     for diagnosis in Diagnosis:
         features = [key for key in common if key[0] == diagnosis]
