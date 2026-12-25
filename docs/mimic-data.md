@@ -127,7 +127,7 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Zpráva bez entity nemá řádek. Veřejný `results/entity_extraction/rules.json`
    nese počty zpráv a entit včetně nul, otisky vstupů a tabulky a prostředí běhu.
 
-9. **Neshoda textu a tabulky.** Nad hotovou extrakcí a referencí spusť:
+9. **Nesoulad textu a tabulky.** Nad hotovou extrakcí a referencí spusť:
 
    ```bash
    pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules measure_text_table_gap -- results/text_table_gap/manifest.json
@@ -148,8 +148,8 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    `whole_note` deduplikuje entity přes kategorie celé zprávy: nový údaj nese
    jen u léků, u ostatních tříd se rovná jejich jediné kategorii.
 
-   „Text“ je to, co našel slovník a pravidla stavu. Neshoda zahrnuje skutečné
-   rozdíly zdrojů i přehlédnutí a omyly pravidel; bez anotací je nelze oddělit.
+   „Text“ je to, co našel slovník a pravidla stavu. Nesoulad zahrnuje odlišnosti
+   zdrojů i přehlédnutí a omyly pravidel; bez anotací je nelze oddělit.
    Krok nečte texty ani neopakuje extrakci. Před čtením tabulek odmítne
    nesoulad otisků tabulek, kohorty nebo společných configů.
 
@@ -179,7 +179,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, extrakce entit, měření neshody textu a tabulky, měření asertace, splitu, tréninku, evaluace a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, extrakce entit, měření nesouladu textu a tabulky, měření asertace, splitu, tréninku, evaluace a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných

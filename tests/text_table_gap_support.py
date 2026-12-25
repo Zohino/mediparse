@@ -1,4 +1,4 @@
-"""Konstruovaná kohorta a ruční orákulum neshody S80."""
+"""Konstruovaná kohorta a ruční orákulum nesouladu S80."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Rozdíl dvojic zprávy a entity mezi textem a strukturovanou referencí."""
+"""Nesoulad dvojic zprávy a entity mezi textem a strukturovanou referencí."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ class EntityGap(BaseModel):
 
 
 class SourceGap(BaseModel):
-    """Dva směry rozdílu s vlastními jmenovateli."""
+    """Dva směry nesouladu s vlastními jmenovateli."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
@@ -79,7 +79,7 @@ class SharedCounts:
 
 
 class TextTableGapManifest(BaseModel):
-    """Veřejné počty rozdílu se společným původem vstupů."""
+    """Veřejné počty nesouladu se společným původem vstupů."""
 
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
@@ -154,7 +154,7 @@ def summarize_gaps(
     Celá zpráva nese nový údaj jen u léků; jinde se rovná jediné kategorii třídy.
 
     Returns:
-        Rozdíly kategorií a celých zpráv s podíly bez zaokrouhlení.
+        Nesoulad kategorií a celých zpráv s podíly bez zaokrouhlení.
     """
     selected = {}
     for cls, counts in entities.items():

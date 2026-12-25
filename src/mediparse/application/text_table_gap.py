@@ -1,4 +1,4 @@
-"""Měření rozdílu textu a tabulky nad ověřenými agregáty kohorty."""
+"""Měření nesouladu textu a tabulky nad ověřenými agregáty kohorty."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ class SharedEntities(Protocol):
 
 @dataclass(frozen=True, kw_only=True)
 class TextTableGapRun:
-    """Ověření společného původu a zápis obou směrů rozdílu."""
+    """Ověření společného původu a zápis obou směrů nesouladu."""
 
     slots: Artifact
     reference: Artifact
@@ -113,7 +113,7 @@ class TextTableGapRun:
             )
         )
         logger.info(
-            "Rozdíl textu a tabulky: %d zpráv, %d entit.",
+            "Nesoulad textu a tabulky: %d zpráv, %d entit.",
             reference.notes,
             sum(len(counts) for counts in entities.values()),
         )

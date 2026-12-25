@@ -1,4 +1,4 @@
-"""Ruční počty neshody nad konstruovanými zprávami S80."""
+"""Ruční počty nesouladu nad konstruovanými zprávami S80."""
 
 from mediparse.domain.assertion import AssertionStatus
 from mediparse.domain.environment import Environment

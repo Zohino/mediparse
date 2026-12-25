@@ -1,4 +1,4 @@
-"""Krok Snakemake: veřejné agregáty neshody textu a tabulky."""
+"""Krok Snakemake: veřejné agregáty nesouladu textu a tabulky."""
 
 from pathlib import Path
 

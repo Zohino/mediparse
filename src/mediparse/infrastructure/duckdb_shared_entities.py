@@ -34,7 +34,7 @@ class DuckDbSharedEntities:
             Jen agregované počty podle entit, kategorií a stavů.
         """
         with (
-            duckdb_errors("Rozdíl textu a tabulky nelze spočítat"),
+            duckdb_errors("Nesoulad textu a tabulky nelze spočítat"),
             closing(
                 connect_views(
                     self.slots.parent / SPILL_DIRECTORY,
