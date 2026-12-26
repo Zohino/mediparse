@@ -52,6 +52,22 @@ def diagnosis_mentions(gazetteer: Gazetteer) -> DiagnosisMentions:
                 "copd": ("negated", "COPD"),
             },
         ),
+        (
+            "Return if you develop pneumonia. Possible Pneumonia.",
+            {"pneumonia": ("uncertain", "Pneumonia.")},
+        ),
+        (
+            "Family History:\nFather had pneumonia.\n\nBrief Hospital Course:\nReturn if you develop Pneumonia.",
+            {"pneumonia": ("hypothetical", "Pneumonia.")},
+        ),
+        (
+            "Brief Hospital Course:\nNo pneumonia.\n\nFamily History:\nFather had Pneumonia.",
+            {"pneumonia": ("family_history", "Pneumonia.")},
+        ),
+        (
+            "Patient has pneumonia. Pneumonia was treated.",
+            {"pneumonia": ("affirmed", "pneumonia")},
+        ),
     ],
 )
 def test_strongest_mention_matches_reading(
