@@ -448,6 +448,13 @@ def test_native_synthetic_pipeline_under_codex(
             assert steps[name]() is ExitCode.OK, name
             if name == "model_training":
                 _train_second_fold(steps[name])
+            if name == "error_analysis":
+                paths = steps[name].keywords["paths"]
+                manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
+                assert manifest["configs_sha256"] == {
+                    key: hashlib.sha256(getattr(paths, key).read_bytes()).hexdigest()
+                    for key in ("terms", "candidates", "lexicon", "assertion")
+                }
 
     (tmp_path / "synthetic.json").unlink()
     assert steps["split_materialization"]() is ExitCode.REFUSED
