@@ -4,25 +4,21 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from itertools import batched
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from mediparse.application.quality_table import PredictionFile, QualityRow, QualityTable
-from mediparse.application.run_table import EvaluatedRow
+from mediparse.application.quality_table import QualityTable
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.entrypoints.predicted_rows import predicted_rows
 from mediparse.infrastructure.bootstrap_plan_file import load_bootstrap_plan
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
-from mediparse.infrastructure.metrics_table import ParquetMetricsTable
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.package_versions import InstalledEnvironment
 from mediparse.infrastructure.patient_bootstrap import PatientQualityBootstrap
-from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.quality_table import ParquetQualityTable
-from mediparse.infrastructure.run_manifest_file import load_evaluation_manifest
 from mediparse.infrastructure.source_revision import revision_source
 
 if TYPE_CHECKING:
@@ -75,24 +71,11 @@ def run(
     """
     check_inputs_access(environ, (*paths.predictions, paths.cohort))
     QualityTable(
-        rows=tuple(
-            QualityRow(
-                EvaluatedRow(
-                    LoadedFile(evaluation, load_evaluation_manifest),
-                    ParquetMetricsTable(metrics),
-                    FileArtifact(metrics),
-                ),
-                tuple(
-                    PredictionFile(ParquetPredictionTable(path), FileArtifact(path))
-                    for path in predictions
-                ),
-            )
-            for metrics, evaluation, predictions in zip(
-                paths.metrics,
-                paths.evaluations,
-                batched(paths.predictions, paths.folds, strict=True),
-                strict=True,
-            )
+        rows=predicted_rows(
+            predictions=paths.predictions,
+            metrics=paths.metrics,
+            evaluations=paths.evaluations,
+            folds=paths.folds,
         ),
         notes=ParquetNoteTable(paths.cohort),
         cohort_file=FileArtifact(paths.cohort),
