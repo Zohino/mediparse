@@ -115,13 +115,8 @@ write_normalization_report <- function(experiment_dir, out_dir, candidates_path)
   evaluations <- ensure_runs_lineage(quality, experiment_dir)
   diagnoses <- unique(quality$diagnosis[!is.na(quality$diagnosis)])
   labels <- stats::setNames(diagnosis_labels(diagnoses, candidates_path), diagnoses)
-  table <- model_differences_table(quality)
   outputs <- file.path(out_dir, c("normalization-effect.tex", "normalization-effect.pdf"))
   export_with_sidecars(outputs, c(path, manifest_path, candidates_path), evaluations, function() {
-    export_table(table, col.names = names(table), align = "lrrrr", label = "normalization-effect",
-                 widths = c(30, 20, 10, 20, 20), dir = out_dir, indent = FALSE)
-    export_figure(model_differences_figure(quality, labels),
-                  height_cm = 2 + 6 * ceiling(length(unique(pair_keys(quality[!is.na(quality$baseline_row_id), ]))) / 2),
-                  label = "normalization-effect", dir = out_dir)
+    export_model_differences(quality, labels, "normalization-effect", out_dir)
   })
 }
