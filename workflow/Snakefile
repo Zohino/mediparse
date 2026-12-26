@@ -92,6 +92,7 @@ rule experiment:
         pareto=rules.pareto_table.output,
         quality=rules.quality_table.output,
         errors=rules.error_analysis.output,
+        normalization=rules.normalization_quality.output,
         inference=expand(rules.infer_model.output.inference, row=RUNS, fold=FOLDS),
 
 

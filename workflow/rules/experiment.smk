@@ -225,3 +225,19 @@ rule error_analysis:
         code=code_fingerprint("workflow/scripts/error_analysis.py"),
     script:
         "../scripts/error_analysis.py"
+
+
+use rule quality_table as normalization_quality with:
+    input:
+        predictions=expand(
+            rules.train_model.output.predictions, row=NORMALIZATION_ROWS, fold=FOLDS
+        ),
+        metrics=expand(rules.evaluate_model.output.metrics, row=NORMALIZATION_ROWS),
+        evaluations=expand(rules.evaluate_model.output.manifest, row=NORMALIZATION_ROWS),
+        cohort="<resources>/cohort.parquet",
+        plan="config/quality_intervals.json",
+    output:
+        quality="<results>/experiment/normalization_quality.parquet",
+        manifest="<results>/experiment/normalization_quality_manifest.json",
+    log:
+        "<logs>/experiment/normalization_quality.log",
