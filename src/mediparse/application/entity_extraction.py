@@ -11,7 +11,8 @@ from mediparse.domain.note_slots import COUNTED_STATUSES, SlotManifest
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping
 
-    from mediparse.application.ports.corpus import MentionFinder, NoteTexts
+    from mediparse.application.ports.corpus import NoteTexts
+    from mediparse.application.ports.extraction import MentionFinder
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,

@@ -29,7 +29,8 @@ from mediparse.domain.mismatches import Mismatches, count_mismatches
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from mediparse.application.ports.corpus import MentionFinder, NoteStream
+    from mediparse.application.ports.corpus import NoteStream
+    from mediparse.application.ports.extraction import MentionFinder
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,
