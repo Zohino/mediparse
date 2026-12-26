@@ -193,3 +193,35 @@ rule pareto_table:
         code=code_fingerprint("workflow/scripts/pareto_table.py"),
     script:
         "../scripts/pareto_table.py"
+
+
+# Řádek bez obou úprav rozbor chyb nepoužívá.
+ERROR_ROWS = list(dict.fromkeys([*COMPARED_ROWS, *NORMALIZATION_ROWS[1:]]))
+
+
+rule error_analysis:
+    input:
+        predictions=expand(
+            rules.train_model.output.predictions, row=ERROR_ROWS, fold=FOLDS
+        ),
+        metrics=expand(rules.evaluate_model.output.metrics, row=ERROR_ROWS),
+        evaluations=expand(rules.evaluate_model.output.manifest, row=ERROR_ROWS),
+        cohort="<resources>/cohort.parquet",
+        terms="config/extraction_terms.json",
+        candidates="config/diagnosis_candidates.json",
+        lexicon="config/section_headers.json",
+        assertion="config/assertion_rules.json",
+    output:
+        mentions="<results>/experiment/classification_errors.parquet",
+        variants="<results>/experiment/variant_errors.parquet",
+        examples="<resources>/classification-errors.parquet",
+        manifest="<results>/experiment/classification_errors_manifest.json",
+    log:
+        "<logs>/experiment/error_analysis.log",
+    resources:
+        mem_mb=EVALUATION_MEMORY_MB,
+    params:
+        folds=FOLDS,
+        code=code_fingerprint("workflow/scripts/error_analysis.py"),
+    script:
+        "../scripts/error_analysis.py"

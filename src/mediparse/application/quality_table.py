@@ -29,10 +29,10 @@ if TYPE_CHECKING:
         ManifestSink,
     )
     from mediparse.application.predicted_rows import PredictedRow, PredictionFile
-    from mediparse.application.run_table import VerifiedRow
     from mediparse.domain.bootstrap import BootstrapPlan
     from mediparse.domain.identity import RowId, SubjectId
     from mediparse.domain.quality import QualityEstimate, QualityEstimates
+    from mediparse.domain.run_table import VerifiedRow
 
 logger = logging.getLogger(__name__)
 
