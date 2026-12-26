@@ -131,8 +131,10 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    predikce, netrénuje ani nevybírá model. Syntetické ověření:
 
    ```bash
-   pixi run --frozen snakemake --cores 4 build/smoketest/experiment/classification_errors.parquet build/smoketest/experiment/normalization_quality.parquet
+   ./smoketest.sh
    ```
+
+   Oba výstupy vzniknou v `build/smoketest/experiment/`.
 
    Reálný běh spouští jen uživatel mimo prostředí agentů z checkoutu, kde
    už jsou kohorta, predikce i veřejné evaluace. Po review spusť:
