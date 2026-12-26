@@ -1,4 +1,4 @@
-"""Vstupní bod párových intervalů kvality hlavních modelů."""
+"""Vstupní bod párových intervalů kvality řádků matice."""
 
 from __future__ import annotations
 
