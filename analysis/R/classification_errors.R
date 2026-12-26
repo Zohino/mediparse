@@ -43,7 +43,7 @@ classification_errors_table <- function(counts, row_ids, labels, outcome) {
   do.call(rbind, parts)
 }
 
-# Přepis zahrnuje varianty i opravy překlepů; rozdíl není čistým účinkem zkratek.
+# „s / bez“ znamená přepis variant včetně opravy překlepů; rozdíl není čistým účinkem zkratek.
 variant_errors_table <- function(variants, mentions, labels) {
   full <- variants[variants$row_id == "en-classical", ]
   without <- variants[variants$row_id == "en-classical-novariants", ]
@@ -58,10 +58,10 @@ variant_errors_table <- function(variants, mentions, labels) {
       Zprávy = number_text(sum(data$notes)),
       `S kódem (%)` = percent_text(sum(data$notes[data$outcome %in% c("tp", "fn")]), sum(data$notes)),
       `S kódem u tvrzených (%)` = percent_text(sum(all_affirmed$notes[all_affirmed$outcome %in% c("tp", "fn")]), sum(all_affirmed$notes)),
-      `FP s přepisem` = number_text(sum(data$notes[data$outcome == "fp"])),
-      `FP bez přepisu` = number_text(sum(reference$notes[reference$outcome == "fp"])),
-      `FN s přepisem` = number_text(sum(data$notes[data$outcome == "fn"])),
-      `FN bez přepisu` = number_text(sum(reference$notes[reference$outcome == "fn"])),
+      `FP s` = number_text(sum(data$notes[data$outcome == "fp"])),
+      `FP bez` = number_text(sum(reference$notes[reference$outcome == "fp"])),
+      `FN s` = number_text(sum(data$notes[data$outcome == "fn"])),
+      `FN bez` = number_text(sum(reference$notes[reference$outcome == "fn"])),
       check.names = FALSE
     )
   })
@@ -99,9 +99,9 @@ write_classification_errors_report <- function(experiment_dir, out_dir, candidat
       export_table(table, col.names = names(table), align = paste0("ll", strrep("r", ncol(table) - 2)),
                    code = if (name == "variant-errors") "Varianta" else character(),
                    label = name,
-                   widths = switch(name, `variant-errors` = c(15, 9, 8, 10, 14, 11, 11, 11, 11),
-                                   `false-positives` = c(14, 18, 5, 10, 15, 9, 10, 19),
-                                   c(17, 20, 6, 14, 17, 13, 13)),
+                   widths = switch(name, `variant-errors` = c(15, 18, 10, 11, 13, 8, 8, 9, 8),
+                                   `false-positives` = c(14, 18, 9, 10, 15, 9, 10, 15),
+                                   c(17, 20, 9, 14, 17, 10, 13)),
                    dir = out_dir, indent = FALSE)
     }
   })

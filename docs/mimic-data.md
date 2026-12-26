@@ -169,8 +169,9 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    kódů, nikoli meze skutečné přesnosti ani interval spolehlivosti.
    Nejsilnější zmínka má pořadí `affirmed`, `uncertain`, `hypothetical`,
    `family_history`, `negated`; `absent` znamená, že ji slovník nenašel.
-   Přepis zahrnuje varianty i opravy překlepů; rozdíl modelů není čistým
-   účinkem zkratek.
+   Hlavičky „FP s“, „FP bez“, „FN s“ a „FN bez“ v tabulce variant znamenají
+   model s přepisem variant včetně opravy překlepů a model bez tohoto přepisu;
+   rozdíl modelů není čistým účinkem zkratek.
 
    Soukromý `resources/mimic/classification-errors.parquet` nese jen FP a FN:
    `row_id`, `fold`, `note_id`, `diagnosis`, `outcome`, `mention`,

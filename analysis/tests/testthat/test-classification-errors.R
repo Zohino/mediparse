@@ -33,8 +33,8 @@ test_that("rozbor a normalizace zapíší šest výstupů se sidecary a buňkami
   rownames(pna) <- NULL
   expect_identical(pna, data.frame(
     Diagnóza = "Pneumonie", Varianta = "PNA", Zprávy = "2", `S kódem (%)` = "50,0",
-    `S kódem u tvrzených (%)` = "66,7", `FP s přepisem` = "1", `FP bez přepisu` = "0",
-    `FN s přepisem` = "1", `FN bez přepisu` = "1", check.names = FALSE
+    `S kódem u tvrzených (%)` = "66,7", `FP s` = "1", `FP bez` = "0",
+    `FN s` = "1", `FN bez` = "1", check.names = FALSE
   ))
   zero <- variant[variant$Zprávy == "0", ]
   expect_true(all(zero[["S kódem (%)"]] == "–"))
