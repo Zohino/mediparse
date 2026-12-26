@@ -37,12 +37,13 @@ if TYPE_CHECKING:
         ManifestSink,
     )
     from mediparse.application.predicted_rows import PredictedRow
+    from mediparse.application.run_table import VerifiedRow
     from mediparse.domain.classification_errors import (
         DiagnosisMentions,
         StrongestMention,
     )
     from mediparse.domain.identity import RowId
-    from mediparse.domain.run_table import VerifiedRow
+    from mediparse.domain.run_table import RunRecord
 
 logger = logging.getLogger(__name__)
 
@@ -50,18 +51,14 @@ logger = logging.getLogger(__name__)
 class MentionCountSink(Protocol):
     """Zápis počtů podle zmínky s ověřeným původem."""
 
-    def write(
-        self, counts: Sequence[MentionCount], rows: Sequence[VerifiedRow]
-    ) -> None:
+    def write(self, counts: Sequence[MentionCount]) -> None:
         """Zapíše veřejné agregáty v pořadí vstupů."""
 
 
 class VariantCountSink(Protocol):
     """Zápis počtů podle varianty s ověřeným původem."""
 
-    def write(
-        self, counts: Sequence[VariantCount], rows: Sequence[VerifiedRow]
-    ) -> None:
+    def write(self, counts: Sequence[VariantCount]) -> None:
         """Zapíše veřejné agregáty v pořadí vstupů."""
 
 
@@ -109,10 +106,9 @@ class ErrorAnalysis:
         errors = []
         for row, evaluated in zip(self.rows, verified, strict=True):
             row_id = evaluated.manifest.value.row_id
-            predictions = chain.from_iterable(
+            for prediction in chain.from_iterable(
                 known_predictions(file, evidence) for file in row.predictions
-            )
-            for prediction in predictions:
+            ):
                 labels, strongest, found_variants = evidence[prediction.note_id]
                 diagnosis = prediction.diagnosis
                 outcome = outcome_of(
@@ -140,36 +136,9 @@ class ErrorAnalysis:
                         )
                     )
             _ensure_metrics(evaluated, mentions)
-        self.mention_sink.write(
-            [
-                MentionCount(
-                    row.manifest.value.row_id,
-                    diagnosis,
-                    outcome,
-                    status,
-                    mentions[row.manifest.value.row_id, diagnosis, outcome, status],
-                )
-                for row, diagnosis, outcome, status in product(
-                    verified, Diagnosis, Outcome, (*AssertionStatus, None)
-                )
-            ],
-            verified,
-        )
-        self.variant_sink.write(
-            [
-                VariantCount(
-                    row.manifest.value.row_id,
-                    diagnosis,
-                    variant,
-                    outcome,
-                    variants[row.manifest.value.row_id, diagnosis, variant, outcome],
-                )
-                for row, (variant, diagnosis), outcome in product(
-                    verified, self.variants.items(), Outcome
-                )
-            ],
-            verified,
-        )
+        records = tuple(row.records[0] for row in verified)
+        self.mention_sink.write(_mention_counts(records, mentions))
+        self.variant_sink.write(_variant_counts(records, variants, self.variants))
         self.example_sink.write(errors)
         first = verified[0].manifest.value
         self.manifest.write(
@@ -227,3 +196,47 @@ def _ensure_metrics(row: VerifiedRow, counts: Counter[MentionKey]) -> None:
         ):
             msg = "Počty výsledků klasifikace neodpovídají ověřeným metrikám."
             raise InvalidInputError(msg)
+
+
+def _mention_counts(
+    records: Sequence[RunRecord], counts: Counter[MentionKey]
+) -> list[MentionCount]:
+    return [
+        MentionCount(
+            record.metrics.row_id,
+            diagnosis,
+            outcome,
+            status,
+            counts[record.metrics.row_id, diagnosis, outcome, status],
+            record.evaluation_manifest_sha256,
+            record.metrics_sha256,
+            record.dataset_sha256,
+            record.split_sha256,
+        )
+        for record, diagnosis, outcome, status in product(
+            records, Diagnosis, Outcome, (*AssertionStatus, None)
+        )
+    ]
+
+
+def _variant_counts(
+    records: Sequence[RunRecord],
+    counts: Counter[VariantKey],
+    variants: Mapping[str, Diagnosis],
+) -> list[VariantCount]:
+    return [
+        VariantCount(
+            record.metrics.row_id,
+            diagnosis,
+            variant,
+            outcome,
+            counts[record.metrics.row_id, diagnosis, variant, outcome],
+            record.evaluation_manifest_sha256,
+            record.metrics_sha256,
+            record.dataset_sha256,
+            record.split_sha256,
+        )
+        for record, (variant, diagnosis), outcome in product(
+            records, variants.items(), Outcome
+        )
+    ]

@@ -7,13 +7,14 @@ from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.run_table import RunRecord, VerifiedRow
+from mediparse.domain.run_table import RunRecord
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from mediparse.application.ports.experiment import MetricsSource
     from mediparse.application.ports.provenance import Artifact, LoadedInput
+    from mediparse.domain.digest import Loaded
     from mediparse.domain.run_manifest import EvaluationManifest
 
 
@@ -54,6 +55,14 @@ class RunTable:
         )
         self.sink.write(records)
         return records
+
+
+@dataclass(frozen=True)
+class VerifiedRow:
+    """Ověřený manifest evaluace a záznamy jeho řádku."""
+
+    manifest: Loaded[EvaluationManifest]
+    records: tuple[RunRecord, ...]
 
 
 def verified_rows(rows: Sequence[EvaluatedRow]) -> tuple[VerifiedRow, ...]:

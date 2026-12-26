@@ -113,6 +113,10 @@ class MentionCount:
     outcome: Outcome
     mention: AssertionStatus | None
     notes: int
+    evaluation_manifest_sha256: str
+    metrics_sha256: str
+    dataset_sha256: str
+    split_sha256: str
 
 
 @dataclass(frozen=True)
@@ -124,6 +128,10 @@ class VariantCount:
     variant: str
     outcome: Outcome
     notes: int
+    evaluation_manifest_sha256: str
+    metrics_sha256: str
+    dataset_sha256: str
+    split_sha256: str
 
 
 @dataclass(frozen=True)
