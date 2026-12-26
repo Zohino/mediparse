@@ -19,6 +19,7 @@ from mediparse.entrypoints import (
     assertion_evaluation,
     cohort,
     entity_extraction,
+    error_analysis,
     extraction_reference,
     mimic_parquet,
     model_evaluation,
@@ -265,6 +266,26 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             revision=fixed_revision,
             environ=environ,
         ),
+        "error_analysis": partial(
+            error_analysis.run,
+            paths=error_analysis.ErrorAnalysisPaths(
+                predictions=(predictions, root / "predictions-1.parquet"),
+                folds=2,
+                metrics=(root / "metrics.parquet",),
+                evaluations=(root / "evaluation_manifest.json",),
+                cohort=notes,
+                terms=REPOSITORY_EXTRACTION_TERMS,
+                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+                lexicon=REPOSITORY_SECTION_HEADERS,
+                assertion=REPOSITORY_ASSERTION_RULES,
+                mentions=root / "classification_errors.parquet",
+                variants=root / "variant_errors.parquet",
+                examples=root / "classification-errors.parquet",
+                manifest=root / "classification_errors.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
         "wall_power": partial(
             wall_power.run,
             paths=replace(
@@ -360,6 +381,7 @@ GUARD_CASES: Final = {
     ),
     "model_evaluation": _GuardCase(("predictions", "cohort", "split")),
     "quality_table": _GuardCase(("predictions", "cohort")),
+    "error_analysis": _GuardCase(("predictions", "cohort")),
     "model_inference": _GuardCase(("cohort", "lemmas", "model", "predictions")),
     "wall_power": _GuardCase(
         ("cohort", "lemmas", "model", "predictions"), native=False
@@ -426,6 +448,13 @@ def test_native_synthetic_pipeline_under_codex(
             assert steps[name]() is ExitCode.OK, name
             if name == "model_training":
                 _train_second_fold(steps[name])
+            if name == "error_analysis":
+                paths = steps[name].keywords["paths"]
+                manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
+                assert manifest["configs_sha256"] == {
+                    key: hashlib.sha256(getattr(paths, key).read_bytes()).hexdigest()
+                    for key in ("terms", "candidates", "lexicon", "assertion")
+                }
 
     (tmp_path / "synthetic.json").unlink()
     assert steps["split_materialization"]() is ExitCode.REFUSED

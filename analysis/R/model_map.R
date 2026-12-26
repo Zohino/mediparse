@@ -139,6 +139,15 @@ model_differences_figure <- function(quality, labels) {
     ggplot2::labs(x = "Δ F1 [95% interval]", y = NULL) + theme_thesis()
 }
 
+export_model_differences <- function(quality, labels, label, out_dir) {
+  table <- model_differences_table(quality)
+  export_table(table, col.names = names(table), align = "lrrrr", label = label,
+               widths = c(30, 20, 10, 20, 20), dir = out_dir, indent = FALSE)
+  export_figure(model_differences_figure(quality, labels),
+                height_cm = 2 + 6 * ceiling(length(unique(pair_keys(quality[!is.na(quality$baseline_row_id), ]))) / 2),
+                label = label, dir = out_dir)
+}
+
 ensure_model_map_lineage <- function(quality, pareto, folds, comparisons, experiment_dir) {
   tables <- list(quality, pareto, folds, comparisons)
   evaluations <- unlist(lapply(tables, ensure_runs_lineage, experiment_dir = experiment_dir), use.names = FALSE)
@@ -168,26 +177,22 @@ write_model_map_report <- function(experiment_dir, out_dir, candidates_path) {
   pareto <- pareto[is.na(pareto$ablation), ]
   folds <- folds[is.na(folds$ablation), ]
   manifest_path <- file.path(experiment_dir, "quality_manifest.json")
-  manifest <- jsonlite::fromJSON(manifest_path, simplifyVector = FALSE)
-  ensure_manifest_strings(manifest, "quality_sha256", manifest_path)
-  ensure_digest(paths[1], manifest$quality_sha256, "quality_sha256")
+  ensure_manifest_digest(manifest_path, "quality_sha256", paths[1])
   evaluations <- ensure_model_map_lineage(quality, pareto, folds, comparisons, experiment_dir)
   diagnoses <- unique(quality$diagnosis[!is.na(quality$diagnosis)])
   labels <- stats::setNames(diagnosis_labels(diagnoses, candidates_path), diagnoses)
   tables <- list(
     `model-map` = model_map_table(quality, pareto, folds),
     `quality-diagnoses` = quality_diagnoses_table(quality, pareto$row_id, labels),
-    `model-differences` = model_differences_table(quality),
     `incremental-cost` = pair_cost_table(quality, comparisons)
   )
   model_widths <- c(30, rep(70 / nrow(pareto), nrow(pareto)))
   widths <- list(
     `model-map` = model_widths,
     `quality-diagnoses` = model_widths,
-    `model-differences` = c(30, 20, 10, 20, 20),
     `incremental-cost` = c(30, 24, 13, 13, 10, 10)
   )
-  outputs <- file.path(out_dir, c(paste0(names(tables), ".tex"), "model-differences.pdf"))
+  outputs <- file.path(out_dir, c(paste0(names(tables), ".tex"), "model-differences.tex", "model-differences.pdf"))
   export_with_sidecars(outputs, c(paths, manifest_path), evaluations, function() {
     for (name in names(tables)) {
       table <- tables[[name]]
@@ -195,7 +200,6 @@ write_model_map_report <- function(experiment_dir, out_dir, candidates_path) {
                    label = name, widths = widths[[name]],
                    dir = out_dir, indent = FALSE)
     }
-    export_figure(model_differences_figure(quality, labels), height_cm = 2 + 6 * ceiling(length(unique(pair_keys(comparisons))) / 2),
-                  label = "model-differences", dir = out_dir)
+    export_model_differences(quality, labels, "model-differences", out_dir)
   })
 }

@@ -3,6 +3,8 @@ from pathlib import Path
 from mediparse.entrypoints.workflow_code import (
     code_fingerprint,
     compared_rows,
+    error_analysis_rows,
+    normalization_rows,
     experiment_runs,
     experiment_outputs,
     experiment_folds,
@@ -41,6 +43,7 @@ MATRIX = "config/matrix.json"
 SPLIT = "config/split.json"
 RUNS = experiment_runs(MATRIX)
 COMPARED_ROWS = compared_rows(MATRIX)
+NORMALIZATION_ROWS = normalization_rows(MATRIX)
 FOLDS = experiment_folds(SPLIT)
 EXPERIMENT_OUTPUTS = experiment_outputs()
 MAIN_ROW = next(iter(RUNS))
@@ -89,6 +92,8 @@ rule experiment:
         runs=rules.run_table.output,
         pareto=rules.pareto_table.output,
         quality=rules.quality_table.output,
+        errors=rules.error_analysis.output,
+        normalization=rules.normalization_quality.output,
         inference=expand(rules.infer_model.output.inference, row=RUNS, fold=FOLDS),
 
 

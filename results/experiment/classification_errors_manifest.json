@@ -1,0 +1,31 @@
+{
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
+  "configs_sha256": {
+    "terms": "ddc91d3f3e70135d6a300966a2f218903180f312927bbe71d51e0f4926464f43",
+    "candidates": "bba484ea704d8663c60f1dfaf0ee610bf943f880c4d445aa8d80fe567158b981",
+    "lexicon": "f8ce7abcb4ee18a31069d713600ed247bbe00a14b148b267fc3a13bc8cae958c",
+    "assertion": "3c3734ba81cc75ec3d88ac3578eed8488f317280d3696d58875663b47b0cd606"
+  },
+  "evaluation_manifests": {
+    "en-classical": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064",
+    "en-embeddings": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff",
+    "en-networks": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b",
+    "en-classical-novariants": "7b69f7cef1a7eb73c42bb665f0b52aa8a0eb75a0b26b5bac5edb1ee699471450"
+  },
+  "mentions_sha256": "f3afa24b7bb2501af1c656716ba0aaa834b670eac4b8d841518585b17267b8b8",
+  "variants_sha256": "7b8a82f3b335c9a64d2d4dc525790c3c41b1e282982c6f0761c19f2ce402ad8b",
+  "examples_sha256": "5b956f96485835e5766c20dbccc3014e26f424fd935c01e07d96e4834310896a",
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0",
+      "snakemake": "9.27.0"
+    },
+    "source": {
+      "commit": "af0b88c1f0cf7f3d36c7a9e9a59be1b16e257710",
+      "dirty": false
+    }
+  }
+}

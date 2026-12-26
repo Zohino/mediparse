@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from itertools import product
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import mediparse
 from mediparse.domain.language import Language
+from mediparse.domain.matrix import Ablation
 from mediparse.entrypoints.stage_paths import (
     experiment_row_paths,
     refinement_manifest_path,
@@ -189,3 +191,33 @@ def experiment_outputs() -> dict[str, str]:
             Path("<results>/experiment"), "{row}", "{fold}"
         ).items()
     }
+
+
+def normalization_rows(matrix: str) -> list[str]:
+    """Seřadí stupně s ablací variant od žádné po plnou normalizaci.
+
+    Returns:
+        Řádky NONORM, NOVARIANTS a hlavní řádek každého dotčeného stupně.
+    """
+    rows = load_matrix(Path(matrix)).rows
+    stages = [row.stage for row in rows if row.ablation is Ablation.NOVARIANTS]
+    by_axis = {(row.stage, row.ablation): row.id for row in rows}
+    return [
+        by_axis[stage, ablation]
+        for stage, ablation in product(
+            stages, (Ablation.NONORM, Ablation.NOVARIANTS, None)
+        )
+    ]
+
+
+def error_analysis_rows(matrix: str) -> list[str]:
+    """Vybere hlavní modely a ablace přepisu variant podle jejich deklarace.
+
+    Returns:
+        Hlavní řádky v pořadí matice, potom řádky NOVARIANTS.
+    """
+    return compared_rows(matrix) + [
+        row.id
+        for row in load_matrix(Path(matrix)).rows
+        if row.ablation is Ablation.NOVARIANTS
+    ]

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from math import isclose
 from typing import TYPE_CHECKING, Protocol
 
-from mediparse.application.run_table import verified_rows
+from mediparse.application.predicted_rows import known_predictions, verified_predictions
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.quality import (
@@ -17,20 +17,19 @@ from mediparse.domain.quality import (
     QualityRecord,
     compared_pairs,
 )
-from mediparse.domain.run_manifest import ensure_lineage
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.application.ports.corpus import NoteStream
-    from mediparse.application.ports.experiment import PredictionSource
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,
         LoadedInput,
         ManifestSink,
     )
-    from mediparse.application.run_table import EvaluatedRow, VerifiedRow
+    from mediparse.application.predicted_rows import PredictedRow, PredictionFile
+    from mediparse.application.run_table import VerifiedRow
     from mediparse.domain.bootstrap import BootstrapPlan
     from mediparse.domain.identity import RowId, SubjectId
     from mediparse.domain.quality import QualityEstimate, QualityEstimates
@@ -58,26 +57,10 @@ class QualitySink(Protocol):
 
 
 @dataclass(frozen=True)
-class PredictionFile:
-    """Predikce foldu a soubor k ověření jejich původu."""
-
-    source: PredictionSource
-    file: Artifact
-
-
-@dataclass(frozen=True)
-class QualityRow:
-    """Evaluace a predikce jednoho hlavního řádku matice."""
-
-    evaluated: EvaluatedRow
-    predictions: Sequence[PredictionFile]
-
-
-@dataclass(frozen=True)
 class QualityTable:
     """Ověření původu a párování před výpočtem intervalů."""
 
-    rows: Sequence[QualityRow]
+    rows: Sequence[PredictedRow]
     notes: NoteStream
     cohort_file: Artifact
     plan: LoadedInput[BootstrapPlan]
@@ -96,9 +79,7 @@ class QualityTable:
         Raises:
             InvalidInputError: Původ, párování nebo bodové F1 neodpovídají evaluaci.
         """
-        verified = verified_rows(tuple(row.evaluated for row in self.rows))
-        for row, evaluated in zip(self.rows, verified, strict=True):
-            _verify_predictions(row, evaluated, self.cohort_file)
+        verified = verified_predictions(self.rows, self.cohort_file)
         labels = {note.note_id: note.labels for note in self.notes.stream()}
         outcomes = {
             evaluated.manifest.value.row_id: _patient_outcomes(row.predictions, labels)
@@ -160,22 +141,6 @@ def _ensure_verified_f1(row: VerifiedRow, values: Sequence[QualityEstimate]) -> 
             raise InvalidInputError(msg)
 
 
-def _verify_predictions(
-    row: QualityRow, evaluated: VerifiedRow, cohort: Artifact
-) -> None:
-    manifest = evaluated.manifest.value
-    if len(row.predictions) != len(manifest.folds):
-        msg = "Počet souborů predikcí neodpovídá počtu foldů evaluace."
-        raise InvalidInputError(msg)
-    ensure_lineage(manifest, {"dataset_sha256": cohort.sha256()}, subject=cohort.source)
-    for prediction, fold in zip(row.predictions, manifest.folds, strict=True):
-        ensure_lineage(
-            fold,
-            {"predictions_sha256": prediction.file.sha256()},
-            subject=prediction.file.source,
-        )
-
-
 def _patient_outcomes(
     files: Sequence[PredictionFile], labels: Mapping[str, frozenset[Diagnosis]]
 ) -> dict[SubjectId, PatientOutcome]:
@@ -183,11 +148,7 @@ def _patient_outcomes(
     notes: dict[SubjectId, set[str]] = {}
     folds = {}
     for file in files:
-        predictions = file.source.read()
-        missing = sum(prediction.note_id not in labels for prediction in predictions)
-        if missing:
-            msg = f"Počet predikcí bez zprávy v kohortě: {missing}."
-            raise InvalidInputError(msg)
+        predictions = known_predictions(file, labels)
         for prediction in predictions:
             subject = prediction.subject_id
             if subject not in counts:

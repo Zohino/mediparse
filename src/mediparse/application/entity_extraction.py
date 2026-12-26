@@ -9,25 +9,18 @@ from typing import TYPE_CHECKING, Protocol
 from mediparse.domain.note_slots import COUNTED_STATUSES, SlotManifest
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping, Sequence
+    from collections.abc import Iterable, Iterator, Mapping
 
     from mediparse.application.ports.corpus import NoteTexts
+    from mediparse.application.ports.extraction import MentionFinder
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,
         ManifestSink,
     )
-    from mediparse.domain.mention_span import MentionSpan
     from mediparse.domain.note_slots import NoteSlot, SlotRules
 
 logger = logging.getLogger(__name__)
-
-
-class MentionFinder(Protocol):
-    """Hledání zmínek zaměnitelné mezi stupni extrakce."""
-
-    def mentions(self, text: str) -> Sequence[MentionSpan]:
-        """Vrátí úseky zmínek v původním textu."""
 
 
 class NoteSlotSink(Protocol):
