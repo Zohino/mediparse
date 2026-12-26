@@ -168,9 +168,7 @@ write_model_map_report <- function(experiment_dir, out_dir, candidates_path) {
   pareto <- pareto[is.na(pareto$ablation), ]
   folds <- folds[is.na(folds$ablation), ]
   manifest_path <- file.path(experiment_dir, "quality_manifest.json")
-  manifest <- jsonlite::fromJSON(manifest_path, simplifyVector = FALSE)
-  ensure_manifest_strings(manifest, "quality_sha256", manifest_path)
-  ensure_digest(paths[1], manifest$quality_sha256, "quality_sha256")
+  ensure_manifest_digest(manifest_path, "quality_sha256", paths[1])
   evaluations <- ensure_model_map_lineage(quality, pareto, folds, comparisons, experiment_dir)
   diagnoses <- unique(quality$diagnosis[!is.na(quality$diagnosis)])
   labels <- stats::setNames(diagnosis_labels(diagnoses, candidates_path), diagnoses)

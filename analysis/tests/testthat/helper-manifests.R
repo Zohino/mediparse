@@ -130,3 +130,74 @@ model_map_chain <- function(dir) {
   jsonlite::write_json(manifest, file.path(dir, "quality_manifest.json"), auto_unbox = TRUE)
   invisible(dir)
 }
+
+CLASSIFICATION_ERRORS_FIXTURE <- "../../../tests/fixtures/contracts/classification_errors.parquet"
+VARIANT_ERRORS_FIXTURE <- "../../../tests/fixtures/contracts/variant_errors.parquet"
+
+copy_evaluation_row <- function(dir, row_id) {
+  source <- file.path(dir, "en-classical")
+  destination <- file.path(dir, row_id)
+  dir.create(destination)
+  file.copy(list.files(source, full.names = TRUE), destination, recursive = TRUE)
+  metrics <- file.path(destination, "metrics.parquet")
+  changed <- write_contract_parquet(sprintf(
+    "SELECT * REPLACE ('%s' AS row_id) FROM read_parquet('%s')", row_id, metrics))
+  file.copy(changed, metrics, overwrite = TRUE)
+  unlink(changed)
+  evaluation_path <- file.path(destination, "evaluation_manifest.json")
+  evaluation <- jsonlite::fromJSON(evaluation_path, simplifyVector = FALSE)
+  evaluation$row_id <- row_id
+  evaluation$metrics_sha256 <- coreutils_sha256(metrics)
+  for (k in seq_along(evaluation$folds)) {
+    path <- file.path(destination, paste0("fold-", k - 1L), "run_manifest.json")
+    change_json(path, function(value) { value$row_id <- row_id; value })
+    evaluation$folds[[k]]$training_manifest_sha256 <- coreutils_sha256(path)
+  }
+  jsonlite::write_json(evaluation, evaluation_path, auto_unbox = TRUE)
+}
+
+classification_errors_chain <- function(dir) {
+  runs_chain(dir)
+  rows <- c("en-classical-nonorm", "en-classical-novariants", "en-classical")
+  for (row in rows[1:2]) copy_evaluation_row(dir, row)
+  lineage_query <- function(fixture, row, baseline = NULL, condition = "TRUE") {
+    evaluation <- jsonlite::fromJSON(file.path(dir, row, "evaluation_manifest.json"), simplifyVector = FALSE)
+    replacements <- c(
+      sprintf("'%s' AS row_id", row),
+      sprintf("'%s' AS evaluation_manifest_sha256", coreutils_sha256(file.path(dir, row, "evaluation_manifest.json"))),
+      sprintf("'%s' AS metrics_sha256", evaluation$metrics_sha256),
+      sprintf("'%s' AS dataset_sha256", evaluation$dataset_sha256),
+      sprintf("'%s' AS split_sha256", evaluation$split_sha256)
+    )
+    if (!is.null(baseline)) replacements <- c(replacements, sprintf("%s AS baseline_row_id", baseline))
+    sprintf("SELECT * REPLACE (%s) FROM read_parquet('%s') WHERE %s",
+            paste(replacements, collapse = ", "), fixture, condition)
+  }
+  quality_path <- file.path(dir, "quality.parquet")
+  write_contract_parquet(lineage_query(QUALITY_FIXTURE, "en-classical", "NULL::VARCHAR",
+                                     "row_id = 'smoketest' AND baseline_row_id IS NULL"), quality_path)
+  queries <- vapply(rows, function(row) {
+    lineage_query(quality_path, row, "NULL::VARCHAR")
+  }, character(1))
+  for (pair in list(c(rows[1], rows[2]), c(rows[1], rows[3]), c(rows[2], rows[3]))) {
+    queries <- c(queries, lineage_query(quality_path, pair[2], sprintf("'%s'", pair[1])))
+  }
+  write_contract_parquet(paste(queries, collapse = " UNION ALL "), file.path(dir, "normalization_quality.parquet"))
+  for (name in c("classification_errors", "variant_errors")) {
+    fixture <- if (name == "classification_errors") CLASSIFICATION_ERRORS_FIXTURE else VARIANT_ERRORS_FIXTURE
+    queries <- vapply(rows[2:3], function(row) {
+      lineage_query(fixture, row, condition = sprintf("row_id = '%s'", row))
+    }, character(1))
+    write_contract_parquet(paste(queries, collapse = " UNION ALL "), file.path(dir, paste0(name, ".parquet")))
+  }
+  manifest <- list(
+    mentions_sha256 = coreutils_sha256(file.path(dir, "classification_errors.parquet")),
+    variants_sha256 = coreutils_sha256(file.path(dir, "variant_errors.parquet"))
+  )
+  jsonlite::write_json(manifest, file.path(dir, "classification_errors_manifest.json"), auto_unbox = TRUE)
+  for (name in c("quality", "normalization_quality")) {
+    jsonlite::write_json(list(quality_sha256 = coreutils_sha256(file.path(dir, paste0(name, ".parquet")))),
+                         file.path(dir, paste0(name, "_manifest.json")), auto_unbox = TRUE)
+  }
+  invisible(dir)
+}
