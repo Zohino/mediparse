@@ -114,18 +114,33 @@ def test_counts_match_hand_table(gazetteer: Gazetteer, tmp_path: Path) -> None:
     assert manifest.examples_sha256 == step.example_file.sha256()
 
 
-@pytest.mark.parametrize("corruption", ["digest", "accuracy", "unknown"])
+@pytest.mark.parametrize(
+    "corruption",
+    ["digest", "accuracy", "test_notes", "test_positives", "recall", "unknown"],
+)
 def test_foreign_inputs_refused(gazetteer: Gazetteer, corruption: str) -> None:
     """Jiný původ, metriky a zpráva mimo kohortu zabrání všem zápisům."""
     step = error_step(gazetteer)
     row = step.rows[0]
-    if corruption == "accuracy":
-        metrics = tuple(
-            replace(m, decision=replace(m.decision, accuracy=0.5))
-            if m.diagnosis is Diagnosis.PNEUMONIA
-            else m
-            for m in row.evaluated.metrics.read()
+    if corruption in {"accuracy", "test_notes", "test_positives", "recall"}:
+        metrics = row.evaluated.metrics.read()
+        original = next(
+            metric for metric in metrics if metric.diagnosis is Diagnosis.PNEUMONIA
         )
+        if corruption in {"test_notes", "test_positives"}:
+            changed = replace(
+                original,
+                **{corruption: {"test_notes": 7, "test_positives": 2}[corruption]},
+            )
+        else:
+            changed = replace(
+                original,
+                decision=replace(
+                    original.decision,
+                    **{corruption: {"accuracy": 0.5, "recall": 0.0}[corruption]},
+                ),
+            )
+        metrics = tuple(changed if metric is original else metric for metric in metrics)
         row = replace(
             row,
             evaluated=replace(

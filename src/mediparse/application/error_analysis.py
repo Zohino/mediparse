@@ -24,6 +24,7 @@ from mediparse.domain.clinical_text import (
 )
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.mismatches import Mismatches, count_mismatches
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -213,12 +214,15 @@ def _ensure_metrics(row: VerifiedRow, counts: Counter[MentionKey]) -> None:
             totals[outcome] += counts[
                 metrics.row_id, metrics.diagnosis, outcome, status
             ]
-        tp, fp, fn, tn = (totals[outcome] for outcome in Outcome)
         if (
-            tp + fp + fn + tn != metrics.test_notes
-            or tp + fn != metrics.test_positives
-            or round((1 - metrics.decision.accuracy) * metrics.test_notes) != fp + fn
-            or round(metrics.decision.recall * metrics.test_positives) != tp
+            count_mismatches((metrics,))
+            != Mismatches(
+                sum(totals.values()),
+                totals[Outcome.FALSE_NEGATIVE],
+                totals[Outcome.FALSE_POSITIVE],
+            )
+            or totals[Outcome.TRUE_POSITIVE] + totals[Outcome.FALSE_NEGATIVE]
+            != metrics.test_positives
         ):
             msg = "Počty výsledků klasifikace neodpovídají ověřeným metrikám."
             raise InvalidInputError(msg)
