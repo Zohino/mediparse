@@ -115,10 +115,22 @@ def test_counts_match_hand_table(gazetteer: Gazetteer, tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "corruption",
-    ["digest", "accuracy", "test_notes", "test_positives", "recall", "unknown"],
+    ("corruption", "message"),
+    [
+        ("digest", "predictions_sha256"),
+        ("accuracy", "neodpovídají ověřeným metrikám"),
+        ("test_notes", "neodpovídají ověřeným metrikám"),
+        ("test_positives", "neodpovídají ověřeným metrikám"),
+        ("recall", "neodpovídají ověřeným metrikám"),
+        ("unknown", r"Počet predikcí bez zprávy v kohortě: 20\."),
+    ],
 )
-def test_foreign_inputs_refused(gazetteer: Gazetteer, corruption: str) -> None:
+def test_foreign_inputs_refused(
+    gazetteer: Gazetteer,
+    corruption: str,
+    message: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     """Jiný původ, metriky a zpráva mimo kohortu zabrání všem zápisům."""
     step = error_step(gazetteer)
     row = step.rows[0]
@@ -158,10 +170,10 @@ def test_foreign_inputs_refused(gazetteer: Gazetteer, corruption: str) -> None:
             file = replace(file, source=Mock(read=Mock(return_value=predictions)))
         row = replace(row, predictions=(file, *row.predictions[1:]))
     step = replace(step, rows=(row, *step.rows[1:]))
-    with pytest.raises(InvalidInputError) as error:
+    with pytest.raises(InvalidInputError, match=message) as error:
         step.run()
     assert "99-DS-1" not in str(error.value)
-    assert "note_id" not in str(error.value)
+    assert "99-DS-1" not in caplog.text
     if corruption == "digest":
         cast("Mock", step.notes).stream.assert_not_called()
     for sink in (

@@ -28,7 +28,9 @@ test_that("rozbor a normalizace zapíší šest výstupů se sidecary a buňkami
     `Nejistá (%)` = "25,0", `Tvrzená (%)` = "25,0", `Přesnost (dolní–horní)` = "0,200–0,600",
     check.names = FALSE
   ))
-  variant <- variant_errors_table(variants[variants$diagnosis == "pneumonia", ], mentions, labels)
+  diagnoses <- unique(mentions$diagnosis)
+  labels <- stats::setNames(diagnosis_labels(diagnoses, CANDIDATES_FIXTURE), diagnoses)
+  variant <- variant_errors_table(variants, mentions, labels)
   pna <- variant[variant$Varianta == "PNA", ]
   rownames(pna) <- NULL
   expect_identical(pna, data.frame(
@@ -37,6 +39,7 @@ test_that("rozbor a normalizace zapíší šest výstupů se sidecary a buňkami
     `FN s` = "1", `FN bez` = "1", check.names = FALSE
   ))
   zero <- variant[variant$Zprávy == "0", ]
+  expect_gt(nrow(zero), 0)
   expect_true(all(zero[["S kódem (%)"]] == "–"))
   out <- file.path(dir, "out")
   result <- c(write_classification_errors_report(dir, out, CANDIDATES_FIXTURE),
