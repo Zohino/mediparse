@@ -1,0 +1,30 @@
+{
+  "inputs": [
+    {
+      "path": "results/experiment/normalization_quality.parquet",
+      "sha256": "1639f4c2f3ffa7bb40a69dc757bfeb1c041984ff7c4af23801ff75df961fed69"
+    },
+    {
+      "path": "results/experiment/normalization_quality_manifest.json",
+      "sha256": "b5c5e309c0b3319b589a78f85c6ef712179fc5e79d7fbb93bcc2d3be4551ddc6"
+    },
+    {
+      "path": "config/diagnosis_candidates.json",
+      "sha256": "bba484ea704d8663c60f1dfaf0ee610bf943f880c4d445aa8d80fe567158b981"
+    }
+  ],
+  "evaluation_manifests": [
+    {
+      "path": "results/experiment/en-classical-nonorm/evaluation_manifest.json",
+      "sha256": "bf5af42badd43da576ec6ec02e17ef5329dc446d3683392396523cf48f7ad16a"
+    },
+    {
+      "path": "results/experiment/en-classical-novariants/evaluation_manifest.json",
+      "sha256": "7b69f7cef1a7eb73c42bb665f0b52aa8a0eb75a0b26b5bac5edb1ee699471450"
+    },
+    {
+      "path": "results/experiment/en-classical/evaluation_manifest.json",
+      "sha256": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064"
+    }
+  ]
+}

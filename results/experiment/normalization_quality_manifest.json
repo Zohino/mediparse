@@ -1,0 +1,29 @@
+{
+  "bootstrap": {
+    "resamples": 2000,
+    "confidence": 0.95,
+    "seed": 0
+  },
+  "bootstrap_sha256": "eebeb53afd3c88755995a85162d3d1bb6f0ef6ded8faf3d0034b6f6d3e8e5db4",
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
+  "evaluation_manifests": {
+    "en-classical-nonorm": "bf5af42badd43da576ec6ec02e17ef5329dc446d3683392396523cf48f7ad16a",
+    "en-classical-novariants": "7b69f7cef1a7eb73c42bb665f0b52aa8a0eb75a0b26b5bac5edb1ee699471450",
+    "en-classical": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064"
+  },
+  "quality_sha256": "1639f4c2f3ffa7bb40a69dc757bfeb1c041984ff7c4af23801ff75df961fed69",
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "numpy": "2.5.5",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0",
+      "snakemake": "9.27.0"
+    },
+    "source": {
+      "commit": "af0b88c1f0cf7f3d36c7a9e9a59be1b16e257710",
+      "dirty": false
+    }
+  }
+}
