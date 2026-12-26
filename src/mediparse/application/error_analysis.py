@@ -6,7 +6,7 @@ import logging
 from collections import Counter
 from dataclasses import dataclass
 from itertools import chain, product
-from typing import TYPE_CHECKING, Protocol
+from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 from mediparse.application.predicted_rows import known_predictions, verified_predictions
 from mediparse.domain.assertion import AssertionStatus
@@ -71,9 +71,22 @@ class MisclassificationSink(Protocol):
 
 type MentionKey = tuple[RowId, Diagnosis, Outcome, AssertionStatus | None]
 type VariantKey = tuple[RowId, Diagnosis, str, Outcome]
-type NoteEvidence = tuple[
-    frozenset[Diagnosis], dict[Diagnosis, StrongestMention], frozenset[str]
-]
+
+
+class NoteEvidence(NamedTuple):
+    """Doklady diagnóz zprávy bez uchování jejího textu."""
+
+    labels: frozenset[Diagnosis]
+    mentions: dict[Diagnosis, StrongestMention]
+    variants: frozenset[str]
+
+
+class RowCounts(NamedTuple):
+    """Rozklad jednoho řádku matice a jeho soukromé chyby."""
+
+    mentions: Counter[MentionKey]
+    variants: Counter[VariantKey]
+    errors: list[Misclassification]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -105,37 +118,10 @@ class ErrorAnalysis:
         variants: Counter[VariantKey] = Counter()
         errors = []
         for row, evaluated in zip(self.rows, verified, strict=True):
-            row_id = evaluated.manifest.value.row_id
-            for prediction in chain.from_iterable(
-                known_predictions(file, evidence) for file in row.predictions
-            ):
-                labels, strongest, found_variants = evidence[prediction.note_id]
-                diagnosis = prediction.diagnosis
-                outcome = outcome_of(
-                    coded=diagnosis in labels, predicted=prediction.predicted
-                )
-                mention = strongest.get(diagnosis)
-                mentions[
-                    row_id, diagnosis, outcome, mention.status if mention else None
-                ] += 1
-                variants.update(
-                    (row_id, diagnosis, variant, outcome)
-                    for variant in found_variants
-                    if self.variants[variant] == diagnosis
-                )
-                if outcome in {Outcome.FALSE_POSITIVE, Outcome.FALSE_NEGATIVE}:
-                    errors.append(
-                        Misclassification(
-                            row_id,
-                            prediction.fold,
-                            prediction.note_id,
-                            diagnosis,
-                            outcome,
-                            mention,
-                            prediction.score,
-                        )
-                    )
-            _ensure_metrics(evaluated, mentions)
+            counted = _count_row(row, evaluated, evidence, self.variants)
+            mentions.update(counted.mentions)
+            variants.update(counted.variants)
+            errors.extend(counted.errors)
         records = tuple(row.records[0] for row in verified)
         self.mention_sink.write(_mention_counts(records, mentions))
         self.variant_sink.write(_variant_counts(records, variants, self.variants))
@@ -155,12 +141,14 @@ class ErrorAnalysis:
                 environment=self.environment.capture(),
             )
         )
-        logger.info("Rozbor chyb: %d zpráv, %d chyb.", len(evidence), len(errors))
+        logger.info(
+            "Rozbor chyb: kohorta %d zpráv, %d chyb.", len(evidence), len(errors)
+        )
 
     def _note_evidence(self) -> dict[str, NoteEvidence]:
         evidence = {}
         for number, note in enumerate(self.notes.stream(), 1):
-            evidence[note.note_id] = (
+            evidence[note.note_id] = NoteEvidence(
                 note.labels,
                 self.mentions.strongest(
                     note.note_id, note.text, self.finder.mentions(note.text)
@@ -174,6 +162,47 @@ class ErrorAnalysis:
             if number % 50_000 == 0:
                 logger.info("Rozbor chyb: zpracováno %d zpráv.", number)
         return evidence
+
+
+def _count_row(
+    row: PredictedRow,
+    evaluated: VerifiedRow,
+    evidence: Mapping[str, NoteEvidence],
+    variants: Mapping[str, Diagnosis],
+) -> RowCounts:
+    row_id = evaluated.manifest.value.row_id
+    counts = RowCounts(Counter(), Counter(), [])
+    for prediction in chain.from_iterable(
+        known_predictions(file, evidence) for file in row.predictions
+    ):
+        note = evidence[prediction.note_id]
+        diagnosis = prediction.diagnosis
+        outcome = outcome_of(
+            coded=diagnosis in note.labels, predicted=prediction.predicted
+        )
+        mention = note.mentions.get(diagnosis)
+        counts.mentions[
+            row_id, diagnosis, outcome, mention.status if mention else None
+        ] += 1
+        counts.variants.update(
+            (row_id, diagnosis, variant, outcome)
+            for variant in note.variants
+            if variants[variant] == diagnosis
+        )
+        if outcome in {Outcome.FALSE_POSITIVE, Outcome.FALSE_NEGATIVE}:
+            counts.errors.append(
+                Misclassification(
+                    row_id,
+                    prediction.fold,
+                    prediction.note_id,
+                    diagnosis,
+                    outcome,
+                    mention,
+                    prediction.score,
+                )
+            )
+    _ensure_metrics(evaluated, counts.mentions)
+    return counts
 
 
 def _ensure_metrics(row: VerifiedRow, counts: Counter[MentionKey]) -> None:
