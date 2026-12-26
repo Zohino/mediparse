@@ -81,3 +81,35 @@ test_that("cizí otisk rozboru i normalizace zabrání exportu", {
     expect_false(dir.exists(out))
   }
 })
+
+test_that("neúplné množiny modelů zabrání tabulkám i při platných otiscích", {
+  for (missing in c("main", "novariants")) {
+    dir <- withr::local_tempdir()
+    classification_errors_chain(dir)
+    if (missing == "main") {
+      path <- file.path(dir, "quality.parquet")
+      row <- chain_runs(dir)
+      row <- row[row$row_id == "en-classical-strip", ][1, ]
+      query <- sprintf(
+        "SELECT * FROM read_parquet('%s') UNION ALL SELECT * REPLACE ('en-classical-strip' AS row_id, '%s' AS evaluation_manifest_sha256, '%s' AS metrics_sha256) FROM read_parquet('%s')",
+        path, row$evaluation_manifest_sha256, row$metrics_sha256, path)
+      manifest <- "quality_manifest.json"
+      field <- "quality_sha256"
+    } else {
+      path <- file.path(dir, "variant_errors.parquet")
+      query <- sprintf("SELECT * FROM read_parquet('%s') WHERE row_id <> 'en-classical-novariants'", path)
+      manifest <- "classification_errors_manifest.json"
+      field <- "variants_sha256"
+    }
+    changed <- write_contract_parquet(query)
+    withr::defer(unlink(changed))
+    file.copy(changed, path, overwrite = TRUE)
+    change_json(file.path(dir, manifest), function(value) {
+      value[[field]] <- coreutils_sha256(path)
+      value
+    })
+    out <- file.path(dir, "out")
+    expect_error(write_classification_errors_report(dir, out, CANDIDATES_FIXTURE), "row_id")
+    expect_false(dir.exists(out))
+  }
+})

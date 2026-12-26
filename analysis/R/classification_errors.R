@@ -80,6 +80,10 @@ write_classification_errors_report <- function(experiment_dir, out_dir, candidat
   evaluations <- unique(unlist(lapply(list(mentions, variants, quality), ensure_runs_lineage,
                                       experiment_dir = experiment_dir), use.names = FALSE))
   row_ids <- unique(quality$row_id[is.na(quality$baseline_row_id)])
+  if (!all(row_ids %in% mentions$row_id) || !"en-classical" %in% mentions$row_id ||
+      !all(c("en-classical", "en-classical-novariants") %in% variants$row_id)) {
+    stop("Tabulky rozboru chyb nemají všechny potřebné row_id.")
+  }
   diagnoses <- unique(mentions$diagnosis)
   labels <- stats::setNames(diagnosis_labels(diagnoses, candidates_path), diagnoses)
   tables <- list(
