@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
 from mediparse.domain.extraction_entity import normalized_name
 from mediparse.domain.extraction_scope import NonemptyString
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_sections import section_at
 from mediparse.domain.note_text import alternation
 from mediparse.domain.term_spelling import canonical_spelling, spelling_pattern
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
 
     from mediparse.domain.mention_span import MentionSpan
     from mediparse.domain.note_sections import SectionSpan
+    from mediparse.domain.section_headers import SectionLexicon
 
 
 class AssertionStatus(StrEnum):
@@ -290,3 +292,14 @@ def _cue_roles(
     for status, phrases in cues:
         roles.update(dict.fromkeys(map(canonical_spelling, phrases), status))
     return roles
+
+
+def ensure_family_sections(rules: AssertionRules, lexicon: SectionLexicon) -> None:
+    """Ověří, že rodinné oddíly patří do lexikonu.
+
+    Raises:
+        InvalidInputError: Rodinný oddíl není ve slovníku.
+    """
+    if missing := set(rules.family_sections) - lexicon.sections.keys():
+        msg = f"Rodinné oddíly jsou mimo lexikon: {', '.join(sorted(missing))}."
+        raise InvalidInputError(msg)

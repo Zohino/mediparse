@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING, Final, NamedTuple
 
 from pydantic import BaseModel, ConfigDict
 
-from mediparse.domain.assertion import AssertionClassifier, AssertionStatus
+from mediparse.domain.assertion import (
+    AssertionClassifier,
+    AssertionStatus,
+    ensure_family_sections,
+)
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
 from mediparse.domain.extraction_entity import Entity, entity_names
@@ -54,12 +58,7 @@ class SlotRules:
         Raises:
             InvalidInputError: Vybraná entita nebo rodinný oddíl není ve slovníku.
         """
-        if (
-            missing := set(self.assertion.family_sections)
-            - self.lexicon.sections.keys()
-        ):
-            msg = f"Rodinné oddíly jsou mimo lexikon: {', '.join(sorted(missing))}."
-            raise InvalidInputError(msg)
+        ensure_family_sections(self.assertion, self.lexicon)
         if unknown := self._selected - self.gazetteer.entities:
             msg = f"Vybrané entity jsou mimo slovník: {entity_names(unknown)}."
             raise InvalidInputError(msg)

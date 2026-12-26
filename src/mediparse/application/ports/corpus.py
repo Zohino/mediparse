@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.icd import RawCode
     from mediparse.domain.input_note import InputNote
+    from mediparse.domain.mention_span import MentionSpan
 
 
 class NoteTexts(Protocol):
@@ -74,3 +75,10 @@ class Lemmatizer(Protocol):
 
     def lemmatize(self, text: str) -> str:
         """Vrátí text zprávy s lemmaty místo povrchových tvarů."""
+
+
+class MentionFinder(Protocol):
+    """Hledání zmínek zaměnitelné mezi stupni extrakce."""
+
+    def mentions(self, text: str) -> Sequence[MentionSpan]:
+        """Vrátí úseky zmínek v původním textu."""
