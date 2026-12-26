@@ -196,7 +196,7 @@ rule pareto_table:
 
 
 # Řádek bez obou úprav rozbor chyb nepoužívá.
-ERROR_ROWS = list(dict.fromkeys([*COMPARED_ROWS, *NORMALIZATION_ROWS[1:]]))
+ERROR_ROWS = error_analysis_rows(MATRIX)
 
 
 rule error_analysis:

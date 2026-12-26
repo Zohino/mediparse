@@ -208,3 +208,16 @@ def normalization_rows(matrix: str) -> list[str]:
             stages, (Ablation.NONORM, Ablation.NOVARIANTS, None)
         )
     ]
+
+
+def error_analysis_rows(matrix: str) -> list[str]:
+    """Vybere hlavní modely a ablace přepisu variant podle jejich deklarace.
+
+    Returns:
+        Hlavní řádky v pořadí matice, potom řádky NOVARIANTS.
+    """
+    return compared_rows(matrix) + [
+        row.id
+        for row in load_matrix(Path(matrix)).rows
+        if row.ablation is Ablation.NOVARIANTS
+    ]

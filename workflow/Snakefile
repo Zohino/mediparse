@@ -3,6 +3,7 @@ from pathlib import Path
 from mediparse.entrypoints.workflow_code import (
     code_fingerprint,
     compared_rows,
+    error_analysis_rows,
     normalization_rows,
     experiment_runs,
     experiment_outputs,
