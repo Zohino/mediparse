@@ -10,19 +10,39 @@ from unittest.mock import Mock
 from mediparse.application.error_analysis import ErrorAnalysis
 from mediparse.application.predicted_rows import PredictedRow, PredictionFile
 from mediparse.application.run_table import EvaluatedRow
+from mediparse.domain.classification_errors import DiagnosisMentions
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.evaluation import Prediction
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.language import Language
 from mediparse.domain.run_manifest import EvaluatedFold
+from mediparse.infrastructure.assertion_rules_file import load_assertion_rules
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_variants
 from tests.manifest_support import METRIC_ROWS, evaluation_manifest
-from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES, FixedArtifact, FixedInput
-from tests.test_classification_errors import diagnosis_mentions
+from tests.section_support import REPOSITORY_LEXICON
+from tests.support import (
+    REPOSITORY_ASSERTION_RULES,
+    REPOSITORY_DIAGNOSIS_CANDIDATES,
+    FixedArtifact,
+    FixedInput,
+)
 
 if TYPE_CHECKING:
     from mediparse.domain.gazetteer import Gazetteer
+
+
+def diagnosis_mentions(gazetteer: Gazetteer) -> DiagnosisMentions:
+    """Složí pravidla z reálných configů.
+
+    Returns:
+        Pravidla pro konstruované texty.
+    """
+    return DiagnosisMentions(
+        gazetteer=gazetteer,
+        lexicon=REPOSITORY_LEXICON,
+        assertion=load_assertion_rules(REPOSITORY_ASSERTION_RULES),
+    )
 
 
 def error_step(gazetteer: Gazetteer) -> ErrorAnalysis:

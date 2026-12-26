@@ -7,29 +7,14 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from mediparse.domain.classification_errors import DiagnosisMentions, outcome_of
+from mediparse.domain.classification_errors import outcome_of
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.infrastructure.assertion_rules_file import load_assertion_rules
+from tests.error_analysis_support import diagnosis_mentions
 from tests.note_slots_support import TEXT
-from tests.section_support import REPOSITORY_LEXICON
-from tests.support import REPOSITORY_ASSERTION_RULES
 
 if TYPE_CHECKING:
     from mediparse.domain.gazetteer import Gazetteer
-
-
-def diagnosis_mentions(gazetteer: Gazetteer) -> DiagnosisMentions:
-    """Složí pravidla z reálných configů.
-
-    Returns:
-        Pravidla pro konstruované texty.
-    """
-    return DiagnosisMentions(
-        gazetteer=gazetteer,
-        lexicon=REPOSITORY_LEXICON,
-        assertion=load_assertion_rules(REPOSITORY_ASSERTION_RULES),
-    )
 
 
 @pytest.mark.parametrize(
