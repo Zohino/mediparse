@@ -28,7 +28,7 @@ class PredictionFile:
 
 @dataclass(frozen=True)
 class PredictedRow:
-    """Evaluace a predikce jednoho hlavního řádku matice."""
+    """Evaluace a predikce jednoho řádku matice."""
 
     evaluated: EvaluatedRow
     predictions: Sequence[PredictionFile]

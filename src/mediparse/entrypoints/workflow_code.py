@@ -201,8 +201,9 @@ def normalization_rows(matrix: str) -> list[str]:
     """
     rows = load_matrix(Path(matrix)).rows
     stages = [row.stage for row in rows if row.ablation is Ablation.NOVARIANTS]
+    by_axis = {(row.stage, row.ablation): row.id for row in rows}
     return [
-        next(row.id for row in rows if row.stage == stage and row.ablation is ablation)
+        by_axis[stage, ablation]
         for stage, ablation in product(
             stages, (Ablation.NONORM, Ablation.NOVARIANTS, None)
         )

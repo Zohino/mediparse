@@ -28,22 +28,21 @@ def predicted_rows(
     Returns:
         Evaluace s příslušnými soubory predikcí.
     """
-    return tuple(
-        PredictedRow(
-            EvaluatedRow(
-                LoadedFile(evaluation, load_evaluation_manifest),
-                ParquetMetricsTable(metrics),
-                FileArtifact(metrics),
-            ),
-            tuple(
-                PredictionFile(ParquetPredictionTable(path), FileArtifact(path))
-                for path in predictions
-            ),
+    rows = []
+    for metric_path, evaluation_path, prediction_paths in zip(
+        metrics, evaluations, batched(predictions, folds, strict=True), strict=True
+    ):
+        rows.append(
+            PredictedRow(
+                EvaluatedRow(
+                    LoadedFile(evaluation_path, load_evaluation_manifest),
+                    ParquetMetricsTable(metric_path),
+                    FileArtifact(metric_path),
+                ),
+                tuple(
+                    PredictionFile(ParquetPredictionTable(path), FileArtifact(path))
+                    for path in prediction_paths
+                ),
+            )
         )
-        for metrics, evaluation, predictions in zip(
-            metrics,
-            evaluations,
-            batched(predictions, folds, strict=True),
-            strict=True,
-        )
-    )
+    return tuple(rows)

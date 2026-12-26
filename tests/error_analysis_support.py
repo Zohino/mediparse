@@ -98,6 +98,15 @@ def error_step(gazetteer: Gazetteer) -> ErrorAnalysis:
             )
             for (index, note), diagnosis in product(enumerate(notes), Diagnosis)
         )
+        files = []
+        for fold in manifest.folds:
+            fold_predictions = tuple(p for p in predictions if p.fold == fold.fold)
+            files.append(
+                PredictionFile(
+                    Mock(read=Mock(return_value=fold_predictions)),
+                    FixedArtifact(digest=fold.predictions_sha256),
+                )
+            )
         rows.append(
             PredictedRow(
                 EvaluatedRow(
@@ -105,19 +114,7 @@ def error_step(gazetteer: Gazetteer) -> ErrorAnalysis:
                     Mock(read=Mock(return_value=metrics)),
                     FixedArtifact(digest=manifest.metrics_sha256),
                 ),
-                tuple(
-                    PredictionFile(
-                        Mock(
-                            read=Mock(
-                                return_value=tuple(
-                                    p for p in predictions if p.fold == fold.fold
-                                )
-                            )
-                        ),
-                        FixedArtifact(digest=fold.predictions_sha256),
-                    )
-                    for fold in manifest.folds
-                ),
+                files,
             )
         )
     manifest = rows[0].evaluated.manifest.read().value

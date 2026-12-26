@@ -208,13 +208,11 @@ class ErrorAnalysis:
 def _ensure_metrics(row: VerifiedRow, counts: Counter[MentionKey]) -> None:
     for record in row.records:
         metrics = record.metrics
-        totals = {
-            outcome: sum(
-                counts[metrics.row_id, metrics.diagnosis, outcome, status]
-                for status in (*AssertionStatus, None)
-            )
-            for outcome in Outcome
-        }
+        totals: Counter[Outcome] = Counter()
+        for outcome, status in product(Outcome, (*AssertionStatus, None)):
+            totals[outcome] += counts[
+                metrics.row_id, metrics.diagnosis, outcome, status
+            ]
         tp, fp, fn, tn = (totals[outcome] for outcome in Outcome)
         if (
             tp + fp + fn + tn != metrics.test_notes
