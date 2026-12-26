@@ -145,9 +145,8 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    ```
 
    Očekávaný konec výpočtu je `2 of 2 steps (100%) done`; průběh rozboru je
-   v `logs/experiment/error_analysis.log`. Omezení pravidel dovolí využít
-   existující evaluace, přestože přesun ověření predikcí změnil otisk kódu
-   jejich konzumentů.
+   v `logs/experiment/error_analysis.log`. Volba `--allowed-rules` zabrání
+   přepočtu starších kroků.
 
    Veřejné soubory v `results/experiment/`:
 
