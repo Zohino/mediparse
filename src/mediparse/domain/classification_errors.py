@@ -85,6 +85,7 @@ class DiagnosisMentions:
             text, mentions, section_spans(note_id, text, self.lexicon)
         )
         strongest = {}
+        # Později deklarovaný stav je silnější doklad; jeho změna ovlivní horní mez přesnosti.
         priority = tuple(AssertionStatus)
         for mention, status in zip(mentions, statuses, strict=True):
             for entity in self.gazetteer.entities_of(text[mention.start : mention.end]):
@@ -95,12 +96,11 @@ class DiagnosisMentions:
                     continue
                 diagnosis = Diagnosis(entity.key)
                 candidate = StrongestMention(status, mention.start)
-                previous = strongest.get(diagnosis)
-                if previous is None or (priority.index(status), -mention.start) > (
-                    priority.index(previous.status),
-                    -previous.start,
-                ):
-                    strongest[diagnosis] = candidate
+                strongest[diagnosis] = max(
+                    candidate,
+                    strongest.get(diagnosis, candidate),
+                    key=lambda item: (priority.index(item.status), -item.start),
+                )
         return strongest
 
 
