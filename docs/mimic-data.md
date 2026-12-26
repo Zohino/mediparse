@@ -127,6 +127,74 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Zpráva bez entity nemá řádek. Veřejný `results/entity_extraction/rules.json`
    nese počty zpráv a entit včetně nul, otisky vstupů a tabulky a prostředí běhu.
 
+9. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
+   predikce, netrénuje ani nevybírá model. Syntetické ověření:
+
+   ```bash
+   pixi run --frozen snakemake --cores 4 build/smoketest/experiment/classification_errors.parquet build/smoketest/experiment/normalization_quality.parquet
+   ```
+
+   Reálný běh spouští jen uživatel mimo prostředí agentů z checkoutu, kde
+   už jsou kohorta, predikce i veřejné evaluace. Po review spusť:
+
+   ```bash
+   systemd-run --user --scope -p MemoryMax=16G -p MemorySwapMax=0 /usr/bin/time -v -o /tmp/s84.time \
+     pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules error_analysis normalization_quality -- \
+     results/experiment/classification_errors.parquet results/experiment/normalization_quality.parquet
+   pixi run --frozen analysis-metrics results/experiment results/analysis
+   ```
+
+   Očekávaný konec výpočtu je `2 of 2 steps (100%) done`; průběh rozboru je
+   v `logs/experiment/error_analysis.log`. Omezení pravidel dovolí využít
+   existující evaluace, přestože přesun ověření predikcí změnil otisk kódu
+   jejich konzumentů.
+
+   Veřejné soubory v `results/experiment/`:
+
+   - `classification_errors.parquet`: počty pro řádek, diagnózu, výsledek
+     (`tp`, `fp`, `fn`, `tn`) a nejsilnější stav zmínky, včetně nul;
+   - `variant_errors.parquet`: počty podle variant názvů z configu a výsledku,
+     každá varianta se počítá nejvýš jednou na zprávu;
+   - `classification_errors_manifest.json`: otisky kohorty, splitu, čtyř
+     configů, evaluací a všech tří výstupů, prostředí běhu;
+   - `normalization_quality.parquet` a `normalization_quality_manifest.json`:
+     stávající odhady kvality a párových rozdílů s 95% intervaly, samostatně
+     pro `en-classical-nonorm`, `en-classical-novariants` a `en-classical`.
+
+   `results/analysis/` obsahuje `false-positives.tex`, `false-negatives.tex`,
+   `true-positives.tex`, `variant-errors.tex`, `normalization-effect.tex`
+   a `normalization-effect.pdf`, každý s původem v `.meta.json`.
+   Dolní přesnost je `tp / (tp + fp)`, horní
+   `(tp + fp_affirmed + fp_uncertain) / (tp + fp)`. Jde o scénář chybějících
+   kódů, nikoli meze skutečné přesnosti ani interval spolehlivosti.
+   Nejsilnější zmínka má pořadí `affirmed`, `uncertain`, `hypothetical`,
+   `family_history`, `negated`; `absent` znamená, že ji slovník nenašel.
+   Přepis zahrnuje varianty i opravy překlepů; rozdíl modelů není čistým
+   účinkem zkratek.
+
+   Soukromý `resources/mimic/classification-errors.parquet` nese jen FP a FN:
+   `row_id`, `fold`, `note_id`, `diagnosis`, `outcome`, `mention`,
+   `mention_start` (pozice od nuly, NULL bez zmínky) a `score`. Text neobsahuje
+   a nepatří do commitu. Krátké ukázky vybere uživatel v terminálu mimo
+   agenty; kategorie jsou automatické, nejde o ruční anotaci. Z hlavního
+   checkoutu lze získat pevný výběr podle hashe, bez hledání vhodných příkladů:
+
+   ```bash
+   pixi run --frozen mediparse-data-access-check && pixi run --frozen python -c "
+   import duckdb
+   for row in duckdb.sql('''
+   SELECT e.diagnosis, e.outcome, e.mention, round(e.score, 3),
+          substr(c.text, greatest(1, coalesce(e.mention_start, 0) - 200), 500)
+   FROM 'resources/mimic/classification-errors.parquet' e
+   JOIN 'resources/mimic/cohort.parquet' c USING (note_id)
+   WHERE e.row_id = 'en-classical' AND e.outcome = 'fp' AND e.mention = 'affirmed'
+   QUALIFY row_number() OVER (PARTITION BY e.diagnosis ORDER BY hash(e.note_id)) <= 5
+   ''').fetchall(): print(*row, sep='\n', end='\n----\n')"
+   ```
+
+   Podle potřeby změň `fp` na `fn` a stav zmínky. Bez nalezené zmínky dotaz
+   ukáže začátek zprávy. Vybrané úryvky patří pouze do `thesis/excerpts/`.
+
 Validace selže, pokud otisk CSV nesouhlasí s configem, tabulka nejde rozbalit, nemá hlavičku ani záznam nebo
 končí neuzavřeným polem v uvozovkách. Takhle vypadá useknutý gzip nebo rozbitý
 CSV. Počet záznamů se nepočítá z fyzických řádků, protože text zpráv má
@@ -153,7 +221,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, měření asertace, splitu, tréninku, evaluace a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, měření asertace, splitu, tréninku, evaluace, inference a rozboru chyb odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných
