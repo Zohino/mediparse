@@ -130,7 +130,6 @@ def run(
             paths.reference,
             paths.discharge,
             paths.diagnoses,
-            load_extraction_categories(paths.categories, lexicon).verified,
         ),
         summary=ParquetExtractionSummary(paths.summary),
         entities=ParquetExtractionEntities(paths.entities),

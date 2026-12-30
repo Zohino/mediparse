@@ -28,9 +28,8 @@ class DuckDbExtractedPairs:
     reference: Path
     discharge: Path
     diagnoses: Path
-    verified: Mapping[EntityClass, str]
 
-    def read(self) -> list[PairCount]:
+    def read(self, verified: Mapping[EntityClass, str]) -> list[PairCount]:
         """Spojí dvojice po kategoriích a ven předá jen součty.
 
         Returns:
@@ -62,7 +61,7 @@ class DuckDbExtractedPairs:
                 "CREATE TEMP TABLE verified (entity_class VARCHAR, category VARCHAR)"
             )
             con.executemany(
-                "INSERT INTO verified VALUES (?, ?)", list(self.verified.items())
+                "INSERT INTO verified VALUES (?, ?)", list(verified.items())
             )
             rows = con.execute(f"""
                 WITH findings AS (

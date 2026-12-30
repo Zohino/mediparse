@@ -36,7 +36,11 @@ if TYPE_CHECKING:
         PairCount,
     )
     from mediparse.domain.extraction_reference import ReferenceManifest
-    from mediparse.domain.extraction_scope import EntitySelection, ExtractionCategories
+    from mediparse.domain.extraction_scope import (
+        EntityClass,
+        EntitySelection,
+        ExtractionCategories,
+    )
     from mediparse.domain.note_slots import SlotManifest
 
 logger = logging.getLogger(__name__)
@@ -45,7 +49,7 @@ logger = logging.getLogger(__name__)
 class ExtractedPairs(Protocol):
     """Agregované dvojice všech cest a reference."""
 
-    def read(self) -> Sequence[PairCount]:
+    def read(self, verified: Mapping[EntityClass, str]) -> Sequence[PairCount]:
         """Vrátí pouze součty bez identifikátorů zpráv."""
 
 
@@ -154,7 +158,7 @@ class ExtractionEvaluationRun:
                 {"sha256": digest},
                 subject=f"Zdroj {name} neodpovídá referenci",
             )
-        pairs = self.pairs.read()
+        pairs = self.pairs.read(categories.value.verified)
         _ensure_counts(pairs, manifests, reference)
         selected = selected_entities(selection.value)
         entities = entity_agreements(

@@ -61,13 +61,12 @@ def test_pairs_of_constructed_tables(tmp_path: Path) -> None:
         pa.table({"hadm_id": [1, 1, 2, 2, 3], "icd_version": [9, 9, 9, 10, 10]}),
         diagnoses,
     )
-    reader = DuckDbExtractedPairs(
-        slots, reference, discharge, diagnoses, repository_categories().verified
-    )
+    reader = DuckDbExtractedPairs(slots, reference, discharge, diagnoses)
+    verified = repository_categories().verified
     both = frozenset(slots)
     rules = frozenset({"rules"})
     empty = frozenset()
-    assert set(reader.read()) == {
+    assert set(reader.read(verified)) == {
         PairCount("diagnoses", COPD, CodingEra.ICD9, both, rules, coded=True, pairs=1),
         PairCount(
             "diagnoses", diabetes, CodingEra.ICD9, rules, empty, coded=False, pairs=1
@@ -92,7 +91,7 @@ def test_pairs_of_constructed_tables(tmp_path: Path) -> None:
         ),
         reference,
     )
-    assert set(reader.read()) == {
+    assert set(reader.read(verified)) == {
         PairCount(
             "allergies", drug, CodingEra.ICD9, rules, rules, coded=False, pairs=1
         ),
