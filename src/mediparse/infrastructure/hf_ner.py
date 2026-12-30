@@ -14,6 +14,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
 
     from mediparse.domain.model_mentions import NerModel
+    from mediparse.domain.representation import Device
 
 
 class SentenceSplitter(Protocol):
@@ -64,13 +65,15 @@ class TransformerTagger:
             return [tuple(sorted(mentions)) for mentions in result]
 
 
-def load_transformer(model: NerModel, sentences: SentenceSplitter) -> TransformerTagger:
+def load_transformer(
+    model: NerModel, sentences: SentenceSplitter, *, device: Device, sentence_batch: int
+) -> TransformerTagger:
     """Načte model a tokenizér z jednoho snapshotu ve float32.
 
     Returns:
         Klasifikátor s hotovým skládáním úseků a dělením dlouhých vět.
     """
-    require_device("cuda")
+    require_device(device)
     import torch
     from transformers import pipeline
 
@@ -83,10 +86,8 @@ def load_transformer(model: NerModel, sentences: SentenceSplitter) -> Transforme
                 tokenizer=directory,
                 aggregation_strategy="first",
                 stride=64,
-                # Dávka se doplňuje na nejdelší větu, i výčet bez teček;
-                # dva procesy sdílejí 6 GB karty, proto omezujeme výplň.
-                batch_size=128,
-                device=0,
+                batch_size=sentence_batch,
+                device=device,
                 dtype=torch.float32,
             ),
             sentences,
