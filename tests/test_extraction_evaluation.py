@@ -27,7 +27,6 @@ from tests.extraction_evaluation_support import (
     COPD,
     METHODS,
     PAIRS,
-    SEPSIS,
     evaluation_tables,
 )
 from tests.text_table_gap_support import repository_categories
@@ -41,7 +40,7 @@ def test_agreement_matches_hand_table() -> None:
     entities = entity_agreements(
         PAIRS,
         METHODS,
-        [COPD, SEPSIS, Entity(EntityClass.SYMPTOMS, "R05")],
+        [Entity(EntityClass.SYMPTOMS, "R05")],
         categories,
         {COPD},
     )

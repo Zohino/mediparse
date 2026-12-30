@@ -1,4 +1,4 @@
-"""Shoda extrakčních cest s tabulkami a jejich společné nálezy."""
+"""Soulad extrakčních cest s tabulkami a jejich společné nálezy."""
 
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ class Agreement:
 
 @dataclass(frozen=True)
 class EntityAgreement:
-    """Shoda jedné entity pro cestu, stavy a období."""
+    """Soulad jedné entity pro cestu, stavy a období."""
 
     method: str
     statuses: StatusScope
@@ -157,6 +157,9 @@ def entity_agreements(
             values[0] += pair.pairs * found
             values[1] += pair.pairs * pair.coded
             values[2] += pair.pairs * (found and pair.coded)
+    candidates = set(candidates) | {
+        pair.entity for pair in pairs if pair.category in verified
+    }
     result = []
     for method, statuses, era, entity in product(
         methods,

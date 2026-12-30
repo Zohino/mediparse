@@ -21,7 +21,7 @@ def ensure_extraction_lineage(
     reference_sha256: str,
     configs: Mapping[str, str],
 ) -> None:
-    """Odmítne vstupy bez společného původu a shodných otisků."""
+    """Odmítne vstupy bez společného původu a odpovídajících otisků."""
     ensure_lineage(
         slots,
         {

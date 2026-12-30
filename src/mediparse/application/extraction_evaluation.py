@@ -57,7 +57,7 @@ class SummarySink(Protocol):
 
 
 class EntitiesSink(Protocol):
-    """Zápis shody jednotlivých entit s otiskem výstupu."""
+    """Zápis souladu jednotlivých entit s otiskem výstupu."""
 
     def write(self, rows: Sequence[EntityAgreement]) -> str:
         """Zapíše entity a vrátí SHA-256 souboru."""
