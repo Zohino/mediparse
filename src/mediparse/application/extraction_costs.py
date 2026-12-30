@@ -176,25 +176,26 @@ class ExtractionCostsRun:
         configs: Mapping[str, str],
     ) -> tuple[Loaded[SlotManifest], Loaded[MentionManifest] | None]:
         slots = self.slots_manifest.read()
-        expected: dict[str, object] = {
-            "cohort_sha256": cohort,
-            "configs_sha256": configs,
-        }
-        ensure_lineage(slots.value, expected, subject="Manifest extrakce")
+        ensure_lineage(
+            slots.value,
+            {"cohort_sha256": cohort, "configs_sha256": configs},
+            subject="Manifest extrakce",
+        )
         slots.value.ensure_method(self.method)
-        mentions = self.model.manifest.read() if self.model else None
-        if mentions is not None and self.model is not None:
-            ensure_lineage(
-                mentions.value,
-                {
-                    "cohort_sha256": cohort,
-                    "config_sha256": self.model.config.sha256,
-                    "model": self.model.config.value.models[self.method],
-                    "sentences": self.model.config.value.sentences,
-                    "mentions_sha256": slots.value.mentions_sha256,
-                },
-                subject="Manifest nálezů",
-            )
+        if self.model is None:
+            return slots, None
+        mentions = self.model.manifest.read()
+        ensure_lineage(
+            mentions.value,
+            {
+                "cohort_sha256": cohort,
+                "config_sha256": self.model.config.sha256,
+                "model": self.model.config.value.models[self.method],
+                "sentences": self.model.config.value.sentences,
+                "mentions_sha256": slots.value.mentions_sha256,
+            },
+            subject="Manifest nálezů",
+        )
         return slots, mentions
 
     def _sample_notes(self, count: int) -> list[tuple[str, str]]:

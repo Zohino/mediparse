@@ -1,4 +1,4 @@
-"""Vstupní body měření nákladů extrakce a jejich tabulky."""
+"""Vstupní bod měření nákladů celé cesty extrakce."""
 
 from __future__ import annotations
 
@@ -137,7 +137,8 @@ def run(  # ruff: ignore[too-many-arguments]
         OK po zápisu, REFUSED pro neplatný vstup nebo původ.
 
     Raises:
-        InvalidInputError: Pravidla žádají GPU nebo modelu chybí konfigurace a manifest.
+        InvalidInputError: Pravidla žádají GPU či modelové vstupy, nebo modelu
+            chybí konfigurace a manifest.
     """
     check_inputs_access(environ, (paths.cohort,))
     if method == RULES_METHOD and device != "cpu":
