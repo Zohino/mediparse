@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final, NamedTuple
 
+from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.extraction_scope import EntityClass
 
 if TYPE_CHECKING:
@@ -21,6 +22,11 @@ class Entity(NamedTuple):
 
     entity_class: EntityClass
     key: str
+
+    @property
+    def classified(self) -> bool:
+        """Vrátí, zda entita patří do pětice diagnóz klasifikace."""
+        return self.entity_class is EntityClass.DIAGNOSES and self.key in Diagnosis
 
 
 def normalized_name(name: str) -> str:

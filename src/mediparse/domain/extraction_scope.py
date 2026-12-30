@@ -13,6 +13,13 @@ type NonemptyString = Annotated[str, Field(min_length=1)]
 REMAINDER: Final = "remainder"
 
 
+class EntityScope(StrEnum):
+    """Rozsah entit souhrnu."""
+
+    CANDIDATES = "candidates"
+    SELECTED = "selected"
+
+
 class ReferenceTable(StrEnum):
     """Strukturovaný zdroj reference pro extrakci."""
 

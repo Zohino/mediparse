@@ -1,0 +1,29 @@
+{
+  "inputs": [
+    {
+      "path": "results/extraction_evaluation/summary.parquet",
+      "sha256": "13094182cd0ca39350d108e6fa41bb8a9e2b3c190df849695a265629c1845fe5"
+    },
+    {
+      "path": "results/extraction_evaluation/entities.parquet",
+      "sha256": "633378e280a92818915694f5b17a73900ca55560ac39dc8350e7eee3e9a1e977"
+    },
+    {
+      "path": "results/extraction_evaluation/overlaps.parquet",
+      "sha256": "6ccc84f5ae492e7acd5361cd8c6c6089ee1f5c92653da115ee460345be88abcf"
+    },
+    {
+      "path": "results/extraction_evaluation/manifest.json",
+      "sha256": "3e7343eca4dc4f6764c83f75ee1379d8f1918325398c6565e1f0952dec69f80e"
+    },
+    {
+      "path": "config/extraction_categories.json",
+      "sha256": "208e81db666f1dae9bfd15ec1f99c6b90e762be83c7d5fe5e3905fa92858db35"
+    },
+    {
+      "path": "config/diagnosis_candidates.json",
+      "sha256": "bba484ea704d8663c60f1dfaf0ee610bf943f880c4d445aa8d80fe567158b981"
+    }
+  ],
+  "evaluation_manifests": []
+}

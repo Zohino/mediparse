@@ -209,7 +209,59 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Krok nečte texty ani neopakuje extrakci. Před čtením tabulek odmítne
    nesoulad otisků tabulek, kohorty nebo společných configů.
 
-12. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
+12. **Evaluace cest extrakce.** Jednotkou je dvojice zpráva–entita.
+   Reálný běh spouští jen uživatel mimo prostředí agentů.
+   Po přípravě reference a všech tří cest extrakce spusť:
+
+   ```bash
+   systemd-run --user --scope -p MemoryMax=16G -p MemorySwapMax=0 /usr/bin/time -v -o /tmp/s78-eval.time \
+     pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules evaluate_extraction -- results/extraction_evaluation/manifest.json
+   pixi run --frozen analysis-extraction results/extraction_evaluation results/analysis
+   ```
+
+   Výpočet má skončit `1 of 1 steps (100%) done`.
+   `--allowed-rules` ponechá hotové vstupy bez přepočtu. Evaluace modely znovu
+   nespouští; ověří otisky, společný původ, součty proti manifestům a to,
+   že nálezy každé cesty jsou podmnožinou nálezů pravidel.
+
+   Veřejné soubory v `results/extraction_evaluation/`:
+
+   - `summary.parquet`: `method`, `statuses`, `era`, `scope`, `category`;
+     `text` je počet nálezů, `reference` počet kódovaných nebo předepsaných
+     entit a `both` průnik. `precision = both / text`, `recall = both / reference`,
+     `f1 = 2 * both / (text + reference)`; nulový jmenovatel znamená NULL.
+   - `entities.parquet`: stejné počty a metriky po entitách; `entity_class`
+     a `entity` určují entitu, `selected` výběr D30 a `classified` pětici
+     diagnóz klasifikace.
+   - `overlaps.parquet`: `scope`, `category`, `methods`, `coded`, `pairs`.
+     `methods` spojuje názvy cest znakem `+`, prázdný řetězec znamená
+     jen referenci. `coded` je NULL u domácí medikace a alergií, které nemají
+     referenci. Průniky zahrnují jen neprázdné skupiny.
+   - `manifest.json`: otisky tří výstupů, všech cest extrakce, reference,
+     kohorty, tabulek období a configů, počet zpráv a prostředí.
+
+   Hlavní řez je `scope = selected`, `statuses = counted` (tvrzené i nejisté),
+   `era = NULL` (celá kohorta). Vedle stojí `candidates`, jen tvrzené
+   (`affirmed`) a období `icd9` a `icd10` podle diagnostických kódů hospitalizace.
+   Smíšená nebo chybějící verze vstupuje jen do celku. Souhrny kategorií sčítají
+   dvojice. Reference zahrnuje i entity, které žádná cesta v textu nenašla.
+   Domácí medikace a alergie vstupují pouze do průniků a vždy berou celý slovník.
+
+   R vytvoří `extraction-agreement.tex`, `extraction-diagnoses.tex`,
+   `extraction-overlaps.tex` a `extraction-sensitivity.tex` v `results/analysis/`,
+   každý se sidecarem `.meta.json`. Metriky přebírá z Pythonu.
+   Kontrola proti S80: pro pravidla a `counted` musí přesnost odpovídat
+   `1 - text_only_share` a úplnost `1 - table_only_share` ve všech ověřovaných
+   kategoriích a obou rozsazích. Součet skupin s nálezem v průnicích musí
+   odpovídat počtu nálezů pravidel.
+
+   Cesty se neřadí: modely vybírají z nálezů slovníku, proto úplnost pravidel
+   nemůže být nižší. Přesnost znamená shodu s kódy a předpisy, nikoli správnost
+   nálezu; zejména u zřídka kódovaných symptomů je zavádějící. Slovník i výběr
+   entit vycházejí z téže kohorty a pětice diagnóz se vyhodnocuje na celé kohortě,
+   takže tabulka není přímým srovnáním s klasifikací.
+
+13. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
    predikce, netrénuje ani nevybírá model. Syntetické ověření:
 
    ```bash
@@ -305,7 +357,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, označování a extrakce zmínek, extrakce pohlaví, měření nesouladu textu a tabulky, měření asertace, splitu, tréninku, evaluace, rozboru chyb a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, označování a extrakce zmínek, extrakce pohlaví, měření nesouladu textu a tabulky, evaluace extrakce, měření asertace, splitu, tréninku, evaluace, rozboru chyb a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných

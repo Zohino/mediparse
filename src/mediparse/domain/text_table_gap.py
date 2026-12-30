@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict
@@ -12,7 +11,7 @@ from mediparse.domain.assertion import AssertionStatus
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
 from mediparse.domain.extraction_entity import Entity
-from mediparse.domain.extraction_scope import EntityClass
+from mediparse.domain.extraction_scope import EntityClass, EntityScope
 from mediparse.domain.note_slots import COUNTED_STATUSES
 
 if TYPE_CHECKING:
@@ -54,13 +53,6 @@ class SourceGap(BaseModel):
     table_only_share: float | None
 
 
-class GapScope(StrEnum):
-    """Rozsah entit souhrnu."""
-
-    CANDIDATES = "candidates"
-    SELECTED = "selected"
-
-
 class GapSummary(BaseModel):
     """Souhrn kategorií a deduplikovaných celých zpráv podle tříd."""
 
@@ -89,7 +81,7 @@ class TextTableGapManifest(BaseModel):
     configs_sha256: dict[str, Sha256]
     environment: Environment
     notes: int
-    summary: dict[GapScope, GapSummary]
+    summary: dict[EntityScope, GapSummary]
     entities: dict[EntityClass, dict[str, EntityGap]]
 
 

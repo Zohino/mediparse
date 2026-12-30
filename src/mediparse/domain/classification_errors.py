@@ -17,7 +17,6 @@ from mediparse.domain.assertion import (
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
-from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.identity import RowId
 from mediparse.domain.note_sections import section_spans
 
@@ -89,10 +88,7 @@ class DiagnosisMentions:
         priority = tuple(AssertionStatus)
         for mention, status in zip(mentions, statuses, strict=True):
             for entity in self.gazetteer.entities_of(text[mention.start : mention.end]):
-                if (
-                    entity.entity_class != EntityClass.DIAGNOSES
-                    or entity.key not in Diagnosis
-                ):
+                if not entity.classified:
                     continue
                 diagnosis = Diagnosis(entity.key)
                 candidate = StrongestMention(status, mention.start)

@@ -7,8 +7,7 @@ from typing import TYPE_CHECKING, Final
 import pytest
 
 from mediparse.domain.extraction_reference import ReferenceManifest
-from mediparse.domain.extraction_scope import EntityClass
-from mediparse.domain.text_table_gap import GapScope
+from mediparse.domain.extraction_scope import EntityClass, EntityScope
 from mediparse.infrastructure.extraction_config import load_extraction_categories
 from mediparse.infrastructure.gazetteer_file import load_gazetteer
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
@@ -20,7 +19,10 @@ from tests.support import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from mediparse.domain.extraction_scope import ExtractionCategories
+    from mediparse.domain.mimic_table import TableProvenance
     from mediparse.domain.note_slots import SlotManifest
     from mediparse.domain.text_table_gap import GapSummary
 
@@ -47,7 +49,12 @@ def repository_categories() -> ExtractionCategories:
     )
 
 
-def reference_manifest(slots: SlotManifest, digest: str) -> ReferenceManifest:
+def reference_manifest(
+    slots: SlotManifest,
+    digest: str,
+    *,
+    sources: Mapping[str, TableProvenance] | None = None,
+) -> ReferenceManifest:
     """Sestaví referenci s nulami u všech kandidátů a skutečnou provenancí.
 
     Returns:
@@ -67,7 +74,7 @@ def reference_manifest(slots: SlotManifest, digest: str) -> ReferenceManifest:
         terms_sha256=slots.configs_sha256["terms"],
         candidates_sha256=slots.configs_sha256["candidates"],
         icd_sha256={},
-        sources={},
+        sources=dict(sources or {}),
         environment=slots.environment,
         notes=4,
         counts=counts,
@@ -75,7 +82,7 @@ def reference_manifest(slots: SlotManifest, digest: str) -> ReferenceManifest:
     )
 
 
-def assert_summary(summary: dict[GapScope, GapSummary]) -> None:
+def assert_summary(summary: dict[EntityScope, GapSummary]) -> None:
     """Porovná oba rozsahy se zlomky ručního orákula briefu."""
     candidates = {
         "diagnoses": (6, 3, 2, 4 / 6, 1 / 3),
@@ -94,7 +101,7 @@ def assert_summary(summary: dict[GapScope, GapSummary]) -> None:
         ("candidates", candidates, (3, 3, 2, 1 / 3, 1 / 3)),
         ("selected", selected, (2, 3, 2, 0, 1 / 3)),
     ):
-        actual = summary[GapScope(scope)]
+        actual = summary[EntityScope(scope)]
         assert set(actual.categories) == rows.keys()
         for name, expected in rows.items():
             assert tuple(

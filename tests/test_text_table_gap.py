@@ -3,10 +3,9 @@
 from mediparse.domain.assertion import AssertionStatus
 from mediparse.domain.environment import Environment
 from mediparse.domain.extraction_entity import Entity, selected_entities
-from mediparse.domain.extraction_scope import EntityClass
+from mediparse.domain.extraction_scope import EntityClass, EntityScope
 from mediparse.domain.note_slots import COUNTED_STATUSES, SlotManifest
 from mediparse.domain.text_table_gap import (
-    GapScope,
     SharedCounts,
     TextCounts,
     entity_gaps,
@@ -110,7 +109,7 @@ def test_gaps_of_constructed_notes() -> None:
     ] == TextCounts(text=0, both=0)
     assert aspirin.whole_note == TextCounts(text=1, both=1)
     assert_summary({
-        GapScope.CANDIDATES: summarize_gaps(
+        EntityScope.CANDIDATES: summarize_gaps(
             entities,
             categories,
             {
@@ -119,7 +118,7 @@ def test_gaps_of_constructed_notes() -> None:
                 for key in counts
             },
         ),
-        GapScope.SELECTED: summarize_gaps(
+        EntityScope.SELECTED: summarize_gaps(
             entities,
             categories,
             selected_entities(load_entity_selection(REPOSITORY_ENTITY_SELECTION)),

@@ -557,6 +557,7 @@ analysis-metrics = { cmd = "Rscript analysis/scripts/metrics-report.R \"{{ exper
     { arg = "experiment", default = "build/smoketest/experiment" },
     { arg = "out", default = "build/smoketest/analysis" },
 ], description = "Tabulka .tex a graf PDF metrik se sidecarem provenance (R, mimo Snakemake)" }
+analysis-extraction = { cmd = 'Rscript analysis/scripts/extraction-report.R "{{ evaluation }}" "{{ out }}" config/extraction_categories.json config/diagnosis_candidates.json', args = [{ arg = "evaluation", default = "build/smoketest/extraction_evaluation" }, { arg = "out", default = "build/smoketest/analysis" }], description = "Čtyři tabulky .tex evaluace extrakce se sidecary provenance (R, mimo Snakemake)" }
 
 [tool.pixi.tasks]
 lint = { cmd = "ruff check", description = "Linting pomocí ruff" }

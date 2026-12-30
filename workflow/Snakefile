@@ -129,6 +129,7 @@ else:
             sex=rules.extract_sex.output,
             lemmas_cs=SMOKETEST / "lemmas-cs.parquet",
             gap=rules.measure_text_table_gap.output,
+            evaluation=rules.evaluate_extraction.output,
         params:
             code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
             corpus=SYNTHETIC,
