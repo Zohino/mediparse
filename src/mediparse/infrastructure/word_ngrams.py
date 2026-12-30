@@ -107,6 +107,19 @@ class WordNgramWeights:
             np.array([classifier.intercept_[0] for classifier in classifiers]),
         )
 
+    def texts(self) -> list[str]:
+        """Složí texty uzlů v pořadí vah včetně prázdného neznámého uzlu.
+
+        Returns:
+            Texty unigramů i delších uzlů stromu.
+        """
+        texts = ["", *self.words]
+        base = len(self.words) + 1
+        for key in self.keys.tolist()[base:]:
+            prefix, word = divmod(key, base)
+            texts.append(texts[prefix] + " " + self.words[word - 1])
+        return texts
+
     def score(self, tokens: Sequence[str]) -> np.ndarray:
         """Sečte váhy přítomných n-gramů bez ohledu na četnost.
 

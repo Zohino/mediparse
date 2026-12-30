@@ -1,0 +1,18 @@
+{
+  "inputs": [
+    {
+      "path": "results/experiment/en-classical/feature_importance.parquet",
+      "sha256": "8403b27a08414c0f22f982201d307da02ee17a0f625e035b8ad7034d88630a22"
+    },
+    {
+      "path": "results/experiment/en-classical/feature_importance_manifest.json",
+      "sha256": "26ef40821b40e364f5246e452307eacda44f67b493f9276d4739e4d475c8ac6d"
+    }
+  ],
+  "evaluation_manifests": [
+    {
+      "path": "results/experiment/en-classical/evaluation_manifest.json",
+      "sha256": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064"
+    }
+  ]
+}
