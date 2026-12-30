@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from itertools import product
 from pathlib import Path
 from typing import cast
 
 import pytest
 
+from mediparse.entrypoints.workflow_code import normalization_rows
 from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
 from tests.support import MATRIX_ROWS
 from tests.workflow_support import dry_run, planned_jobs
@@ -55,6 +57,14 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
             f"{results}/experiment/pareto.parquet",
             f"{results}/experiment/cost_folds.parquet",
             f"{results}/experiment/cost_comparisons.parquet",
+            f"{results}/experiment/classification_errors.parquet",
+            f"{results}/experiment/variant_errors.parquet",
+            f"{resources}/classification-errors.parquet",
+            f"{results}/experiment/classification_errors_manifest.json",
+            f"{logs}/experiment/error_analysis.log",
+            f"{results}/experiment/normalization_quality.parquet",
+            f"{results}/experiment/normalization_quality_manifest.json",
+            f"{logs}/experiment/normalization_quality.log",
             f"{results}/experiment/quality.parquet",
             f"{results}/experiment/quality_manifest.json",
             f"{logs}/experiment/quality_table.log",
@@ -130,6 +140,8 @@ def test_synthetic_mode_writes_only_its_paths(
         "pareto_table",
         "quality_table",
         "feature_importance",
+        "error_analysis",
+        "normalization_quality",
         "infer_model",
         "smoketest",
     }
@@ -205,6 +217,8 @@ def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
                 "pareto_table",
                 "quality_table",
                 "feature_importance",
+                "error_analysis",
+                "normalization_quality",
             )
         )
     )
@@ -387,3 +401,48 @@ def test_ner_target_scatters_cohort(tmp_path: Path) -> None:
     }
     assert sum(job["rule"] == "gather_mentions" for job in jobs) == 1
     assert sum(job["rule"] == "extract_entities" for job in jobs) == 1
+
+
+def test_normalization_rows_follow_intervention_order() -> None:
+    """Pořadí odpovídá rozhodnutí 6, nezávisle na pořadí matice."""
+    assert normalization_rows("config/matrix.json") == [
+        "en-classical-nonorm",
+        "en-classical-novariants",
+        "en-classical",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("mode", "resources", "results"),
+    [
+        ("synthetic", "build/smoketest", "build/smoketest"),
+        ("mimic", "resources/mimic", "results"),
+    ],
+)
+def test_normalization_and_quality_use_separate_rows(
+    tmp_path: Path,
+    mode: str,
+    resources: str,
+    results: str,
+) -> None:
+    """Ablace vstupují jen do vlastní tabulky, hlavní srovnání je nepoužívá."""
+    jobs = planned_jobs(tmp_path, ["experiment"], mode)
+    for rule, rows in (
+        ("quality_table", ["en-classical", "en-embeddings", "en-networks"]),
+        (
+            "normalization_quality",
+            ["en-classical-nonorm", "en-classical-novariants", "en-classical"],
+        ),
+    ):
+        job = next(item for item in jobs if item["rule"] == rule)
+        inputs = cast("list[str]", job["input"])
+        assert inputs == [
+            *(
+                f"{resources}/predictions-{row}-fold-{fold}.parquet"
+                for row, fold in product(rows, range(5))
+            ),
+            *(f"{results}/experiment/{row}/metrics.parquet" for row in rows),
+            *(f"{results}/experiment/{row}/evaluation_manifest.json" for row in rows),
+            f"{resources}/cohort.parquet",
+            "config/quality_intervals.json",
+        ]

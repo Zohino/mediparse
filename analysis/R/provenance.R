@@ -17,6 +17,12 @@ ensure_digest <- function(path, expected, field) {
   }
 }
 
+ensure_manifest_digest <- function(manifest_path, field, path) {
+  manifest <- jsonlite::fromJSON(manifest_path, simplifyVector = FALSE)
+  ensure_manifest_strings(manifest, field, manifest_path)
+  ensure_digest(path, manifest[[field]], field)
+}
+
 ensure_evaluation_rows <- function(runs, evaluation, evaluation_path, metrics_path) {
   shared <- c("row_id", "metrics_sha256", "dataset_sha256", "split_sha256")
   ensure_manifest_strings(evaluation, shared, evaluation_path)

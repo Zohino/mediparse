@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator, Mapping, Sequence
 
     from mediparse.application.ports.corpus import NoteMentionsSource, NoteTexts
+    from mediparse.application.ports.extraction import MentionFinder
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,
@@ -29,13 +30,6 @@ if TYPE_CHECKING:
     from mediparse.domain.note_slots import NoteSlot, SlotRules
 
 logger = logging.getLogger(__name__)
-
-
-class MentionFinder(Protocol):
-    """Hledání zmínek zaměnitelné mezi stupni extrakce."""
-
-    def mentions(self, text: str) -> Sequence[MentionSpan]:
-        """Vrátí úseky zmínek v původním textu."""
 
 
 class FoundMentions(NamedTuple):

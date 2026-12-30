@@ -929,6 +929,9 @@ DATA_ACCESS_IMPORTS = frozenset({
     ("mediparse.infrastructure.eda_duckdb", "EdaDatabase"),
 })
 DATA_ACCESS_EXCEPTIONS = {
+    "predicted_rows.py": (
+        "Skládá jen adaptéry; každý importér sám volá stráž, hlídá to tento test."
+    ),
     "run_table.py": (
         "Čte jen zveřejněné agregáty a manifesty z results/; stráž hledá značku syntetiky "
         "v rodiči vstupu a results/ ji nemá ani nad syntetikou, ani nad MIMIC."

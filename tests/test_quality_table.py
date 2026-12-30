@@ -11,7 +11,8 @@ import pyarrow.parquet as pq
 import pytest
 from sklearn.metrics import confusion_matrix, f1_score
 
-from mediparse.application.quality_table import PredictionFile, QualityRow, QualityTable
+from mediparse.application.predicted_rows import PredictedRow, PredictionFile
+from mediparse.application.quality_table import QualityTable
 from mediparse.application.run_table import EvaluatedRow
 from mediparse.domain.bootstrap import BootstrapPlan
 from mediparse.domain.diagnosis import Diagnosis
@@ -112,7 +113,7 @@ def quality_step() -> tuple[QualityTable, list[InputNote]]:
                 )
             )
         rows.append(
-            QualityRow(
+            PredictedRow(
                 EvaluatedRow(
                     FixedInput(
                         manifest, sha256=row_id * 64, source=f"evaluace {row_id}"
