@@ -16,6 +16,7 @@ from pydantic import (
     model_validator,
 )
 
+from mediparse.domain.sex import Sex
 from mediparse.synthetic.domain.probability import Probability, sums_to_one
 
 if TYPE_CHECKING:
@@ -24,22 +25,6 @@ if TYPE_CHECKING:
 
     from mediparse.domain.identity import SubjectId
     from mediparse.synthetic.domain.synthetic_note import SyntheticNote
-
-
-class Sex(StrEnum):
-    """Pohlaví pacienta, které se ve zprávě projeví polem Sex a zájmeny."""
-
-    FEMALE = "female"
-    MALE = "male"
-
-    @property
-    def code(self) -> str:
-        """Hodnota pole Sex v preambuli.
-
-        Returns:
-            ``F`` nebo ``M``.
-        """
-        return "F" if self is Sex.FEMALE else "M"
 
 
 class PreambleValue(StrEnum):

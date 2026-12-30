@@ -1,0 +1,40 @@
+{
+  "mentions_sha256": "4183b92fd8bf0732ba68a93828d6be435dc714cb9c69ff4c2c5c8ace9331149d",
+  "cohort_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "config_sha256": "58e755e7f36c7cedb7dd195c6bdb47b56b45e200afc21321c5809d6a84665c57",
+  "model": {
+    "library": "transformers",
+    "model": "nlpie/clinical-mobilebert-i2b2-2010",
+    "revision": "6b7b3e68c4aea9aaf61d34d1d8b85bd4b7121f58",
+    "package": null
+  },
+  "sentences": {
+    "library": "stanza",
+    "model": "stanfordnlp/stanza-en",
+    "revision": "e556bfbaa8df2c1b943dd4a3f30ba8b4893eedf9",
+    "package": "mimic_nocharlm"
+  },
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.27.1",
+      "tokenizers": "0.23.3",
+      "stanza": "1.15.1",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2"
+    },
+    "source": {
+      "commit": "5196adc0079100473ee560634799958eacb33c44",
+      "dirty": false
+    }
+  },
+  "notes": 331604,
+  "shards": 20,
+  "counts": {
+    "problem": 42855436,
+    "test": 31741465,
+    "treatment": 24605480
+  }
+}

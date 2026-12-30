@@ -21,12 +21,13 @@ from hypothesis import settings
 from joblib.externals.loky import get_reusable_executor
 
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.sex import Sex
+from mediparse.entrypoints import cohort
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.gazetteer_file import load_gazetteer
 from mediparse.infrastructure.morphodita_model import MorphoditaModel
 from mediparse.synthetic.domain.mentions import Mention, MentionStatus
 from mediparse.synthetic.domain.note_plan import NotePlan
-from mediparse.synthetic.domain.note_structure import Sex
 from mediparse.synthetic.entrypoints import (
     corpus_audit,
     corpus_provenance,
@@ -43,16 +44,17 @@ from tests.support import (
     COMMIT,
     GENERATION_ARGS,
     REPOSITORY_CONFIG,
-    REPOSITORY_CORPUS,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
     REPOSITORY_EXTRACTION_TERMS,
-    REPOSITORY_MIMIC_MANIFEST,
+    REPOSITORY_INPUT_CORPUS,
     REPOSITORY_PLANS,
     REPOSITORY_TEMPLATE,
     TRANSLATION,
+    fixed_revision,
     load_script,
     write_czech,
 )
+from tests.synthetic_support import synthetic_mimic_paths
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping, Sequence
@@ -394,30 +396,36 @@ def repository_plans() -> tuple[NotePlan, ...]:
 
 @pytest.fixture
 def synthetic_tables(tmp_path: Path) -> tuple[Path, Path]:
-    """Zapíše obě vstupní tabulky a otisky skutečným entrypointem.
+    """Zapíše vstupní tabulky smoketestu a otisky skutečným entrypointem.
 
     Returns:
         Cesty k discharge a diagnoses_icd s vazbami zdrojů.
     """
-    discharge = tmp_path / "mimic" / "parquet" / "discharge.parquet"
-    diagnoses = discharge.with_name("diagnoses_icd.parquet")
-    assert (
-        synthetic_mimic.run(
-            paths=synthetic_mimic.SyntheticMimicPaths(
-                plans=REPOSITORY_PLANS,
-                corpus=REPOSITORY_CORPUS,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-                manifest=REPOSITORY_MIMIC_MANIFEST,
-                discharge=discharge,
-                diagnoses=diagnoses,
-                procedures=discharge.parent / "procedures_icd.parquet",
-                prescriptions=discharge.parent / "prescriptions.parquet",
-                artifacts=tmp_path,
-            )
-        )
-        is ExitCode.OK
+    paths = synthetic_mimic_paths(tmp_path / "mimic" / "parquet", tmp_path)
+    assert synthetic_mimic.run(paths=paths) is ExitCode.OK
+    return paths.discharge, paths.diagnoses
+
+
+@pytest.fixture
+def synthetic_cohort(
+    tmp_path: Path, synthetic_tables: tuple[Path, Path]
+) -> cohort.CohortPaths:
+    """Sestaví kohortu smoketestu nad syntetickými tabulkami.
+
+    Returns:
+        Cesty vstupů a ověřené kohorty s manifestem.
+    """
+    discharge, diagnoses = synthetic_tables
+    paths = cohort.CohortPaths(
+        discharge=discharge,
+        diagnoses=diagnoses,
+        candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+        corpus_rule=REPOSITORY_INPUT_CORPUS,
+        cohort=tmp_path / "cohort.parquet",
+        manifest=tmp_path / "cohort" / "manifest.json",
     )
-    return discharge, diagnoses
+    assert cohort.run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
+    return paths
 
 
 @pytest.fixture

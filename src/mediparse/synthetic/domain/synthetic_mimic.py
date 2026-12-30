@@ -9,6 +9,7 @@ from mediparse.domain.icd import IcdCode, IcdVersion
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note import order_of
+from mediparse.synthetic.domain.note_plan import patient_sexes
 from mediparse.synthetic.domain.synthetic_drugs import drug_tables
 from mediparse.synthetic.domain.synthetic_procedures import procedure_tables
 
@@ -126,6 +127,25 @@ def synthetic_mimic_rows(
     }
 
 
+def patient_rows(
+    plans: Sequence[NotePlan], shapes: Mapping[str, TableShape]
+) -> list[dict[str, str | None]]:
+    """Připraví jednu referenci pohlaví za pacienta podle číselného pořadí.
+
+    Returns:
+        Řádky pacientů doplněné na sloupce manifestu.
+    """
+    sexes = patient_sexes(plans)
+    return _complete_rows(
+        "patients",
+        [
+            {"subject_id": str(subject), "gender": sexes[subject].code}
+            for subject in sorted(sexes)
+        ],
+        shapes,
+    )
+
+
 def _complete_rows(
     name: str, rows: Sequence[Mapping[str, str]], shapes: Mapping[str, TableShape]
 ) -> list[dict[str, str | None]]:
@@ -148,7 +168,13 @@ def _validate_shapes(
     shapes: Mapping[str, TableShape], tables: Mapping[str, list[dict[str, str]]]
 ) -> None:
     if (
-        missing := {"discharge", "diagnoses_icd", "procedures_icd", "prescriptions"}
+        missing := {
+            "discharge",
+            "diagnoses_icd",
+            "procedures_icd",
+            "prescriptions",
+            "patients",
+        }
         - shapes.keys()
     ):
         msg = f"V manifestu chybí tabulky {', '.join(sorted(missing))}."

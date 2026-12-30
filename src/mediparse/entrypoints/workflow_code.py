@@ -18,6 +18,7 @@ from mediparse.infrastructure.code_fingerprint import code_fingerprint as finger
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.matrix_manifest import load_matrix
 from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
+from mediparse.infrastructure.ner_config import load_ner_config
 from mediparse.infrastructure.run_manifest_file import load_stage_refinement_manifest
 from mediparse.infrastructure.split_config import load_split_config
 from mediparse.infrastructure.stage_config import load_stage_config
@@ -189,3 +190,12 @@ def experiment_outputs() -> dict[str, str]:
             Path("<results>/experiment"), "{row}", "{fold}"
         ).items()
     }
+
+
+def ner_models(path: str) -> list[str]:
+    """Přečte klíče předtrénovaných modelů pro wildcardy workflow.
+
+    Returns:
+        Názvy modelů v pořadí konfigurace.
+    """
+    return list(load_ner_config(Path(path)).models)

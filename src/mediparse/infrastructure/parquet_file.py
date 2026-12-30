@@ -187,6 +187,25 @@ def read_string_table(path: Path, columns: Sequence[str]) -> list[dict[str, str]
         InvalidInputError: Soubor chybí, není parquet, má jiné schéma nebo NULL.
     """
     table = read_table(path, _string_schema(columns))
+    return _non_null_string_rows(path, table)
+
+
+def read_string_columns(path: Path, columns: Sequence[str]) -> list[dict[str, str]]:
+    """Přečte vybrané řetězcové sloupce a ostatní ignoruje.
+
+    Returns:
+        Řádky vybraných sloupců bez NULL.
+
+    Raises:
+        InvalidInputError: Soubor nebo sloupce chybí, mají jiný typ nebo NULL.
+    """
+    with _parquet_errors(path):
+        table = pq.read_table(path, columns=list(columns))
+        _ensure_schema(path, table.schema, _string_schema(columns))
+    return _non_null_string_rows(path, table)
+
+
+def _non_null_string_rows(path: Path, table: pa.Table) -> list[dict[str, str]]:
     if any(column.null_count for column in table.itercolumns()):
         msg = f"Soubor {path} obsahuje prázdnou hodnotu."
         raise InvalidInputError(msg)

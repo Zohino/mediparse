@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -12,9 +11,9 @@ from mediparse.application.note_lemmatization import LemmaAssembly, ShardLemmati
 from mediparse.application.translated_corpus_lineage import TranslatedCorpusLineage
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.domain.lemmatization import Shard
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.entrypoints.scatter import shard_of
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
@@ -83,25 +82,6 @@ def _verify_translation(
             corpus=FileArtifact(cohort),
             origin=MarkerFile(cohort.parent),
         ).run()
-
-
-def shard_of(scatteritem: str) -> Shard:
-    """Převede označení Snakemake na platný díl.
-
-    Returns:
-        Index a počet dílů.
-
-    Raises:
-        InvalidInputError: Označení není platné k-of-N.
-    """
-    match = re.fullmatch(r"(\d+)-of-(\d+)", scatteritem)
-    if match is not None:
-        try:
-            return Shard(index=int(match[1]), count=int(match[2]))
-        except ValueError:
-            pass
-    msg = "Díl musí mít platný tvar k-of-N."
-    raise InvalidInputError(msg)
 
 
 def _language_of(value: str) -> Language:
