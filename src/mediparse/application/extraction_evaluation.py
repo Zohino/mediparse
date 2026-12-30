@@ -142,7 +142,7 @@ class ExtractionEvaluationRun:
             )
             ensure_lineage(
                 slots,
-                {"configs_sha256": rules.configs_sha256, "notes": reference.notes},
+                {"configs_sha256": rules.configs_sha256},
                 subject=f"Manifest cesty {method} neodpovídá evaluaci",
             )
         sources = {

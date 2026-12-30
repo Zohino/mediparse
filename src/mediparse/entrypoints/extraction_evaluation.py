@@ -88,13 +88,10 @@ def run(
         OK po zápisu; REFUSED pro neplatný vstup.
 
     Raises:
-        InvalidInputError: Seznamy cest mají různé délky nebo duplicitní jména.
+        InvalidInputError: Seznamy cest mají různé délky.
     """
     if not len(paths.methods) == len(paths.slots) == len(paths.slots_manifests):
         msg = "methods, slots a slots_manifests musí mít stejnou délku."
-        raise InvalidInputError(msg)
-    if len(set(paths.methods)) != len(paths.methods):
-        msg = "methods obsahuje duplicitní cesty."
         raise InvalidInputError(msg)
     check_inputs_access(
         environ, (*paths.slots, paths.reference, paths.discharge, paths.diagnoses)
