@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -158,13 +158,6 @@ def config_artifacts(paths: ExtractionConfigPaths) -> dict[str, FileArtifact]:
         Artefakty se stejnými klíči jako manifest extrakce.
     """
     return {
-        name: FileArtifact(getattr(paths, name))
-        for name in (
-            "terms",
-            "candidates",
-            "lexicon",
-            "categories",
-            "selection",
-            "assertion",
-        )
+        field.name: FileArtifact(getattr(paths, field.name))
+        for field in fields(ExtractionConfigPaths)
     }

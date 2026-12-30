@@ -72,24 +72,7 @@ class ExtractionCostsPaths(ExtractionConfigPaths):
             Cesty měření s volitelným původem modelových nálezů.
         """
         return cls(
-            **{
-                name: Path(inputs[name])
-                for name in (
-                    "cohort",
-                    "terms",
-                    "candidates",
-                    "lexicon",
-                    "categories",
-                    "selection",
-                    "assertion",
-                    "protocol",
-                    "slots_manifest",
-                )
-            },
-            ner_config=Path(p) if (p := inputs.get("ner_config")) else None,
-            mentions_manifest=Path(p)
-            if (p := inputs.get("mentions_manifest"))
-            else None,
+            **{name: Path(path) for name, path in inputs.items()},
             costs=Path(output),
         )
 
