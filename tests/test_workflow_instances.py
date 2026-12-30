@@ -49,6 +49,9 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
             for template in row_templates
         }
         | {
+            f"{results}/experiment/en-classical/feature_importance.parquet",
+            f"{results}/experiment/en-classical/feature_importance_manifest.json",
+            f"{logs}/experiment/en-classical/feature_importance.log",
             f"{results}/experiment/runs.parquet",
             f"{logs}/experiment/run_table.log",
             f"{results}/experiment/pareto.parquet",
@@ -126,6 +129,8 @@ def test_synthetic_mode_writes_only_its_paths(
         "build_cohort",
         "build_extraction_reference",
         "extract_entities",
+        "extract_sex",
+        "measure_text_table_gap",
         "make_splits",
         "lemmatize_shard",
         "gather_lemmas",
@@ -134,6 +139,7 @@ def test_synthetic_mode_writes_only_its_paths(
         "run_table",
         "pareto_table",
         "quality_table",
+        "feature_importance",
         "error_analysis",
         "normalization_quality",
         "infer_model",
@@ -175,11 +181,17 @@ def test_synthetic_mode_writes_only_its_paths(
         "build/smoketest/parquet/procedures_icd.source.json",
         "build/smoketest/parquet/prescriptions.source.json",
         "logs/smoketest/synthetic_mimic.log",
+        "build/smoketest/parquet/patients.parquet",
+        "build/smoketest/parquet/patients.source.json",
+        "build/smoketest/sex_extraction/manifest.json",
+        "logs/smoketest/sex_extraction/extract_sex.log",
         "build/smoketest/cohort.parquet",
         "build/smoketest/cohort/manifest.json",
         "build/smoketest/entity-extraction-rules.parquet",
         "build/smoketest/entity_extraction/rules.json",
         "logs/smoketest/entity_extraction/rules.log",
+        "build/smoketest/text_table_gap/manifest.json",
+        "logs/smoketest/text_table_gap/measure_text_table_gap.log",
         "build/smoketest/extraction-reference.parquet",
         "build/smoketest/extraction_reference/manifest.json",
         "logs/smoketest/extraction_reference/build_extraction_reference.log",
@@ -204,6 +216,7 @@ def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
                 "run_table",
                 "pareto_table",
                 "quality_table",
+                "feature_importance",
                 "error_analysis",
                 "normalization_quality",
             )
@@ -367,6 +380,27 @@ def test_czech_cohort_consumers_require_translation_provenance(
         )
         return
     assert all(manifest in cast("list[str]", job["input"]) for job in consumers)
+
+
+def test_ner_target_scatters_cohort(tmp_path: Path) -> None:
+    """Model NER naplánuje dvacet GPU dílů, složení a společnou extrakci."""
+    jobs = planned_jobs(
+        tmp_path, ["results/entity_extraction/clinical-mobilebert.json"], "mimic"
+    )
+    tagging = [job for job in jobs if job["rule"] == "tag_mentions"]
+    assert len(tagging) == 20
+    assert {
+        path for job in tagging for path in cast("list[str]", job["benchmark"])
+    } == {
+        f"results/entity_extraction/mentions/benchmarks/clinical-mobilebert-{index}-of-20.tsv"
+        for index in range(1, 21)
+    }
+    assert all(job["gpu"] == 1 for job in tagging)
+    assert {job["scatteritem"] for job in tagging} == {
+        f"{index}-of-20" for index in range(1, 21)
+    }
+    assert sum(job["rule"] == "gather_mentions" for job in jobs) == 1
+    assert sum(job["rule"] == "extract_entities" for job in jobs) == 1
 
 
 def test_normalization_rows_follow_intervention_order() -> None:

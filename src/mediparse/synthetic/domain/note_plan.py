@@ -8,9 +8,10 @@ from pydantic import BaseModel, ConfigDict, NonNegativeInt, model_validator
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.identity import SubjectId
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note import subject_of
+from mediparse.domain.sex import Sex
 from mediparse.synthetic.domain.mentions import Mention
-from mediparse.synthetic.domain.note_structure import Sex
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -74,3 +75,21 @@ def note_plan(
         narrative_deid=structure.narrative_deid,
         mentions=tuple(mentions),
     )
+
+
+def patient_sexes(plans: Sequence[NotePlan]) -> dict[SubjectId, Sex]:
+    """Složí jednoznačné pohlaví pacientů ze všech jejich plánů.
+
+    Returns:
+        Pohlaví podle identity pacienta.
+
+    Raises:
+        InvalidInputError: Pacient má v plánech různá pohlaví.
+    """
+    sexes: dict[SubjectId, Sex] = {}
+    for plan in plans:
+        sex = sexes.setdefault(plan.subject_id, plan.sex)
+        if sex is not plan.sex:
+            msg = f"Pacient {plan.subject_id} má v plánech různé pohlaví."
+            raise InvalidInputError(msg)
+    return sexes

@@ -87,7 +87,7 @@ class HfMeanEncoder:
         """
         import torch
 
-        with _encoder_errors():
+        with model_errors("Encoder"):
             total = torch.zeros(
                 self.model.config.hidden_size, dtype=torch.float32, device=self.device
             )
@@ -115,7 +115,7 @@ def load_encoder(spec: EncoderSpec) -> HfMeanEncoder:
         InvalidInputError: Chybí torch či CUDA, model nelze načíst nebo má neplatné okno.
     """
     model, tokenizer = load_parts(spec, attn_implementation="sdpa")
-    with _encoder_errors():
+    with model_errors("Encoder"):
         # Dekorátor transformers ztrácí v ty vazbu self metody to.
         model.to(spec.device)  # ty: ignore[invalid-argument-type]
         return HfMeanEncoder(model.eval(), tokenizer, spec.window, spec.device)
@@ -167,7 +167,7 @@ def load_parts(
     import torch
     from transformers import AutoModel
 
-    with _encoder_errors():
+    with model_errors("Encoder"):
         directory = pinned_snapshot(spec.model, spec.revision)
         tokenizer = load_tokenizer(directory, spec.revision)
         # Lokální adresář zabrání auto-konverzi vah přes Space a nepřipnutý PR.
@@ -184,14 +184,30 @@ def load_parts(
 
 
 @contextmanager
-def _encoder_errors() -> Generator[None]:
-    import torch
+def model_errors(subject: str) -> Generator[None]:
+    """Přeloží chybu modelu bez zveřejnění vstupního textu.
 
+    Yields:
+        Kontext načtení nebo inference modelu.
+
+    Raises:
+        InvalidInputError: Model nelze načíst či použít.
+        RuntimeError: Běh modelu selhal jinak než nedostatkem paměti.
+    """
     try:
         yield
     # Doménová chyba dědí z ValueError; její vlastní vysvětlení musí zůstat.
     except InvalidInputError:
         raise
-    except (OSError, ValueError, torch.OutOfMemoryError) as error:
-        msg = f"Encoder nelze načíst nebo použít: {type(error).__name__}."
-        raise InvalidInputError(msg) from None
+    except (OSError, ValueError) as error:
+        raise InvalidInputError(_model_error_message(subject, error)) from None
+    except RuntimeError as error:
+        import torch
+
+        if not isinstance(error, torch.OutOfMemoryError):
+            raise
+        raise InvalidInputError(_model_error_message(subject, error)) from None
+
+
+def _model_error_message(subject: str, error: Exception) -> str:
+    return f"{subject} nelze načíst nebo použít: {type(error).__name__}."

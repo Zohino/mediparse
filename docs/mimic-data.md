@@ -127,7 +127,89 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Zpráva bez entity nemá řádek. Veřejný `results/entity_extraction/rules.json`
    nese počty zpráv a entit včetně nul, otisky vstupů a tabulky a prostředí běhu.
 
-9. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
+9. **Extrakce předtrénovanými modely NER.** Nad stejnou anglickou kohortou spusť
+   v prostředí GPU:
+
+   ```bash
+   pixi run --frozen -e gpu snakemake --cores 2 --resources gpu=2 --rerun-incomplete --config mode=mimic --allowed-rules tag_mentions gather_mentions extract_entities -- results/entity_extraction/clinical-mobilebert.json results/entity_extraction/stanza-i2b2.json
+   ```
+
+   Modely a jejich pevné revize určuje `config/ner_models.json`. Stanza i2b2
+   a ClinicalMobileBERT používají týž klinický dělič vět Stanzy. Krok
+   `tag_mentions` zpracuje každý model ve 20 souvislých dílech, po dávkách
+   20 zpráv; dva díly sdílejí jednu kartu. Po přerušení se dopočítají jen
+   chybějící díly. Veřejné benchmarky dílů jsou v
+   `results/entity_extraction/mentions/benchmarks/{model}-{scatteritem}.tsv`.
+   Časy v nich vznikají při souběhu dílů na jedné kartě; při převzetí výsledků
+   zahrň i tyto soubory. `gather_mentions` složí soukromé tabulky
+   `resources/mimic/ner-mentions-{model}.parquet` s pozicemi a typy úseků,
+   včetně řádku pro zprávu bez nálezu. Veřejné manifesty
+   `results/entity_extraction/mentions/{model}.json` nesou počty nálezů podle
+   typu, otisky kohorty, configu a nálezů, revize modelů a prostředí běhu.
+
+   Společný `extract_entities` ověří otisky kohorty i nálezů a najde výrazy
+   slovníku v celém textu. Stav určí nad všemi výrazy slovníku a teprve poté
+   ponechá ty, které se s úsekem modelu překrývají alespoň jedním znakem.
+   Celé úseky modelu do určení stavu nevstupují. Tabulky
+   `resources/mimic/entity-extraction-{model}.parquet` mají stejný formát jako
+   pravidla. Jejich veřejné manifesty `results/entity_extraction/{model}.json`
+   navíc nesou `mentions_sha256` a `links`: za každý typ počty úseků modelu,
+   které měly alespoň jeden výraz slovníku (`linked`), a úseků bez něj
+   (`unlinked`). Počítají se úseky před filtrováním podle stavu, nikoli entity.
+   Úseky mimo slovník zůstávají v soukromé tabulce nálezů.
+
+   Nálezy převedené modelem jsou podmnožinou nálezů pravidel. Jejich nižší
+   počet není důkazem horšího modelu; pohled popisuje průnik se slovníkem.
+   Změna slovníku nebo pravidel stavu nevyžaduje novou inferenci modelů.
+   Modely byly předtrénované na MIMIC-III; možné překrytí s hodnocenými texty
+   je ohrožením validity. Do kontejneru se jejich váhy nepřibalují a smoketest
+   spouští pouze pravidla. Reálný běh spouští výhradně uživatel mimo agenty.
+
+10. **Extrakce pohlaví z preambule.** Po doběhnutí ostatních běhů ve stejném checkoutu spusť:
+
+   ```bash
+   pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules extract_sex -- results/sex_extraction/manifest.json
+   ```
+
+   Pravidlo přijímá pouze přesné F/M z prvního pole `Sex` před první
+   rozpoznanou sekcí anglické zprávy. Veřejný
+   `results/sex_extraction/manifest.json` nese otisky kohorty a lexikonu,
+   provenance tabulky `patients`, prostředí a souhrn `agreement`.
+   `counts` je tabulka četností: řádky `female` a `male` podle `patients.gender`,
+   sloupce `female`, `male` a `missing` podle nálezu v textu. Počítá se po
+   zprávách. `accuracy` je počet shod dělený všemi zprávami včetně nenalezených;
+   `majority_share` je podíl většinového pohlaví reference po zprávách,
+   tedy přesnost konstantní odpovědi. Chybějící pacient, neplatná reference
+   nebo opakovaný pacient krok zastaví. Neshoda může být rozporem textu
+   a tabulky; souhrn její příčinu nerozliší.
+
+11. **Nesoulad textu a tabulky.** Nad hotovou extrakcí a referencí spusť:
+
+   ```bash
+   pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules measure_text_table_gap -- results/text_table_gap/manifest.json
+   ```
+
+   Veřejný `results/text_table_gap/manifest.json` počítá dvojice zpráva–entita
+   a uvádí oba směry zvlášť: `text_only_share` je počet dvojic pouze v textu
+   dělený všemi dvojicemi z textu, `table_only_share` je počet dvojic pouze
+   v tabulce dělený všemi dvojicemi z tabulky. Při nulovém jmenovateli je podíl
+   `null`. Text zahrnuje tvrzené i nejisté zmínky; počty jednotlivých entit
+   zachovávají rozdělení podle stavu.
+
+   Hlavní souhrn `candidates` zahrnuje všech 436 kandidátů, vedle stojí
+   `selected` pro vybrané entity. Domácí medikace a alergie nemají vlastní
+   referenční tabulku, proto v obou rozsazích berou celý slovník léků.
+   Jejich `table` a `table_only_share` jsou `null`; porovnání s předpisy ve
+   směru jen v textu popisuje zdroje, nikoli úspěšnost extrakce.
+   `whole_note` deduplikuje entity přes kategorie celé zprávy: nový údaj nese
+   jen u léků, u ostatních tříd se rovná jejich jediné kategorii.
+
+   „Text“ je to, co našel slovník a pravidla stavu. Nesoulad zahrnuje odlišnosti
+   zdrojů i přehlédnutí a omyly pravidel; bez anotací je nelze oddělit.
+   Krok nečte texty ani neopakuje extrakci. Před čtením tabulek odmítne
+   nesoulad otisků tabulek, kohorty nebo společných configů.
+
+12. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
    predikce, netrénuje ani nevybírá model. Syntetické ověření:
 
    ```bash
@@ -223,7 +305,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, měření asertace, splitu, tréninku, evaluace, inference a rozboru chyb odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, označování a extrakce zmínek, extrakce pohlaví, měření nesouladu textu a tabulky, měření asertace, splitu, tréninku, evaluace, rozboru chyb a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných
