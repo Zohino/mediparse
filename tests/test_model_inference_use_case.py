@@ -12,6 +12,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from mediparse.application.cost_measurement import CostMeasurement
 from mediparse.application.model_inference import InferenceResult, ModelInference
 from mediparse.domain.costs import GpuMeasurement, LatencyPlan
 from mediparse.domain.diagnosis import Diagnosis
@@ -121,22 +122,24 @@ def _use_case(  # ruff: ignore[too-many-arguments]
         _FakePredictions(items),
         _FakeModel(classifier),
         sink,
-        clock or _FakeClock(),
-        plan,
-        hardware=Mock(
-            observe=Mock(
-                return_value=nullcontext(
-                    SimpleNamespace(
-                        hardware=training_manifest().hardware,
-                        measurement=lambda: GpuMeasurement(seconds=0.0, devices=()),
+        CostMeasurement(
+            clock or _FakeClock(),
+            plan,
+            hardware=Mock(
+                observe=Mock(
+                    return_value=nullcontext(
+                        SimpleNamespace(
+                            hardware=training_manifest().hardware,
+                            measurement=lambda: GpuMeasurement(seconds=0.0, devices=()),
+                        )
                     )
                 )
-            )
+            ),
+            package_energy=Mock(read_joules=Mock(return_value=None)),
+            threads=Mock(limit=Mock(return_value=nullcontext())),
+            thread_count=2,
+            random_source=Random,
         ),
-        package_energy=Mock(read_joules=Mock(return_value=None)),
-        threads=Mock(limit=Mock(return_value=nullcontext())),
-        thread_count=2,
-        random_source=Random,
         thresholds=dict.fromkeys(Diagnosis, 0.3),
         verification=verification,
     )
@@ -457,10 +460,13 @@ def _recorded_run() -> tuple[list[object], InferenceResult]:
     result = replace(
         use_case,
         model=SimpleNamespace(load=recorded_load),
-        threads=SimpleNamespace(limit=thread_limit),
-        hardware=SimpleNamespace(observe=observe),
-        clock=SimpleNamespace(now=lambda: now("perf", repeat(0.0))),
-        package_energy=SimpleNamespace(read_joules=lambda: now("energy", energies)),
+        measurement=replace(
+            use_case.measurement,
+            threads=SimpleNamespace(limit=thread_limit),
+            hardware=SimpleNamespace(observe=observe),
+            clock=SimpleNamespace(now=lambda: now("perf", repeat(0.0))),
+            package_energy=SimpleNamespace(read_joules=lambda: now("energy", energies)),
+        ),
     )
     return events, result.run()
 

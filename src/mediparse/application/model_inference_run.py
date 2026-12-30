@@ -6,6 +6,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from mediparse.application.cost_measurement import CostMeasurement
 from mediparse.application.model_inference import ModelInference
 from mediparse.application.trained_corpus import trained_corpus
 from mediparse.domain.costs import InferenceCosts, ModelSize
@@ -84,13 +85,15 @@ class ModelInferenceRun:
             predictions=self.predictions,
             model=self.model,
             inference=self.inference,
-            clock=self.clock,
-            plan=protocol.value.latency,
-            hardware=self.hardware,
-            package_energy=self.package_energy,
-            threads=self.threads,
-            thread_count=thread_count,
-            random_source=self.random_source,
+            measurement=CostMeasurement(
+                clock=self.clock,
+                plan=protocol.value.latency,
+                hardware=self.hardware,
+                package_energy=self.package_energy,
+                threads=self.threads,
+                thread_count=thread_count,
+                random_source=self.random_source,
+            ),
             thresholds=training.value.thresholds,
             verification=VERIFICATION_SAMPLE,
         )
