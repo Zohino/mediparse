@@ -163,7 +163,9 @@ def measurement_adapters(monkeypatch: pytest.MonkeyPatch) -> Mock:
         "InstalledEnvironment",
         lambda *_: Mock(capture=lambda: ENVIRONMENT),
     )
-    loader = Mock(return_value=Mock(tag=lambda texts: [() for _ in texts]))
+    loader = Mock(
+        return_value=Mock(tag=Mock(side_effect=lambda texts: [() for _ in texts]))
+    )
     monkeypatch.setattr(extraction_costs, "prepare_tagger", Mock(return_value=loader))
     return loader
 
@@ -199,6 +201,7 @@ def test_entrypoint_records_costs_and_provenance(
     assert "synthetic-note-" not in public
     assert all(text not in public for _, text in NOTES)
     measurement_adapters.assert_not_called()
+    assert "Extrakce neběží na referenčním stroji protokolu měření." in caplog.messages
 
 
 def _model_lineage(paths: extraction_costs.ExtractionCostsPaths, method: str) -> None:
@@ -230,6 +233,9 @@ def _model_lineage(paths: extraction_costs.ExtractionCostsPaths, method: str) ->
         ("rules", "cohort_sha256"),
         ("rules", "configs_sha256"),
         ("rules", "mentions_sha256"),
+        ("stanza-i2b2", "cohort_sha256"),
+        ("stanza-i2b2", "config_sha256"),
+        ("stanza-i2b2", "sentences"),
         ("stanza-i2b2", "model"),
         ("stanza-i2b2", "mentions_sha256"),
     ],
@@ -251,7 +257,7 @@ def test_foreign_lineage_is_refused(
     record = json.loads(target.read_bytes())
     if field == "configs_sha256":
         record[field]["terms"] = "f" * 64
-    elif field == "model":
+    elif field in {"model", "sentences"}:
         record[field]["revision"] = "f" * 40
     else:
         record[field] = "f" * 64
@@ -271,7 +277,7 @@ def test_rules_cuda_is_refused(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("method", "device", "sentences"),
+    "case",
     [
         ("stanza-i2b2", "cuda", 128),
         ("stanza-i2b2", "cpu", 128),
@@ -279,21 +285,25 @@ def test_rules_cuda_is_refused(tmp_path: Path) -> None:
         ("clinical-mobilebert", "cpu", 32),
     ],
 )
-@pytest.mark.usefixtures("measurement_adapters")
 def test_model_path_records_batches(
     tmp_path: Path,
-    method: str,
-    device: Device,
-    sentences: int,
+    measurement_adapters: Mock,
+    monkeypatch: pytest.MonkeyPatch,
+    case: tuple[str, Device, int],
 ) -> None:
     """Sonda 1 určuje dávky 128 vět, jen transformer na CPU 32."""
+    method, device, sentences = case
     paths = _paths(tmp_path, method)
     _model_lineage(paths, method)
+    prepare = Mock(return_value=measurement_adapters)
+    monkeypatch.setattr(extraction_costs, "prepare_tagger", prepare)
     assert _run(paths, method=method, device=device) is ExitCode.OK
     record = json.loads(paths.costs.read_bytes())
     assert record["device"] == device
     assert record["notes_per_batch"] == 20
     assert record["sentence_batch"] == sentences
+    assert prepare.call_args.kwargs == {"device": device, "sentence_batch": sentences}
+    assert len(measurement_adapters.return_value.tag.call_args_list[0].args[0]) == 1
     assert paths.mentions_manifest is not None
     assert (
         record["mentions_manifest_sha256"]
@@ -382,16 +392,34 @@ def test_cost_table_from_hand_values(tmp_path: Path) -> None:
     assert output.read_bytes() == fixture.read_bytes()
 
 
-@pytest.mark.parametrize("field", ["cohort_sha256", "hardware", "threads", "source"])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "cohort_sha256",
+        "configs_sha256",
+        "protocol_sha256",
+        "plan",
+        "minimum_window_seconds",
+        "hardware",
+        "threads",
+        "source",
+    ],
+)
 def test_cost_table_refuses_different_conditions(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     field: str,
 ) -> None:
-    """Tabulka nepřijme různou kohortu, stroj, vlákna ani zdrojovou revizi."""
+    """Tabulka nepřijme rozdílný původ ani podmínky měření."""
     paths = _table_inputs(tmp_path)
     record = json.loads(paths[1].read_bytes())
-    if field == "hardware":
+    if field == "configs_sha256":
+        record[field]["terms"] = "f" * 64
+    elif field == "plan":
+        record[field]["seed"] = 1
+    elif field == "minimum_window_seconds":
+        record[field] = 3.0
+    elif field == "hardware":
         record[field]["cpu_model"] = "foreign"
     elif field == "source":
         record["environment"][field]["commit"] = "f" * 40
