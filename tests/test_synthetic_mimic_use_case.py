@@ -11,7 +11,11 @@ from mediparse.domain.synthetic_marker import SyntheticMarker
 from mediparse.infrastructure.diagnosis_candidates_file import load_diagnosis_codes
 from mediparse.infrastructure.mimic_inventory import read_manifest
 from mediparse.synthetic.application.synthetic_mimic import SyntheticMimicExport
-from mediparse.synthetic.domain.synthetic_mimic import input_notes, synthetic_mimic_rows
+from mediparse.synthetic.domain.synthetic_mimic import (
+    input_notes,
+    patient_rows,
+    synthetic_mimic_rows,
+)
 from tests.support import REPOSITORY_DIAGNOSIS_CANDIDATES, REPOSITORY_MIMIC_MANIFEST
 
 if TYPE_CHECKING:
@@ -48,6 +52,11 @@ def test_writes_tables_in_manifest_columns_then_marks(
         ),
         call.write(
             "prescriptions", shapes["prescriptions"].columns, rows["prescriptions"]
+        ),
+        call.write(
+            "patients",
+            shapes["patients"].columns,
+            patient_rows(plans.load.return_value, shapes),
         ),
         call.mark(SyntheticMarker(prefix=None, rows=1)),
     ]
