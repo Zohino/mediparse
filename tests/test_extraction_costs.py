@@ -30,7 +30,7 @@ from mediparse.domain.extraction_costs import ExtractionCosts
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.mention_span import MentionSpan
 from mediparse.domain.model_mentions import MentionManifest, MentionType, ModelMention
-from mediparse.entrypoints import extraction_costs
+from mediparse.entrypoints import extraction_costs, extraction_costs_table
 from mediparse.entrypoints.entity_extraction import (
     ExtractionConfigPaths,
     load_slot_rules,
@@ -365,7 +365,7 @@ def test_cost_table_from_hand_values(tmp_path: Path) -> None:
     paths = _table_inputs(tmp_path)
     output = tmp_path / "costs.parquet"
     assert (
-        extraction_costs.run_table(
+        extraction_costs_table.run(
             costs=paths, cost_model=REPOSITORY / "config/cost_model.json", output=output
         )
         is ExitCode.OK
@@ -428,7 +428,7 @@ def test_cost_table_refuses_different_conditions(
     paths[1].write_text(json.dumps(record), encoding="utf-8")
     output = tmp_path / "costs.parquet"
     assert (
-        extraction_costs.run_table(
+        extraction_costs_table.run(
             costs=paths, cost_model=REPOSITORY / "config/cost_model.json", output=output
         )
         is ExitCode.REFUSED

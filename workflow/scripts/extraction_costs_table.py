@@ -2,10 +2,10 @@
 
 from pathlib import Path
 
-from mediparse.entrypoints.extraction_costs import main_table
+from mediparse.entrypoints.extraction_costs_table import main
 
 raise SystemExit(
-    main_table(
+    main(
         costs=tuple(Path(path) for path in snakemake.input.costs),
         cost_model=Path(snakemake.input.cost_model),
         output=Path(snakemake.output.costs),
