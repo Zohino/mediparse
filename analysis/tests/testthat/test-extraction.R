@@ -116,3 +116,15 @@ test_that("tabulky seskupují kategorie, diagnózy, cesty a varianty v deklarova
     "Pravidla + Stanza + ClinicalMobileBERT", "Jen v tabulce"
   ))
 })
+
+test_that("průniky vybraných entit mají ručně určené podíly T3", {
+  overlaps <- read_extraction_overlaps(EXTRACTION_FIXTURES[["overlaps"]])
+  table <- extraction_overlaps_table(overlaps, c(diagnoses = "Diagnózy"))
+  rownames(table) <- NULL
+  expect_identical(table, data.frame(
+    Kategorie = rep("Diagnózy", 3),
+    Skupina = c("Pravidla", "Pravidla + Stanza", "Jen v tabulce"),
+    Dvojice = c("3", "7", "3"), `Z nálezů pravidel (%)` = c("30,0", "70,0", "–"),
+    `S kódem (%)` = c("0,0", "100,0", "–"), check.names = FALSE
+  ))
+})
