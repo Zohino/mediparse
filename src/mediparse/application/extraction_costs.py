@@ -100,6 +100,15 @@ class PathSource(Protocol):
         """Načte celou cestu bez čtení kohorty."""
 
 
+@dataclass(frozen=True)
+class MeasuredModel:
+    """Společně zadaný model, původ jeho nálezů a dávka vět."""
+
+    config: Loaded[NerConfig]
+    manifest: LoadedInput[MentionManifest]
+    sentence_batch: int
+
+
 @dataclass(frozen=True, kw_only=True)
 class ExtractionCostsRun:
     """Ověření původu a měření společného vzorku kohorty."""
@@ -115,9 +124,7 @@ class ExtractionCostsRun:
     source: PathSource
     environment: EnvironmentSource
     sink: ManifestSink[ExtractionCosts]
-    sentence_batch: int | None
-    ner_config: Loaded[NerConfig] | None = None
-    mentions_manifest: LoadedInput[MentionManifest] | None = None
+    model: MeasuredModel | None = None
 
     def run(self) -> None:
         """Ověří otisky před čtením textů a načtením měřené cesty.
@@ -127,42 +134,8 @@ class ExtractionCostsRun:
         """
         cohort = self.cohort.sha256()
         configs = {key: artifact.sha256() for key, artifact in self.configs.items()}
-        slots = self.slots_manifest.read()
-        expected: dict[str, object] = {
-            "cohort_sha256": cohort,
-            "configs_sha256": configs,
-        }
-        if self.method == "rules":
-            expected["mentions_sha256"] = None
-        ensure_lineage(slots.value, expected, subject="Manifest extrakce")
-        mentions = self.mentions_manifest.read() if self.mentions_manifest else None
-        if mentions is not None and self.ner_config is not None:
-            ensure_lineage(
-                mentions.value,
-                {
-                    "cohort_sha256": cohort,
-                    "config_sha256": self.ner_config.sha256,
-                    "model": self.ner_config.value.models[self.method],
-                    "sentences": self.ner_config.value.sentences,
-                    "mentions_sha256": slots.value.mentions_sha256,
-                },
-                subject="Manifest nálezů",
-            )
-        indices = set(
-            self.measurement.sample(
-                range(slots.value.notes),
-                self.measurement.plan.samples,
-                self.measurement.plan.seed,
-            )
-        )
-        notes = [
-            note
-            for index, note in enumerate(chain.from_iterable(self.texts.batches()))
-            if index in indices
-        ]
-        if not notes or len(notes) != len(indices):
-            msg = "Počet zpráv kohorty neodpovídá vzorku manifestu extrakce."
-            raise InvalidInputError(msg)
+        slots, mentions = self._verify_lineage(cohort, configs)
+        notes = self._sample_notes(slots.value.notes)
         environment = self.environment.capture()
         path, cold = self.measurement.cold_start(
             self.source.load, lambda path, note: path.slots([note]), notes[0]
@@ -177,8 +150,8 @@ class ExtractionCostsRun:
                 threads=self.measurement.thread_count,
                 plan=self.measurement.plan,
                 minimum_window_seconds=MINIMUM_WINDOW_SECONDS,
-                notes_per_batch=NOTES_PER_BATCH if self.ner_config else None,
-                sentence_batch=self.sentence_batch,
+                notes_per_batch=NOTES_PER_BATCH if self.model else None,
+                sentence_batch=self.model.sentence_batch if self.model else None,
                 cold_start=cold,
                 latency=latency,
                 batch=batch,
@@ -200,6 +173,52 @@ class ExtractionCostsRun:
             self.device,
             len(notes),
         )
+
+    def _verify_lineage(
+        self,
+        cohort: str,
+        configs: Mapping[str, str],
+    ) -> tuple[Loaded[SlotManifest], Loaded[MentionManifest] | None]:
+        slots = self.slots_manifest.read()
+        expected: dict[str, object] = {
+            "cohort_sha256": cohort,
+            "configs_sha256": configs,
+        }
+        if self.method == "rules":
+            expected["mentions_sha256"] = None
+        ensure_lineage(slots.value, expected, subject="Manifest extrakce")
+        mentions = self.model.manifest.read() if self.model else None
+        if mentions is not None and self.model is not None:
+            ensure_lineage(
+                mentions.value,
+                {
+                    "cohort_sha256": cohort,
+                    "config_sha256": self.model.config.sha256,
+                    "model": self.model.config.value.models[self.method],
+                    "sentences": self.model.config.value.sentences,
+                    "mentions_sha256": slots.value.mentions_sha256,
+                },
+                subject="Manifest nálezů",
+            )
+        return slots, mentions
+
+    def _sample_notes(self, count: int) -> list[tuple[str, str]]:
+        indices = set(
+            self.measurement.sample(
+                range(count),
+                self.measurement.plan.samples,
+                self.measurement.plan.seed,
+            )
+        )
+        notes = [
+            note
+            for index, note in enumerate(chain.from_iterable(self.texts.batches()))
+            if index in indices
+        ]
+        if not notes or len(notes) != len(indices):
+            msg = "Počet zpráv kohorty neodpovídá vzorku manifestu extrakce."
+            raise InvalidInputError(msg)
+        return notes
 
 
 class ExtractionCostSink(Protocol):

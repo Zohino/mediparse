@@ -13,6 +13,7 @@ from mediparse.application.extraction_costs import (
     ExtractionCostsRun,
     ExtractionCostsTable,
     ExtractionPath,
+    MeasuredModel,
 )
 from mediparse.domain.extraction_costs import ExtractionCosts
 from mediparse.domain.gazetteer_search import GazetteerSearch
@@ -160,31 +161,40 @@ def run(  # ruff: ignore[too-many-arguments]
     if method == "rules" and device != "cpu":
         msg = "Pravidla rules vyžadují device cpu."
         raise InvalidInputError(msg)
-    if method != "rules" and (
-        paths.ner_config is None or paths.mentions_manifest is None
+    if method == "rules" and (
+        paths.ner_config is not None or paths.mentions_manifest is not None
     ):
-        msg = "Model vyžaduje ner_config a mentions_manifest."
+        msg = "Pravidla rules nepřijímají ner_config ani mentions_manifest."
         raise InvalidInputError(msg)
     protocol = LoadedFile(paths.protocol, load_measurement_protocol).read()
-    config = (
-        LoadedFile(paths.ner_config, load_ner_config).read()
-        if method != "rules" and paths.ner_config
-        else None
-    )
+    model = None
     tagger = None
-    sentence_batch = None
-    if config is not None:
+    if method != "rules":
+        if paths.ner_config is None or paths.mentions_manifest is None:
+            msg = "Model vyžaduje ner_config a mentions_manifest."
+            raise InvalidInputError(msg)
+        config = LoadedFile(paths.ner_config, load_ner_config).read()
         if method not in config.value.models:
             msg = "Neznámý model označování zmínek."
             raise InvalidInputError(msg)
-        model = config.value.models[method]
+        selected = config.value.models[method]
         sentence_batch = (
             TRANSFORMER_CPU_SENTENCE_BATCH
-            if model.library == "transformers" and device == "cpu"
+            if selected.library == "transformers" and device == "cpu"
             else SENTENCE_BATCH
         )
+        model = MeasuredModel(
+            config,
+            LoadedFile(
+                paths.mentions_manifest,
+                lambda path: parse_config_file(
+                    path, MentionManifest.model_validate_json
+                ),
+            ),
+            sentence_batch,
+        )
         tagger = prepare_tagger(
-            config.value, model, device=device, sentence_batch=sentence_batch
+            config.value, selected, device=device, sentence_batch=sentence_batch
         )
     ExtractionCostsRun(
         method=method,
@@ -208,17 +218,10 @@ def run(  # ruff: ignore[too-many-arguments]
         texts=ParquetNoteTexts(paths.cohort),
         source=_ConfiguredPath(paths, tagger),
         environment=InstalledEnvironment(
-            PACKAGES if config else ("python", "pyarrow", "pydantic"), revision
+            PACKAGES if model else ("python", "pyarrow", "pydantic"), revision
         ),
         sink=JsonModelFile(paths.costs),
-        sentence_batch=sentence_batch,
-        ner_config=config,
-        mentions_manifest=LoadedFile(
-            paths.mentions_manifest,
-            lambda path: parse_config_file(path, MentionManifest.model_validate_json),
-        )
-        if paths.mentions_manifest
-        else None,
+        model=model,
     ).run()
     return ExitCode.OK
 

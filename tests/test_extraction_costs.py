@@ -460,3 +460,38 @@ def test_measurement_samples_seeded_notes_in_file_order(
         ["synthetic-note-b", "synthetic-note-d"],
         ["synthetic-note-b", "synthetic-note-d"],
     ]
+
+
+@pytest.mark.parametrize(
+    "extras",
+    [("ner_config",), ("mentions_manifest",), ("ner_config", "mentions_manifest")],
+)
+def test_rules_refuse_model_inputs(
+    tmp_path: Path,
+    measurement_adapters: Mock,
+    caplog: pytest.LogCaptureFixture,
+    extras: tuple[str, ...],
+) -> None:
+    """Pravidla nesmějí přijmout konfiguraci ani neověřený manifest modelu."""
+    paths = _paths(tmp_path, "stanza-i2b2")
+    _model_lineage(paths, "stanza-i2b2")
+    slots = json.loads(paths.slots_manifest.read_bytes()) | {"mentions_sha256": None}
+    paths.slots_manifest.write_text(json.dumps(slots), encoding="utf-8")
+    assert paths.mentions_manifest is not None
+    mentions = json.loads(paths.mentions_manifest.read_bytes()) | {
+        "cohort_sha256": "f" * 64
+    }
+    paths.mentions_manifest.write_text(json.dumps(mentions), encoding="utf-8")
+    paths = replace(
+        paths,
+        **{
+            name: None
+            for name in ("ner_config", "mentions_manifest")
+            if name not in extras
+        },
+    )
+
+    assert _run(paths) is ExitCode.REFUSED
+    assert all(name in caplog.text for name in extras)
+    assert not paths.costs.exists()
+    measurement_adapters.assert_not_called()
