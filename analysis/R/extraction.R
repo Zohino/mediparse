@@ -84,12 +84,12 @@ extraction_overlaps_table <- function(overlaps, labels) {
 }
 
 extraction_sensitivity_table <- function(summary, labels) {
-  data <- summary[summary$scope == "selected", ]
+  data <- summary[summary$scope == "selected" & summary$method == "rules", ]
   variants <- list(
-    Hlavní = data$method == "rules" & data$statuses == "counted" & is.na(data$era),
-    `Jen tvrzené` = data$method == "rules" & data$statuses == "affirmed" & is.na(data$era),
-    `ICD-9` = data$method == "rules" & data$statuses == "counted" & !is.na(data$era) & data$era == "icd9",
-    `ICD-10` = data$method == "rules" & data$statuses == "counted" & !is.na(data$era) & data$era == "icd10"
+    Hlavní = data$statuses == "counted" & is.na(data$era),
+    `Jen tvrzené` = data$statuses == "affirmed" & is.na(data$era),
+    `ICD-9` = data$statuses == "counted" & data$era %in% "icd9",
+    `ICD-10` = data$statuses == "counted" & data$era %in% "icd10"
   )
   parts <- lapply(names(variants), function(variant) {
     rows <- data[variants[[variant]], ]
@@ -100,7 +100,6 @@ extraction_sensitivity_table <- function(summary, labels) {
   data <- data[order(match(data$category, names(labels)), match(data$variant, names(variants))), ]
   cbind(data.frame(Kategorie = unname(labels[data$category]), Varianta = data$variant,
                    Nálezy = number_text(data$text)), extraction_metric_cells(data))
-
 }
 
 write_extraction_report <- function(evaluation_dir, out_dir, categories_path, candidates_path) {
