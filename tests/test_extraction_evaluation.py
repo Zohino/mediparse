@@ -1,0 +1,78 @@
+"""Metriky a průniky proti ručně sečtené tabulce S78."""
+
+import pytest
+
+from mediparse.domain.extraction_entity import Entity
+from mediparse.domain.extraction_evaluation import (
+    CodingEra,
+    StatusScope,
+    entity_agreements,
+    method_overlaps,
+    summarize_agreements,
+)
+from mediparse.domain.extraction_scope import EntityClass
+from mediparse.domain.text_table_gap import GapScope
+from tests.extraction_evaluation_support import COPD, METHODS, PAIRS, SEPSIS
+from tests.text_table_gap_support import repository_categories
+
+
+def test_agreement_matches_hand_table() -> None:
+    """Součty a zlomky odpovídají nezávislému orákulu T3."""
+    categories = repository_categories()
+    entities = entity_agreements(
+        PAIRS,
+        METHODS,
+        [COPD, SEPSIS, Entity(EntityClass.SYMPTOMS, "R05")],
+        categories,
+        {COPD},
+    )
+    summary = summarize_agreements(entities)
+    expected = [
+        ("rules", "counted", None, "selected", (10, 10, 7, 7 / 10, 7 / 10, 7 / 10)),
+        ("rules", "counted", None, "candidates", (14, 10, 7, 1 / 2, 7 / 10, 7 / 12)),
+        ("rules", "affirmed", None, "selected", (8, 10, 7, 7 / 8, 7 / 10, 7 / 9)),
+        ("rules", "counted", "icd9", "selected", (8, 6, 6, 3 / 4, 1, 6 / 7)),
+        ("rules", "counted", "icd10", "selected", (1, 4, 1, 1, 1 / 4, 2 / 5)),
+        ("stanza-i2b2", "counted", None, "selected", (7, 10, 7, 1, 7 / 10, 14 / 17)),
+        ("stanza-i2b2", "affirmed", None, "selected", (6, 10, 6, 1, 3 / 5, 3 / 4)),
+        ("rules-strip", "counted", None, "selected", (6, 10, 6, 1, 3 / 5, 3 / 4)),
+    ]
+    for method, statuses, era, scope, values in expected:
+        row = next(
+            row
+            for row in summary
+            if (
+                row.method == method
+                and row.statuses == StatusScope(statuses)
+                and row.era == (CodingEra(era) if era else None)
+                and row.scope == GapScope(scope)
+                and row.category == "diagnoses"
+            )
+        )
+        a = row.agreement
+        assert (a.text, a.table, a.both, a.precision, a.recall, a.f1) == pytest.approx(
+            values
+        )
+    empty = next(row.agreement for row in summary if row.category == "symptoms")
+    assert (empty.precision, empty.recall, empty.f1) == (None, None, None)
+    overlaps = method_overlaps(PAIRS, METHODS[:2], categories, {COPD})
+    for scope, expected in (
+        (
+            GapScope.SELECTED,
+            {(METHODS[:2], True): 7, (("rules",), False): 3, ((), True): 3},
+        ),
+        (
+            GapScope.CANDIDATES,
+            {
+                (METHODS[:2], True): 7,
+                (("rules",), False): 3,
+                ((), True): 3,
+                (METHODS[:2], False): 4,
+            },
+        ),
+    ):
+        assert {
+            (row.methods, row.coded): row.pairs
+            for row in overlaps
+            if row.scope == scope
+        } == expected
