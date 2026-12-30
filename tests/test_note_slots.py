@@ -112,24 +112,3 @@ def test_body_end_is_outside_section() -> None:
     """Konec těla je vyloučený z polootevřeného intervalu."""
     span = section_spans("synthetic-note-a", "Allergies:aspirin", REPOSITORY_LEXICON)[0]
     assert not span.contains(span.body_end)
-
-
-def test_excluded_section_keeps_other_statuses(gazetteer: Gazetteer) -> None:
-    """Vynechání závěru zachová nejistou zmínku i stav okolního diabetu."""
-    text = (
-        "Brief Hospital Course:\nPossible COPD. Patient with diabetes.\n\n"
-        "Discharge Diagnosis:\nCOPD. Sepsis.\n"
-    )
-    terms = GazetteerSearch(gazetteer).mentions(text)
-    rules = slot_rules(gazetteer)
-    assert {
-        slot.entity.key: slot.status for slot in rules.slots("a", text, terms, terms)
-    } == {
-        "copd": AssertionStatus.AFFIRMED,
-        "diabetes": AssertionStatus.AFFIRMED,
-        "sepsis": AssertionStatus.AFFIRMED,
-    }
-    stripped = replace(rules, excluded_sections=frozenset({"discharge_diagnosis"}))
-    assert {
-        slot.entity.key: slot.status for slot in stripped.slots("a", text, terms, terms)
-    } == {"copd": AssertionStatus.UNCERTAIN, "diabetes": AssertionStatus.AFFIRMED}

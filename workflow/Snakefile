@@ -81,7 +81,7 @@ scattergather:
 wildcard_constraints:
     language="|".join(COHORTS),
     model="|".join(NER_MODELS),
-    method="|".join(["rules", "rules-strip", *NER_MODELS]),
+    method="|".join(["rules", *NER_MODELS]),
     row="|".join(RUNS),
     fold=r"\d+",
     scatteritem=r"\d+-of-\d+",

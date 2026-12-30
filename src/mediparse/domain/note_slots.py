@@ -51,7 +51,6 @@ class SlotRules:
     categories: ExtractionCategories
     selection: EntitySelection
     assertion: AssertionRules
-    excluded_sections: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         """Ověří propojení výběru a rodinných oddílů.
@@ -110,8 +109,6 @@ class SlotRules:
             if mention not in selected or status not in COUNTED_STATUSES:
                 continue
             section = section_at(sections, mention.start)
-            if section in self.excluded_sections:
-                continue
             for entity in self.gazetteer.entities_of(text[mention.start : mention.end]):
                 key = (
                     self.categories.category_of(entity.entity_class, section),
@@ -153,6 +150,5 @@ class SlotManifest(BaseModel):
     notes: int
     counts: dict[str, dict[str, dict[AssertionStatus, int]]]
 
-    excluded_sections: tuple[str, ...] = ()
     mentions_sha256: Sha256 | None = None
     links: dict[MentionType, LinkCounts] = {}

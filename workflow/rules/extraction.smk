@@ -43,7 +43,7 @@ rule build_extraction_reference:
 
 
 def mentions_input(wildcards) -> dict[str, str]:
-    if wildcards.method in {"rules", "rules-strip"}:
+    if wildcards.method == "rules":
         return {}
     return {
         "mentions": f"<resources>/ner-mentions-{wildcards.method}.parquet",
@@ -104,7 +104,6 @@ rule extract_entities:
         "<logs>/entity_extraction/{method}.log",
     params:
         code=code_fingerprint("workflow/scripts/extract_entities.py"),
-        strip=lambda w: w.method == "rules-strip",
     script:
         "../scripts/extract_entities.py"
 
@@ -128,9 +127,7 @@ rule measure_text_table_gap:
         "../scripts/measure_text_table_gap.py"
 
 
-EVALUATION_METHODS = ["rules", "rules-strip"] + (
-    list(NER_MODELS) if MODE == "mimic" else []
-)
+EVALUATION_METHODS = ["rules"] + (list(NER_MODELS) if MODE == "mimic" else [])
 
 
 rule evaluate_extraction:

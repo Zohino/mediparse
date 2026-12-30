@@ -13,12 +13,12 @@ extraction_chain <- function(dir, models = TRUE) {
       query <- if (name == "overlaps") {
         sprintf("SELECT scope, category, replace(methods, '+stanza-i2b2', '') AS methods, coded, sum(pairs)::BIGINT AS pairs FROM read_parquet('%s') GROUP BY ALL", EXTRACTION_FIXTURES[[name]])
       } else {
-        sprintf("SELECT * FROM read_parquet('%s') WHERE method IN ('rules', 'rules-strip')", EXTRACTION_FIXTURES[[name]])
+        sprintf("SELECT * FROM read_parquet('%s') WHERE method = 'rules'", EXTRACTION_FIXTURES[[name]])
       }
       write_contract_parquet(query, path)
     }
   }
-  manifest <- list(ablations = list("rules-strip"))
+  manifest <- list()
   for (name in names(EXTRACTION_FIXTURES)) {
     manifest[[paste0(name, "_sha256")]] <- coreutils_sha256(file.path(dir, paste0(name, ".parquet")))
   }
@@ -50,7 +50,7 @@ test_that("tři kontrakty extrakce odmítají chybějící sloupce, typy a nepov
 test_that("shoda má buňky T3 a čtyři tabulky vzniknou i bez modelových cest", {
   summary <- read_extraction_summary(EXTRACTION_FIXTURES[["summary"]])
   labels <- c(diagnoses = "Diagnózy")
-  table <- extraction_agreement_table(summary, labels, "rules-strip")
+  table <- extraction_agreement_table(summary, labels)
   rules <- table[table$Cesta == "Pravidla", ]
   expect_identical(rules[["Přesnost vybrané"]], "0,700")
   expect_identical(rules[["F1 všechny"]], "0,583")

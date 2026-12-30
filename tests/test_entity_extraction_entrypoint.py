@@ -305,18 +305,3 @@ def test_model_mention_keeps_assertion_context(tmp_path: Path) -> None:
     ]
     manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
     assert manifest["links"]["problem"] == {"linked": 1, "unlinked": 0}
-
-
-@pytest.mark.parametrize("strip", [False, True])
-def test_strip_recorded_in_manifest(tmp_path: Path, *, strip: bool) -> None:
-    """Manifest rozliší úplnou extrakci od vynechání diagnostického oddílu."""
-    paths = extraction_paths(tmp_path)
-    NoteTextTable(paths.cohort).write(NOTES)
-    assert (
-        run(paths=paths, strip=strip, environ={}, revision=fixed_revision)
-        is ExitCode.OK
-    )
-    manifest = SlotManifest.model_validate_json(
-        paths.manifest.read_text(encoding="utf-8")
-    )
-    assert manifest.excluded_sections == (("discharge_diagnosis",) if strip else ())

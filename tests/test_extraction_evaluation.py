@@ -53,7 +53,6 @@ def test_agreement_matches_hand_table() -> None:
         ("rules", "counted", "icd10", "selected", (1, 4, 1, 1, 1 / 4, 2 / 5)),
         ("stanza-i2b2", "counted", None, "selected", (7, 10, 7, 1, 7 / 10, 14 / 17)),
         ("stanza-i2b2", "affirmed", None, "selected", (6, 10, 6, 1, 3 / 5, 3 / 4)),
-        ("rules-strip", "counted", None, "selected", (6, 10, 6, 1, 3 / 5, 3 / 4)),
     ]
     for method, statuses, era, scope, values in expected:
         row = next(
@@ -73,19 +72,19 @@ def test_agreement_matches_hand_table() -> None:
         )
     empty = next(row.agreement for row in summary if row.category == "symptoms")
     assert (empty.precision, empty.recall, empty.f1) == (None, None, None)
-    overlaps = method_overlaps(PAIRS, METHODS[:2], categories, {COPD})
+    overlaps = method_overlaps(PAIRS, METHODS, categories, {COPD})
     for scope, expected in (
         (
             GapScope.SELECTED,
-            {(METHODS[:2], True): 7, (("rules",), False): 3, ((), True): 3},
+            {(METHODS, True): 7, (("rules",), False): 3, ((), True): 3},
         ),
         (
             GapScope.CANDIDATES,
             {
-                (METHODS[:2], True): 7,
+                (METHODS, True): 7,
                 (("rules",), False): 3,
                 ((), True): 3,
-                (METHODS[:2], False): 4,
+                (METHODS, False): 4,
             },
         ),
     ):

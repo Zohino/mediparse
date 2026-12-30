@@ -183,7 +183,6 @@ class EntityExtractionRun:
                 environment=environment,
                 notes=notes,
                 counts=counts,
-                excluded_sections=tuple(sorted(self.rules.excluded_sections)),
                 mentions_sha256=mentions,
                 links=link_counts,
             )

@@ -59,7 +59,7 @@ class EntityExtractionPaths:
     mentions_manifest: Path | None = None
 
 
-def main(*, paths: EntityExtractionPaths, log: Path, strip: bool = False) -> ExitCode:
+def main(*, paths: EntityExtractionPaths, log: Path) -> ExitCode:
     """Nastaví log a spustí extrakci.
 
     Returns:
@@ -68,7 +68,6 @@ def main(*, paths: EntityExtractionPaths, log: Path, strip: bool = False) -> Exi
     configure_logging(log)
     return run(
         paths=paths,
-        strip=strip,
         environ=os.environ,
         revision=revision_source(os.environ, Path.cwd()),
     )
@@ -78,7 +77,6 @@ def main(*, paths: EntityExtractionPaths, log: Path, strip: bool = False) -> Exi
 def run(
     *,
     paths: EntityExtractionPaths,
-    strip: bool = False,
     environ: Mapping[str, str],
     revision: Callable[[], SourceRevision],
 ) -> ExitCode:
@@ -105,7 +103,6 @@ def run(
         rules=SlotRules(
             gazetteer=gazetteer,
             lexicon=lexicon,
-            excluded_sections=lexicon.diagnostic_sections if strip else frozenset(),
             categories=load_extraction_categories(paths.categories, lexicon),
             selection=load_entity_selection(paths.selection),
             assertion=load_assertion_rules(paths.assertion),

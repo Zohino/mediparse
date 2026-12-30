@@ -126,7 +126,6 @@ class ExtractionEvaluationManifest(BaseModel):
     discharge_sha256: Sha256
     diagnoses_icd_sha256: Sha256
     configs_sha256: dict[str, Sha256]
-    ablations: tuple[str, ...]
     notes: int
     environment: Environment
 
@@ -212,7 +211,7 @@ def method_overlaps(
     categories: ExtractionCategories,
     selected: Collection[Entity],
 ) -> list[Overlap]:
-    """Rozdělí dvojice do disjunktních průniků bez ablačních cest.
+    """Rozdělí dvojice do disjunktních průniků všech cest.
 
     Returns:
         Jen neprázdné skupiny; kategorie bez reference berou všechny entity.

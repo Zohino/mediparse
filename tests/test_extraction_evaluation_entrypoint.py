@@ -32,36 +32,29 @@ if TYPE_CHECKING:
 
 
 def _inputs(root: Path) -> ExtractionEvaluationPaths:
-    paths = extraction_paths(root)
-    NoteTextTable(paths.cohort).write([
-        *NOTES,
-        ("synthetic-note-e", "Discharge Diagnosis:\nDiabetes.\n"),
-    ])
-    for method in ("rules", "rules-strip"):
-        assert (
-            extract(
-                paths=replace(
-                    paths,
-                    slots=root / f"{method}.parquet",
-                    manifest=root / f"{method}.json",
-                ),
-                strip=method == "rules-strip",
-                environ={},
-                revision=fixed_revision,
-            )
-            is ExitCode.OK
-        )
+    paths = replace(
+        extraction_paths(root),
+        slots=root / "rules.parquet",
+        manifest=root / "rules.json",
+    )
+    NoteTextTable(paths.cohort).write(NOTES)
+    assert extract(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
+    (root / "stanza-i2b2.parquet").write_bytes(paths.slots.read_bytes())
+    slots = SlotManifest.model_validate_json(paths.manifest.read_text(encoding="utf-8"))
+    JsonModelFile(root / "stanza-i2b2.json").write(
+        slots.model_copy(update={"mentions_sha256": "0" * 64})
+    )
     discharge = root / "discharge.parquet"
     diagnoses = root / "diagnoses_icd.parquet"
     pq.write_table(
         pa.table({
-            "note_id": [f"synthetic-note-{key}" for key in "abcde"],
-            "hadm_id": [1, 2, 3, 4, 5],
+            "note_id": [f"synthetic-note-{key}" for key in "abcd"],
+            "hadm_id": [1, 2, 3, 4],
         }),
         discharge,
     )
     pq.write_table(
-        pa.table({"hadm_id": [1, 2, 3, 4, 5], "icd_version": [9, 9, 10, 10, 10]}),
+        pa.table({"hadm_id": [1, 2, 3, 4], "icd_version": [9, 9, 10, 10]}),
         diagnoses,
     )
     for path in (discharge, diagnoses):
@@ -81,15 +74,12 @@ def _inputs(root: Path) -> ExtractionEvaluationPaths:
         ),
         reference,
     )
-    slots = SlotManifest.model_validate_json(
-        (root / "rules.json").read_text(encoding="utf-8")
-    )
     reference_file = root / "reference.json"
     JsonModelFile(reference_file).write(
         reference_manifest(
             slots,
             file_sha256(reference),
-            notes=5,
+            notes=4,
             sources={
                 path.stem: verified_table_provenance(path)
                 for path in (discharge, diagnoses)
@@ -98,9 +88,9 @@ def _inputs(root: Path) -> ExtractionEvaluationPaths:
     )
     out = root / "out"
     return ExtractionEvaluationPaths(
-        methods=("rules", "rules-strip"),
-        slots=(root / "rules.parquet", root / "rules-strip.parquet"),
-        slots_manifests=(root / "rules.json", root / "rules-strip.json"),
+        methods=("rules", "stanza-i2b2"),
+        slots=(root / "rules.parquet", root / "stanza-i2b2.parquet"),
+        slots_manifests=(root / "rules.json", root / "stanza-i2b2.json"),
         reference=reference,
         reference_manifest=reference_file,
         discharge=discharge,
@@ -124,12 +114,11 @@ def test_evaluation_of_constructed_cohort(
         assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
     summary = pq.read_table(paths.summary).to_pylist()
     for method, scope, statuses, era, counts in [
-        ("rules", "selected", "counted", None, (6, 3, 2, 4 / 9)),
-        ("rules", "candidates", "counted", None, (7, 3, 2, 2 / 5)),
-        ("rules", "candidates", "affirmed", None, (5, 3, 1, 1 / 4)),
+        ("rules", "selected", "counted", None, (5, 3, 2, 1 / 2)),
+        ("rules", "candidates", "counted", None, (6, 3, 2, 4 / 9)),
+        ("rules", "candidates", "affirmed", None, (4, 3, 1, 2 / 7)),
         ("rules", "selected", "counted", "icd9", (3, 2, 1, 2 / 5)),
-        ("rules", "selected", "counted", "icd10", (3, 1, 1, 1 / 2)),
-        ("rules-strip", "selected", "counted", None, (5, 3, 2, 1 / 2)),
+        ("rules", "selected", "counted", "icd10", (2, 1, 1, 2 / 3)),
     ]:
         row = next(
             row
@@ -168,10 +157,10 @@ def test_evaluation_of_constructed_cohort(
         1,
         1 / 2,
     )
-    assert all(
-        "rules-strip" not in row["methods"]
-        for row in pq.read_table(paths.overlaps).to_pylist()
-    )
+    assert {row["methods"] for row in pq.read_table(paths.overlaps).to_pylist()} == {
+        "",
+        "rules+stanza-i2b2",
+    }
     for path in (paths.summary, paths.entities, paths.overlaps):
         assert "synthetic-note-" not in str(pq.read_table(path).to_pylist())
     assert (
@@ -190,8 +179,8 @@ def test_evaluation_of_constructed_cohort(
         ("missing_source", "diagnoses_icd"),
         ("config", "configs_sha256"),
         ("missing_rules", "rules"),
-        ("rules_excluded", "excluded_sections"),
-        ("strip_empty", "excluded_sections"),
+        ("rules_mentions", "mentions_sha256"),
+        ("model_without_mentions", "mentions_sha256"),
         ("slot_count", "counts"),
         ("reference_count", "counts"),
         ("outside_rules", "mimo pravidla"),
@@ -208,7 +197,7 @@ def test_foreign_or_inconsistent_input_is_refused(
     elif case == "missing_rules":
         paths = replace(
             paths,
-            methods=("rules-strip",),
+            methods=("stanza-i2b2",),
             slots=paths.slots[1:],
             slots_manifests=paths.slots_manifests[1:],
         )
@@ -217,17 +206,15 @@ def test_foreign_or_inconsistent_input_is_refused(
         path = (
             paths.reference_manifest
             if is_reference
-            else paths.slots_manifests[0 if case == "rules_excluded" else 1]
+            else paths.slots_manifests[0 if case == "rules_mentions" else 1]
         )
         manifest = json.loads(path.read_text(encoding="utf-8"))
         if case == "missing_source":
             del manifest["sources"]["diagnoses_icd"]
         elif case == "config":
             manifest["configs_sha256"]["assertion"] = "0" * 64
-        elif case in {"rules_excluded", "strip_empty"}:
-            manifest["excluded_sections"] = (
-                ["discharge_diagnosis"] if case == "rules_excluded" else []
-            )
+        elif case in {"rules_mentions", "model_without_mentions"}:
+            manifest["mentions_sha256"] = "0" * 64 if case == "rules_mentions" else None
         elif case == "slot_count":
             manifest["counts"]["diagnoses"]["copd"]["affirmed"] += 1
         elif case == "reference_count":
@@ -235,7 +222,7 @@ def test_foreign_or_inconsistent_input_is_refused(
         elif case == "outside_rules":
             table = pq.read_table(paths.slots[1])
             row = next(row for row in table.to_pylist() if row["entity"] == "copd")
-            row["note_id"] = "synthetic-note-e"
+            row["note_id"] = "synthetic-note-b"
             row["status"] = "affirmed"
             pq.write_table(
                 pa.Table.from_pylist([*table.to_pylist(), row], schema=table.schema),

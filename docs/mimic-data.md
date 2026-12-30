@@ -215,14 +215,12 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Po přípravě reference a všech tří cest extrakce spusť:
 
    ```bash
-   systemd-run --user --scope -p MemoryMax=16G -p MemorySwapMax=0 /usr/bin/time -v -o /tmp/s78-strip.time \
-     pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules extract_entities -- results/entity_extraction/rules-strip.json
    systemd-run --user --scope -p MemoryMax=16G -p MemorySwapMax=0 /usr/bin/time -v -o /tmp/s78-eval.time \
      pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules evaluate_extraction -- results/extraction_evaluation/manifest.json
    pixi run --frozen analysis-extraction results/extraction_evaluation results/analysis
    ```
 
-   Oba výpočty mají skončit `1 of 1 steps (100%) done`.
+   Výpočet má skončit `1 of 1 steps (100%) done`.
    `--allowed-rules` ponechá hotové vstupy bez přepočtu. Evaluace modely znovu
    nespouští; ověří otisky, společný původ, součty proti manifestům a to,
    že nálezy každé cesty jsou podmnožinou nálezů pravidel.
@@ -239,9 +237,9 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    - `overlaps.parquet`: `scope`, `category`, `methods`, `coded`, `pairs`.
      `methods` spojuje názvy cest znakem `+`, prázdný řetězec znamená
      jen referenci. `coded` je NULL u domácí medikace a alergií, které nemají
-     referenci. Průniky zahrnují jen neprázdné skupiny a neobsahují ablaci.
+     referenci. Průniky zahrnují jen neprázdné skupiny.
    - `manifest.json`: otisky tří výstupů, všech cest extrakce, reference,
-     kohorty, tabulek období a configů, ablační cesty, počet zpráv a prostředí.
+     kohorty, tabulek období a configů, počet zpráv a prostředí.
 
    Hlavní řez je `scope = selected`, `statuses = counted` (tvrzené i nejisté),
    `era = NULL` (celá kohorta). Vedle stojí `candidates`, jen tvrzené
@@ -249,12 +247,6 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Smíšená nebo chybějící verze vstupuje jen do celku. Souhrny kategorií sčítají
    dvojice. Reference zahrnuje i entity, které žádná cesta v textu nenašla.
    Domácí medikace a alergie vstupují pouze do průniků a vždy berou celý slovník.
-
-   Varianta `rules-strip` vynechá zmínky v oddílu Discharge Diagnosis podle
-   lexikonu; text se neřeže a stav ostatních zmínek se počítá ve stejném okolí.
-   Soukromá tabulka je `resources/mimic/entity-extraction-rules-strip.parquet`,
-   veřejný manifest `results/entity_extraction/rules-strip.json` zaznamenává
-   `excluded_sections`. Ablace patří do citlivostní analýzy pravidel.
 
    R vytvoří `extraction-agreement.tex`, `extraction-diagnoses.tex`,
    `extraction-overlaps.tex` a `extraction-sensitivity.tex` v `results/analysis/`,

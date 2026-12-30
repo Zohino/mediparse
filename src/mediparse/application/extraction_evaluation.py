@@ -111,9 +111,6 @@ class ExtractionEvaluationRun:
             msg = "Chybí cesta rules."
             raise InvalidInputError(msg)
         rules = manifests[RULES_METHOD]
-        if rules.excluded_sections:
-            msg = "Cesta rules musí mít prázdné excluded_sections."
-            raise InvalidInputError(msg)
         reference = self.reference_manifest.read().value
         reference_sha256 = self.reference.sha256()
         categories = self.categories.read()
@@ -127,10 +124,10 @@ class ExtractionEvaluationRun:
             "selection": selection.sha256,
         }
         for method, slots in manifests.items():
-            if method != RULES_METHOD and not (
-                slots.mentions_sha256 or slots.excluded_sections
-            ):
-                msg = f"Cesta {method} nemá mentions_sha256 ani excluded_sections."
+            if (method == RULES_METHOD) != (slots.mentions_sha256 is None):
+                msg = (
+                    f"Cesta {method} má neplatné mentions_sha256 pro svůj typ extrakce."
+                )
                 raise InvalidInputError(msg)
             ensure_extraction_lineage(
                 slots=slots,
@@ -171,14 +168,8 @@ class ExtractionEvaluationRun:
             categories.value,
             selected,
         )
-        ablations = tuple(
-            method for method, slots in manifests.items() if slots.excluded_sections
-        )
         overlaps = method_overlaps(
-            pairs,
-            tuple(method for method in self.methods if method not in ablations),
-            categories.value,
-            selected,
+            pairs, tuple(self.methods), categories.value, selected
         )
         self.manifest.write(
             ExtractionEvaluationManifest(
@@ -191,7 +182,6 @@ class ExtractionEvaluationRun:
                 discharge_sha256=sources["discharge"],
                 diagnoses_icd_sha256=sources["diagnoses_icd"],
                 configs_sha256=rules.configs_sha256,
-                ablations=ablations,
                 notes=reference.notes,
                 environment=self.environment.capture(),
             )

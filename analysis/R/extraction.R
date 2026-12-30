@@ -15,7 +15,7 @@ EXTRACTION_OVERLAPS_COLUMNS <- c(
 )
 EXTRACTION_NULLABLE <- c("era", "precision", "recall", "f1")
 EXTRACTION_METHOD_LABELS <- c(rules = "Pravidla", `stanza-i2b2` = "Stanza",
-                              `clinical-mobilebert` = "ClinicalMobileBERT", `rules-strip` = "Pravidla bez závěru")
+                              `clinical-mobilebert` = "ClinicalMobileBERT")
 
 read_extraction_summary <- function(path) {
   read_contract_table(path, EXTRACTION_SUMMARY_COLUMNS, EXTRACTION_NULLABLE)
@@ -32,8 +32,8 @@ extraction_metric_cells <- function(data) {
              F1 = metric_text(data$f1), check.names = FALSE)
 }
 
-extraction_agreement_table <- function(summary, labels, ablations) {
-  data <- summary[summary$statuses == "counted" & is.na(summary$era) & !summary$method %in% ablations, ]
+extraction_agreement_table <- function(summary, labels) {
+  data <- summary[summary$statuses == "counted" & is.na(summary$era), ]
   chosen <- data[data$scope == "selected", ]
   candidates <- data[data$scope == "candidates", ]
   key <- function(rows) paste(rows$category, rows$method)
@@ -47,9 +47,8 @@ extraction_agreement_table <- function(summary, labels, ablations) {
         selected_cells, candidate_cells)
 }
 
-extraction_diagnoses_table <- function(entities, labels, ablations) {
-  data <- entities[entities$classified & entities$statuses == "counted" & is.na(entities$era) &
-                     !entities$method %in% ablations, ]
+extraction_diagnoses_table <- function(entities, labels) {
+  data <- entities[entities$classified & entities$statuses == "counted" & is.na(entities$era), ]
   cbind(data.frame(Diagnóza = unname(labels[data$entity]), Cesta = unname(EXTRACTION_METHOD_LABELS[data$method]),
                    Nálezy = number_text(data$text), Kódy = number_text(data$reference)),
         extraction_metric_cells(data))
@@ -84,8 +83,7 @@ extraction_sensitivity_table <- function(summary, labels) {
     Hlavní = data$method == "rules" & data$statuses == "counted" & is.na(data$era),
     `Jen tvrzené` = data$method == "rules" & data$statuses == "affirmed" & is.na(data$era),
     `ICD-9` = data$method == "rules" & data$statuses == "counted" & !is.na(data$era) & data$era == "icd9",
-    `ICD-10` = data$method == "rules" & data$statuses == "counted" & !is.na(data$era) & data$era == "icd10",
-    `Bez Discharge Diagnosis` = data$method == "rules-strip" & data$statuses == "counted" & is.na(data$era)
+    `ICD-10` = data$method == "rules" & data$statuses == "counted" & !is.na(data$era) & data$era == "icd10"
   )
   do.call(rbind, lapply(names(variants), function(variant) {
     rows <- data[variants[[variant]], ]
@@ -103,14 +101,13 @@ write_extraction_report <- function(evaluation_dir, out_dir, categories_path, ca
   summary <- read_extraction_summary(paths[1])
   entities <- read_extraction_entities(paths[2])
   overlaps <- read_extraction_overlaps(paths[3])
-  manifest <- jsonlite::fromJSON(manifest_path, simplifyVector = FALSE)
   categories <- jsonlite::fromJSON(categories_path, simplifyVector = FALSE)$categories
   labels <- vapply(categories, function(category) category$label_cs, character(1))
   diagnoses <- unique(entities$entity[entities$classified])
   diagnosis_names <- stats::setNames(diagnosis_labels(diagnoses, candidates_path), diagnoses)
   tables <- list(
-    `extraction-agreement` = extraction_agreement_table(summary, labels, unlist(manifest$ablations)),
-    `extraction-diagnoses` = extraction_diagnoses_table(entities, diagnosis_names, unlist(manifest$ablations)),
+    `extraction-agreement` = extraction_agreement_table(summary, labels),
+    `extraction-diagnoses` = extraction_diagnoses_table(entities, diagnosis_names),
     `extraction-overlaps` = extraction_overlaps_table(overlaps, labels),
     `extraction-sensitivity` = extraction_sensitivity_table(summary, labels)
   )

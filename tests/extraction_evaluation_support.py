@@ -17,7 +17,7 @@ from mediparse.domain.extraction_evaluation import (
 from mediparse.domain.extraction_scope import EntityClass
 from tests.text_table_gap_support import repository_categories
 
-METHODS: Final = ("rules", "stanza-i2b2", "rules-strip")
+METHODS: Final = ("rules", "stanza-i2b2")
 COPD: Final = Entity(EntityClass.DIAGNOSES, "copd")
 SEPSIS: Final = Entity(EntityClass.DIAGNOSES, "sepsis")
 PAIRS: Final = [
@@ -43,7 +43,7 @@ PAIRS: Final = [
         "diagnoses",
         COPD,
         CodingEra.ICD10,
-        frozenset(METHODS[:2]),
+        frozenset(METHODS),
         frozenset({"rules"}),
         coded=True,
         pairs=1,
@@ -70,8 +70,8 @@ PAIRS: Final = [
         "diagnoses",
         SEPSIS,
         CodingEra.ICD10,
-        frozenset(METHODS[:2]),
-        frozenset(METHODS[:2]),
+        frozenset(METHODS),
+        frozenset(METHODS),
         coded=False,
         pairs=4,
     ),
@@ -94,5 +94,5 @@ def evaluation_tables() -> tuple[
     return (
         summarize_agreements(entities),
         entities,
-        method_overlaps(PAIRS, METHODS[:2], categories, {COPD}),
+        method_overlaps(PAIRS, METHODS, categories, {COPD}),
     )
