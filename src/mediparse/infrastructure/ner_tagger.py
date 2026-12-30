@@ -30,6 +30,8 @@ def prepare_tagger(
         Odložené načtení modelu i děliče vět.
     """
     require_device(device)
+    # Knihovny importují líně; import by se jinak započítal do načtení modelu.
+    import_module("torch._dynamo")
     import_module("stanza")
     import_module("huggingface_hub")
 
@@ -39,7 +41,7 @@ def prepare_tagger(
                 config.sentences, model, device=device, sentence_batch=sentence_batch
             )
         )
-    import_module("transformers")
+    import_module("transformers.pipelines")
 
     return lambda: load_transformer(
         model,

@@ -285,8 +285,10 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    dávky 20 zpráv a 128 vět; transformer na CPU 32 vět. Označování celé
    kohorty Stanzou nadále používá 32 vět kvůli souběhu dvou procesů.
 
-   Po studeném startu (načtení a první zpráva, bez importů) následuje
-   zahřátí, dávkové okno a latence po jedné zprávě. Dávka se opakuje, dokud
+   Po studeném startu (načtení a první zpráva) následuje zahřátí, dávkové
+   okno a latence po jedné zprávě. Základní importy knihoven proběhnou
+   před měřením; moduly konkrétní architektury může knihovna ještě líně
+   importovat při načítání vah. Dávka se opakuje, dokud
    netrvá alespoň 60 s; propustnost i energie zahrnují všechny průchody.
    Veřejné `results/extraction_costs/{rules-cpu,stanza-i2b2-cuda,stanza-i2b2-cpu,clinical-mobilebert-cuda,clinical-mobilebert-cpu}.json`
    obsahují parametry, časy, energii, hardware, prostředí a otisky kohorty,
