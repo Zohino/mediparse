@@ -82,7 +82,6 @@ def _inputs(root: Path) -> ExtractionEvaluationPaths:
         reference_manifest(
             slots,
             file_sha256(reference),
-            notes=4,
             sources={
                 path.stem: verified_table_provenance(path)
                 for path in (discharge, diagnoses)
@@ -116,12 +115,20 @@ def test_evaluation_of_constructed_cohort(
     with caplog.at_level(logging.INFO):
         assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
     summary = pq.read_table(paths.summary).to_pylist()
-    for method, scope, statuses, era, counts in [
-        ("rules", "selected", "counted", None, (5, 3, 2, 1 / 2)),
-        ("rules", "candidates", "counted", None, (6, 3, 2, 4 / 9)),
-        ("rules", "candidates", "affirmed", None, (4, 3, 1, 2 / 7)),
-        ("rules", "selected", "counted", "icd9", (3, 2, 1, 2 / 5)),
-        ("rules", "selected", "counted", "icd10", (2, 1, 1, 2 / 3)),
+    for category, method, scope, statuses, era, counts in [
+        ("diagnoses", "rules", "selected", "counted", None, (5, 3, 2, 1 / 2)),
+        ("diagnoses", "rules", "candidates", "counted", None, (6, 3, 2, 4 / 9)),
+        ("diagnoses", "rules", "candidates", "affirmed", None, (4, 3, 1, 2 / 7)),
+        ("diagnoses", "rules", "selected", "counted", "icd9", (3, 2, 1, 2 / 5)),
+        ("diagnoses", "rules", "selected", "counted", "icd10", (2, 1, 1, 2 / 3)),
+        (
+            "hospital_medications",
+            "rules",
+            "selected",
+            "counted",
+            None,
+            (1, 3, 1, 1 / 2),
+        ),
     ]:
         row = next(
             row
@@ -133,33 +140,13 @@ def test_evaluation_of_constructed_cohort(
                     "scope": scope,
                     "statuses": statuses,
                     "era": era,
-                    "category": "diagnoses",
+                    "category": category,
                 }.items()
             )
         )
         assert tuple(
             row[k] for k in ("text", "reference", "both", "f1")
         ) == pytest.approx(counts)
-    drug = next(
-        row
-        for row in summary
-        if all(
-            row[k] == v
-            for k, v in {
-                "method": "rules",
-                "scope": "selected",
-                "statuses": "counted",
-                "era": None,
-                "category": "hospital_medications",
-            }.items()
-        )
-    )
-    assert tuple(drug[k] for k in ("text", "reference", "both", "f1")) == (
-        1,
-        3,
-        1,
-        1 / 2,
-    )
     assert {row["methods"] for row in pq.read_table(paths.overlaps).to_pylist()} == {
         "",
         "rules+stanza-i2b2",

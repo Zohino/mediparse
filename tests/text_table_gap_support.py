@@ -53,7 +53,6 @@ def reference_manifest(
     slots: SlotManifest,
     digest: str,
     *,
-    notes: int = 4,
     sources: Mapping[str, TableProvenance] | None = None,
 ) -> ReferenceManifest:
     """Sestaví referenci s nulami u všech kandidátů a skutečnou provenancí.
@@ -75,9 +74,9 @@ def reference_manifest(
         terms_sha256=slots.configs_sha256["terms"],
         candidates_sha256=slots.configs_sha256["candidates"],
         icd_sha256={},
-        sources=dict(sources) if sources is not None else {},
+        sources=dict(sources or {}),
         environment=slots.environment,
-        notes=notes,
+        notes=4,
         counts=counts,
         invalid_codes={},
     )
