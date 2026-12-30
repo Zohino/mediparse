@@ -496,3 +496,22 @@ def test_rules_refuse_model_inputs(
     assert all(name in caplog.text for name in extras)
     assert not paths.costs.exists()
     measurement_adapters.assert_not_called()
+
+
+def test_measurement_refuses_incomplete_cohort(
+    tmp_path: Path,
+    measurement_adapters: Mock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Manifest slibuje 5 zpráv, kohorta má 4; cesta se nesmí načíst."""
+    paths = _paths(tmp_path, "stanza-i2b2")
+    _model_lineage(paths, "stanza-i2b2")
+    manifest = json.loads(paths.slots_manifest.read_bytes()) | {"notes": 5}
+    paths.slots_manifest.write_text(json.dumps(manifest), encoding="utf-8")
+
+    assert _run(paths, method="stanza-i2b2") is ExitCode.REFUSED
+    assert (
+        "Počet zpráv kohorty neodpovídá vzorku manifestu extrakce." in caplog.messages
+    )
+    assert not paths.costs.exists()
+    measurement_adapters.assert_not_called()
