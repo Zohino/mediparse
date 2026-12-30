@@ -289,7 +289,10 @@ def test_model_path_records_batches(
     monkeypatch: pytest.MonkeyPatch,
     case: tuple[str, Device, int],
 ) -> None:
-    """Sonda 1 určuje dávky 128 vět, jen transformer na CPU 32."""
+    """Dávky vět odpovídají sondě 1 a jednoprvkových volání je 15.
+
+    Počet volání: 1 studený start + 10 zahřívacích volání + 4 latence.
+    """
     method, device, sentences = case
     paths = _paths(tmp_path, method)
     _model_lineage(paths, method)
@@ -301,7 +304,13 @@ def test_model_path_records_batches(
     assert record["notes_per_batch"] == 20
     assert record["sentence_batch"] == sentences
     assert prepare.call_args.kwargs == {"device": device, "sentence_batch": sentences}
-    assert len(measurement_adapters.return_value.tag.call_args_list[0].args[0]) == 1
+    assert (
+        sum(
+            len(call.args[0]) == 1
+            for call in measurement_adapters.return_value.tag.call_args_list
+        )
+        == 15
+    )
     assert paths.mentions_manifest is not None
     assert (
         record["mentions_manifest_sha256"]
