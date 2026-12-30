@@ -8,8 +8,8 @@ from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.extraction_lineage import ensure_extraction_lineage
 from mediparse.domain.extraction_entity import Entity, selected_entities
+from mediparse.domain.extraction_scope import EntityScope
 from mediparse.domain.text_table_gap import (
-    GapScope,
     TextTableGapManifest,
     entity_gaps,
     summarize_gaps,
@@ -23,7 +23,10 @@ if TYPE_CHECKING:
         ManifestSink,
     )
     from mediparse.domain.extraction_reference import ReferenceManifest
-    from mediparse.domain.extraction_scope import EntitySelection, ExtractionCategories
+    from mediparse.domain.extraction_scope import (
+        EntitySelection,
+        ExtractionCategories,
+    )
     from mediparse.domain.note_slots import SlotManifest
     from mediparse.domain.text_table_gap import SharedCounts
 
@@ -78,12 +81,12 @@ class TextTableGapRun:
             shared=self.shared.read(),
         )
         scopes = {
-            GapScope.CANDIDATES: {
+            EntityScope.CANDIDATES: {
                 Entity(cls, key)
                 for cls, counts in reference.counts.items()
                 for key in counts
             },
-            GapScope.SELECTED: selected_entities(selection.value),
+            EntityScope.SELECTED: selected_entities(selection.value),
         }
         self.manifest.write(
             TextTableGapManifest(

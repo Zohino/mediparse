@@ -13,8 +13,7 @@ from mediparse.domain.extraction_evaluation import (
     method_overlaps,
     summarize_agreements,
 )
-from mediparse.domain.extraction_scope import EntityClass
-from mediparse.domain.text_table_gap import GapScope
+from mediparse.domain.extraction_scope import EntityClass, EntityScope
 from mediparse.infrastructure.extraction_evaluation_table import (
     ENTITIES_SCHEMA,
     OVERLAPS_SCHEMA,
@@ -62,7 +61,7 @@ def test_agreement_matches_hand_table() -> None:
                 row.method == method
                 and row.statuses == StatusScope(statuses)
                 and row.era == (CodingEra(era) if era else None)
-                and row.scope == GapScope(scope)
+                and row.scope == EntityScope(scope)
                 and row.category == "diagnoses"
             )
         )
@@ -75,11 +74,11 @@ def test_agreement_matches_hand_table() -> None:
     overlaps = method_overlaps(PAIRS, METHODS, categories, {COPD})
     for scope, expected in (
         (
-            GapScope.SELECTED,
+            EntityScope.SELECTED,
             {(METHODS, True): 7, (("rules",), False): 3, ((), True): 3},
         ),
         (
-            GapScope.CANDIDATES,
+            EntityScope.CANDIDATES,
             {
                 (METHODS, True): 7,
                 (("rules",), False): 3,

@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict
 
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
-from mediparse.domain.text_table_gap import GapScope
+from mediparse.domain.extraction_scope import EntityScope
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Sequence
@@ -96,7 +96,7 @@ class CategoryAgreement:
     method: str
     statuses: StatusScope
     era: CodingEra | None
-    scope: GapScope
+    scope: EntityScope
     category: str
     agreement: Agreement
 
@@ -105,7 +105,7 @@ class CategoryAgreement:
 class Overlap:
     """Neprázdná skupina dvojic podle společných nálezů cest."""
 
-    scope: GapScope
+    scope: EntityScope
     category: str
     methods: tuple[str, ...]
     coded: bool | None
@@ -190,12 +190,12 @@ def summarize_agreements(
         Souhrny kandidátů a vybraných entit v každé kategorii.
     """
     counts: defaultdict[
-        tuple[str, StatusScope, CodingEra | None, GapScope, str], list[int]
+        tuple[str, StatusScope, CodingEra | None, EntityScope, str], list[int]
     ] = defaultdict(lambda: [0, 0, 0])
     for row in entities:
-        for scope in GapScope:
+        for scope in EntityScope:
             values = counts[row.method, row.statuses, row.era, scope, row.category]
-            if scope is GapScope.SELECTED and not row.selected:
+            if scope is EntityScope.SELECTED and not row.selected:
                 continue
             values[0] += row.agreement.text
             values[1] += row.agreement.table
@@ -216,12 +216,16 @@ def method_overlaps(
     Returns:
         Jen neprázdné skupiny; kategorie bez reference berou všechny entity.
     """
-    counts: Counter[tuple[GapScope, str, tuple[str, ...], bool | None]] = Counter()
+    counts: Counter[tuple[EntityScope, str, tuple[str, ...], bool | None]] = Counter()
     for pair in pairs:
         verified = categories.categories[pair.category].reference is not None
         found = tuple(method for method in methods if method in pair.found)
-        for scope in GapScope:
-            if scope is GapScope.SELECTED and verified and pair.entity not in selected:
+        for scope in EntityScope:
+            if (
+                scope is EntityScope.SELECTED
+                and verified
+                and pair.entity not in selected
+            ):
                 continue
             counts[scope, pair.category, found, pair.coded if verified else None] += (
                 pair.pairs
