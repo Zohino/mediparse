@@ -402,6 +402,10 @@ ignore = [
     "suspicious-non-cryptographic-random-usage", # seedovaný vzorek latence, ne kryptografie
 ]
 
+"src/mediparse/entrypoints/extraction_costs.py" = [
+    "suspicious-non-cryptographic-random-usage", # seedovaný vzorek nákladů, ne kryptografie
+]
+
 "src/mediparse/entrypoints/wall_power.py" = [
     "suspicious-non-cryptographic-random-usage", # seedované pořadí dávek, ne kryptografie
 ]

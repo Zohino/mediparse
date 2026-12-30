@@ -10,6 +10,7 @@ import hashlib
 import json
 from dataclasses import dataclass, replace
 from functools import partial
+from itertools import count
 from typing import TYPE_CHECKING, Final
 from unittest.mock import Mock
 
@@ -20,6 +21,7 @@ from mediparse.entrypoints import (
     cohort,
     entity_extraction,
     error_analysis,
+    extraction_costs,
     extraction_evaluation,
     extraction_reference,
     feature_importance,
@@ -149,6 +151,30 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             ),
             revision=fixed_revision,
             environ=environ,
+        ),
+        "extraction_costs": partial(
+            extraction_costs.run,
+            paths=extraction_costs.ExtractionCostsPaths(
+                cohort=notes,
+                terms=REPOSITORY_EXTRACTION_TERMS,
+                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+                lexicon=REPOSITORY_SECTION_HEADERS,
+                categories=REPOSITORY_EXTRACTION_CATEGORIES,
+                selection=REPOSITORY_ENTITY_SELECTION,
+                assertion=REPOSITORY_ASSERTION_RULES,
+                protocol=REPOSITORY_MEASUREMENT_PROTOCOL,
+                slots_manifest=root / "entity_extraction/rules.json",
+                costs=root / "extraction_costs/rules-cpu.json",
+            ),
+            method="rules",
+            device="cpu",
+            threads=2,
+            revision=fixed_revision,
+            environ=environ,
+            clock=Mock(now=partial(next, count(0.0, 30.0))),
+            package_energy=Mock(read_joules=Mock(return_value=None)),
+            cuda_visible_devices=None,
+            cuda_device_order=None,
         ),
         "extraction_evaluation": partial(
             extraction_evaluation.run,
@@ -474,6 +500,7 @@ GUARD_CASES: Final = {
     ),
     "sex_extraction": _GuardCase(("cohort", "patients")),
     "entity_extraction": _GuardCase(("cohort",)),
+    "extraction_costs": _GuardCase(("cohort",)),
     "entity_extraction_mentions": _GuardCase(("cohort", "mentions"), native=False),
     "tag_mentions": _GuardCase(("cohort",), native=False),
     "gather_mentions": _GuardCase(("cohort", "parts"), native=False),
