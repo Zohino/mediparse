@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING, Final
 
 import pyarrow as pa
 
-from mediparse.domain.diagnosis import Diagnosis
-from mediparse.domain.extraction_scope import EntityClass
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.parquet_file import write_rows
 
@@ -130,8 +128,7 @@ class ParquetExtractionEntities:
                     "entity_class": row.entity.entity_class,
                     "entity": row.entity.key,
                     "selected": row.selected,
-                    "classified": row.entity.entity_class is EntityClass.DIAGNOSES
-                    and row.entity.key in Diagnosis,
+                    "classified": row.entity.classified,
                     **_metrics(row.agreement),
                 }
                 for row in rows
