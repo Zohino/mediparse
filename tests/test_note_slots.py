@@ -51,9 +51,8 @@ def slot_rules(gazetteer: Gazetteer) -> SlotRules:
 
 def test_slots_of_note(gazetteer: Gazetteer) -> None:
     """Kategorie, stavy a výběr odpovídají ručnímu orákulu T1."""
-    slots = slot_rules(gazetteer).slots(
-        "synthetic-note-a", TEXT, GazetteerSearch(gazetteer).mentions(TEXT)
-    )
+    terms = GazetteerSearch(gazetteer).mentions(TEXT)
+    slots = slot_rules(gazetteer).slots("synthetic-note-a", TEXT, terms, terms)
     assert [
         (slot.category, *slot.entity, slot.status, slot.selected) for slot in slots
     ] == EXPECTED
@@ -86,9 +85,8 @@ def test_invalid_rules_rejected(
 def test_slot_at_body_start(gazetteer: Gazetteer) -> None:
     """Zmínka hned za dvojtečkou patří do těla alergií."""
     text = "Allergies:aspirin"
-    assert slot_rules(gazetteer).slots(
-        "synthetic-note-a", text, GazetteerSearch(gazetteer).mentions(text)
-    ) == (
+    terms = GazetteerSearch(gazetteer).mentions(text)
+    assert slot_rules(gazetteer).slots("synthetic-note-a", text, terms, terms) == (
         NoteSlot(
             "synthetic-note-a",
             "allergies",
@@ -101,9 +99,10 @@ def test_slot_at_body_start(gazetteer: Gazetteer) -> None:
 
 def test_header_mention_has_no_slot(gazetteer: Gazetteer) -> None:
     """Zmínka mimo těla oddílů nevyžaduje nalezený oddíl."""
+    terms = (MentionSpan(0, 9),)
     assert (
         slot_rules(gazetteer).slots(
-            "synthetic-note-a", "Allergies:\naspirin", (MentionSpan(0, 9),)
+            "synthetic-note-a", "Allergies:\naspirin", terms, terms
         )
         == ()
     )

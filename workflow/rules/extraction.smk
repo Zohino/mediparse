@@ -1,3 +1,19 @@
+rule extract_sex:
+    input:
+        cohort="<resources>/cohort.parquet",
+        patients="<resources>/parquet/patients.parquet",
+        patients_source="<resources>/parquet/patients.source.json",
+        lexicon="config/section_headers.json",
+    output:
+        manifest="<results>/sex_extraction/manifest.json",
+    log:
+        "<logs>/sex_extraction/extract_sex.log",
+    params:
+        code=code_fingerprint("workflow/scripts/extract_sex.py"),
+    script:
+        "../scripts/extract_sex.py"
+
+
 rule build_extraction_reference:
     input:
         cohort="<resources>/cohort.parquet",
@@ -26,8 +42,54 @@ rule build_extraction_reference:
         "../scripts/build_extraction_reference.py"
 
 
+def mentions_input(wildcards) -> dict[str, str]:
+    if wildcards.method == "rules":
+        return {}
+    return {
+        "mentions": f"<resources>/ner-mentions-{wildcards.method}.parquet",
+        "mentions_manifest": f"<results>/entity_extraction/mentions/{wildcards.method}.json",
+    }
+
+
+rule tag_mentions:
+    input:
+        cohort="<resources>/cohort.parquet",
+        config=NER_CONFIG,
+    output:
+        temp("<resources>/ner-mentions-{model}-{scatteritem}.parquet"),
+    log:
+        "<logs>/entity_extraction/mentions/{model}-{scatteritem}.log",
+    benchmark:
+        "<results>/entity_extraction/mentions/benchmarks/{model}-{scatteritem}.tsv"
+    resources:
+        gpu=1,
+    params:
+        code=code_fingerprint("workflow/scripts/tag_mentions.py"),
+    script:
+        "../scripts/tag_mentions.py"
+
+
+rule gather_mentions:
+    input:
+        cohort="<resources>/cohort.parquet",
+        config=NER_CONFIG,
+        parts=gather.mentions(
+            "<resources>/ner-mentions-{{model}}-{scatteritem}.parquet"
+        ),
+    output:
+        mentions="<resources>/ner-mentions-{model}.parquet",
+        manifest="<results>/entity_extraction/mentions/{model}.json",
+    log:
+        "<logs>/entity_extraction/mentions/{model}.log",
+    params:
+        code=code_fingerprint("workflow/scripts/gather_mentions.py"),
+    script:
+        "../scripts/gather_mentions.py"
+
+
 rule extract_entities:
     input:
+        unpack(mentions_input),
         cohort="<resources>/cohort.parquet",
         terms="config/extraction_terms.json",
         candidates="config/diagnosis_candidates.json",
@@ -36,11 +98,30 @@ rule extract_entities:
         selection="config/extraction_entities.json",
         assertion="config/assertion_rules.json",
     output:
-        slots="<resources>/entity-extraction-rules.parquet",
-        manifest="<results>/entity_extraction/rules.json",
+        slots="<resources>/entity-extraction-{method}.parquet",
+        manifest="<results>/entity_extraction/{method}.json",
     log:
-        "<logs>/entity_extraction/rules.log",
+        "<logs>/entity_extraction/{method}.log",
     params:
         code=code_fingerprint("workflow/scripts/extract_entities.py"),
     script:
         "../scripts/extract_entities.py"
+
+
+rule measure_text_table_gap:
+    input:
+        slots="<resources>/entity-extraction-rules.parquet",
+        reference="<resources>/extraction-reference.parquet",
+        slots_manifest="<results>/entity_extraction/rules.json",
+        reference_manifest="<results>/extraction_reference/manifest.json",
+        lexicon="config/section_headers.json",
+        categories="config/extraction_categories.json",
+        selection="config/extraction_entities.json",
+    output:
+        manifest="<results>/text_table_gap/manifest.json",
+    log:
+        "<logs>/text_table_gap/measure_text_table_gap.log",
+    params:
+        code=code_fingerprint("workflow/scripts/measure_text_table_gap.py"),
+    script:
+        "../scripts/measure_text_table_gap.py"

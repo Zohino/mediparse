@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.icd import RawCode
     from mediparse.domain.input_note import InputNote
+    from mediparse.domain.model_mentions import NoteMentions
 
 
 class NoteTexts(Protocol):
@@ -74,3 +75,17 @@ class Lemmatizer(Protocol):
 
     def lemmatize(self, text: str) -> str:
         """Vrátí text zprávy s lemmaty místo povrchových tvarů."""
+
+
+class NoteMentionsSink(Protocol):
+    """Proudový zápis nálezů po zprávách."""
+
+    def write(self, mentions: Iterable[NoteMentions]) -> None:
+        """Zapíše i zprávy bez nálezu."""
+
+
+class NoteMentionsSource(Protocol):
+    """Proudové čtení nálezů v pořadí kohorty."""
+
+    def read(self) -> Iterator[NoteMentions]:
+        """Vrátí nálezy každé zprávy."""

@@ -5,7 +5,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from mediparse.domain.lemmatization import Shard
+from mediparse.domain.shard import Shard
 
 
 @given(total=st.integers(0, 10_000), count=st.integers(1, 50))

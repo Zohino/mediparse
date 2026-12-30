@@ -21,15 +21,18 @@ from mediparse.entrypoints import (
     entity_extraction,
     extraction_reference,
     feature_importance,
+    mention_tagging,
     mimic_parquet,
     model_evaluation,
     model_inference,
     model_training,
     note_lemmatization,
     quality_table,
+    sex_extraction,
     split_materialization,
     stage_refinement,
     stage_tuning,
+    text_table_gap,
     wall_power,
 )
 from mediparse.entrypoints.exit_code import ExitCode
@@ -40,6 +43,7 @@ from mediparse.infrastructure.table_provenance import write_table_provenance
 from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 from mediparse.synthetic.entrypoints import czech_cohort
 from tests.model_support import split_config_json
+from tests.note_slots_support import extraction_paths
 from tests.support import (
     REPOSITORY,
     REPOSITORY_ASSERTION_RULES,
@@ -71,7 +75,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
     predictions = root / "predictions.parquet"
     config = root / "split-config.json"
     config.write_text(json.dumps(split_config_json()), encoding="utf-8")
-    return {
+    steps = {
         "assertion_evaluation": partial(
             assertion_evaluation.run,
             paths=assertion_evaluation.AssertionEvaluationPaths(
@@ -106,6 +110,17 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             revision=fixed_revision,
             environ=environ,
         ),
+        "sex_extraction": partial(
+            sex_extraction.run,
+            paths=sex_extraction.SexExtractionPaths(
+                cohort=notes,
+                patients=tables / "patients.parquet",
+                lexicon=REPOSITORY_SECTION_HEADERS,
+                manifest=root / "sex_extraction/manifest.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
         "extraction_reference": partial(
             extraction_reference.run,
             paths=extraction_reference.ExtractionReferencePaths(
@@ -125,16 +140,25 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         ),
         "entity_extraction": partial(
             entity_extraction.run,
-            paths=entity_extraction.EntityExtractionPaths(
-                cohort=notes,
-                terms=REPOSITORY_EXTRACTION_TERMS,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+            paths=replace(
+                extraction_paths(root),
+                slots=root / "entity-extraction-rules.parquet",
+                manifest=root / "entity_extraction/rules.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
+        "text_table_gap": partial(
+            text_table_gap.run,
+            paths=text_table_gap.TextTableGapPaths(
+                slots=root / "entity-extraction-rules.parquet",
+                reference=root / "extraction-reference.parquet",
+                slots_manifest=root / "entity_extraction/rules.json",
+                reference_manifest=root / "extraction_reference/manifest.json",
                 lexicon=REPOSITORY_SECTION_HEADERS,
                 categories=REPOSITORY_EXTRACTION_CATEGORIES,
                 selection=REPOSITORY_ENTITY_SELECTION,
-                assertion=REPOSITORY_ASSERTION_RULES,
-                slots=root / "entity-extraction-rules.parquet",
-                manifest=root / "entity_extraction/rules.json",
+                manifest=root / "text_table_gap/manifest.json",
             ),
             revision=fixed_revision,
             environ=environ,
@@ -153,6 +177,30 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             cohort=notes,
             config=config,
             output=split,
+            environ=environ,
+        ),
+        "tag_mentions": partial(
+            mention_tagging.run_shard,
+            paths=mention_tagging.ShardPaths(
+                cohort=notes,
+                config=REPOSITORY / "config/ner_models.json",
+                mentions=root / "mentions-part.parquet",
+            ),
+            model="stanza-i2b2",
+            scatteritem="1-of-1",
+            environ=environ,
+        ),
+        "gather_mentions": partial(
+            mention_tagging.run_assembly,
+            paths=mention_tagging.AssemblyPaths(
+                cohort=notes,
+                config=REPOSITORY / "config/ner_models.json",
+                parts=(root / "mentions-part.parquet",),
+                mentions=root / "mentions.parquet",
+                manifest=root / "mentions.json",
+            ),
+            model="stanza-i2b2",
+            revision=fixed_revision,
             environ=environ,
         ),
         "lemmatize_shard": partial(
@@ -332,6 +380,16 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         ),
     }
 
+    steps["entity_extraction_mentions"] = partial(
+        steps["entity_extraction"],
+        paths=replace(
+            steps["entity_extraction"].keywords["paths"],
+            mentions=root / "mentions.parquet",
+            mentions_manifest=root / "mentions.json",
+        ),
+    )
+    return steps
+
 
 def _prepare_inventory(root: Path, inputs: Mapping[str, Path]) -> None:
     table = inputs["table"]
@@ -371,7 +429,12 @@ GUARD_CASES: Final = {
     "extraction_reference": _GuardCase(
         ("cohort", "discharge", "diagnoses", "procedures", "prescriptions"), native=True
     ),
+    "sex_extraction": _GuardCase(("cohort", "patients")),
     "entity_extraction": _GuardCase(("cohort",)),
+    "entity_extraction_mentions": _GuardCase(("cohort", "mentions"), native=False),
+    "tag_mentions": _GuardCase(("cohort",), native=False),
+    "gather_mentions": _GuardCase(("cohort", "parts"), native=False),
+    "text_table_gap": _GuardCase(("slots", "reference")),
     "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),
     "lemmatize_shard": _GuardCase(("cohort",)),
