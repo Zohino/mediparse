@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, fields
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from mediparse.application.entity_extraction import (
     EntityExtractionRun,
@@ -40,6 +40,9 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
     from mediparse.domain.environment import SourceRevision
+
+
+EXTRACTION_PACKAGES: Final = ("python", "pyarrow", "pydantic")
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -126,7 +129,7 @@ def run(
         else None,
         configs=config_artifacts(paths),
         cohort=FileArtifact(paths.cohort),
-        environment=InstalledEnvironment(("python", "pyarrow", "pydantic"), revision),
+        environment=InstalledEnvironment(EXTRACTION_PACKAGES, revision),
         sink=ParquetNoteSlots(paths.slots),
         slots=FileArtifact(paths.slots),
         manifest=JsonModelFile(paths.manifest),

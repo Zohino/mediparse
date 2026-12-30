@@ -21,11 +21,9 @@ from mediparse.domain.costs import (
     BatchThroughput,
     ColdStart,
     GpuMeasurement,
-    GpuUsage,
     Latency,
     LatencyPlan,
 )
-from mediparse.domain.environment import GpuDevice
 from mediparse.domain.extraction_costs import ExtractionCosts
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.mention_span import MentionSpan
@@ -41,7 +39,7 @@ from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.ner_config import load_ner_config
 from mediparse.infrastructure.note_texts_parquet import NoteTextTable
-from tests.manifest_support import training_manifest
+from tests.manifest_support import gpu_usage, training_manifest
 from tests.mention_support import ENVIRONMENT
 from tests.note_slots_support import NOTES, SLOTS, extraction_paths
 from tests.support import REPOSITORY, REPOSITORY_MEASUREMENT_PROTOCOL, fixed_revision
@@ -314,14 +312,7 @@ def test_model_path_records_batches(
 def _hand_costs() -> ExtractionCosts:
     gpu = GpuMeasurement(
         seconds=2.7,
-        devices=(
-            GpuUsage(
-                device=GpuDevice(name="synthetic", memory_total_bytes=100),
-                energy_joules=18.0,
-                memory_used_start_bytes=0,
-                memory_used_peak_bytes=0,
-            ),
-        ),
+        devices=(gpu_usage(energy=18.0),),
     )
     return ExtractionCosts(
         method="rules",
@@ -434,6 +425,7 @@ def test_cost_table_refuses_different_conditions(
         is ExitCode.REFUSED
     )
     assert field in caplog.text
+    assert str(paths[1]) in caplog.text
     assert not output.exists()
 
 

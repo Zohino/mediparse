@@ -16,6 +16,7 @@ from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment, Hardware
 from mediparse.domain.representation import Device
 
+# Čtení RAPL trvá asi 0,3 s a zkreslilo by několikasekundovou dávku pravidel.
 MINIMUM_WINDOW_SECONDS: Final = 60.0
 
 

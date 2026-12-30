@@ -8,9 +8,9 @@ from unittest.mock import Mock
 import pytest
 
 from mediparse.application.cost_measurement import CostMeasurement
-from mediparse.domain.costs import GpuMeasurement, GpuUsage, LatencyPlan
-from mediparse.domain.environment import GpuDevice
+from mediparse.domain.costs import GpuMeasurement, LatencyPlan
 from mediparse.domain.measurement_protocol import joules_per_note
+from tests.manifest_support import gpu_usage
 
 
 @pytest.mark.parametrize("rapl", [True, False])
@@ -18,14 +18,7 @@ def test_batch_repeats_until_minimum_window(*, rapl: bool) -> None:
     """Tři průchody třemi zprávami: (90 + 18) / 9 = 12 J na zprávu."""
     gpu = GpuMeasurement(
         seconds=2.7,
-        devices=(
-            GpuUsage(
-                device=GpuDevice(name="synthetic", memory_total_bytes=100),
-                energy_joules=18.0,
-                memory_used_start_bytes=0,
-                memory_used_peak_bytes=0,
-            ),
-        ),
+        devices=(gpu_usage(energy=18.0),),
     )
     observed = SimpleNamespace(measurement=lambda: gpu)
     process = Mock()

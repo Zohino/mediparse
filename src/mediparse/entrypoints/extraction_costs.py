@@ -20,6 +20,7 @@ from mediparse.domain.model_mentions import MentionManifest
 from mediparse.domain.note_slots import RULES_METHOD, SlotManifest
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.entity_extraction import (
+    EXTRACTION_PACKAGES,
     ExtractionConfigPaths,
     config_artifacts,
     load_slot_rules,
@@ -49,6 +50,8 @@ if TYPE_CHECKING:
     from mediparse.domain.environment import SourceRevision
     from mediparse.domain.representation import Device
 
+# Rychlejší ze zkoušených dávek při samostatném měření bez druhého procesu;
+# označování celé kohorty omezuje dávku Stanzy kvůli sdílené paměti GPU.
 SENTENCE_BATCH: Final = 128
 TRANSFORMER_CPU_SENTENCE_BATCH: Final = 32
 
@@ -197,7 +200,7 @@ def run(  # ruff: ignore[too-many-arguments]
         texts=ParquetNoteTexts(paths.cohort),
         source=_ConfiguredPath(paths, tagger),
         environment=InstalledEnvironment(
-            PACKAGES if model else ("python", "pyarrow", "pydantic"), revision
+            PACKAGES if model else EXTRACTION_PACKAGES, revision
         ),
         sink=JsonModelFile(paths.costs),
         model=model,

@@ -63,12 +63,12 @@ class ExtractionCostsTable:
                         "hardware",
                     )
                 },
-                subject="Nesrovnatelné měření extrakce",
+                subject=loaded.source,
             )
             ensure_lineage(
                 value.environment,
                 {"source": reference.environment.source},
-                subject="Nesrovnatelná revize zdrojů",
+                subject=loaded.source,
             )
             joules = joules_per_note(value.batch, value.gpu)
             rows.append(
