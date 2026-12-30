@@ -34,6 +34,7 @@ extraction_metric_cells <- function(data) {
 
 extraction_agreement_table <- function(summary, labels) {
   data <- summary[summary$statuses == "counted" & is.na(summary$era), ]
+  data <- data[order(match(data$category, names(labels)), match(data$method, names(EXTRACTION_METHOD_LABELS))), ]
   chosen <- data[data$scope == "selected", ]
   candidates <- data[data$scope == "candidates", ]
   key <- function(rows) paste(rows$category, rows$method)
@@ -49,6 +50,7 @@ extraction_agreement_table <- function(summary, labels) {
 
 extraction_diagnoses_table <- function(entities, labels) {
   data <- entities[entities$classified & entities$statuses == "counted" & is.na(entities$era), ]
+  data <- data[order(match(data$entity, names(labels)), match(data$method, names(EXTRACTION_METHOD_LABELS))), ]
   cbind(data.frame(Diagnóza = unname(labels[data$entity]), Cesta = unname(EXTRACTION_METHOD_LABELS[data$method]),
                    Nálezy = number_text(data$text), Kódy = number_text(data$reference)),
         extraction_metric_cells(data))
@@ -56,9 +58,13 @@ extraction_diagnoses_table <- function(entities, labels) {
 
 extraction_overlaps_table <- function(overlaps, labels) {
   data <- overlaps[overlaps$scope == "selected", ]
-  groups <- split(seq_len(nrow(data)), interaction(data$category, data$methods, drop = TRUE))
-  parts <- lapply(groups, function(indices) {
-    group <- data[indices, ]
+  methods <- names(EXTRACTION_METHOD_LABELS)
+  method_groups <- unlist(lapply(seq_along(methods), function(size) {
+    utils::combn(methods, size, FUN = function(group) paste(group, collapse = "+"))
+  }), use.names = FALSE)
+  groups <- split(data, list(factor(data$methods, c(method_groups, "")),
+                             factor(data$category, names(labels))), drop = TRUE)
+  parts <- lapply(groups, function(group) {
     methods <- group$methods[1]
     category <- group$category[1]
     total <- sum(group$pairs)
@@ -85,11 +91,16 @@ extraction_sensitivity_table <- function(summary, labels) {
     `ICD-9` = data$method == "rules" & data$statuses == "counted" & !is.na(data$era) & data$era == "icd9",
     `ICD-10` = data$method == "rules" & data$statuses == "counted" & !is.na(data$era) & data$era == "icd10"
   )
-  do.call(rbind, lapply(names(variants), function(variant) {
+  parts <- lapply(names(variants), function(variant) {
     rows <- data[variants[[variant]], ]
-    cbind(data.frame(Kategorie = unname(labels[rows$category]), Varianta = rep(variant, nrow(rows)),
-                     Nálezy = number_text(rows$text)), extraction_metric_cells(rows))
-  }))
+    rows$variant <- rep(variant, nrow(rows))
+    rows
+  })
+  data <- do.call(rbind, parts)
+  data <- data[order(match(data$category, names(labels)), match(data$variant, names(variants))), ]
+  cbind(data.frame(Kategorie = unname(labels[data$category]), Varianta = data$variant,
+                   Nálezy = number_text(data$text)), extraction_metric_cells(data))
+
 }
 
 write_extraction_report <- function(evaluation_dir, out_dir, categories_path, candidates_path) {

@@ -87,3 +87,32 @@ test_that("změněný parquet kterékoli tabulky zabrání exportu", {
     expect_false(dir.exists(out))
   }
 })
+
+test_that("tabulky seskupují kategorie, diagnózy, cesty a varianty v deklarovaném pořadí", {
+  summary <- read_extraction_summary(EXTRACTION_FIXTURES[["summary"]])
+  summary <- rbind(transform(summary, category = "symptoms"), summary)
+  labels <- c(diagnoses = "Diagnózy", symptoms = "Symptomy")
+  agreement <- extraction_agreement_table(summary, labels)
+  expect_identical(agreement$Kategorie, rep(unname(labels), each = 2))
+  expect_identical(agreement$Cesta, rep(c("Pravidla", "Stanza"), 2))
+  sensitivity <- extraction_sensitivity_table(summary, labels)
+  expect_identical(sensitivity$Kategorie, rep(unname(labels), each = 4))
+  expect_identical(sensitivity$Varianta, rep(c("Hlavní", "Jen tvrzené", "ICD-9", "ICD-10"), 2))
+  entities <- read_extraction_entities(EXTRACTION_FIXTURES[["entities"]])
+  entities <- entities[entities$entity %in% c("diabetes", "copd"), ]
+  diagnoses <- extraction_diagnoses_table(entities, c(diabetes = "Diabetes", copd = "COPD"))
+  expect_identical(diagnoses$Diagnóza, rep(c("Diabetes", "COPD"), each = 2))
+  expect_identical(diagnoses$Cesta, rep(c("Pravidla", "Stanza"), 2))
+  overlaps <- read_extraction_overlaps(EXTRACTION_FIXTURES[["overlaps"]])
+  overlaps <- rbind(transform(overlaps, category = "symptoms"), overlaps)
+  table <- extraction_overlaps_table(overlaps, labels)
+  expect_identical(table$Kategorie, rep(unname(labels), each = 3))
+  expect_identical(table$Skupina, rep(c("Pravidla", "Pravidla + Stanza", "Jen v tabulce"), 2))
+  groups <- data.frame(scope = "selected", category = "diagnoses", methods = c(
+    "rules+stanza-i2b2+clinical-mobilebert", "rules+clinical-mobilebert", "", "rules", "rules+stanza-i2b2"
+  ), coded = c(FALSE, FALSE, TRUE, FALSE, FALSE), pairs = 1)
+  expect_identical(extraction_overlaps_table(groups, labels)$Skupina, c(
+    "Pravidla", "Pravidla + Stanza", "Pravidla + ClinicalMobileBERT",
+    "Pravidla + Stanza + ClinicalMobileBERT", "Jen v tabulce"
+  ))
+})
