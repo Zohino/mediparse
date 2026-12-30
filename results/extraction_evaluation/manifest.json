@@ -1,0 +1,35 @@
+{
+  "summary_sha256": "13094182cd0ca39350d108e6fa41bb8a9e2b3c190df849695a265629c1845fe5",
+  "entities_sha256": "633378e280a92818915694f5b17a73900ca55560ac39dc8350e7eee3e9a1e977",
+  "overlaps_sha256": "6ccc84f5ae492e7acd5361cd8c6c6089ee1f5c92653da115ee460345be88abcf",
+  "slots_sha256": {
+    "rules": "4101d02866cf99775f2b18d1d4ce4844f03e3a95da0291eeb8ee067f8205f451",
+    "stanza-i2b2": "03ec222f085c221b40f13b0fd0650fe6e3df573749746e83ca63f4886f004dd3",
+    "clinical-mobilebert": "76eb16a86a2e8a9d8c3f4f2ef8a46c8a16ad585890184b6e9fa937f0fb9e2da2"
+  },
+  "reference_sha256": "9b3c54e651c06ffef10145b34442a6ce3739255c84ad1779dafdede23ab4b15d",
+  "cohort_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "discharge_sha256": "0b817f1662e2c0857f99caca2bda8a5cc6bf677738a3b6ebcf9ed43dbc55aae5",
+  "diagnoses_icd_sha256": "c98d378ffafb8cf8a81428570fcef4aa57106eb8cb60f01ebf8143792ae83922",
+  "configs_sha256": {
+    "terms": "ddc91d3f3e70135d6a300966a2f218903180f312927bbe71d51e0f4926464f43",
+    "candidates": "bba484ea704d8663c60f1dfaf0ee610bf943f880c4d445aa8d80fe567158b981",
+    "lexicon": "f8ce7abcb4ee18a31069d713600ed247bbe00a14b148b267fc3a13bc8cae958c",
+    "categories": "208e81db666f1dae9bfd15ec1f99c6b90e762be83c7d5fe5e3905fa92858db35",
+    "selection": "57bfec33c1a30a5fb7b4c89c203e48daa77779272f378cdc725fa507e642fd65",
+    "assertion": "3c3734ba81cc75ec3d88ac3578eed8488f317280d3696d58875663b47b0cd606"
+  },
+  "notes": 331604,
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "duckdb": "1.5.6",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0"
+    },
+    "source": {
+      "commit": "11ffbb53a3812ae710f8dd182a204b505ec2f25b",
+      "dirty": false
+    }
+  }
+}
