@@ -316,5 +316,7 @@ def test_strip_recorded_in_manifest(tmp_path: Path, *, strip: bool) -> None:
         run(paths=paths, strip=strip, environ={}, revision=fixed_revision)
         is ExitCode.OK
     )
-    manifest = SlotManifest.model_validate_json(paths.manifest.read_text())
+    manifest = SlotManifest.model_validate_json(
+        paths.manifest.read_text(encoding="utf-8")
+    )
     assert manifest.excluded_sections == (("discharge_diagnosis",) if strip else ())

@@ -126,3 +126,37 @@ rule measure_text_table_gap:
         code=code_fingerprint("workflow/scripts/measure_text_table_gap.py"),
     script:
         "../scripts/measure_text_table_gap.py"
+
+
+EVALUATION_METHODS = ["rules", "rules-strip"] + (
+    list(NER_MODELS) if MODE == "mimic" else []
+)
+
+
+rule evaluate_extraction:
+    input:
+        slots=expand(
+            "<resources>/entity-extraction-{method}.parquet", method=EVALUATION_METHODS
+        ),
+        slots_manifests=expand(
+            "<results>/entity_extraction/{method}.json", method=EVALUATION_METHODS
+        ),
+        reference="<resources>/extraction-reference.parquet",
+        reference_manifest="<results>/extraction_reference/manifest.json",
+        discharge="<resources>/parquet/discharge.parquet",
+        diagnoses="<resources>/parquet/diagnoses_icd.parquet",
+        lexicon="config/section_headers.json",
+        categories="config/extraction_categories.json",
+        selection="config/extraction_entities.json",
+    output:
+        summary="<results>/extraction_evaluation/summary.parquet",
+        entities="<results>/extraction_evaluation/entities.parquet",
+        overlaps="<results>/extraction_evaluation/overlaps.parquet",
+        manifest="<results>/extraction_evaluation/manifest.json",
+    log:
+        "<logs>/extraction_evaluation/evaluate_extraction.log",
+    params:
+        methods=EVALUATION_METHODS,
+        code=code_fingerprint("workflow/scripts/evaluate_extraction.py"),
+    script:
+        "../scripts/evaluate_extraction.py"

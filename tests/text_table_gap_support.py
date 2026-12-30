@@ -20,7 +20,10 @@ from tests.support import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from mediparse.domain.extraction_scope import ExtractionCategories
+    from mediparse.domain.mimic_table import TableProvenance
     from mediparse.domain.note_slots import SlotManifest
     from mediparse.domain.text_table_gap import GapSummary
 
@@ -47,7 +50,13 @@ def repository_categories() -> ExtractionCategories:
     )
 
 
-def reference_manifest(slots: SlotManifest, digest: str) -> ReferenceManifest:
+def reference_manifest(
+    slots: SlotManifest,
+    digest: str,
+    *,
+    notes: int = 4,
+    sources: Mapping[str, TableProvenance] | None = None,
+) -> ReferenceManifest:
     """Sestaví referenci s nulami u všech kandidátů a skutečnou provenancí.
 
     Returns:
@@ -67,9 +76,9 @@ def reference_manifest(slots: SlotManifest, digest: str) -> ReferenceManifest:
         terms_sha256=slots.configs_sha256["terms"],
         candidates_sha256=slots.configs_sha256["candidates"],
         icd_sha256={},
-        sources={},
+        sources=dict(sources) if sources is not None else {},
         environment=slots.environment,
-        notes=4,
+        notes=notes,
         counts=counts,
         invalid_codes={},
     )

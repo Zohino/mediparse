@@ -20,6 +20,5 @@ paths = EntityExtractionPaths(
     manifest=Path(snakemake.output.manifest),
 )
 
-raise SystemExit(
-    main(paths=paths, log=Path(snakemake.log[0]), strip=snakemake.params.strip)
-)
+code = main(paths=paths, log=Path(snakemake.log[0]), strip=snakemake.params.strip)
+raise SystemExit(code)
