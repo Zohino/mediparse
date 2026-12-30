@@ -184,9 +184,8 @@ class ExtractionCostsRun:
             "cohort_sha256": cohort,
             "configs_sha256": configs,
         }
-        if self.method == "rules":
-            expected["mentions_sha256"] = None
         ensure_lineage(slots.value, expected, subject="Manifest extrakce")
+        slots.value.ensure_method(self.method)
         mentions = self.model.manifest.read() if self.model else None
         if mentions is not None and self.model is not None:
             ensure_lineage(

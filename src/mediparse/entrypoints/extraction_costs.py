@@ -19,7 +19,7 @@ from mediparse.domain.extraction_costs import ExtractionCosts
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.model_mentions import MentionManifest
-from mediparse.domain.note_slots import SlotManifest
+from mediparse.domain.note_slots import RULES_METHOD, SlotManifest
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.entity_extraction import (
     ExtractionConfigPaths,
@@ -158,10 +158,10 @@ def run(  # ruff: ignore[too-many-arguments]
         InvalidInputError: Pravidla žádají GPU nebo modelu chybí konfigurace a manifest.
     """
     check_inputs_access(environ, (paths.cohort,))
-    if method == "rules" and device != "cpu":
+    if method == RULES_METHOD and device != "cpu":
         msg = "Pravidla rules vyžadují device cpu."
         raise InvalidInputError(msg)
-    if method == "rules" and (
+    if method == RULES_METHOD and (
         paths.ner_config is not None or paths.mentions_manifest is not None
     ):
         msg = "Pravidla rules nepřijímají ner_config ani mentions_manifest."
@@ -169,7 +169,7 @@ def run(  # ruff: ignore[too-many-arguments]
     protocol = LoadedFile(paths.protocol, load_measurement_protocol).read()
     model = None
     tagger = None
-    if method != "rules":
+    if method != RULES_METHOD:
         if paths.ner_config is None or paths.mentions_manifest is None:
             msg = "Model vyžaduje ner_config a mentions_manifest."
             raise InvalidInputError(msg)

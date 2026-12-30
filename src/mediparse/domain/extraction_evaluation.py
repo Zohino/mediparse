@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from enum import StrEnum
 from itertools import product
-from typing import TYPE_CHECKING, Final, NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 from pydantic import BaseModel, ConfigDict
 
@@ -19,8 +19,6 @@ if TYPE_CHECKING:
 
     from mediparse.domain.extraction_entity import Entity
     from mediparse.domain.extraction_scope import ExtractionCategories
-
-RULES_METHOD: Final = "rules"
 
 
 class CodingEra(StrEnum):
