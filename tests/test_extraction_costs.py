@@ -6,7 +6,7 @@ import hashlib
 import json
 import logging
 from contextlib import nullcontext
-from dataclasses import fields
+from dataclasses import fields, replace
 from itertools import count
 from pathlib import Path
 from types import SimpleNamespace
@@ -407,3 +407,28 @@ def test_cost_table_refuses_different_conditions(
     )
     assert field in caplog.text
     assert not output.exists()
+
+
+@pytest.mark.usefixtures("measurement_adapters")
+def test_measurement_samples_seeded_notes_in_file_order(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Seed 0 vybere indexy 3 a 1; dávka zachová pořadí souboru 1 a 3."""
+    paths = _paths(tmp_path)
+    protocol = json.loads(paths.protocol.read_bytes())
+    protocol["latency"].update(samples=2, seed=0)
+    protocol_path = tmp_path / "protocol.json"
+    protocol_path.write_text(json.dumps(protocol), encoding="utf-8")
+    process = Mock(return_value=[])
+    monkeypatch.setattr(ExtractionPath, "slots", process)
+
+    assert _run(replace(paths, protocol=protocol_path)) is ExitCode.OK
+
+    batches = [
+        call.args[0] for call in process.call_args_list if len(call.args[0]) == 2
+    ]
+    assert [[note_id for note_id, _ in batch] for batch in batches] == [
+        ["synthetic-note-b", "synthetic-note-d"],
+        ["synthetic-note-b", "synthetic-note-d"],
+    ]
