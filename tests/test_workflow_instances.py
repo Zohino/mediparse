@@ -132,6 +132,8 @@ def test_synthetic_mode_writes_only_its_paths(
         "extract_sex",
         "measure_text_table_gap",
         "evaluate_extraction",
+        "measure_extraction_costs",
+        "extraction_costs_table",
         "make_splits",
         "lemmatize_shard",
         "gather_lemmas",
@@ -169,6 +171,10 @@ def test_synthetic_mode_writes_only_its_paths(
     assert set().union(*jobs.values()) == lemma_paths | _experiment_paths(
         "build/smoketest", "build/smoketest", "logs/smoketest"
     ) | {
+        "build/smoketest/extraction_costs/rules-cpu.json",
+        "build/smoketest/extraction_costs/costs.parquet",
+        "logs/smoketest/extraction_costs/rules-cpu.log",
+        "logs/smoketest/extraction_costs/extraction_costs_table.log",
         "build/smoketest/cohort-cs.parquet",
         "logs/smoketest/synthetic_czech_cohort.log",
         "build/smoketest/parquet/synthetic.json",
@@ -452,3 +458,21 @@ def test_normalization_and_quality_use_separate_rows(
             f"{resources}/cohort.parquet",
             "config/quality_intervals.json",
         ]
+
+
+def test_extraction_costs_plan_has_five_exclusive_measurements(tmp_path: Path) -> None:
+    """Reálný cíl má pravidla na CPU a oba modely na CPU i GPU, vždy bez souběhu."""
+    jobs = planned_jobs(
+        tmp_path, ["results/extraction_costs/costs.parquet", "--cores", "40"], "mimic"
+    )
+    measured = [job for job in jobs if job["rule"] == "measure_extraction_costs"]
+    assert len(measured) == 5
+    assert {(job["method"], job["device"]) for job in measured} == {
+        ("rules", "cpu"),
+        ("stanza-i2b2", "cpu"),
+        ("stanza-i2b2", "cuda"),
+        ("clinical-mobilebert", "cpu"),
+        ("clinical-mobilebert", "cuda"),
+    }
+    assert all(job["threads"] == 40 for job in measured)
+    assert sum(job["rule"] == "extraction_costs_table" for job in jobs) == 1
