@@ -30,9 +30,10 @@ class MeasurementProtocol(BaseModel):
     bez opakování (``random.Random(latency.seed)``). Extrakce měří vzorek kohorty.
 
     Energie inference v J = energie pouzdra CPU z čítače RAPL
-    (``RAPL_Package0_PKG``) plus energie GPU z NVML. Všechny modely měří okno
-    dávkové klasifikace týchž testových zpráv daného foldu po warmupu
-    v ModelInference. Energetické okno zahrnuje i dvě čtení čítače RAPL
+    (``RAPL_Package0_PKG``) plus energie GPU z NVML. Klasifikace měří okno
+    dávky týchž testových zpráv daného foldu po warmupu; extrakce opakuje
+    dávku vzorku kohorty do minimální délky okna v CostMeasurement.
+    Energetické okno zahrnuje i dvě čtení čítače RAPL
     vně hodin dávky; benchmark celého kroku Snakemake se nepoužije.
     Měřená fáze běží s nejvýš ``max_threads`` vlákny, stejně pro všechny modely
     (šest výkonných jader, více logických vláken přetěžuje CPU); ověření

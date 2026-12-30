@@ -6,7 +6,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from random import Random
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Self
 
 from mediparse.application.cost_measurement import CostMeasurement
 from mediparse.application.extraction_costs import (
@@ -66,6 +66,35 @@ class ExtractionCostsPaths(ExtractionConfigPaths):
     costs: Path
     ner_config: Path | None = None
     mentions_manifest: Path | None = None
+
+    @classmethod
+    def of(cls, inputs: Mapping[str, str], output: str) -> Self:
+        """Složí cesty z pojmenovaných vstupů pravidla.
+
+        Returns:
+            Cesty měření s volitelným původem modelových nálezů.
+        """
+        return cls(
+            **{
+                name: Path(inputs[name])
+                for name in (
+                    "cohort",
+                    "terms",
+                    "candidates",
+                    "lexicon",
+                    "categories",
+                    "selection",
+                    "assertion",
+                    "protocol",
+                    "slots_manifest",
+                )
+            },
+            ner_config=Path(p) if (p := inputs.get("ner_config")) else None,
+            mentions_manifest=Path(p)
+            if (p := inputs.get("mentions_manifest"))
+            else None,
+            costs=Path(output),
+        )
 
 
 @dataclass(frozen=True)

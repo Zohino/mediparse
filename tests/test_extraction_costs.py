@@ -50,23 +50,33 @@ if TYPE_CHECKING:
     from mediparse.domain.representation import Device
 
 
-@pytest.mark.parametrize("model", [None, "found", "empty"])
-def test_measured_path_gives_published_slots(tmp_path: Path, model: str | None) -> None:
+@pytest.mark.parametrize(
+    ("model", "expected"),
+    [
+        (None, SLOTS),
+        (
+            "found",
+            [("synthetic-note-c", "diagnoses", "diagnoses", "copd", "uncertain", True)],
+        ),
+        ("empty", []),
+    ],
+)
+def test_measured_path_gives_published_slots(
+    tmp_path: Path,
+    model: str | None,
+    expected: list[tuple],
+) -> None:
     """Pravidla vrátí ruční řádky S76, model nejistou COPD nebo nic."""
     rules = load_slot_rules(extraction_paths(tmp_path))
+    found = (
+        (ModelMention(MentionSpan(9, 13), MentionType.PROBLEM),)
+        if model == "found"
+        else ()
+    )
     tagger = (
-        None
-        if model is None
-        else Mock(
-            tag=Mock(
-                side_effect=lambda texts: [
-                    (ModelMention(MentionSpan(9, 13), MentionType.PROBLEM),)
-                    if model == "found"
-                    else ()
-                    for _ in texts
-                ]
-            )
-        )
+        Mock(tag=Mock(side_effect=lambda texts: [found] * len(texts)))
+        if model
+        else None
     )
     path = ExtractionPath(rules, GazetteerSearch(rules.gazetteer), tagger)
     slots = path.slots(
@@ -82,13 +92,7 @@ def test_measured_path_gives_published_slots(tmp_path: Path, model: str | None) 
             slot.selected,
         )
         for slot in slots
-    ] == (
-        SLOTS
-        if model is None
-        else [("synthetic-note-c", "diagnoses", "diagnoses", "copd", "uncertain", True)]
-        if model == "found"
-        else []
-    )
+    ] == expected
     if tagger is not None:
         tagger.reset_mock()
         path.slots([
@@ -191,7 +195,7 @@ def test_entrypoint_records_costs_and_provenance(
         field.name: hashlib.sha256(getattr(paths, field.name).read_bytes()).hexdigest()
         for field in fields(ExtractionConfigPaths)
     }
-    public = paths.costs.read_text() + caplog.text
+    public = paths.costs.read_text(encoding="utf-8") + caplog.text
     assert "synthetic-note-" not in public
     assert all(text not in public for _, text in NOTES)
     measurement_adapters.assert_not_called()
@@ -204,7 +208,7 @@ def _model_lineage(paths: extraction_costs.ExtractionCostsPaths, method: str) ->
     manifest = json.loads(paths.slots_manifest.read_bytes()) | {
         "mentions_sha256": "a" * 64
     }
-    paths.slots_manifest.write_text(json.dumps(manifest))
+    paths.slots_manifest.write_text(json.dumps(manifest), encoding="utf-8")
     JsonModelFile(paths.mentions_manifest).write(
         MentionManifest(
             cohort_sha256=file_sha256(paths.cohort),
@@ -251,7 +255,7 @@ def test_foreign_lineage_is_refused(
         record[field]["revision"] = "f" * 40
     else:
         record[field] = "f" * 64
-    target.write_text(json.dumps(record))
+    target.write_text(json.dumps(record), encoding="utf-8")
     assert _run(paths, method=method) is ExitCode.REFUSED
     assert caplog.messages[-1].endswith(f": {field}.")
     assert not paths.costs.exists()
@@ -393,7 +397,7 @@ def test_cost_table_refuses_different_conditions(
         record["environment"][field]["commit"] = "f" * 40
     else:
         record[field] = 2 if field == "threads" else "f" * 64
-    paths[1].write_text(json.dumps(record))
+    paths[1].write_text(json.dumps(record), encoding="utf-8")
     output = tmp_path / "costs.parquet"
     assert (
         extraction_costs.run_table(
