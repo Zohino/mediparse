@@ -31,6 +31,7 @@ from mediparse.entrypoints import (
     split_materialization,
     stage_refinement,
     stage_tuning,
+    text_table_gap,
     wall_power,
 )
 from mediparse.entrypoints.exit_code import ExitCode
@@ -41,6 +42,7 @@ from mediparse.infrastructure.table_provenance import write_table_provenance
 from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 from mediparse.synthetic.entrypoints import czech_cohort
 from tests.model_support import split_config_json
+from tests.note_slots_support import extraction_paths
 from tests.support import (
     REPOSITORY,
     REPOSITORY_ASSERTION_RULES,
@@ -137,16 +139,25 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         ),
         "entity_extraction": partial(
             entity_extraction.run,
-            paths=entity_extraction.EntityExtractionPaths(
-                cohort=notes,
-                terms=REPOSITORY_EXTRACTION_TERMS,
-                candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+            paths=replace(
+                extraction_paths(root),
+                slots=root / "entity-extraction-rules.parquet",
+                manifest=root / "entity_extraction/rules.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
+        "text_table_gap": partial(
+            text_table_gap.run,
+            paths=text_table_gap.TextTableGapPaths(
+                slots=root / "entity-extraction-rules.parquet",
+                reference=root / "extraction-reference.parquet",
+                slots_manifest=root / "entity_extraction/rules.json",
+                reference_manifest=root / "extraction_reference/manifest.json",
                 lexicon=REPOSITORY_SECTION_HEADERS,
                 categories=REPOSITORY_EXTRACTION_CATEGORIES,
                 selection=REPOSITORY_ENTITY_SELECTION,
-                assertion=REPOSITORY_ASSERTION_RULES,
-                slots=root / "entity-extraction-rules.parquet",
-                manifest=root / "entity_extraction/rules.json",
+                manifest=root / "text_table_gap/manifest.json",
             ),
             revision=fixed_revision,
             environ=environ,
@@ -398,6 +409,7 @@ GUARD_CASES: Final = {
     "entity_extraction_mentions": _GuardCase(("cohort", "mentions"), native=False),
     "tag_mentions": _GuardCase(("cohort",), native=False),
     "gather_mentions": _GuardCase(("cohort", "parts"), native=False),
+    "text_table_gap": _GuardCase(("slots", "reference")),
     "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),
     "lemmatize_shard": _GuardCase(("cohort",)),

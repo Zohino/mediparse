@@ -27,44 +27,17 @@ from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.note_mentions_table import ParquetNoteMentions
 from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from tests.mention_support import ENVIRONMENT, MODEL, SENTENCES
-from tests.note_slots_support import EXPECTED, TEXT
-from tests.support import (
-    REPOSITORY_ASSERTION_RULES,
-    REPOSITORY_DIAGNOSIS_CANDIDATES,
-    REPOSITORY_ENTITY_SELECTION,
-    REPOSITORY_EXTRACTION_CATEGORIES,
-    REPOSITORY_EXTRACTION_TERMS,
-    REPOSITORY_SECTION_HEADERS,
-    fixed_revision,
-)
+from tests.note_slots_support import NOTES, SLOTS, TEXT, extraction_paths
+from tests.support import fixed_revision
 
 if TYPE_CHECKING:
     from pathlib import Path
 
 
-def _paths(tmp_path: Path) -> EntityExtractionPaths:
-    return EntityExtractionPaths(
-        cohort=tmp_path / "cohort.parquet",
-        terms=REPOSITORY_EXTRACTION_TERMS,
-        candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
-        lexicon=REPOSITORY_SECTION_HEADERS,
-        categories=REPOSITORY_EXTRACTION_CATEGORIES,
-        selection=REPOSITORY_ENTITY_SELECTION,
-        assertion=REPOSITORY_ASSERTION_RULES,
-        slots=tmp_path / "slots.parquet",
-        manifest=tmp_path / "manifest.json",
-    )
-
-
 def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
     """Tabulka i nulové součty a otisky souhlasí s orákulem T3."""
-    paths = _paths(tmp_path)
-    NoteTextTable(paths.cohort).write([
-        ("synthetic-note-a", TEXT),
-        ("synthetic-note-b", "No pneumonia."),
-        ("synthetic-note-c", "Possible COPD."),
-        ("synthetic-note-d", "COPD."),
-    ])
+    paths = extraction_paths(tmp_path)
+    NoteTextTable(paths.cohort).write(NOTES)
     with caplog.at_level(logging.INFO):
         assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
     table = pq.read_table(paths.slots)
@@ -76,12 +49,7 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
         pa.field("status", pa.string(), nullable=False),
         pa.field("selected", pa.bool_(), nullable=False),
     ])
-    assert [tuple(row.values()) for row in table.to_pylist()] == [
-        ("synthetic-note-a", *row) for row in EXPECTED
-    ] + [
-        ("synthetic-note-c", "diagnoses", "diagnoses", "copd", "uncertain", True),
-        ("synthetic-note-d", "diagnoses", "diagnoses", "copd", "affirmed", True),
-    ]
+    assert [tuple(row.values()) for row in table.to_pylist()] == SLOTS
     manifest = json.loads(paths.manifest.read_text(encoding="utf-8"))
     assert list(manifest["counts"]) == sorted(manifest["counts"])
     assert list(manifest["counts"]["diagnoses"]) == sorted(
@@ -130,7 +98,7 @@ def _model_paths(
     tmp_path: Path, texts: list[tuple[str, str]], tagged: list[NoteMentions]
 ) -> EntityExtractionPaths:
     paths = replace(
-        _paths(tmp_path),
+        extraction_paths(tmp_path),
         mentions=tmp_path / "mentions.parquet",
         mentions_manifest=tmp_path / "mentions.json",
     )

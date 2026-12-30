@@ -46,12 +46,14 @@ modelu a na konci vypíše tabulku metrik a ukázku predikce.
   (`extraction_reference/manifest.json`), entity z textu
   (`entity-extraction-rules.parquet`) a jejich součty s provenance
   (`entity_extraction/rules.json`), souhrn shody pohlaví s tabulkou pacientů
-  (`sex_extraction/manifest.json`);
+  (`sex_extraction/manifest.json`), nesoulad textu a tabulky v obou směrech
+  (`text_table_gap/manifest.json`);
   `cohort/` obsahuje manifest kohorty a `experiment/` metriky, run manifest,
   manifest evaluace, náklady a benchmarky
 - `logs/smoketest/`: log generování syntetiky a logy kroků v `cohort/`,
   `extraction_reference/`, `entity_extraction/` (`rules.log`),
-  `sex_extraction/` (`extract_sex.log`) a `experiment/`
+  `sex_extraction/` (`extract_sex.log`), `text_table_gap/`
+  (`measure_text_table_gap.log`) a `experiment/`
 
 Nad MIMIC lze vedle pravidel spustit modely `stanza-i2b2` a `clinical-mobilebert`.
 Soukromé nálezy `resources/mimic/ner-mentions-{model}.parquet` a entity
