@@ -1,5 +1,8 @@
 """Metriky a průniky proti ručně sečtené tabulce S78."""
 
+from pathlib import Path
+
+import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.extraction_entity import Entity
@@ -12,8 +15,24 @@ from mediparse.domain.extraction_evaluation import (
 )
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.domain.text_table_gap import GapScope
-from tests.extraction_evaluation_support import COPD, METHODS, PAIRS, SEPSIS
+from mediparse.infrastructure.extraction_evaluation_table import (
+    ENTITIES_SCHEMA,
+    OVERLAPS_SCHEMA,
+    SUMMARY_SCHEMA,
+    ParquetExtractionEntities,
+    ParquetExtractionOverlaps,
+    ParquetExtractionSummary,
+)
+from tests.extraction_evaluation_support import (
+    COPD,
+    METHODS,
+    PAIRS,
+    SEPSIS,
+    evaluation_tables,
+)
 from tests.text_table_gap_support import repository_categories
+
+CONTRACTS = Path(__file__).parent / "fixtures/contracts"
 
 
 def test_agreement_matches_hand_table() -> None:
@@ -76,3 +95,19 @@ def test_agreement_matches_hand_table() -> None:
             for row in overlaps
             if row.scope == scope
         } == expected
+
+
+def test_contract_fixtures_match_writers(tmp_path: Path) -> None:
+    """Tři fixtury pro R jsou přesným výstupem zapisovačů nad T3."""
+    summary, entities, overlaps = evaluation_tables()
+    ParquetExtractionSummary(tmp_path / "extraction_summary.parquet").write(summary)
+    ParquetExtractionEntities(tmp_path / "extraction_entities.parquet").write(entities)
+    ParquetExtractionOverlaps(tmp_path / "extraction_overlaps.parquet").write(overlaps)
+    for name, schema in (
+        ("summary", SUMMARY_SCHEMA),
+        ("entities", ENTITIES_SCHEMA),
+        ("overlaps", OVERLAPS_SCHEMA),
+    ):
+        path = tmp_path / f"extraction_{name}.parquet"
+        assert path.read_bytes() == (CONTRACTS / path.name).read_bytes()
+        assert pq.read_schema(path) == schema
