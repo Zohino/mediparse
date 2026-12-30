@@ -184,6 +184,7 @@ def test_evaluation_of_constructed_cohort(
         ("slot_count", "counts"),
         ("reference_count", "counts"),
         ("outside_rules", "mimo pravidla"),
+        ("affirmed_outside_rules", "mimo pravidla"),
     ],
 )
 def test_foreign_or_inconsistent_input_is_refused(
@@ -219,18 +220,28 @@ def test_foreign_or_inconsistent_input_is_refused(
             manifest["counts"]["diagnoses"]["copd"]["affirmed"] += 1
         elif case == "reference_count":
             manifest["counts"]["diagnoses"]["copd"] += 1
-        elif case == "outside_rules":
+        elif case in {"outside_rules", "affirmed_outside_rules"}:
             table = pq.read_table(paths.slots[1])
-            row = next(row for row in table.to_pylist() if row["entity"] == "copd")
-            row["note_id"] = "synthetic-note-b"
+            rows = table.to_pylist()
+            if case == "outside_rules":
+                row = next(row for row in rows if row["entity"] == "copd").copy()
+                row["note_id"] = "synthetic-note-b"
+                rows.append(row)
+            else:
+                row = next(
+                    row
+                    for row in rows
+                    if row["entity"] == "copd" and row["note_id"] == "synthetic-note-c"
+                )
+                manifest["counts"]["diagnoses"]["copd"]["uncertain"] -= 1
             row["status"] = "affirmed"
             pq.write_table(
-                pa.Table.from_pylist([*table.to_pylist(), row], schema=table.schema),
-                paths.slots[1],
+                pa.Table.from_pylist(rows, schema=table.schema), paths.slots[1]
             )
             manifest["slots_sha256"] = file_sha256(paths.slots[1])
             manifest["counts"]["diagnoses"]["copd"]["affirmed"] += 1
         path.write_text(json.dumps(manifest), encoding="utf-8")
     assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.REFUSED
     assert reason in caplog.text
+    assert "synthetic-note-" not in caplog.text
     assert not paths.summary.parent.exists()
