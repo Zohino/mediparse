@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.lemmatization import LemmatizationManifest
+from mediparse.domain.shard import ensure_complete
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -26,7 +27,7 @@ if TYPE_CHECKING:
     )
     from mediparse.domain.input_note import InputNote
     from mediparse.domain.language import Language
-    from mediparse.domain.lemmatization import Shard
+    from mediparse.domain.shard import Shard
 
 logger = logging.getLogger(__name__)
 
@@ -91,9 +92,7 @@ class LemmaAssembly:
                 yield note
 
         self.sink.write(notes())
-        if count < 1 or count != self.cohort.count():
-            msg = "Počet zpráv složených dílů neodpovídá neprázdné kohortě."
-            raise InvalidInputError(msg)
+        ensure_complete(count, self.cohort.count())
         self.manifest.write(
             LemmatizationManifest(
                 language=self.language,

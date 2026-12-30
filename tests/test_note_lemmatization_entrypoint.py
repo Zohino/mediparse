@@ -11,15 +11,16 @@ import pytest
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.domain.lemmatization import LemmatizationManifest, Shard
+from mediparse.domain.lemmatization import LemmatizationManifest
+from mediparse.domain.shard import Shard
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.note_lemmatization import (
     AssemblyPaths,
     ShardPaths,
     run_assembly,
     run_shard,
-    shard_of,
 )
+from mediparse.entrypoints.scatter import shard_of
 from mediparse.entrypoints.translation_corpus import run
 from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from mediparse.infrastructure.note_table import ParquetNoteTable

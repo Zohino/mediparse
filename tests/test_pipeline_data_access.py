@@ -20,6 +20,7 @@ from mediparse.entrypoints import (
     cohort,
     entity_extraction,
     extraction_reference,
+    mention_tagging,
     mimic_parquet,
     model_evaluation,
     model_inference,
@@ -71,7 +72,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
     predictions = root / "predictions.parquet"
     config = root / "split-config.json"
     config.write_text(json.dumps(split_config_json()), encoding="utf-8")
-    return {
+    steps = {
         "assertion_evaluation": partial(
             assertion_evaluation.run,
             paths=assertion_evaluation.AssertionEvaluationPaths(
@@ -164,6 +165,30 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             cohort=notes,
             config=config,
             output=split,
+            environ=environ,
+        ),
+        "tag_mentions": partial(
+            mention_tagging.run_shard,
+            paths=mention_tagging.ShardPaths(
+                cohort=notes,
+                config=REPOSITORY / "config/ner_models.json",
+                mentions=root / "mentions-part.parquet",
+            ),
+            model="stanza-i2b2",
+            scatteritem="1-of-1",
+            environ=environ,
+        ),
+        "gather_mentions": partial(
+            mention_tagging.run_assembly,
+            paths=mention_tagging.AssemblyPaths(
+                cohort=notes,
+                config=REPOSITORY / "config/ner_models.json",
+                parts=(root / "mentions-part.parquet",),
+                mentions=root / "mentions.parquet",
+                manifest=root / "mentions.json",
+            ),
+            model="stanza-i2b2",
+            revision=fixed_revision,
             environ=environ,
         ),
         "lemmatize_shard": partial(
@@ -319,6 +344,16 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         ),
     }
 
+    steps["entity_extraction_mentions"] = partial(
+        steps["entity_extraction"],
+        paths=replace(
+            steps["entity_extraction"].keywords["paths"],
+            mentions=root / "mentions.parquet",
+            mentions_manifest=root / "mentions.json",
+        ),
+    )
+    return steps
+
 
 def _prepare_inventory(root: Path, inputs: Mapping[str, Path]) -> None:
     table = inputs["table"]
@@ -360,6 +395,9 @@ GUARD_CASES: Final = {
     ),
     "sex_extraction": _GuardCase(("cohort", "patients")),
     "entity_extraction": _GuardCase(("cohort",)),
+    "entity_extraction_mentions": _GuardCase(("cohort", "mentions"), native=False),
+    "tag_mentions": _GuardCase(("cohort",), native=False),
+    "gather_mentions": _GuardCase(("cohort", "parts"), native=False),
     "synthetic_czech_cohort": _GuardCase(("cohort",)),
     "split_materialization": _GuardCase(("cohort",)),
     "lemmatize_shard": _GuardCase(("cohort",)),

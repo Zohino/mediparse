@@ -1,0 +1,7 @@
+{
+  "sentences": {"library": "stanza", "model": "stanfordnlp/stanza-en", "revision": "e556bfbaa8df2c1b943dd4a3f30ba8b4893eedf9", "package": "mimic_nocharlm"},
+  "models": {
+    "stanza-i2b2": {"library": "stanza", "model": "stanfordnlp/stanza-en", "revision": "e556bfbaa8df2c1b943dd4a3f30ba8b4893eedf9", "package": "i2b2"},
+    "clinical-mobilebert": {"library": "transformers", "model": "nlpie/clinical-mobilebert-i2b2-2010", "revision": "6b7b3e68c4aea9aaf61d34d1d8b85bd4b7121f58"}
+  }
+}
