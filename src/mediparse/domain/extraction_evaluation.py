@@ -226,4 +226,4 @@ def method_overlaps(
             counts[scope, pair.category, found, pair.coded if verified else None] += (
                 pair.pairs
             )
-    return [Overlap(*key, count) for key, count in counts.items() if count]
+    return [Overlap(*key, count) for key, count in sorted(counts.items()) if count]

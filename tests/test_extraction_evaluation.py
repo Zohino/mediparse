@@ -109,3 +109,11 @@ def test_contract_fixtures_match_writers(tmp_path: Path) -> None:
         path = tmp_path / f"extraction_{name}.parquet"
         assert path.read_bytes() == (CONTRACTS / path.name).read_bytes()
         assert pq.read_schema(path) == schema
+
+
+def test_overlap_order_is_independent_of_pairs() -> None:
+    """Pořadí zdrojových agregátů nemění pořadí veřejných průniků."""
+    categories = repository_categories()
+    assert method_overlaps(PAIRS[::-1], METHODS, categories, {COPD}) == method_overlaps(
+        PAIRS, METHODS, categories, {COPD}
+    )
