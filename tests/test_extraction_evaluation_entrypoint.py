@@ -49,12 +49,15 @@ def _inputs(root: Path) -> ExtractionEvaluationPaths:
     pq.write_table(
         pa.table({
             "note_id": [f"synthetic-note-{key}" for key in "abcd"],
-            "hadm_id": [1, 2, 3, 4],
+            "hadm_id": ["1", "2", "3", "4"],
         }),
         discharge,
     )
     pq.write_table(
-        pa.table({"hadm_id": [1, 2, 3, 4], "icd_version": [9, 9, 10, 10]}),
+        pa.table({
+            "hadm_id": ["1", "2", "3", "4"],
+            "icd_version": ["9", "9", "10", "10"],
+        }),
         diagnoses,
     )
     for path in (discharge, diagnoses):

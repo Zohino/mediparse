@@ -55,10 +55,13 @@ def test_pairs_of_constructed_tables(tmp_path: Path) -> None:
     discharge = tmp_path / "discharge.parquet"
     diagnoses = tmp_path / "diagnoses.parquet"
     pq.write_table(
-        pa.table({"note_id": ["a", "b", "c"], "hadm_id": [1, 2, 3]}), discharge
+        pa.table({"note_id": ["a", "b", "c"], "hadm_id": ["1", "2", "3"]}), discharge
     )
     pq.write_table(
-        pa.table({"hadm_id": [1, 1, 2, 2, 3], "icd_version": [9, 9, 9, 10, 10]}),
+        pa.table({
+            "hadm_id": ["1", "1", "2", "2", "3"],
+            "icd_version": ["9", "9", "9", "10", "10"],
+        }),
         diagnoses,
     )
     reader = DuckDbExtractedPairs(slots, reference, discharge, diagnoses)
