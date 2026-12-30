@@ -8,14 +8,25 @@ import logging
 from contextlib import nullcontext
 from dataclasses import fields
 from itertools import count
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
+import pyarrow.parquet as pq
 import pytest
 
 from mediparse.application.extraction_costs import ExtractionPath
-from mediparse.domain.costs import GpuMeasurement
+from mediparse.domain.costs import (
+    BatchThroughput,
+    ColdStart,
+    GpuMeasurement,
+    GpuUsage,
+    Latency,
+    LatencyPlan,
+)
+from mediparse.domain.environment import GpuDevice
+from mediparse.domain.extraction_costs import ExtractionCosts
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.mention_span import MentionSpan
 from mediparse.domain.model_mentions import MentionManifest, MentionType, ModelMention
@@ -36,8 +47,6 @@ from tests.note_slots_support import NOTES, SLOTS, extraction_paths
 from tests.support import REPOSITORY, REPOSITORY_MEASUREMENT_PROTOCOL, fixed_revision
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from mediparse.domain.representation import Device
 
 
@@ -286,3 +295,111 @@ def test_model_path_records_batches(
         record["mentions_manifest_sha256"]
         == hashlib.sha256(paths.mentions_manifest.read_bytes()).hexdigest()
     )
+
+
+def _hand_costs() -> ExtractionCosts:
+    gpu = GpuMeasurement(
+        seconds=2.7,
+        devices=(
+            GpuUsage(
+                device=GpuDevice(name="synthetic", memory_total_bytes=100),
+                energy_joules=18.0,
+                memory_used_start_bytes=0,
+                memory_used_peak_bytes=0,
+            ),
+        ),
+    )
+    return ExtractionCosts(
+        method="rules",
+        device="cpu",
+        threads=6,
+        plan=LatencyPlan(warmup=0, samples=3, seed=0),
+        minimum_window_seconds=2.0,
+        notes_per_batch=None,
+        sentence_batch=None,
+        cold_start=ColdStart(load_seconds=1.0, first_call_seconds=0.1, gpu=gpu),
+        latency=Latency(samples=3, p50_seconds=0.1, p95_seconds=0.3),
+        batch=BatchThroughput(notes=9, seconds=2.7, cpu_package_joules=90.0),
+        gpu=gpu,
+        hardware=training_manifest().hardware,
+        environment=ENVIRONMENT,
+        cohort_sha256="a" * 64,
+        configs_sha256={"terms": "b" * 64},
+        protocol_sha256="c" * 64,
+        slots_manifest_sha256="d" * 64,
+        mentions_manifest_sha256=None,
+    )
+
+
+def _table_inputs(tmp_path: Path) -> tuple[Path, Path]:
+    measured = _hand_costs()
+    paths = (tmp_path / "rules-cpu.json", tmp_path / "stanza-i2b2-cpu.json")
+    JsonModelFile(paths[0]).write(measured)
+    JsonModelFile(paths[1]).write(
+        measured.model_copy(
+            update={
+                "method": "stanza-i2b2",
+                "batch": measured.batch.model_copy(update={"cpu_package_joules": None}),
+            }
+        )
+    )
+    return paths
+
+
+def test_cost_table_from_hand_values(tmp_path: Path) -> None:
+    """(90 + 18) / 9 = 12 J; 12 / 3,6e6 * 7,0108 Kč, bez RAPL NULL."""
+    paths = _table_inputs(tmp_path)
+    output = tmp_path / "costs.parquet"
+    assert (
+        extraction_costs.run_table(
+            costs=paths, cost_model=REPOSITORY / "config/cost_model.json", output=output
+        )
+        is ExitCode.OK
+    )
+    table = pq.read_table(output)
+    first, missing = table.to_pylist()
+    assert first["notes_per_second"] == pytest.approx(3.3333333333)
+    assert first["joules_per_note"] == pytest.approx(12.0)
+    assert first["cost_czk_per_note"] == pytest.approx(2.336933e-5)
+    assert missing["joules_per_note"] is None
+    assert missing["cost_czk_per_note"] is None
+    assert [row["costs_sha256"] for row in table.to_pylist()] == [
+        hashlib.sha256(path.read_bytes()).hexdigest() for path in paths
+    ]
+    assert (
+        first["cost_model_sha256"]
+        == hashlib.sha256(
+            (REPOSITORY / "config/cost_model.json").read_bytes()
+        ).hexdigest()
+    )
+    fixture = Path(__file__).parent / "fixtures/contracts/extraction_costs.parquet"
+    assert table.schema == pq.read_schema(fixture)
+    assert table.to_pylist() == pq.read_table(fixture).to_pylist()
+    assert output.read_bytes() == fixture.read_bytes()
+
+
+@pytest.mark.parametrize("field", ["cohort_sha256", "hardware", "threads", "source"])
+def test_cost_table_refuses_different_conditions(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    field: str,
+) -> None:
+    """Tabulka nepřijme různou kohortu, stroj, vlákna ani zdrojovou revizi."""
+    paths = _table_inputs(tmp_path)
+    record = json.loads(paths[1].read_bytes())
+    if field == "hardware":
+        record[field]["cpu_model"] = "foreign"
+    elif field == "source":
+        record["environment"][field]["commit"] = "f" * 40
+    else:
+        record[field] = 2 if field == "threads" else "f" * 64
+    paths[1].write_text(json.dumps(record))
+    output = tmp_path / "costs.parquet"
+    assert (
+        extraction_costs.run_table(
+            costs=paths, cost_model=REPOSITORY / "config/cost_model.json", output=output
+        )
+        is ExitCode.REFUSED
+    )
+    assert field in caplog.text
+    assert not output.exists()

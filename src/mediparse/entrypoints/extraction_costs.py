@@ -9,7 +9,12 @@ from random import Random
 from typing import TYPE_CHECKING, Final
 
 from mediparse.application.cost_measurement import CostMeasurement
-from mediparse.application.extraction_costs import ExtractionCostsRun, ExtractionPath
+from mediparse.application.extraction_costs import (
+    ExtractionCostsRun,
+    ExtractionCostsTable,
+    ExtractionPath,
+)
+from mediparse.domain.extraction_costs import ExtractionCosts
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.model_mentions import MentionManifest
@@ -22,7 +27,9 @@ from mediparse.entrypoints.entity_extraction import (
 )
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.mention_tagging import PACKAGES
+from mediparse.infrastructure.cost_model_file import load_cost_model
 from mediparse.infrastructure.data_access_guard import check_inputs_access
+from mediparse.infrastructure.extraction_costs_table import ParquetExtractionCosts
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.input_file import parse_config_file
 from mediparse.infrastructure.json_file import JsonModelFile
@@ -183,5 +190,40 @@ def run(  # ruff: ignore[too-many-arguments]
         )
         if paths.mentions_manifest
         else None,
+    ).run()
+    return ExitCode.OK
+
+
+def main_table(
+    *, costs: tuple[Path, ...], cost_model: Path, output: Path, log: Path
+) -> ExitCode:
+    """Nastaví log a složí veřejnou tabulku.
+
+    Returns:
+        Návratový kód kroku.
+    """
+    configure_logging(log)
+    return run_table(costs=costs, cost_model=cost_model, output=output)
+
+
+@refusing_invalid_input
+def run_table(*, costs: tuple[Path, ...], cost_model: Path, output: Path) -> ExitCode:
+    """Převede měření JSON na veřejný parquet.
+
+    Returns:
+        OK po zápisu, REFUSED pro nesrovnatelná měření.
+    """
+    ExtractionCostsTable(
+        costs=tuple(
+            LoadedFile(
+                path,
+                lambda path: parse_config_file(
+                    path, ExtractionCosts.model_validate_json
+                ),
+            )
+            for path in costs
+        ),
+        cost_model=LoadedFile(cost_model, load_cost_model),
+        sink=ParquetExtractionCosts(output),
     ).run()
     return ExitCode.OK
