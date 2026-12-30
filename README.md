@@ -51,6 +51,13 @@ modelu a na konci vypíše tabulku metrik a ukázku predikce.
 - `logs/smoketest/`: log generování syntetiky a logy kroků v `cohort/`,
   `extraction_reference/`, `entity_extraction/` (`rules.log`) a `experiment/`
 
+Nad MIMIC lze vedle pravidel spustit modely `stanza-i2b2` a `clinical-mobilebert`.
+Soukromé nálezy `resources/mimic/ner-mentions-{model}.parquet` a entity
+`resources/mimic/entity-extraction-{model}.parquet` doprovázejí veřejné manifesty
+`results/entity_extraction/mentions/{model}.json` a
+`results/entity_extraction/{model}.json`. Postup a význam součtů `links` popisuje
+[průvodce daty MIMIC](docs/mimic-data.md).
+
 ### Testy
 
 ```sh

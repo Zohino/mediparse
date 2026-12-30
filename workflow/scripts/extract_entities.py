@@ -6,6 +6,10 @@ from mediparse.entrypoints.entity_extraction import EntityExtractionPaths, main
 
 paths = EntityExtractionPaths(
     cohort=Path(snakemake.input.cohort),
+    mentions=Path(p) if (p := snakemake.input.get("mentions")) else None,
+    mentions_manifest=Path(p)
+    if (p := snakemake.input.get("mentions_manifest"))
+    else None,
     terms=Path(snakemake.input.terms),
     candidates=Path(snakemake.input.candidates),
     lexicon=Path(snakemake.input.lexicon),

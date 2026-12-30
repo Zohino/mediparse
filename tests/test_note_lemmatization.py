@@ -14,7 +14,8 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.domain.lemmatization import LemmatizationManifest, Shard
+from mediparse.domain.lemmatization import LemmatizationManifest
+from mediparse.domain.shard import Shard
 from mediparse.infrastructure.file_digest import FileArtifact
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.note_table import ParquetNoteTable

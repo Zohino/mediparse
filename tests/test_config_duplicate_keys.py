@@ -30,6 +30,7 @@ from mediparse.infrastructure.input_corpus_rule import load_input_corpus_rule
 from mediparse.infrastructure.matrix_manifest import load_matrix
 from mediparse.infrastructure.measurement_protocol_file import load_measurement_protocol
 from mediparse.infrastructure.mimic_tables import load_mimic_tables
+from mediparse.infrastructure.ner_config import load_ner_config
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.infrastructure.split_config import load_split_config
 from mediparse.infrastructure.stage_config import (
@@ -51,6 +52,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG_LOADERS = (
+    pytest.param("ner_models.json", load_ner_config, id="ner-models"),
     pytest.param("quality_intervals.json", load_bootstrap_plan, id="quality-intervals"),
     pytest.param("ext_notes.json", load_ext_notes_config, id="ext-notes"),
     pytest.param("assertion_rules.json", load_assertion_rules, id="assertion-rules"),

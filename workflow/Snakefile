@@ -14,6 +14,7 @@ from mediparse.entrypoints.workflow_code import (
     row_declaration,
     file_fingerprint,
     lemmatizer_files,
+    ner_models,
 )
 
 MIMIC_MANIFEST = "results/mimic/manifest.json"
@@ -37,6 +38,8 @@ TRAINING = {
     "mimic": "config/training.json",
     "synthetic": "config/training_synthetic.json",
 }
+NER_CONFIG = "config/ner_models.json"
+NER_MODELS = ner_models(NER_CONFIG)
 MATRIX = "config/matrix.json"
 SPLIT = "config/split.json"
 RUNS = experiment_runs(MATRIX)
@@ -69,10 +72,13 @@ def cohort_input(wildcards) -> dict[str, str]:
 
 scattergather:
     lemmas=20,
+    mentions=20,
 
 
 wildcard_constraints:
     language="|".join(COHORTS),
+    model="|".join(NER_MODELS),
+    method="|".join(["rules", *NER_MODELS]),
     row="|".join(RUNS),
     fold=r"\d+",
     scatteritem=r"\d+-of-\d+",
@@ -113,7 +119,7 @@ else:
             )[0],
             cohort=rules.build_cohort.output.cohort,
             reference=rules.build_extraction_reference.output,
-            extraction=rules.extract_entities.output,
+            extraction=expand(rules.extract_entities.output, method="rules"),
             lemmas_cs=SMOKETEST / "lemmas-cs.parquet",
         params:
             code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
