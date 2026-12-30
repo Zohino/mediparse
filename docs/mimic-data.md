@@ -210,8 +210,7 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    nesoulad otisků tabulek, kohorty nebo společných configů.
 
 12. **Evaluace cest extrakce.** Jednotkou je dvojice zpráva–entita.
-   Reálný běh spouští jen uživatel mimo prostředí agentů z hlavního checkoutu
-   na větvi s implementací (`git switch --detach s78-evaluace-extrakce`).
+   Reálný běh spouští jen uživatel mimo prostředí agentů.
    Po přípravě reference a všech tří cest extrakce spusť:
 
    ```bash
