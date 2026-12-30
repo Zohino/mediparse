@@ -54,9 +54,21 @@ class PairCount(NamedTuple):
 class Agreement:
     """Počty nálezů, reference a jejich průniku s odvozenými metrikami."""
 
-    text: int
-    table: int
-    both: int
+    text: int = 0
+    table: int = 0
+    both: int = 0
+
+    def __add__(self, other: Agreement) -> Agreement:
+        """Sečte počty nezávislých skupin dvojic.
+
+        Returns:
+            Nové počty pro společný souhrn.
+        """
+        return Agreement(
+            text=self.text + other.text,
+            table=self.table + other.table,
+            both=self.both + other.both,
+        )
 
     @property
     def precision(self) -> float | None:
@@ -142,7 +154,7 @@ def entity_agreements(
     Returns:
         Všechny cesty, stavy a období včetně souhrnu celé kohorty.
     """
-    counts = defaultdict(lambda: [0, 0, 0])
+    counts = defaultdict(Agreement)
     verified = frozenset(categories.verified.values())
     for pair in pairs:
         if pair.category not in verified:
@@ -152,10 +164,11 @@ def entity_agreements(
             found = method in (
                 pair.found if statuses is StatusScope.COUNTED else pair.affirmed
             )
-            values = counts[method, statuses, era, pair.category, pair.entity]
-            values[0] += pair.pairs * found
-            values[1] += pair.pairs * pair.coded
-            values[2] += pair.pairs * (found and pair.coded)
+            counts[method, statuses, era, pair.category, pair.entity] += Agreement(
+                text=pair.pairs * found,
+                table=pair.pairs * pair.coded,
+                both=pair.pairs * (found and pair.coded),
+            )
     candidates = set(candidates) | {
         pair.entity for pair in pairs if pair.category in verified
     }
@@ -175,7 +188,7 @@ def entity_agreements(
                 category,
                 entity,
                 entity in selected,
-                Agreement(*counts[method, statuses, era, category, entity]),
+                counts[method, statuses, era, category, entity],
             )
         )
     return result
@@ -189,19 +202,17 @@ def summarize_agreements(
     Returns:
         Souhrny kandidátů a vybraných entit v každé kategorii.
     """
-    counts: defaultdict[
-        tuple[str, StatusScope, CodingEra | None, EntityScope, str], list[int]
-    ] = defaultdict(lambda: [0, 0, 0])
+    counts = defaultdict(Agreement)
     for row in entities:
         for scope in EntityScope:
-            values = counts[row.method, row.statuses, row.era, scope, row.category]
-            if scope is EntityScope.SELECTED and not row.selected:
-                continue
-            values[0] += row.agreement.text
-            values[1] += row.agreement.table
-            values[2] += row.agreement.both
+            counts[row.method, row.statuses, row.era, scope, row.category] += (
+                row.agreement
+                if scope is EntityScope.CANDIDATES or row.selected
+                else Agreement()
+            )
     return [
-        CategoryAgreement(*key, Agreement(*values)) for key, values in counts.items()
+        CategoryAgreement(*key, agreement=agreement)
+        for key, agreement in counts.items()
     ]
 
 
