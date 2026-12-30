@@ -159,8 +159,7 @@ def entity_agreements(
     for pair in pairs:
         if pair.category not in verified:
             continue
-        eras = (None,) if pair.era is CodingEra.OTHER else (None, pair.era)
-        for method, statuses, era in product(methods, StatusScope, eras):
+        for method, statuses, era in product(methods, StatusScope, (None, pair.era)):
             found = method in (
                 pair.found if statuses is StatusScope.COUNTED else pair.affirmed
             )
@@ -241,4 +240,4 @@ def method_overlaps(
             counts[scope, pair.category, found, pair.coded if verified else None] += (
                 pair.pairs
             )
-    return [Overlap(*key, count) for key, count in sorted(counts.items()) if count]
+    return [Overlap(*key, count) for key, count in sorted(counts.items())]
