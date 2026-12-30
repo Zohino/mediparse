@@ -8,6 +8,7 @@ import pytest
 from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_evaluation import (
     CodingEra,
+    PairCount,
     StatusScope,
     entity_agreements,
     method_overlaps,
@@ -71,24 +72,46 @@ def test_agreement_matches_hand_table() -> None:
         )
     empty = next(row.agreement for row in summary if row.category == "symptoms")
     assert (empty.precision, empty.recall, empty.f1) == (None, None, None)
-    overlaps = method_overlaps(PAIRS, METHODS, categories, {COPD})
+    overlaps = method_overlaps(
+        [
+            *PAIRS,
+            PairCount(
+                "allergies",
+                Entity(EntityClass.DRUGS, "aspirin"),
+                CodingEra.ICD9,
+                frozenset({"rules"}),
+                frozenset({"rules"}),
+                coded=False,
+                pairs=5,
+            ),
+        ],
+        METHODS,
+        categories,
+        {COPD},
+    )
     for scope, expected in (
         (
             EntityScope.SELECTED,
-            {(METHODS, True): 7, (("rules",), False): 3, ((), True): 3},
+            {
+                ("diagnoses", METHODS, True): 7,
+                ("diagnoses", ("rules",), False): 3,
+                ("diagnoses", (), True): 3,
+                ("allergies", ("rules",), None): 5,
+            },
         ),
         (
             EntityScope.CANDIDATES,
             {
-                (METHODS, True): 7,
-                (("rules",), False): 3,
-                ((), True): 3,
-                (METHODS, False): 4,
+                ("diagnoses", METHODS, True): 7,
+                ("diagnoses", ("rules",), False): 3,
+                ("diagnoses", (), True): 3,
+                ("diagnoses", METHODS, False): 4,
+                ("allergies", ("rules",), None): 5,
             },
         ),
     ):
         assert {
-            (row.methods, row.coded): row.pairs
+            (row.category, row.methods, row.coded): row.pairs
             for row in overlaps
             if row.scope == scope
         } == expected
