@@ -324,25 +324,22 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
 14. **Výrazy modelů mimo slovník.** Krok používá hotové nálezy obou modelů
    a stejné propojení jako extrakce: mimo slovník je úsek bez překryvu
    s výrazem slovníku na daném místě textu. Modely znovu nespouští.
-   Reálný běh spouští jen uživatel po review a `ship-verify.sh`,
-   z hlavního checkoutu s čistým pracovním stromem:
+   Reálný běh spouští jen uživatel z hlavního checkoutu s čistým pracovním stromem:
 
    ```bash
    pixi run --frozen snakemake -n --config mode=mimic --allowed-rules count_unlinked_expressions -- results/unlinked_expressions/stanza-i2b2.json results/unlinked_expressions/clinical-mobilebert.json
    ```
 
-   Očekávají se pouze dva joby `count_unlinked_expressions`. Pro reálný běh
-   přepni hlavní checkout na větev a spusť:
+   Očekávají se pouze dva joby `count_unlinked_expressions`. Reálný běh:
 
    ```bash
-   git switch --detach s78c-vyrazy-mimo-slovnik
-   systemd-run --user --scope -p MemoryMax=18G -p MemorySwapMax=0 /usr/bin/time -v -o /tmp/s78c.time \
+   systemd-run --user --scope -p MemoryMax=18G -p MemorySwapMax=0 /usr/bin/time -v -o /tmp/unlinked-expressions.time \
      pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules count_unlinked_expressions -- \
-     results/unlinked_expressions/stanza-i2b2.json results/unlinked_expressions/clinical-mobilebert.json
-   pixi run --frozen analysis-unlinked-expressions
+     results/unlinked_expressions/stanza-i2b2.json results/unlinked_expressions/clinical-mobilebert.json &&
+     pixi run --frozen analysis-unlinked-expressions
    ```
 
-   Sazbu spusť jen po úspěšném výpočtu (`2 of 2 steps (100%) done`).
+   Očekávaný konec výpočtu je `2 of 2 steps (100%) done`.
    `--allowed-rules` brání přepočtu dřívější extrakce kvůli přesunutému kódu.
    Úplné četnosti včetně vzácných a prázdných sjednocených výrazů patří pouze
    do `resources/mimic/unlinked-expressions-{model}.parquet`, kterou agenti
@@ -366,7 +363,6 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Výraz mimo slovník není chyba modelu ani slovníku: slovník má omezený
    rozsah extrakce a neobsahuje například laboratorní a zobrazovací vyšetření.
    Slovník se tímto krokem nemění. Smoketest krok nespouští, nálezy modelů nemá.
-   Veřejné výsledky převezmi do worktree a commitni; hlavní checkout vrať na `main`.
 
 15. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
    predikce, netrénuje ani nevybírá model. Syntetické ověření:
