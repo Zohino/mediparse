@@ -43,7 +43,7 @@ class ParquetUnlinkedExpressions:
         """
         try:
             write_batches(self.path, _batches(rows), SCHEMA)
-        except (OSError, ValueError, pa.ArrowException, InvalidInputError) as error:
+        except (OSError, ValueError, pa.ArrowException) as error:
             msg = f"Tabulku výrazů nelze zapsat: {type(error).__name__}."
             raise InvalidInputError(msg) from None
         return file_sha256(self.path)

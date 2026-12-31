@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import pyarrow.parquet as pq
 import pytest
 
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mention_span import MentionSpan
 from mediparse.domain.model_mentions import (
     MentionManifest,
@@ -205,6 +206,34 @@ def test_contract_fixture(tmp_path: Path) -> None:
     path = tmp_path / "contract.parquet"
     ParquetUnlinkedExpressions(path).write(CONTRACT_ROWS)
     assert pq.read_table(path).equals(pq.read_table(FIXTURE), check_metadata=True)
+
+
+@pytest.mark.parametrize(
+    ("row", "message"),
+    [
+        (
+            ExpressionFrequency(
+                MentionType.PROBLEM,
+                "plugh",
+                "xyzzy",  # ty: ignore[invalid-argument-type]
+                1,
+            ),
+            "Tabulku výrazů nelze zapsat: ArrowInvalid.",
+        ),
+        (
+            ExpressionFrequency(MentionType.PROBLEM, "xyzzy\ud800", 1, 1),
+            "Tabulku výrazů nelze zapsat: UnicodeEncodeError.",
+        ),
+    ],
+)
+def test_failed_write_masks_expression(
+    tmp_path: Path, row: ExpressionFrequency, message: str
+) -> None:
+    """Chyba zápisu neprozradí výraz ani původní příčinu."""
+    with pytest.raises(InvalidInputError) as caught:
+        ParquetUnlinkedExpressions(tmp_path / "expressions.parquet").write([row])
+    assert str(caught.value) == message
+    assert caught.value.__cause__ is None
 
 
 def _rows(path: Path) -> list[tuple[str, str, int, int]]:
