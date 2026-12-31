@@ -17,7 +17,7 @@ unlinked_expressions_table <- function(expressions, notes) {
       rows <- utils::head(rows[order(-rows$notes, rows$expression), ], 10)
       table[[model]] <- c(rows$expression, rep("–", 10 - nrow(rows)))
       table[[paste0(model, "_notes")]] <- c(
-        paste0(number_text(rows$notes), " (", percent_text(rows$notes, notes[[model]]), ")"),
+        sprintf("%s (%s)", number_text(rows$notes), percent_text(rows$notes, notes[[model]])),
         rep("", 10 - nrow(rows))
       )
     }

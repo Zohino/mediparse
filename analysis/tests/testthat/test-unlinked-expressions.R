@@ -37,6 +37,9 @@ test_that("ruční orákulum T6 dává podíly zpráv, úseků mimo slovník a p
   counts <- unlinked_counts_table(expressions, manifests)
   expect_identical(unname(unlist(counts[1, ])), c("Stanza", "Problém", "11", "20", "64,5", "1", "55,0"))
   expect_identical(counts$Cesta, rep(c("Stanza", "ClinicalMobileBERT"), each = 3))
+  expressions[["clinical-mobilebert"]] <- rows[FALSE, ]
+  table <- unlinked_expressions_table(expressions, list(`stanza-i2b2` = 100L, `clinical-mobilebert` = 100L))
+  expect_identical(unname(unlist(table[1, ])), c("Problém", "xyzzy sign", "10 (10,0)", "–", ""))
 })
 
 test_that("export escapuje výrazy, otiskuje čtyři vstupy a odmítá změněný parquet T6", {
