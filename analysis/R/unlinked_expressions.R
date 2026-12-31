@@ -58,6 +58,11 @@ write_unlinked_expressions_report <- function(expressions_dir, out_dir) {
   manifests <- stats::setNames(lapply(manifest_paths, function(path) {
     jsonlite::fromJSON(path, simplifyVector = FALSE)
   }), UNLINKED_MODELS)
+  for (field in c("cohort_sha256", "configs_sha256")) {
+    if (!identical(manifests[[1]][[field]], manifests[[2]][[field]])) {
+      stop(sprintf("Manifesty výrazů nemají společný původ: %s.", field))
+    }
+  }
   tables <- list(
     `unlinked-expressions` = unlinked_expressions_table(
       expressions, lapply(manifests, function(manifest) manifest$notes)

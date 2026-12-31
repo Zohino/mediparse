@@ -3,6 +3,8 @@ UNLINKED_EXPRESSIONS_FIXTURE <- "../../../tests/fixtures/contracts/unlinked_expr
 unlinked_test_manifest <- function(path) {
   list(
     expressions_sha256 = coreutils_sha256(path), notes = 100L,
+    cohort_sha256 = strrep("a", 64),
+    configs_sha256 = list(terms = strrep("b", 64), candidates = strrep("c", 64)),
     links = list(
       problem = list(linked = 11L, unlinked = 20L),
       test = list(linked = 0L, unlinked = 10L),
@@ -62,6 +64,17 @@ test_that("export escapuje výrazy, otiskuje čtyři vstupy a odmítá změněn�
     sidecar <- jsonlite::fromJSON(file.path(out, paste0(name, ".tex.meta.json")), simplifyVector = FALSE)
     expect_identical(vapply(sidecar$inputs, function(input) input$sha256, character(1)),
                      vapply(c(paths, manifests), coreutils_sha256, character(1), USE.NAMES = FALSE))
+  }
+  for (field in c("cohort_sha256", "configs_sha256")) {
+    manifest <- unlinked_test_manifest(paths[2])
+    if (field == "configs_sha256") {
+      manifest[[field]]$terms <- strrep("d", 64)
+    } else {
+      manifest[[field]] <- strrep("d", 64)
+    }
+    jsonlite::write_json(manifest, manifests[2], auto_unbox = TRUE)
+    expect_error(write_unlinked_expressions_report(dir, out), field)
+    jsonlite::write_json(unlinked_test_manifest(paths[2]), manifests[2], auto_unbox = TRUE)
   }
   cat(" ", file = paths[1], append = TRUE)
   expect_error(write_unlinked_expressions_report(dir, out), "expressions_sha256")
