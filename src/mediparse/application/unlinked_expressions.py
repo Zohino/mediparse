@@ -19,7 +19,7 @@ from mediparse.domain.unlinked_expressions import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping
+    from collections.abc import Iterable, Mapping
 
     from mediparse.application.entity_extraction import (
         LinkedModelMentions,
@@ -103,16 +103,8 @@ class UnlinkedExpressionsRun:
             raise InvalidInputError(msg)
         minimum = publishable_notes(notes)
         all_digest = self.all_sink.write(counts.frequencies())
-        published = 0
-
-        def public_rows() -> Iterator[ExpressionFrequency]:
-            nonlocal published
-            for row in counts.frequencies():
-                if is_publishable(row, minimum):
-                    published += 1
-                    yield row
-
-        public_digest = self.public_sink.write(public_rows())
+        public = [row for row in counts.frequencies() if is_publishable(row, minimum)]
+        public_digest = self.public_sink.write(public)
         self.manifest.write(
             UnlinkedExpressionsManifest(
                 all_expressions_sha256=all_digest,
@@ -128,5 +120,5 @@ class UnlinkedExpressionsRun:
             )
         )
         logger.info(
-            "Výrazy mimo slovník: %d zpráv, %d zveřejněných výrazů.", notes, published
+            "Výrazy mimo slovník: %d zpráv, %d zveřejněných výrazů.", notes, len(public)
         )

@@ -43,6 +43,8 @@ class ExpressionFrequency(NamedTuple):
 class ExpressionCounts:
     """Součty zpráv a označení se sdílenými řetězcovými klíči."""
 
+    # Dvojice (typ, výraz) v klíči by zabrala o dvě třetiny víc paměti
+    # a horní mez by přesáhla strop běhu.
     _notes: dict[MentionType, Counter[str]] = field(
         default_factory=lambda: {kind: Counter() for kind in MentionType}
     )
@@ -52,12 +54,11 @@ class ExpressionCounts:
 
     def add(self, expressions: Iterable[tuple[MentionType, str]]) -> None:
         """Přičte označení jedné zprávy a každý výraz nejvýš jednou k DF."""
-        seen: dict[MentionType, set[str]] = {kind: set() for kind in MentionType}
-        for kind, expression in expressions:
+        found = list(expressions)
+        for kind, expression in found:
             self._mentions[kind][expression] += 1
-            seen[kind].add(expression)
-        for kind, expressions_seen in seen.items():
-            self._notes[kind].update(expressions_seen)
+        for kind, expression in set(found):
+            self._notes[kind][expression] += 1
 
     def frequencies(self) -> Iterator[ExpressionFrequency]:
         """Vydá všechny výrazy podle typu, sestupné DF a pravopisu.
