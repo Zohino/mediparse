@@ -1,0 +1,96 @@
+{
+  "method": "clinical-mobilebert",
+  "device": "cuda",
+  "threads": 6,
+  "plan": {
+    "warmup": 10,
+    "samples": 1000,
+    "seed": 0
+  },
+  "minimum_window_seconds": 60.0,
+  "notes_per_batch": 20,
+  "sentence_batch": 128,
+  "single_note_sentence_batch": 32,
+  "cold_start": {
+    "load_seconds": 0.8401153929298744,
+    "first_call_seconds": 0.7376446590060368,
+    "gpu": {
+      "seconds": 1.5882226260146126,
+      "devices": [
+        {
+          "device": {
+            "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+            "memory_total_bytes": 6439305216
+          },
+          "energy_joules": 75.368,
+          "memory_used_start_bytes": 231735296,
+          "memory_used_peak_bytes": 595165184
+        }
+      ]
+    }
+  },
+  "latency": {
+    "samples": 1000,
+    "p50_seconds": 0.5024001030251384,
+    "p95_seconds": 0.9116704689804465
+  },
+  "batch": {
+    "notes": 1000,
+    "seconds": 274.59748369897716,
+    "cpu_package_joules": 8781.817297998816
+  },
+  "gpu": {
+    "seconds": 276.386012155097,
+    "devices": [
+      {
+        "device": {
+          "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+          "memory_total_bytes": 6439305216
+        },
+        "energy_joules": 14941.983,
+        "memory_used_start_bytes": 712605696,
+        "memory_used_peak_bytes": 1889107968
+      }
+    ]
+  },
+  "hardware": {
+    "cpu_model": "Intel(R) Core(TM) Ultra 9 185H",
+    "logical_cores": 22,
+    "available_cores": 22,
+    "memory_bytes": 25198739456,
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "memory_total_bytes": 6439305216
+      }
+    ]
+  },
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.27.1",
+      "tokenizers": "0.23.3",
+      "stanza": "1.15.1",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2"
+    },
+    "source": {
+      "commit": "985223ab2c13246c5ed494faf49a4d48d9256f4f",
+      "dirty": false
+    }
+  },
+  "cohort_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "configs_sha256": {
+    "terms": "ddc91d3f3e70135d6a300966a2f218903180f312927bbe71d51e0f4926464f43",
+    "candidates": "bba484ea704d8663c60f1dfaf0ee610bf943f880c4d445aa8d80fe567158b981",
+    "lexicon": "f8ce7abcb4ee18a31069d713600ed247bbe00a14b148b267fc3a13bc8cae958c",
+    "categories": "208e81db666f1dae9bfd15ec1f99c6b90e762be83c7d5fe5e3905fa92858db35",
+    "selection": "57bfec33c1a30a5fb7b4c89c203e48daa77779272f378cdc725fa507e642fd65",
+    "assertion": "3c3734ba81cc75ec3d88ac3578eed8488f317280d3696d58875663b47b0cd606"
+  },
+  "protocol_sha256": "5aee8115c0765e1b7b26e705a338a9900f157de19b755b920b56b5508523d42f",
+  "slots_manifest_sha256": "8a1ab950945407d22dd8454b507e43db3dcbd0869b5cc25a41cfc0add1110ba4",
+  "mentions_manifest_sha256": "0348c231323bbaf2e5d36dbf245c73895558fb33ff719594589f11ae57304187"
+}
