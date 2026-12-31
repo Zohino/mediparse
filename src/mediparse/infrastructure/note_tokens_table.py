@@ -15,7 +15,7 @@ from mediparse.domain.note_tokens import TOKEN_TABLES
 from mediparse.infrastructure.eda_cache import cache_key
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.hf_tokenizers import library_versions, tokenizer_specs
-from mediparse.infrastructure.parquet_file import COMPRESSION
+from mediparse.infrastructure.parquet_file import COMPRESSION, write_errors
 from mediparse.infrastructure.translation_script import load_translation
 
 if TYPE_CHECKING:
@@ -159,7 +159,7 @@ class ParquetNoteTokens:
         Raises:
             InvalidInputError: Artefakty nelze zapsat.
         """
-        try:
+        with write_errors("Délky tokenů"):
             self.directory.mkdir(parents=True, exist_ok=True)
             with ExitStack() as stack:
                 writers = {
@@ -171,9 +171,6 @@ class ParquetNoteTokens:
                     for name, schema in artifacts(self.keys)
                 }
                 yield _TokenWriter(writers)
-        except (OSError, pa.ArrowException) as error:
-            msg = f"Délky tokenů nelze zapsat: {type(error).__name__}."
-            raise InvalidInputError(msg) from None
 
 
 def tokens_key(

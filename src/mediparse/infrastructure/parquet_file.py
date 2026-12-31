@@ -95,8 +95,22 @@ def write_row_batches(
         pa.RecordBatch.from_pylist(batch, schema=schema)
         for batch in batched(rows, batch_size, strict=False)
     )
-    try:
+    with write_errors(subject):
         write_batches(path, batches, schema)
+
+
+@contextmanager
+def write_errors(subject: str) -> Generator[None]:
+    """Přeloží chyby zápisu bez hodnot buněk a zachová doménové vysvětlení.
+
+    Yields:
+        Kontext zápisu a souvisejícího výpočtu.
+
+    Raises:
+        InvalidInputError: Zápis nebo související výpočet selhal.
+    """
+    try:
+        yield
     # Doménová chyba dědí z ValueError; vysvětlení zdroje řádků musí zůstat.
     except InvalidInputError:
         raise

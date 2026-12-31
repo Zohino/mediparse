@@ -13,7 +13,7 @@ import sklearn
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.eda_cache import cache_key
 from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.parquet_file import COMPRESSION
+from mediparse.infrastructure.parquet_file import COMPRESSION, write_errors
 
 if TYPE_CHECKING:
     from collections.abc import Generator, Sequence
@@ -106,7 +106,7 @@ class ParquetNoteFeatures:
         Raises:
             InvalidInputError: Artefakty nejde zapsat.
         """
-        try:
+        with write_errors("Měření zpráv"):
             self.directory.mkdir(parents=True, exist_ok=True)
             with ExitStack() as stack:
                 writers = tuple(
@@ -118,9 +118,6 @@ class ParquetNoteFeatures:
                     for name, schema in ARTIFACTS
                 )
                 yield _BatchWriter(writers)
-        except (OSError, pa.ArrowException) as error:
-            msg = f"Měření zpráv nelze zapsat: {type(error).__name__}."
-            raise InvalidInputError(msg) from None
 
 
 def note_features_key(discharge: Path, lexicon: Path, candidates: Path) -> str:
