@@ -22,7 +22,12 @@ if TYPE_CHECKING:
 
 
 def prepare_tagger(
-    config: NerConfig, model: NerModel, *, device: Device, sentence_batch: int
+    config: NerConfig,
+    model: NerModel,
+    *,
+    device: Device,
+    sentence_batch: int,
+    single_note_sentence_batch: int,
 ) -> Callable[[], StanzaTagger | TransformerTagger]:
     """Ověří zařízení a importuje knihovny bez načtení vah.
 
@@ -50,4 +55,5 @@ def prepare_tagger(
         ),
         device=device,
         sentence_batch=sentence_batch,
+        single_note_sentence_batch=single_note_sentence_batch,
     )

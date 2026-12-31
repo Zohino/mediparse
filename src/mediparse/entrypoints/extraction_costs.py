@@ -50,10 +50,12 @@ if TYPE_CHECKING:
     from mediparse.domain.environment import SourceRevision
     from mediparse.domain.representation import Device
 
-# Rychlejší ze zkoušených dávek při samostatném měření bez druhého procesu;
-# označování celé kohorty omezuje dávku Stanzy kvůli sdílené paměti GPU.
+# Samostatné měření dovoluje větší dávky než souběžné označování kohorty.
+# Transformer na GPU používá 128 vět přes více zpráv, ale 32 pro jednu:
+# menší dávka omezuje výplň kvůli dlouhé větě (sondy 1 a 7).
 SENTENCE_BATCH: Final = 128
 TRANSFORMER_CPU_SENTENCE_BATCH: Final = 32
+TRANSFORMER_SINGLE_NOTE_SENTENCE_BATCH: Final = 32
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -166,6 +168,11 @@ def run(  # ruff: ignore[too-many-arguments]
             if selected.library == "transformers" and device == "cpu"
             else SENTENCE_BATCH
         )
+        single_note_sentence_batch = (
+            TRANSFORMER_SINGLE_NOTE_SENTENCE_BATCH
+            if selected.library == "transformers"
+            else SENTENCE_BATCH
+        )
         model = MeasuredModel(
             config,
             LoadedFile(
@@ -177,7 +184,11 @@ def run(  # ruff: ignore[too-many-arguments]
             sentence_batch,
         )
         tagger = prepare_tagger(
-            config.value, selected, device=device, sentence_batch=sentence_batch
+            config.value,
+            selected,
+            device=device,
+            sentence_batch=sentence_batch,
+            single_note_sentence_batch=single_note_sentence_batch,
         )
     ExtractionCostsRun(
         method=method,

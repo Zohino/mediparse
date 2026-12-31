@@ -277,23 +277,23 @@ def test_rules_cuda_is_refused(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "case",
     [
-        ("stanza-i2b2", "cuda", 128),
-        ("stanza-i2b2", "cpu", 128),
-        ("clinical-mobilebert", "cuda", 128),
-        ("clinical-mobilebert", "cpu", 32),
+        ("stanza-i2b2", "cuda", 128, 128),
+        ("stanza-i2b2", "cpu", 128, 128),
+        ("clinical-mobilebert", "cuda", 128, 32),
+        ("clinical-mobilebert", "cpu", 32, 32),
     ],
 )
 def test_model_path_records_batches(
     tmp_path: Path,
     measurement_adapters: Mock,
     monkeypatch: pytest.MonkeyPatch,
-    case: tuple[str, Device, int],
+    case: tuple[str, Device, int, int],
 ) -> None:
-    """Dávky vět odpovídají sondě 1 a jednoprvkových volání je 15.
+    """Dávky vět odpovídají sondám 1 a 7 a jednoprvkových volání je 15.
 
     Počet volání: 1 studený start + 10 zahřívacích volání + 4 latence.
     """
-    method, device, sentences = case
+    method, device, sentences, single_note_sentences = case
     paths = _paths(tmp_path, method)
     _model_lineage(paths, method)
     prepare = Mock(return_value=measurement_adapters)
@@ -303,7 +303,11 @@ def test_model_path_records_batches(
     assert record["device"] == device
     assert record["notes_per_batch"] == 20
     assert record["sentence_batch"] == sentences
-    assert prepare.call_args.kwargs == {"device": device, "sentence_batch": sentences}
+    assert prepare.call_args.kwargs == {
+        "device": device,
+        "sentence_batch": sentences,
+        "single_note_sentence_batch": single_note_sentences,
+    }
     assert (
         sum(
             len(call.args[0]) == 1

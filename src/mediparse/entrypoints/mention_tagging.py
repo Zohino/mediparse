@@ -94,15 +94,17 @@ def run_shard(
     check_inputs_access(environ, (paths.cohort,))
     config = load_ner_config(paths.config)
     selected = _model(config, model)
+    # Dva procesy sdílejí 6 GB karty; Stanza proto používá dávku 32 vět.
+    sentence_batch = 32 if selected.library == "stanza" else 128
     ShardTagging(
         shard=shard_of(scatteritem),
         source=ParquetNoteTable(paths.cohort),
-        # Dva procesy sdílejí 6 GB karty; Stanza proto omezuje výplň vět na 32.
         tagger=prepare_tagger(
             config,
             selected,
             device="cuda",
-            sentence_batch=32 if selected.library == "stanza" else 128,
+            sentence_batch=sentence_batch,
+            single_note_sentence_batch=sentence_batch,
         )(),
         sink=ParquetNoteMentions(paths.mentions),
     ).run()
