@@ -245,9 +245,7 @@ def test_checkpoint_write_masks_cell(
 ) -> None:
     """Chyba převodu predikcí checkpointu neprozradí hodnotu buňky."""
     progress, record, result = checkpoint_case
-    result = replace(
-        result, note_ids=("synthetic\ud800",), labels=(True,), scores=(0.9,)
-    )
+    result = replace(result, note_ids=("synthetic\ud800", "synthetic-2"))
     with pytest.raises(InvalidInputError) as caught:
         progress.write(record, [result])
     assert str(caught.value) == (
