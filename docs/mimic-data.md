@@ -514,14 +514,30 @@ běhů s commitem. Volbu proto použij jen při vědomém rozhodnutí přepočet
 Po změně kódu, která nemění výpočet (například sjednocení zápisu tabulek v S78d),
 označí uživatel hotové výstupy za aktuální v hlavním checkoutu:
 
-1. **Před `git pull`** spusť `snakemake -n` nad všemi cíli. Ukáže, co bylo
-   zastaralé už dřív; `--touch` skryje i tyto důvody, proto u každého takového
-   kroku nejdřív rozhodni, zda ho opravdu nepřepočítat.
-2. **Po `git pull`** spusť tentýž příkaz s `--touch` místo `-n`, se všemi cíli
+1. **Před `git pull`** spusť celý příkaz nad všemi cíli:
+
+   ```bash
+   pixi run --frozen snakemake -n --config mode=mimic -- experiment \
+     results/sex_extraction/manifest.json \
+     results/text_table_gap/manifest.json \
+     results/extraction_evaluation/manifest.json \
+     results/extraction_costs/costs.parquet \
+     results/unlinked_expressions/stanza-i2b2.json \
+     results/unlinked_expressions/clinical-mobilebert.json \
+     results/assertion/development.json \
+     results/assertion/test.json \
+     results/lemmatization/en.json
+   ```
+
+   Ukáže, co bylo zastaralé už dřív; `--touch` skryje i tyto důvody, proto
+   u každého takového kroku nejdřív rozhodni, zda ho opravdu nepřepočítat.
+2. **Po `git pull`** spusť tentýž příkaz, místo `-n` dej `--touch`, se všemi cíli
    najednou. Změní se také čas souborů, takže vynechaný navazující cíl by mohl
    zůstat zastaralý.
-3. Znovu spusť původní příkaz s `-n`. Zbýt smí jen kroky s chybějícím výstupem
-   a kroky, které na nich závisejí.
+3. Znovu spusť tentýž příkaz z bodu 1 s `-n`. Zbýt smí jen kroky s chybějícím
+   výstupem a kroky, které na nich závisejí.
+
+Nový samostatný cíl mimo pravidlo `experiment` přidej do seznamu.
 
 Finální přepočet musí použít `--forceall`, protože označené kroky už Snakemake
 za zastaralé nepovažuje.
