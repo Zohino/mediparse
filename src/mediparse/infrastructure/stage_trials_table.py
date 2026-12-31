@@ -16,7 +16,7 @@ from mediparse.domain.stage_tuning import (
 )
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.parquet_checkpoint import ParquetParts
-from mediparse.infrastructure.parquet_file import read_table
+from mediparse.infrastructure.parquet_file import read_table, write_errors
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -92,7 +92,11 @@ class ParquetStageCheckpoint:
     def write(
         self, record: StageTrialRecord, results: Sequence[StageFoldResult]
     ) -> None:
-        """Serializuje uloženou metriku a skóre bez přepočítávání cíle."""
+        """Serializuje uloženou metriku a skóre bez přepočítávání cíle.
+
+        Raises:
+            InvalidInputError: Výstup nelze zapsat.
+        """
         branch = str(record.params[BRANCH_KEY])
         representation, family = branch_parts(branch)
         shared = {
@@ -135,12 +139,13 @@ class ParquetStageCheckpoint:
                     result.note_ids, result.labels, result.scores, strict=True
                 )
             )
-        self.parts.write({
-            "predictions": pa.Table.from_pylist(
-                predictions, schema=TRIAL_PREDICTIONS_SCHEMA
-            ),
-            "results": pa.Table.from_pylist(trials, schema=TRIALS_SCHEMA),
-        })
+        with write_errors(f"Rozpracovaný běh ladění stupně {self.directory}"):
+            self.parts.write({
+                "predictions": pa.Table.from_pylist(
+                    predictions, schema=TRIAL_PREDICTIONS_SCHEMA
+                ),
+                "results": pa.Table.from_pylist(trials, schema=TRIALS_SCHEMA),
+            })
 
     def outputs(self) -> StageOutputs:
         """Otiskne dokončené tabulky výsledků a predikcí.

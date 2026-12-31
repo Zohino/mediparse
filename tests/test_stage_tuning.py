@@ -190,8 +190,15 @@ def test_enqueue_protocol_and_restore(cut: int) -> None:
     assert [r.value for r in progress.records[cut:]] == search.values
 
 
-def test_checkpoint_round_trip_record_and_fold_results(tmp_path: Path) -> None:
-    """Souhrn drží uložený cíl a nekonvergenci libovolného foldu."""
+@pytest.fixture
+def checkpoint_case(
+    tmp_path: Path,
+) -> tuple[ParquetStageCheckpoint, StageTrialRecord, StageFoldResult]:
+    """Syntetický pokus a fold pro zápis checkpointu.
+
+    Returns:
+        Checkpoint, záznam pokusu a výsledek foldu.
+    """
     progress = ParquetStageCheckpoint(
         tmp_path / "parts", "key", tmp_path / "trials", tmp_path / "predictions"
     )
@@ -213,6 +220,14 @@ def test_checkpoint_round_trip_record_and_fold_results(tmp_path: Path) -> None:
         n_features=17,
         converged=False,
     )
+    return progress, record, result
+
+
+def test_checkpoint_round_trip_record_and_fold_results(
+    checkpoint_case: tuple[ParquetStageCheckpoint, StageTrialRecord, StageFoldResult],
+) -> None:
+    """Souhrn drží uložený cíl a nekonvergenci libovolného foldu."""
+    progress, record, result = checkpoint_case
     progress.write(record, [replace(result, converged=True), replace(result, fold=1)])
     assert progress.completed() == (record,)
     progress.finish()
@@ -222,6 +237,22 @@ def test_checkpoint_round_trip_record_and_fold_results(tmp_path: Path) -> None:
     assert (
         table["params"].to_pylist()
         == ['{"branch": "word/logreg", "logreg.C": 1.0, "word.min_df": 1}'] * 2
+    )
+
+
+def test_checkpoint_write_masks_cell(
+    checkpoint_case: tuple[ParquetStageCheckpoint, StageTrialRecord, StageFoldResult],
+) -> None:
+    """Chyba převodu predikcí checkpointu neprozradí hodnotu buňky."""
+    progress, record, result = checkpoint_case
+    result = replace(
+        result, note_ids=("synthetic\ud800",), labels=(True,), scores=(0.9,)
+    )
+    with pytest.raises(InvalidInputError) as caught:
+        progress.write(record, [result])
+    assert str(caught.value) == (
+        f"Rozpracovaný běh ladění stupně {progress.directory} "
+        "nelze zapsat: UnicodeEncodeError."
     )
 
 
