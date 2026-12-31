@@ -936,6 +936,10 @@ DATA_ACCESS_EXCEPTIONS = {
         "Čte jen zveřejněné agregáty a manifesty z results/; stráž hledá značku syntetiky "
         "v rodiči vstupu a results/ ji nemá ani nad syntetikou, ani nad MIMIC."
     ),
+    "extraction_costs_table.py": (
+        "Čte jen zveřejněná měření JSON z results/ a zapisuje agregáty; "
+        "stráž vyžaduje značku syntetiky, kterou veřejné results/ nemá."
+    ),
     "pareto_table.py": (
         "Čte jen zveřejněné agregáty a manifesty z results/; stráž hledá značku syntetiky "
         "v rodiči vstupu a results/ ji nemá ani nad syntetikou, ani nad MIMIC."

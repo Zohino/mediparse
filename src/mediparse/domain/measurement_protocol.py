@@ -9,8 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt
 
 from mediparse.domain.costs import LatencyPlan
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.measurement import gpu_energy_joules
 
 if TYPE_CHECKING:
+    from mediparse.domain.costs import BatchThroughput, GpuMeasurement
     from mediparse.domain.environment import Hardware
 
 
@@ -24,13 +26,14 @@ class MeasurementProtocol(BaseModel):
     Latence zahrnuje předzpracování, tokenizaci a všechna
     okna zprávy; vedle p95 se reportuje medián.
 
-    Latence se měří na náhodném vzorku ``latency.samples`` zpráv testové části
-    bez opakování (``random.Random(latency.seed)``).
+    U klasifikace se latence měří na náhodném vzorku ``latency.samples`` zpráv testové části
+    bez opakování (``random.Random(latency.seed)``). Extrakce měří vzorek kohorty.
 
     Energie inference v J = energie pouzdra CPU z čítače RAPL
-    (``RAPL_Package0_PKG``) plus energie GPU z NVML. Všechny modely měří okno
-    dávkové klasifikace týchž testových zpráv daného foldu po warmupu
-    v ModelInference. Energetické okno zahrnuje i dvě čtení čítače RAPL
+    (``RAPL_Package0_PKG``) plus energie GPU z NVML. Klasifikace měří okno
+    dávky týchž testových zpráv daného foldu po warmupu; extrakce opakuje
+    dávku vzorku kohorty do minimální délky okna v CostMeasurement.
+    Energetické okno zahrnuje i dvě čtení čítače RAPL
     vně hodin dávky; benchmark celého kroku Snakemake se nepoužije.
     Měřená fáze běží s nejvýš ``max_threads`` vlákny, stejně pro všechny modely
     (šest výkonných jader, více logických vláken přetěžuje CPU); ověření
@@ -82,3 +85,20 @@ def _validate_nonnegative_finite(*values: float) -> None:
     if not all(math.isfinite(value) and value >= 0 for value in values):
         msg = "Naměřená energie musí být konečná a nezáporná."
         raise InvalidInputError(msg)
+
+
+def joules_per_note(batch: BatchThroughput, gpu: GpuMeasurement) -> float | None:
+    """Spočte energii zprávy ze společného okna CPU a GPU.
+
+    Returns:
+        Jouly na zprávu, nebo None bez některého čítače.
+    """
+    joules = gpu_energy_joules(gpu)
+    return (
+        None
+        if joules is None or batch.cpu_package_joules is None
+        else MeasurementProtocol.inference_energy_joules(
+            batch.cpu_package_joules, joules
+        )
+        / batch.notes
+    )

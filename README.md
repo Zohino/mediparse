@@ -70,6 +70,14 @@ Soukromé nálezy `resources/mimic/ner-mentions-{model}.parquet` a entity
 Nad MIMIC vznikají veřejné metriky v `results/extraction_evaluation/` a log
 v `logs/extraction_evaluation/evaluate_extraction.log`.
 
+Tabulku nákladů celých cest vysází `pixi run --frozen analysis-extraction-costs`
+z `build/smoketest/extraction_costs/` do `build/smoketest/analysis/`.
+Nad MIMIC se měří pravidla na CPU a oba modely na GPU i CPU; veřejné
+JSON a `costs.parquet` jsou v `results/extraction_costs/`, tabulka
+`extraction-costs.tex` se sidecarem v `results/analysis/`.
+Podmínky samostatného měření a uživatelský příkaz uvádí
+[průvodce daty MIMIC](docs/mimic-data.md).
+
 ### Testy
 
 ```sh

@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from mediparse.domain.mention_span import MentionSpan
     from mediparse.domain.section_headers import SectionLexicon
 
+RULES_METHOD: Final = "rules"
 COUNTED_STATUSES: Final = (AssertionStatus.AFFIRMED, AssertionStatus.UNCERTAIN)
 
 
@@ -152,3 +153,13 @@ class SlotManifest(BaseModel):
 
     mentions_sha256: Sha256 | None = None
     links: dict[MentionType, LinkCounts] = {}
+
+    def ensure_method(self, method: str) -> None:
+        """Ověří, že právě pravidla nemají zdrojový soubor nálezů modelu.
+
+        Raises:
+            InvalidInputError: Typ cesty nesouhlasí s přítomností otisku nálezů.
+        """
+        if (method == RULES_METHOD) != (self.mentions_sha256 is None):
+            msg = f"Cesta {method} neodpovídá typu extrakce: mentions_sha256."
+            raise InvalidInputError(msg)

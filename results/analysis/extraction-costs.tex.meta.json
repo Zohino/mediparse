@@ -1,0 +1,29 @@
+{
+  "inputs": [
+    {
+      "path": "results/extraction_costs/costs.parquet",
+      "sha256": "886954691c7c93cc9ce8e30bfb9655c4d0bfdd3a6e3308632d00e687f3e9c006"
+    },
+    {
+      "path": "results/extraction_costs/rules-cpu.json",
+      "sha256": "a0644f21ffaf6c104746de4eb6b4b4786c1e0404f3c04f46f63be46ef6913cca"
+    },
+    {
+      "path": "results/extraction_costs/stanza-i2b2-cuda.json",
+      "sha256": "2d1e967bb6b1aaaf5b7a7fa5e905c4f303b5b2d8e20c76f021bf1985086391c7"
+    },
+    {
+      "path": "results/extraction_costs/stanza-i2b2-cpu.json",
+      "sha256": "8ec3c375d5db2e20fc39da5558bbcbf5e58f21b7da05c7d3a93f14208248c4e7"
+    },
+    {
+      "path": "results/extraction_costs/clinical-mobilebert-cuda.json",
+      "sha256": "fc84ac0e83b3baf53c56a4d63d01a7ea7d4327e655e2598087b0b051da7f3a1f"
+    },
+    {
+      "path": "results/extraction_costs/clinical-mobilebert-cpu.json",
+      "sha256": "d3741b58c64a9b0e1cb7a6910d586d5b34a5ba41d391c821758ae0390359be51"
+    }
+  ],
+  "evaluation_manifests": []
+}

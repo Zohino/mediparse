@@ -11,13 +11,13 @@ from mediparse.application.extraction_lineage import ensure_extraction_lineage
 from mediparse.domain.assertion import AssertionStatus
 from mediparse.domain.extraction_entity import Entity, selected_entities
 from mediparse.domain.extraction_evaluation import (
-    RULES_METHOD,
     ExtractionEvaluationManifest,
     entity_agreements,
     method_overlaps,
     summarize_agreements,
 )
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.note_slots import RULES_METHOD
 from mediparse.domain.run_manifest import ensure_lineage
 
 if TYPE_CHECKING:
@@ -128,11 +128,7 @@ class ExtractionEvaluationRun:
             "selection": selection.sha256,
         }
         for method, slots in manifests.items():
-            if (method == RULES_METHOD) != (slots.mentions_sha256 is None):
-                msg = (
-                    f"Cesta {method} má neplatné mentions_sha256 pro svůj typ extrakce."
-                )
-                raise InvalidInputError(msg)
+            slots.ensure_method(method)
             ensure_extraction_lineage(
                 slots=slots,
                 slots_sha256=digests[method],

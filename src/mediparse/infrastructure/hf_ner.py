@@ -11,9 +11,10 @@ from mediparse.infrastructure.hf_encoder import model_errors, pinned_snapshot
 from mediparse.infrastructure.torch_device import require_device
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Sequence
 
     from mediparse.domain.model_mentions import NerModel
+    from mediparse.domain.representation import Device
 
 
 class SentenceSplitter(Protocol):
@@ -23,12 +24,21 @@ class SentenceSplitter(Protocol):
         """Vrátí úseky vět v pořadí textů."""
 
 
+class SentenceClassifier(Protocol):
+    """Klasifikátor vět s dávkou zvolenou pro konkrétní volání."""
+
+    def __call__(self, texts: list[str], /, *, batch_size: int) -> list[list[dict]]:
+        """Vrátí nálezy vět v pořadí vstupů."""
+
+
 @dataclass(frozen=True)
 class TransformerTagger:
     """Dávkové označení vět a návrat úseků k původním zprávám."""
 
-    classify: Callable[[list[str]], list[list[dict]]]
+    classify: SentenceClassifier
     sentences: SentenceSplitter
+    sentence_batch: int
+    single_note_sentence_batch: int
 
     def tag(self, texts: Sequence[str]) -> list[tuple[ModelMention, ...]]:
         """Seřadí věty podle délky a obnoví souřadnice i pořadí nálezů.
@@ -49,9 +59,15 @@ class TransformerTagger:
             result: list[list[ModelMention]] = [[] for _ in texts]
             if not sentences:
                 return [() for _ in texts]
-            for (index, span, _), mentions in zip(
-                sentences, self.classify([item[2] for item in sentences]), strict=True
-            ):
+            # Výplň na nejdelší větu zpomaluje jednu zprávu; přes více zpráv
+            # ji zmenší řazení podle délky a větší dávka využije GPU lépe.
+            tagged = self.classify(
+                [item[2] for item in sentences],
+                batch_size=self.single_note_sentence_batch
+                if len(texts) == 1
+                else self.sentence_batch,
+            )
+            for (index, span, _), mentions in zip(sentences, tagged, strict=True):
                 result[index].extend(
                     ModelMention(
                         MentionSpan(
@@ -64,13 +80,20 @@ class TransformerTagger:
             return [tuple(sorted(mentions)) for mentions in result]
 
 
-def load_transformer(model: NerModel, sentences: SentenceSplitter) -> TransformerTagger:
+def load_transformer(
+    model: NerModel,
+    sentences: SentenceSplitter,
+    *,
+    device: Device,
+    sentence_batch: int,
+    single_note_sentence_batch: int,
+) -> TransformerTagger:
     """Načte model a tokenizér z jednoho snapshotu ve float32.
 
     Returns:
         Klasifikátor s hotovým skládáním úseků a dělením dlouhých vět.
     """
-    require_device("cuda")
+    require_device(device)
     import torch
     from transformers import pipeline
 
@@ -83,11 +106,10 @@ def load_transformer(model: NerModel, sentences: SentenceSplitter) -> Transforme
                 tokenizer=directory,
                 aggregation_strategy="first",
                 stride=64,
-                # Dávka se doplňuje na nejdelší větu, i výčet bez teček;
-                # dva procesy sdílejí 6 GB karty, proto omezujeme výplň.
-                batch_size=128,
-                device=0,
+                device=device,
                 dtype=torch.float32,
             ),
             sentences,
+            sentence_batch,
+            single_note_sentence_batch,
         )

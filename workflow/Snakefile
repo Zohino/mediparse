@@ -80,6 +80,7 @@ scattergather:
 
 wildcard_constraints:
     language="|".join(COHORTS),
+    device="cpu|cuda",
     model="|".join(NER_MODELS),
     method="|".join(["rules", *NER_MODELS]),
     row="|".join(RUNS),
@@ -130,6 +131,7 @@ else:
             lemmas_cs=SMOKETEST / "lemmas-cs.parquet",
             gap=rules.measure_text_table_gap.output,
             evaluation=rules.evaluate_extraction.output,
+            costs=rules.extraction_costs_table.output,
         params:
             code=code_fingerprint("workflow/scripts/smoketest_summary.py"),
             corpus=SYNTHETIC,

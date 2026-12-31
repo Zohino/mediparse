@@ -8,6 +8,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
 
     from mediparse.domain.mention_span import MentionSpan
+    from mediparse.domain.model_mentions import ModelMention
 
 
 class MentionFinder(Protocol):
@@ -15,3 +16,10 @@ class MentionFinder(Protocol):
 
     def mentions(self, text: str) -> Sequence[MentionSpan]:
         """Vrátí úseky zmínek v původním textu."""
+
+
+class MentionTagger(Protocol):
+    """Označování dávek zpráv v pořadí vstupu."""
+
+    def tag(self, texts: Sequence[str]) -> list[tuple[ModelMention, ...]]:
+        """Vrátí seřazené nálezy každého vstupního textu."""

@@ -1,4 +1,4 @@
-"""Připnutá klinická tokenizace a NER Stanzy na CUDA."""
+"""Připnutá klinická tokenizace a NER Stanzy na zvoleném zařízení."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from stanza import Document
 
     from mediparse.domain.model_mentions import NerModel
+    from mediparse.domain.representation import Device
 
 
 @dataclass(frozen=True)
@@ -71,14 +72,18 @@ class StanzaTagger:
 
 
 def load_stanza(
-    sentences: NerModel, model: NerModel | None = None
+    sentences: NerModel,
+    model: NerModel | None = None,
+    *,
+    device: Device,
+    sentence_batch: int,
 ) -> Callable[[list[str]], list]:
     """Načte jen připnuté váhy bez proměnlivého resources.json.
 
     Returns:
-        Dávkové zpracování dokumentů na CUDA.
+        Dávkové zpracování dokumentů na zvoleném zařízení.
     """
-    require_device("cuda")
+    require_device(device)
     import stanza
     from huggingface_hub import snapshot_download
 
@@ -110,10 +115,8 @@ def load_stanza(
                 download_method=None,
                 allow_unknown_language=True,
                 resources_filepath=str(resources),
-                device="cuda",
-                # Dávka se doplňuje na nejdelší větu, i výčet bez teček;
-                # dva procesy sdílejí 6 GB karty, proto omezujeme výplň.
-                ner_batch_size=32,
+                device=device,
+                ner_batch_size=sentence_batch,
                 logging_level="ERROR",
                 **{key: str(directory / value) for key, value in files.items()},
             )

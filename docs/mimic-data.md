@@ -261,7 +261,66 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    entit vycházejí z téže kohorty a pětice diagnóz se vyhodnocuje na celé kohortě,
    takže tabulka není přímým srovnáním s klasifikací.
 
-13. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
+13. **Náklady cest extrakce.** Měří se celá cesta od textu po hotové entity:
+   hledání ve slovníku, stav zmínky, u modelů i dělení vět, označení a převod
+   na výrazy slovníku. Všech pět běhů používá týchž 1 000 náhodných zpráv
+   anglické kohorty (seed 0, bez opakování; u menší kohorty všechny zprávy).
+   Reálný běh spouští jen uživatel mimo prostředí agentů z větve s čistým
+   pracovním stromem a hotovými manifesty extrakce i nálezů obou modelů.
+   Notebook musí být v zásuvce, bez jiných běžících výpočtů; váhy modelů
+   musí být předem v místní mezipaměti. Z hlavního checkoutu na větvi spusť:
+
+   ```bash
+   HF_HUB_OFFLINE=1 systemd-run --user --scope -p MemoryMax=18G -p MemorySwapMax=0 /usr/bin/time -v -o /tmp/s78b.time \
+     pixi run --frozen -e gpu snakemake --cores all --resources gpu=1 --config mode=mimic \
+     --allowed-rules measure_extraction_costs extraction_costs_table -- results/extraction_costs/costs.parquet
+   pixi run --frozen analysis-extraction-costs results/extraction_costs results/analysis
+   ```
+
+   Očekávaný konec výpočtu je `6 of 6 steps (100%) done`. `--allowed-rules`
+   brání přepočtu dřívější extrakce kvůli přesunutému kódu. Měření rezervuje
+   všechna jádra, takže se jednotlivé cesty v pipeline nepřekrývají; samotný
+   výpočet používá nejvýš 6 vláken podle protokolu. Pravidla běží na CPU,
+   Stanza a ClinicalMobileBERT postupně na GPU i CPU, s dávkami 20 zpráv.
+   Stanza používá 128 vět na obou zařízeních v dávkovém okně i při měření
+   jedné zprávy. Transformer na GPU používá 128 vět v dávkovém okně
+   a 32 vět pro jednu zprávu (studený start, zahřátí a latence); na CPU
+   používá vždy 32 vět. Menší dávka pro jednu zprávu omezuje výplň na
+   nejdelší větu, zatímco řazení vět přes více zpráv umožňuje efektivnější
+   dávku 128. Označování celé kohorty nadále používá 32 vět u Stanzy
+   kvůli souběhu dvou procesů a 128 u transformeru i pro jednu zprávu.
+
+   Po studeném startu (načtení a první zpráva) následuje zahřátí, dávkové
+   okno a latence po jedné zprávě. Základní importy knihoven proběhnou
+   před měřením; moduly konkrétní architektury může knihovna ještě líně
+   importovat při načítání vah. Dávka se opakuje, dokud
+   netrvá alespoň 60 s; propustnost i energie zahrnují všechny průchody.
+   Veřejné `results/extraction_costs/{rules-cpu,stanza-i2b2-cuda,stanza-i2b2-cpu,clinical-mobilebert-cuda,clinical-mobilebert-cpu}.json`
+   obsahují parametry, časy, energii, hardware, prostředí a otisky kohorty,
+   šesti configů, protokolu a manifestů extrakce i modelových nálezů.
+   `sentence_batch` udává dávku vět v dávkovém okně,
+   `single_note_sentence_batch` při jedné zprávě; u pravidel jsou obě
+   hodnoty `null`.
+   Před měřením se původ ověřuje proti zveřejněné extrakci. Tabulka
+   `results/extraction_costs/costs.parquet` odmítá různé kohorty, configy,
+   protokoly, plány, délky okna, vlákna, stroje a revize zdrojů.
+   Zkontroluj referenční stroj, `batch.seconds >= 60`, vyplněnou energii
+   a `environment.source.dirty = false` ve všech pěti JSON.
+
+   R vytvoří `results/analysis/extraction-costs.tex` se sidecarem `.meta.json`
+   a před sazbou ověří otisky JSON. Sloupce uvádějí cestu, zařízení,
+   medián a p95 latence v ms, propustnost ve zprávách/s, energii v J/zprávu
+   a cenu v Kč za milion zpráv. Energie je součet RAPL a NVML včetně klidu
+   celého zařízení a nevyužité karty; bez některého čítače je energie
+   i cena nezměřená (`NULL`, v tabulce „–“). Cena používá základní cenu
+   elektřiny z `config/cost_model.json`, nezahrnuje pořízení ani obsluhu stroje.
+   Pomalejší cesta nese více klidového odběru. Opakované dávkové okno se jednou
+   lišilo až o 34 % bez známé příčiny, proto se rozdíly mezi modely menší
+   než asi třetina nevykládají. S klasifikací jde jen
+   o orientační srovnání: ta měřila celé foldy, extrakce vzorek kohorty.
+   Smoketest měří pouze pravidla na CPU a prodlouží se asi o minutu a půl.
+
+14. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
    predikce, netrénuje ani nevybírá model. Syntetické ověření:
 
    ```bash
@@ -357,7 +416,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, označování a extrakce zmínek, extrakce pohlaví, měření nesouladu textu a tabulky, evaluace extrakce, měření asertace, splitu, tréninku, evaluace, rozboru chyb a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, označování a extrakce zmínek, extrakce pohlaví, měření nesouladu textu a tabulky, evaluace extrakce, měření nákladů extrakce, měření asertace, splitu, tréninku, evaluace, rozboru chyb a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných

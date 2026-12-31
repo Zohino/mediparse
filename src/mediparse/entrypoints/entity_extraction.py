@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from mediparse.application.entity_extraction import (
     EntityExtractionRun,
@@ -42,17 +42,26 @@ if TYPE_CHECKING:
     from mediparse.domain.environment import SourceRevision
 
 
-@dataclass(frozen=True, kw_only=True)
-class EntityExtractionPaths:
-    """Vstupy a výstupy extrakce s volitelnými nálezy modelu."""
+EXTRACTION_PACKAGES: Final = ("python", "pyarrow", "pydantic")
 
-    cohort: Path
+
+@dataclass(frozen=True, kw_only=True)
+class ExtractionConfigPaths:
+    """Soubory pravidel společné všem cestám extrakce."""
+
     terms: Path
     candidates: Path
     lexicon: Path
     categories: Path
     selection: Path
     assertion: Path
+
+
+@dataclass(frozen=True, kw_only=True)
+class EntityExtractionPaths(ExtractionConfigPaths):
+    """Vstupy a výstupy extrakce s volitelnými nálezy modelu."""
+
+    cohort: Path
     slots: Path
     manifest: Path
     mentions: Path | None = None
@@ -95,18 +104,11 @@ def run(
         environ,
         (paths.cohort, *((paths.mentions,) if paths.mentions is not None else ())),
     )
-    gazetteer = load_gazetteer(paths.terms, paths.candidates)
-    lexicon = load_section_lexicon(paths.lexicon)
+    rules = load_slot_rules(paths)
     texts = ParquetNoteTexts(paths.cohort)
-    search = GazetteerSearch(gazetteer)
+    search = GazetteerSearch(rules.gazetteer)
     EntityExtractionRun(
-        rules=SlotRules(
-            gazetteer=gazetteer,
-            lexicon=lexicon,
-            categories=load_extraction_categories(paths.categories, lexicon),
-            selection=load_entity_selection(paths.selection),
-            assertion=load_assertion_rules(paths.assertion),
-        ),
+        rules=rules,
         source=RuleMentions(texts, search)
         if paths.mentions is None
         else LinkedModelMentions(
@@ -125,18 +127,40 @@ def run(
         )
         if paths.mentions is not None and paths.mentions_manifest is not None
         else None,
-        configs={
-            "terms": FileArtifact(paths.terms),
-            "candidates": FileArtifact(paths.candidates),
-            "lexicon": FileArtifact(paths.lexicon),
-            "categories": FileArtifact(paths.categories),
-            "selection": FileArtifact(paths.selection),
-            "assertion": FileArtifact(paths.assertion),
-        },
+        configs=config_artifacts(paths),
         cohort=FileArtifact(paths.cohort),
-        environment=InstalledEnvironment(("python", "pyarrow", "pydantic"), revision),
+        environment=InstalledEnvironment(EXTRACTION_PACKAGES, revision),
         sink=ParquetNoteSlots(paths.slots),
         slots=FileArtifact(paths.slots),
         manifest=JsonModelFile(paths.manifest),
     ).run()
     return ExitCode.OK
+
+
+def load_slot_rules(paths: ExtractionConfigPaths) -> SlotRules:
+    """Načte pravidla převodu zmínek na entity.
+
+    Returns:
+        Pravidla se slovníkem a asercí.
+    """
+    gazetteer = load_gazetteer(paths.terms, paths.candidates)
+    lexicon = load_section_lexicon(paths.lexicon)
+    return SlotRules(
+        gazetteer=gazetteer,
+        lexicon=lexicon,
+        categories=load_extraction_categories(paths.categories, lexicon),
+        selection=load_entity_selection(paths.selection),
+        assertion=load_assertion_rules(paths.assertion),
+    )
+
+
+def config_artifacts(paths: ExtractionConfigPaths) -> dict[str, FileArtifact]:
+    """Pojmenuje soubory pravidel pro společné ověření původu.
+
+    Returns:
+        Artefakty se stejnými klíči jako manifest extrakce.
+    """
+    return {
+        field.name: FileArtifact(getattr(paths, field.name))
+        for field in fields(ExtractionConfigPaths)
+    }

@@ -5,38 +5,32 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from itertools import batched, chain
-from typing import TYPE_CHECKING, Final, Protocol
+from typing import TYPE_CHECKING, Final
 
 from mediparse.domain.model_mentions import MentionManifest, MentionType, NoteMentions
 from mediparse.domain.shard import ensure_complete
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Sequence
+    from collections.abc import Iterator
 
     from mediparse.application.ports.corpus import (
         NoteMentionsSink,
         NoteMentionsSource,
         NoteRows,
     )
+    from mediparse.application.ports.extraction import MentionTagger
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,
         ManifestSink,
     )
-    from mediparse.domain.model_mentions import ModelMention, NerModel
+    from mediparse.domain.model_mentions import NerModel
     from mediparse.domain.shard import Shard
 
 logger = logging.getLogger(__name__)
 
 # Dvacet zpráv v dávce zkrátilo inferenci v sondě 6 oproti běhu po zprávách.
 NOTES_PER_BATCH: Final = 20
-
-
-class MentionTagger(Protocol):
-    """Označování dávek zpráv v pořadí vstupu."""
-
-    def tag(self, texts: Sequence[str]) -> list[tuple[ModelMention, ...]]:
-        """Vrátí seřazené nálezy každého vstupního textu."""
 
 
 @dataclass(frozen=True)

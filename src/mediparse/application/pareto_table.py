@@ -13,7 +13,6 @@ from mediparse.domain.measurement import (
     JOULES_PER_KWH,
     cold_start_seconds,
     describe_machines,
-    gpu_energy_joules,
     gpu_energy_kwh,
     gpu_hours,
     gpu_memory_added_bytes,
@@ -21,7 +20,7 @@ from mediparse.domain.measurement import (
     joules_to_kwh,
     throughput,
 )
-from mediparse.domain.measurement_protocol import MeasurementProtocol
+from mediparse.domain.measurement_protocol import MeasurementProtocol, joules_per_note
 from mediparse.domain.mismatches import count_mismatches
 from mediparse.domain.pareto import CostComparison, CostFold, ParetoRecord, fold_median
 from mediparse.domain.quality import compared_pairs
@@ -285,18 +284,6 @@ def _verified_inference(
     return costs
 
 
-def _inference_joules_per_note(costs: InferenceCosts) -> float | None:
-    joules = gpu_energy_joules(costs.gpu)
-    return (
-        None
-        if joules is None or costs.batch.cpu_package_joules is None
-        else MeasurementProtocol.inference_energy_joules(
-            costs.batch.cpu_package_joules, joules
-        )
-        / costs.batch.notes
-    )
-
-
 @dataclass(frozen=True)
 class _RowEnergy:
     """Samostatně dostupné mediány tréninku a provozu."""
@@ -338,7 +325,7 @@ def _row_energy(row: _RowMeasurements, model: Loaded[CostModel]) -> _RowEnergy:
             )
         ]),
         fold_median([
-            _inference_joules_per_note(costs) for costs in row.inference_costs
+            joules_per_note(costs.batch, costs.gpu) for costs in row.inference_costs
         ]),
     )
 
@@ -458,7 +445,7 @@ def _cost_fold(
     model: Loaded[CostModel],
 ) -> CostFold:
     evaluation = row.verified.manifest.value
-    joules = _inference_joules_per_note(costs)
+    joules = joules_per_note(costs.batch, costs.gpu)
     kwh = joules_to_kwh(joules)
     min_price, max_price = model.value.cost_range_czk(kwh)
     return CostFold(

@@ -157,3 +157,57 @@ rule evaluate_extraction:
         code=code_fingerprint("workflow/scripts/evaluate_extraction.py"),
     script:
         "../scripts/evaluate_extraction.py"
+
+
+EXTRACTION_COST_RUNS = ["rules-cpu"] + (
+    [f"{model}-{device}" for model in NER_MODELS for device in ("cuda", "cpu")]
+    if MODE == "mimic"
+    else []
+)
+
+
+def extraction_cost_inputs(wildcards) -> dict[str, str]:
+    if wildcards.method == "rules":
+        return {}
+    return {
+        "ner_config": NER_CONFIG,
+        "mentions_manifest": f"<results>/entity_extraction/mentions/{wildcards.method}.json",
+    }
+
+
+rule measure_extraction_costs:
+    input:
+        unpack(extraction_cost_inputs),
+        cohort="<resources>/cohort.parquet",
+        terms="config/extraction_terms.json",
+        candidates="config/diagnosis_candidates.json",
+        lexicon="config/section_headers.json",
+        categories="config/extraction_categories.json",
+        selection="config/extraction_entities.json",
+        assertion="config/assertion_rules.json",
+        protocol="config/measurement_protocol.json",
+        slots_manifest="<results>/entity_extraction/{method}.json",
+    output:
+        costs="<results>/extraction_costs/{method}-{device}.json",
+    log:
+        "<logs>/extraction_costs/{method}-{device}.log",
+    # Rezervace všech jader vyloučí souběh měření i jiných kroků pipeline.
+    threads: workflow.cores
+    params:
+        code=code_fingerprint("workflow/scripts/measure_extraction_costs.py"),
+    script:
+        "../scripts/measure_extraction_costs.py"
+
+
+rule extraction_costs_table:
+    input:
+        costs=expand("<results>/extraction_costs/{run}.json", run=EXTRACTION_COST_RUNS),
+        cost_model="config/cost_model.json",
+    output:
+        costs="<results>/extraction_costs/costs.parquet",
+    log:
+        "<logs>/extraction_costs/extraction_costs_table.log",
+    params:
+        code=code_fingerprint("workflow/scripts/extraction_costs_table.py"),
+    script:
+        "../scripts/extraction_costs_table.py"

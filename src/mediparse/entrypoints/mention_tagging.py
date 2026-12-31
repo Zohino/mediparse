@@ -14,18 +14,13 @@ from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.scatter import shard_of
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact
-from mediparse.infrastructure.hf_ner import load_transformer
 from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.ner_config import load_ner_config
+from mediparse.infrastructure.ner_tagger import prepare_tagger
 from mediparse.infrastructure.note_mentions_table import ParquetNoteMentions
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.package_versions import InstalledEnvironment
 from mediparse.infrastructure.source_revision import revision_source
-from mediparse.infrastructure.stanza_ner import (
-    StanzaSentences,
-    StanzaTagger,
-    load_stanza,
-)
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -99,12 +94,18 @@ def run_shard(
     check_inputs_access(environ, (paths.cohort,))
     config = load_ner_config(paths.config)
     selected = _model(config, model)
+    # Dva procesy sdílejí 6 GB karty; Stanza proto používá dávku 32 vět.
+    sentence_batch = 32 if selected.library == "stanza" else 128
     ShardTagging(
         shard=shard_of(scatteritem),
         source=ParquetNoteTable(paths.cohort),
-        tagger=StanzaTagger(load_stanza(config.sentences, selected))
-        if selected.library == "stanza"
-        else load_transformer(selected, StanzaSentences(load_stanza(config.sentences))),
+        tagger=prepare_tagger(
+            config,
+            selected,
+            device="cuda",
+            sentence_batch=sentence_batch,
+            single_note_sentence_batch=sentence_batch,
+        )(),
         sink=ParquetNoteMentions(paths.mentions),
     ).run()
     return ExitCode.OK
