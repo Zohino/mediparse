@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from itertools import batched
 from typing import TYPE_CHECKING
 
 import pyarrow as pa
@@ -11,7 +10,7 @@ import pyarrow as pa
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mention_span import MentionSpan
 from mediparse.domain.model_mentions import MentionType, ModelMention, NoteMentions
-from mediparse.infrastructure.parquet_file import iter_batches, write_batches
+from mediparse.infrastructure.parquet_file import iter_batches, write_row_batches
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -44,11 +43,12 @@ class ParquetNoteMentions:
         Raises:
             InvalidInputError: Tabulku nelze zapsat.
         """
-        try:
-            write_batches(self.path, _batches(mentions), SCHEMA)
-        except (OSError, pa.ArrowException):
-            msg = "Tabulku nálezů nelze zapsat."
-            raise InvalidInputError(msg) from None
+        write_row_batches(
+            self.path,
+            (_row(note) for note in mentions),
+            SCHEMA,
+            subject="Tabulku nálezů",
+        )
 
     def read(self) -> Iterator[NoteMentions]:
         """Načte záznamy se schématem a stejnou délkou seznamů.
@@ -82,17 +82,10 @@ def _note(row: dict) -> NoteMentions:
     )
 
 
-def _batches(mentions: Iterable[NoteMentions]) -> Iterator[pa.RecordBatch]:
-    for batch in batched(mentions, 2000, strict=False):
-        yield pa.RecordBatch.from_pylist(
-            [
-                {
-                    "note_id": note.note_id,
-                    "starts": [mention.span.start for mention in note.mentions],
-                    "ends": [mention.span.end for mention in note.mentions],
-                    "types": [mention.mention_type.value for mention in note.mentions],
-                }
-                for note in batch
-            ],
-            schema=SCHEMA,
-        )
+def _row(note: NoteMentions) -> dict[str, object]:
+    return {
+        "note_id": note.note_id,
+        "starts": [mention.span.start for mention in note.mentions],
+        "ends": [mention.span.end for mention in note.mentions],
+        "types": [mention.mention_type.value for mention in note.mentions],
+    }

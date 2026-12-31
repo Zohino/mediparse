@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from itertools import batched
 from typing import TYPE_CHECKING, Any, Final
 
 import pyarrow as pa
@@ -18,7 +17,7 @@ from mediparse.infrastructure.parquet_file import (
     iter_batches,
     note_identity_error,
     open_parquet,
-    write_batches,
+    write_row_batches,
 )
 
 if TYPE_CHECKING:
@@ -44,31 +43,28 @@ class ParquetNoteTable:
     batch_size: int = 1024
 
     def write(self, notes: Iterable[InputNote]) -> None:
-        """Zapíše zprávy po pevných dávkách a založí nadřazený adresář."""
-        write_batches(
+        """Zapíše zprávy po pevných dávkách a založí nadřazený adresář.
+
+        Raises:
+            InvalidInputError: Tabulku nelze zapsat.
+        """
+        write_row_batches(
             self.path,
-            (
-                self._batch(batch)
-                for batch in batched(notes, self.batch_size, strict=False)
-            ),
+            (self._row(note) for note in notes),
             SCHEMA,
+            subject="Tabulku zpráv",
+            batch_size=self.batch_size,
         )
 
     @staticmethod
-    def _batch(notes: tuple[InputNote, ...]) -> pa.RecordBatch:
-        return pa.RecordBatch.from_pydict(
-            {
-                "note_id": [note.note_id for note in notes],
-                "subject_id": [note.subject_id for note in notes],
-                "language": [note.language for note in notes],
-                "text": [note.text for note in notes],
-                **{
-                    diagnosis.value: [diagnosis in note.labels for note in notes]
-                    for diagnosis in Diagnosis
-                },
-            },
-            schema=SCHEMA,
-        )
+    def _row(note: InputNote) -> dict[str, object]:
+        return {
+            "note_id": note.note_id,
+            "subject_id": note.subject_id,
+            "language": note.language,
+            "text": note.text,
+            **{diagnosis.value: diagnosis in note.labels for diagnosis in Diagnosis},
+        }
 
     def count(self) -> int:
         """Zjistí počet řádků z metadat po ověření schématu.

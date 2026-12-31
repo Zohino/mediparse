@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+from itertools import batched
 from typing import TYPE_CHECKING, Final
 
 import pyarrow as pa
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
     from mediparse.domain.note import NoteIdentityError
 
 COMPRESSION: Final = "zstd"
+ROWS_PER_BATCH: Final = 2000
 
 
 def read_table(path: Path, schema: pa.Schema) -> pa.Table:
@@ -72,6 +74,50 @@ def write_batches(
         for batch in batches:
             with _parquet_errors(path):
                 writer.write_batch(batch)
+
+
+def write_row_batches(
+    path: Path,
+    rows: Iterable[Mapping[str, object]],
+    schema: pa.Schema,
+    *,
+    subject: str,
+    batch_size: int = ROWS_PER_BATCH,
+) -> None:
+    """Zapíše proud řádků po dávkách a skryje hodnoty při chybě zápisu.
+
+    Na rozdíl od `write_rows` nedrží celou tabulku v paměti a překládá chyby.
+
+    Raises:
+        InvalidInputError: Výstup nelze zapsat nebo zdroj řádků odmítl běžet.
+    """
+    batches = (
+        pa.RecordBatch.from_pylist(batch, schema=schema)
+        for batch in batched(rows, batch_size, strict=False)
+    )
+    with write_errors(subject):
+        write_batches(path, batches, schema)
+
+
+@contextmanager
+def write_errors(subject: str) -> Generator[None]:
+    """Přeloží chyby zápisu bez hodnot buněk a zachová doménové vysvětlení.
+
+    Yields:
+        Kontext zápisu a souvisejícího výpočtu.
+
+    Raises:
+        InvalidInputError: Zápis nebo související výpočet selhal.
+    """
+    try:
+        yield
+    # Doménová chyba dědí z ValueError; vysvětlení zdroje řádků musí zůstat.
+    except InvalidInputError:
+        raise
+    except (OSError, ValueError, pa.ArrowException) as error:
+        # Text chyby může nést hodnoty buněk, proto ven smí jen její typ.
+        msg = f"{subject} nelze zapsat: {type(error).__name__}."
+        raise InvalidInputError(msg) from None
 
 
 @contextmanager

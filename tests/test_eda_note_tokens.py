@@ -19,7 +19,7 @@ import pytest
 from mediparse.application.note_tokens import MeasureNoteTokens
 from mediparse.domain.data_access import DataAccessError
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.note_tokens import NoteSplit, TokenizerInfo
+from mediparse.domain.note_tokens import NoteSplit, NoteTokens, TokenizerInfo
 from mediparse.entrypoints import eda_note_tokens
 from mediparse.entrypoints.eda_note_tokens import NoteTokensPaths
 from mediparse.entrypoints.exit_code import ExitCode
@@ -454,6 +454,17 @@ def test_interrupted_publication_invalidates_both_keys_and_preserves_features(
     assert not is_current(directory, key, ARTIFACT_NAMES)
     assert not (directory / "cache.json").exists()
     assert (sentinel.read_bytes(), sentinel.stat().st_mtime_ns) == before
+
+
+def test_failed_write_masks_cell(tmp_path: Path) -> None:
+    """Neplatné UTF-8 v délkách tokenů se ohlásí jen typem chyby."""
+    note = NoteTokens("synthetic\ud800", dict.fromkeys(TOKENIZER_KEYS, 1))
+    with (
+        pytest.raises(InvalidInputError) as caught,
+        ParquetNoteTokens(tmp_path, TOKENIZER_KEYS).writer() as sink,
+    ):
+        sink.notes("discharge", [note])
+    assert str(caught.value) == "Délky tokenů nelze zapsat: UnicodeEncodeError."
 
 
 def test_empty_writer_preserves_all_schemas(tmp_path: Path) -> None:

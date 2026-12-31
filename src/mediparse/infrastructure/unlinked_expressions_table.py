@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from itertools import batched
 from typing import TYPE_CHECKING
 
 import pyarrow as pa
 
-from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.parquet_file import write_batches
+from mediparse.infrastructure.parquet_file import write_row_batches
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Iterable
     from pathlib import Path
 
     from mediparse.domain.unlinked_expressions import ExpressionFrequency
@@ -41,16 +39,7 @@ class ParquetUnlinkedExpressions:
         Raises:
             InvalidInputError: Tabulku nelze zapsat.
         """
-        try:
-            write_batches(self.path, _batches(rows), SCHEMA)
-        except (OSError, ValueError, pa.ArrowException) as error:
-            msg = f"Tabulku výrazů nelze zapsat: {type(error).__name__}."
-            raise InvalidInputError(msg) from None
-        return file_sha256(self.path)
-
-
-def _batches(rows: Iterable[ExpressionFrequency]) -> Iterator[pa.RecordBatch]:
-    for batch in batched(rows, 2000, strict=False):
-        yield pa.RecordBatch.from_pylist(
-            [row._asdict() for row in batch], schema=SCHEMA
+        write_row_batches(
+            self.path, (row._asdict() for row in rows), SCHEMA, subject="Tabulku výrazů"
         )
+        return file_sha256(self.path)

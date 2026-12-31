@@ -37,3 +37,12 @@ def test_other_schema_refused(tmp_path: Path) -> None:
     pq.write_table(pa.table({"note_id": ["synthetic-note-a"]}), path)
     with pytest.raises(InvalidInputError, match="schématu"):
         list(ParquetNoteMentions(path).read())
+
+
+def test_failed_write_masks_cell(tmp_path: Path) -> None:
+    """Neplatné UTF-8 neprozradí hodnotu buňky."""
+    with pytest.raises(InvalidInputError) as caught:
+        ParquetNoteMentions(tmp_path / "mentions.parquet").write([
+            NoteMentions("synthetic\ud800", ())
+        ])
+    assert str(caught.value) == "Tabulku nálezů nelze zapsat: UnicodeEncodeError."

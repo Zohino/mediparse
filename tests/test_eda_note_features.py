@@ -14,6 +14,7 @@ import pytest
 
 from mediparse.domain.data_access import DataAccessError
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.note_sections import SectionSpan
 from mediparse.entrypoints.eda_note_features import main, run
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure import code_fingerprint, eda_cache, note_features_table
@@ -190,6 +191,26 @@ def test_guard_precedes_any_parquet_read(
     hash_file.assert_not_called()
     open_parquet.assert_not_called()
     assert not out.exists()
+
+
+def test_failed_write_masks_cell(tmp_path: Path) -> None:
+    """Neplatné UTF-8 v měření zprávy se ohlásí jen typem chyby."""
+    section = SectionSpan(
+        "synthetic\ud800",
+        0,
+        "preamble",
+        1,
+        1,
+        body_masked=False,
+        body_start=0,
+        body_end=1,
+    )
+    with (
+        pytest.raises(InvalidInputError) as caught,
+        ParquetNoteFeatures(tmp_path).writer() as sink,
+    ):
+        sink.write([section], [], [], [])
+    assert str(caught.value) == "Měření zpráv nelze zapsat: UnicodeEncodeError."
 
 
 def test_contract_fixtures_equal_writer(tmp_path: Path) -> None:

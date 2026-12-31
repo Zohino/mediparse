@@ -18,6 +18,7 @@ from mediparse.infrastructure.parquet_file import (
     read_string_table,
     read_table,
     write_batches,
+    write_row_batches,
     write_string_table,
     write_table,
 )
@@ -27,6 +28,43 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 SCHEMA = pa.schema([pa.field("note_id", pa.string(), nullable=False)])
+
+
+def test_write_row_batches_keeps_source_error(tmp_path: Path) -> None:
+    """Srozumitelná chyba zdroje řádků projde beze změny."""
+
+    def rows() -> Iterator[dict[str, object]]:
+        yield {"note_id": "synthetic-note-a"}
+        msg = "Syntetická chyba zdroje."
+        raise InvalidInputError(msg)
+
+    with pytest.raises(InvalidInputError) as caught:
+        write_row_batches(tmp_path / "table.parquet", rows(), SCHEMA, subject="Tabulku")
+    assert str(caught.value) == "Syntetická chyba zdroje."
+
+
+@pytest.mark.parametrize(
+    ("rows", "directory", "message"),
+    [
+        (
+            [{"note_id": "synthetic\ud800"}],
+            False,
+            "Tabulku nelze zapsat: UnicodeEncodeError.",
+        ),
+        ([{"note_id": 5}], False, "Tabulku nelze zapsat: ArrowTypeError."),
+        ([], True, "Tabulku nelze zapsat: IsADirectoryError."),
+    ],
+)
+def test_write_row_batches_masks_failure(
+    tmp_path: Path, rows: list[dict[str, object]], *, directory: bool, message: str
+) -> None:
+    """Chyby převodu i zápisu prozradí jen typ bez původního kontextu."""
+    path = tmp_path if directory else tmp_path / "table.parquet"
+    with pytest.raises(InvalidInputError) as caught:
+        write_row_batches(path, iter(rows), SCHEMA, subject="Tabulku")
+    assert str(caught.value) == message
+    assert caught.value.__cause__ is None
+    assert caught.value.__suppress_context__ is True
 
 
 def test_reads_table_with_schema(tmp_path: Path) -> None:
