@@ -73,7 +73,7 @@ write_unlinked_expressions_report <- function(expressions_dir, out_dir) {
   export_with_sidecars(outputs, c(paths, manifest_paths), character(), function() {
     export_table(
       tables[[1]], col.names = c("Typ", "Stanza", "Zpráv (%)", "ClinicalMobileBERT", "Zpráv (%)"),
-      code = UNLINKED_MODELS, align = "llrlr", widths = c(14, 30, 12, 30, 14),
+      code = UNLINKED_MODELS, align = "llrlr", widths = c(12, 28, 16, 28, 16),
       label = names(tables)[1], dir = out_dir, indent = FALSE
     )
     export_table(
