@@ -37,6 +37,7 @@ from mediparse.entrypoints import (
     stage_refinement,
     stage_tuning,
     text_table_gap,
+    unlinked_expressions,
     wall_power,
 )
 from mediparse.entrypoints.exit_code import ExitCode
@@ -457,6 +458,22 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             mentions_manifest=root / "mentions.json",
         ),
     )
+    steps["unlinked_expressions"] = partial(
+        unlinked_expressions.run,
+        paths=unlinked_expressions.UnlinkedExpressionsPaths(
+            cohort=notes,
+            mentions=root / "mentions.parquet",
+            mentions_manifest=root / "mentions.json",
+            slots_manifest=root / "entity_extraction/stanza-i2b2.json",
+            terms=REPOSITORY_EXTRACTION_TERMS,
+            candidates=REPOSITORY_DIAGNOSIS_CANDIDATES,
+            all_expressions=root / "all-expressions.parquet",
+            expressions=root / "expressions.parquet",
+            manifest=root / "expressions.json",
+        ),
+        environ=environ,
+        revision=fixed_revision,
+    )
     return steps
 
 
@@ -502,6 +519,7 @@ GUARD_CASES: Final = {
     "entity_extraction": _GuardCase(("cohort",)),
     "extraction_costs": _GuardCase(("cohort",)),
     "entity_extraction_mentions": _GuardCase(("cohort", "mentions"), native=False),
+    "unlinked_expressions": _GuardCase(("cohort", "mentions"), native=False),
     "tag_mentions": _GuardCase(("cohort",), native=False),
     "gather_mentions": _GuardCase(("cohort", "parts"), native=False),
     "extraction_evaluation": _GuardCase((
