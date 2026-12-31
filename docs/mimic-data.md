@@ -507,8 +507,24 @@ Při vědomém převzetí existujících výstupů lze pro daný běh použít
 `--rerun-triggers mtime input code`: vypustí spouštěč `params`, tedy i sledování
 ostatních parametrů pravidel. Volba `--touch` místo výpočtu označí existující
 výstupy naplánovaných pravidel jako aktuální a uloží metadata, jako by pravidla
-proběhla; chybějící výstup odmítne. Tím se ztrácí informace o skutečném původu
-výsledku, proto ji použij jen při vědomém rozhodnutí přepočet přeskočit.
+proběhla; chybějící výstup jen ohlásí varováním, nevytvoří ho a skončí úspěchem.
+Metadata pak připisují výstupy dnešnímu kódu; skutečný původ dál nesou manifesty
+běhů s commitem. Volbu proto použij jen při vědomém rozhodnutí přepočet přeskočit.
+
+Po změně kódu, která nemění výpočet (například sjednocení zápisu tabulek v S78d),
+označí uživatel hotové výstupy za aktuální v hlavním checkoutu:
+
+1. **Před `git pull`** spusť `snakemake -n` nad všemi cíli. Ukáže, co bylo
+   zastaralé už dřív; `--touch` skryje i tyto důvody, proto u každého takového
+   kroku nejdřív rozhodni, zda ho opravdu nepřepočítat.
+2. **Po `git pull`** spusť tentýž příkaz s `--touch` místo `-n`, se všemi cíli
+   najednou. Změní se také čas souborů, takže vynechaný navazující cíl by mohl
+   zůstat zastaralý.
+3. Znovu spusť původní příkaz s `-n`. Zbýt smí jen kroky s chybějícím výstupem
+   a kroky, které na nich závisejí.
+
+Finální přepočet musí použít `--forceall`, protože označené kroky už Snakemake
+za zastaralé nepovažuje.
 
 První běh po merge S39c3 naplánuje přepočet všech pravidel s novým `params.code`
 jen u výstupů s použitelným záznamem metadat. Před jednorázovým přepočtem uživatel
