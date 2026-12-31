@@ -84,9 +84,7 @@ class UnlinkedExpressionsRun:
         notes = 0
         for found in self.source.notes():
             notes += 1
-            links.update(
-                (link.mention.mention_type, link.linked) for link in found.links
-            )
+            links.update(link.key for link in found.links)
             counts.add(
                 (
                     link.mention.mention_type,

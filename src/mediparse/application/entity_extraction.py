@@ -41,6 +41,15 @@ class ModelLink(NamedTuple):
     mention: ModelMention
     linked: bool
 
+    @property
+    def key(self) -> tuple[MentionType, bool]:
+        """Vrátí klíč pro sčítání propojení.
+
+        Returns:
+            Typ úseku a výsledek propojení.
+        """
+        return self.mention.mention_type, self.linked
+
 
 class FoundMentions(NamedTuple):
     """Text zprávy s výrazy pro společné určení stavu."""
@@ -181,9 +190,7 @@ class EntityExtractionRun:
             nonlocal notes
             for found in self.source.notes():
                 notes += 1
-                links.update(
-                    (link.mention.mention_type, link.linked) for link in found.links
-                )
+                links.update(link.key for link in found.links)
                 for slot in self.rules.slots(
                     found.note_id, found.text, found.terms, found.mentions
                 ):
