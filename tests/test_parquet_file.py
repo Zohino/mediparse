@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-from functools import partial
 from typing import TYPE_CHECKING
 
 import pyarrow as pa
@@ -26,13 +25,20 @@ from mediparse.infrastructure.parquet_file import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
 SCHEMA = pa.schema([pa.field("note_id", pa.string(), nullable=False)])
 
 
-@pytest.mark.parametrize("columns", [True, False])
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda path, value: write_table(path, {"note_id": [value]}, SCHEMA),
+        lambda path, value: write_rows(path, [{"note_id": value}], SCHEMA),
+    ],
+    ids=["write_table", "write_rows"],
+)
 @pytest.mark.parametrize(
     ("value", "directory", "error"),
     [
@@ -41,17 +47,17 @@ SCHEMA = pa.schema([pa.field("note_id", pa.string(), nullable=False)])
     ],
 )
 def test_whole_table_write_masks_failure(
-    tmp_path: Path, value: str, error: str, *, columns: bool, directory: bool
+    tmp_path: Path,
+    write: Callable[[Path, str], None],
+    value: str,
+    error: str,
+    *,
+    directory: bool,
 ) -> None:
     """Převod i zápis celé tabulky ohlásí jen druh chyby."""
     path = tmp_path if directory else tmp_path / "table.parquet"
-    write = (
-        partial(write_table, path, {"note_id": [value]}, SCHEMA)
-        if columns
-        else partial(write_rows, path, [{"note_id": value}], SCHEMA)
-    )
     with pytest.raises(InvalidInputError) as caught:
-        write()
+        write(path, value)
     assert str(caught.value) == f"Soubor {path} nelze zapsat: {error}."
 
 
