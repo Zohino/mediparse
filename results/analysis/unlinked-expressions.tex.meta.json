@@ -1,0 +1,21 @@
+{
+  "inputs": [
+    {
+      "path": "results/unlinked_expressions/stanza-i2b2.parquet",
+      "sha256": "7efc8de47215a9d4d1c709829bb634ca9d877a3145091aba38f7e931bf6c01f0"
+    },
+    {
+      "path": "results/unlinked_expressions/clinical-mobilebert.parquet",
+      "sha256": "91036131c3f29ae691316e0f50e2fde6dc8438a2f4228f87d6a8b795a5b49ab5"
+    },
+    {
+      "path": "results/unlinked_expressions/stanza-i2b2.json",
+      "sha256": "09c5a189dc4c0bf5cb0cc4d4b382597b28ef03e288fd5312e4fd6208258a4b2a"
+    },
+    {
+      "path": "results/unlinked_expressions/clinical-mobilebert.json",
+      "sha256": "f8750647056c1c976cb04124750142bf5651126899875a41efd5ecc12fe49615"
+    }
+  ],
+  "evaluation_manifests": []
+}
