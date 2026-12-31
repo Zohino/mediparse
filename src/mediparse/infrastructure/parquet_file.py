@@ -82,6 +82,7 @@ def write_row_batches(
     schema: pa.Schema,
     *,
     subject: str,
+    batch_size: int = ROWS_PER_BATCH,
 ) -> None:
     """Zapíše proud řádků po dávkách a skryje hodnoty při chybě zápisu.
 
@@ -92,7 +93,7 @@ def write_row_batches(
     """
     batches = (
         pa.RecordBatch.from_pylist(batch, schema=schema)
-        for batch in batched(rows, ROWS_PER_BATCH, strict=False)
+        for batch in batched(rows, batch_size, strict=False)
     )
     try:
         write_batches(path, batches, schema)

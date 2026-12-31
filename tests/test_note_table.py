@@ -21,6 +21,16 @@ if TYPE_CHECKING:
 TEXT = "Pacientka přijata.\r\nDiagnóza: ___\n"
 
 
+def test_failed_write_masks_text(tmp_path: Path) -> None:
+    """Neplatné UTF-8 v textu zprávy se ohlásí jen typem chyby."""
+    note = InputNote(
+        "90000001-DS-1", 90000001, Language.EN, "synthetic\ud800", frozenset()
+    )
+    with pytest.raises(InvalidInputError) as caught:
+        ParquetNoteTable(tmp_path / "notes.parquet").write([note])
+    assert str(caught.value) == "Tabulku zpráv nelze zapsat: UnicodeEncodeError."
+
+
 def test_writes_rows_in_fixed_schema(tmp_path: Path) -> None:
     """Labely jsou bool sloupce v pořadí výčtu, text projde beze změny."""
     path = tmp_path / "missing" / "notes.parquet"
