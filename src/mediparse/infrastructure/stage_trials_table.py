@@ -16,7 +16,7 @@ from mediparse.domain.stage_tuning import (
 )
 from mediparse.infrastructure.file_digest import file_sha256
 from mediparse.infrastructure.parquet_checkpoint import ParquetParts
-from mediparse.infrastructure.parquet_file import read_table, write_errors
+from mediparse.infrastructure.parquet_file import read_table
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -139,13 +139,7 @@ class ParquetStageCheckpoint:
                     result.note_ids, result.labels, result.scores, strict=True
                 )
             )
-        with write_errors(f"Rozpracovaný běh ladění stupně {self.directory}"):
-            self.parts.write({
-                "predictions": pa.Table.from_pylist(
-                    predictions, schema=TRIAL_PREDICTIONS_SCHEMA
-                ),
-                "results": pa.Table.from_pylist(trials, schema=TRIALS_SCHEMA),
-            })
+        self.parts.write({"predictions": predictions, "results": trials})
 
     def outputs(self) -> StageOutputs:
         """Otiskne dokončené tabulky výsledků a predikcí.
