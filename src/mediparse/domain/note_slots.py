@@ -21,6 +21,7 @@ from mediparse.domain.model_mentions import MentionType
 from mediparse.domain.note_sections import section_at, section_spans
 
 if TYPE_CHECKING:
+    from collections import Counter
     from collections.abc import Sequence
 
     from mediparse.domain.assertion import AssertionRules
@@ -137,6 +138,20 @@ class LinkCounts(BaseModel):
 
     linked: int
     unlinked: int
+
+
+def link_counts(
+    links: Counter[tuple[MentionType, bool]],
+) -> dict[MentionType, LinkCounts]:
+    """Vrátí počty propojení všech typů včetně nul.
+
+    Returns:
+        Součty propojených a nepropojených úseků.
+    """
+    return {
+        kind: LinkCounts(linked=links[kind, True], unlinked=links[kind, False])
+        for kind in MentionType
+    }
 
 
 class SlotManifest(BaseModel):

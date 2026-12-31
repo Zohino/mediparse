@@ -10,8 +10,7 @@ from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mention_linking import linked_spans
-from mediparse.domain.model_mentions import MentionType
-from mediparse.domain.note_slots import COUNTED_STATUSES, LinkCounts, SlotManifest
+from mediparse.domain.note_slots import COUNTED_STATUSES, SlotManifest, link_counts
 from mediparse.domain.run_manifest import ensure_lineage
 
 if TYPE_CHECKING:
@@ -26,10 +25,21 @@ if TYPE_CHECKING:
         ManifestSink,
     )
     from mediparse.domain.mention_span import MentionSpan
-    from mediparse.domain.model_mentions import MentionManifest
+    from mediparse.domain.model_mentions import (
+        MentionManifest,
+        MentionType,
+        ModelMention,
+    )
     from mediparse.domain.note_slots import NoteSlot, SlotRules
 
 logger = logging.getLogger(__name__)
+
+
+class ModelLink(NamedTuple):
+    """Úsek modelu s výsledkem propojení se slovníkem."""
+
+    mention: ModelMention
+    linked: bool
 
 
 class FoundMentions(NamedTuple):
@@ -39,7 +49,7 @@ class FoundMentions(NamedTuple):
     text: str
     terms: Sequence[MentionSpan]
     mentions: Sequence[MentionSpan]
-    links: tuple[tuple[MentionType, bool], ...] = ()
+    links: tuple[ModelLink, ...] = ()
 
 
 class MentionSource(Protocol):
@@ -100,7 +110,7 @@ class LinkedModelMentions:
                     raise InvalidInputError(msg)
                 linked = linked_spans(terms, mention.span)
                 spans.update(linked)
-                links.append((mention.mention_type, bool(linked)))
+                links.append(ModelLink(mention, bool(linked)))
             # Asertace potřebuje všechny výrazy slovníku, aby „not“ v názvu
             # „Do not resuscitate“ nepopíralo i vybrané zmínky; úseky modelu nedostává.
             yield FoundMentions(note_id, text, terms, sorted(spans), tuple(links))
@@ -119,6 +129,20 @@ class TaggedMentions:
 
     file: Artifact
     manifest: LoadedInput[MentionManifest]
+
+    def ensure_lineage(self, *, cohort_sha256: str) -> str:
+        """Ověří původ nálezů a vrátí jejich otisk.
+
+        Returns:
+            Otisk ověřeného souboru nálezů.
+        """
+        mentions = self.file.sha256()
+        ensure_lineage(
+            self.manifest.read().value,
+            {"cohort_sha256": cohort_sha256, "mentions_sha256": mentions},
+            subject="Manifest nálezů neodpovídá extrakci",
+        )
+        return mentions
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -139,13 +163,11 @@ class EntityExtractionRun:
         """Zjistí provenance před čtením textů a zapíše tabulku i manifest."""
         configs = {key: artifact.sha256() for key, artifact in self.configs.items()}
         cohort = self.cohort.sha256()
-        mentions = self.tagged.file.sha256() if self.tagged is not None else None
-        if self.tagged is not None:
-            ensure_lineage(
-                self.tagged.manifest.read().value,
-                {"cohort_sha256": cohort, "mentions_sha256": mentions},
-                subject="Manifest nálezů neodpovídá extrakci",
-            )
+        mentions = (
+            self.tagged.ensure_lineage(cohort_sha256=cohort)
+            if self.tagged is not None
+            else None
+        )
         environment = self.environment.capture()
         links: Counter[tuple[MentionType, bool]] = Counter()
         counts = {}
@@ -159,7 +181,9 @@ class EntityExtractionRun:
             nonlocal notes
             for found in self.source.notes():
                 notes += 1
-                links.update(found.links)
+                links.update(
+                    (link.mention.mention_type, link.linked) for link in found.links
+                )
                 for slot in self.rules.slots(
                     found.note_id, found.text, found.terms, found.mentions
                 ):
@@ -167,14 +191,7 @@ class EntityExtractionRun:
                     yield slot
 
         self.sink.write(records())
-        link_counts = (
-            {
-                kind: LinkCounts(linked=links[kind, True], unlinked=links[kind, False])
-                for kind in MentionType
-            }
-            if mentions is not None
-            else {}
-        )
+        counts_by_link = link_counts(links) if mentions is not None else {}
         self.manifest.write(
             SlotManifest(
                 slots_sha256=self.slots.sha256(),
@@ -184,7 +201,7 @@ class EntityExtractionRun:
                 notes=notes,
                 counts=counts,
                 mentions_sha256=mentions,
-                links=link_counts,
+                links=counts_by_link,
             )
         )
         logger.info(
@@ -197,4 +214,4 @@ class EntityExtractionRun:
             ),
         )
         if mentions is not None:
-            logger.info("Převod úseků modelu: %s.", link_counts)
+            logger.info("Převod úseků modelu: %s.", counts_by_link)
