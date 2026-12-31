@@ -314,8 +314,9 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    celého zařízení a nevyužité karty; bez některého čítače je energie
    i cena nezměřená (`NULL`, v tabulce „–“). Cena používá základní cenu
    elektřiny z `config/cost_model.json`, nezahrnuje pořízení ani obsluhu stroje.
-   Pomalejší cesta nese více klidového odběru. Jedno měření na jednom stroji
-   neumožňuje vykládat rozdíly modelů pod 10 %. S klasifikací jde jen
+   Pomalejší cesta nese více klidového odběru. Opakované dávkové okno se jednou
+   lišilo až o 34 % bez známé příčiny, proto se rozdíly mezi modely menší
+   než asi třetina nevykládají. S klasifikací jde jen
    o orientační srovnání: ta měřila celé foldy, extrakce vzorek kohorty.
    Smoketest měří pouze pravidla na CPU a prodlouží se asi o minutu a půl.
 
