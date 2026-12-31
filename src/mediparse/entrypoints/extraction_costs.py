@@ -182,6 +182,7 @@ def run(  # ruff: ignore[too-many-arguments]
                 ),
             ),
             sentence_batch,
+            single_note_sentence_batch,
         )
         tagger = prepare_tagger(
             config.value,

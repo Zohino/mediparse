@@ -185,6 +185,7 @@ def test_entrypoint_records_costs_and_provenance(
     assert record["minimum_window_seconds"] == 60
     assert record["notes_per_batch"] is None
     assert record["sentence_batch"] is None
+    assert record["single_note_sentence_batch"] is None
     assert record["mentions_manifest_sha256"] is None
     for name in ("cohort", "protocol", "slots_manifest"):
         assert (
@@ -303,6 +304,7 @@ def test_model_path_records_batches(
     assert record["device"] == device
     assert record["notes_per_batch"] == 20
     assert record["sentence_batch"] == sentences
+    assert record["single_note_sentence_batch"] == single_note_sentences
     assert prepare.call_args.kwargs == {
         "device": device,
         "sentence_batch": sentences,
@@ -335,6 +337,7 @@ def _hand_costs() -> ExtractionCosts:
         minimum_window_seconds=2.0,
         notes_per_batch=None,
         sentence_batch=None,
+        single_note_sentence_batch=None,
         cold_start=ColdStart(load_seconds=1.0, first_call_seconds=0.1, gpu=gpu),
         latency=Latency(samples=3, p50_seconds=0.1, p95_seconds=0.3),
         batch=BatchThroughput(notes=9, seconds=2.7, cpu_package_joules=90.0),

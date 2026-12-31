@@ -103,6 +103,7 @@ class MeasuredModel:
     config: Loaded[NerConfig]
     manifest: LoadedInput[MentionManifest]
     sentence_batch: int
+    single_note_sentence_batch: int
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -148,6 +149,9 @@ class ExtractionCostsRun:
                 minimum_window_seconds=MINIMUM_WINDOW_SECONDS,
                 notes_per_batch=NOTES_PER_BATCH if self.model else None,
                 sentence_batch=self.model.sentence_batch if self.model else None,
+                single_note_sentence_batch=self.model.single_note_sentence_batch
+                if self.model
+                else None,
                 cold_start=cold,
                 latency=latency,
                 batch=batch,

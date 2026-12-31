@@ -32,6 +32,7 @@ class ExtractionCosts(BaseModel):
     minimum_window_seconds: float
     notes_per_batch: int | None
     sentence_batch: int | None
+    single_note_sentence_batch: int | None
     cold_start: ColdStart
     latency: Latency
     batch: BatchThroughput
