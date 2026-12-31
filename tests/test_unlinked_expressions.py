@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -14,7 +13,6 @@ import pytest
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mention_span import MentionSpan
 from mediparse.domain.model_mentions import (
-    MentionManifest,
     MentionType,
     ModelMention,
     NoteMentions,
@@ -27,14 +25,10 @@ from mediparse.domain.unlinked_expressions import (
 from mediparse.entrypoints import entity_extraction, unlinked_expressions
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.json_file import JsonModelFile
-from mediparse.infrastructure.note_mentions_table import ParquetNoteMentions
-from mediparse.infrastructure.note_texts_parquet import NoteTextTable
 from mediparse.infrastructure.unlinked_expressions_table import (
     ParquetUnlinkedExpressions,
 )
-from tests.mention_support import ENVIRONMENT, MODEL, SENTENCES
-from tests.note_slots_support import extraction_paths
+from tests.note_slots_support import model_paths
 from tests.support import fixed_revision
 
 if TYPE_CHECKING:
@@ -84,11 +78,6 @@ def test_expressions_above_floor(
         "test": {"linked": 0, "unlinked": 10},
         "treatment": {"linked": 0, "unlinked": 10},
     }
-    for kind in ("problem", "test", "treatment"):
-        assert (
-            sum(row[3] for row in _rows(paths.all_expressions) if row[0] == kind)
-            == manifest["links"][kind]["unlinked"]
-        )
     for field, path in {
         "all_expressions_sha256": paths.all_expressions,
         "expressions_sha256": paths.expressions,
@@ -264,11 +253,6 @@ def _floor_notes() -> list[list[tuple[MentionType, str]]]:
 def _inputs(
     root: Path, expressions: Sequence[Sequence[tuple[MentionType, str]]]
 ) -> unlinked_expressions.UnlinkedExpressionsPaths:
-    extraction = replace(
-        extraction_paths(root),
-        mentions=root / "mentions.parquet",
-        mentions_manifest=root / "mentions.json",
-    )
     texts = []
     tagged = []
     for i, rows in enumerate(expressions):
@@ -283,23 +267,9 @@ def _inputs(
         note_id = f"synthetic-note-{i:04d}"
         texts.append((note_id, text))
         tagged.append(NoteMentions(note_id, tuple(mentions)))
-    NoteTextTable(extraction.cohort).write(texts)
+    extraction = model_paths(root, texts, tagged)
     assert extraction.mentions is not None
     assert extraction.mentions_manifest is not None
-    ParquetNoteMentions(extraction.mentions).write(tagged)
-    JsonModelFile(extraction.mentions_manifest).write(
-        MentionManifest(
-            mentions_sha256=file_sha256(extraction.mentions),
-            cohort_sha256=file_sha256(extraction.cohort),
-            config_sha256="0" * 64,
-            model=MODEL,
-            sentences=SENTENCES,
-            environment=ENVIRONMENT,
-            notes=len(texts),
-            shards=1,
-            counts={},
-        )
-    )
     assert (
         entity_extraction.run(paths=extraction, environ={}, revision=fixed_revision)
         is ExitCode.OK

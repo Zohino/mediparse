@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Final
 
+from mediparse.domain.model_mentions import MentionManifest
 from mediparse.entrypoints.entity_extraction import EntityExtractionPaths
+from mediparse.infrastructure.file_digest import file_sha256
+from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.note_mentions_table import ParquetNoteMentions
+from mediparse.infrastructure.note_texts_parquet import NoteTextTable
+from tests.mention_support import ENVIRONMENT, MODEL, SENTENCES
 from tests.support import (
     REPOSITORY_ASSERTION_RULES,
     REPOSITORY_DIAGNOSIS_CANDIDATES,
@@ -16,6 +23,8 @@ from tests.support import (
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from mediparse.domain.model_mentions import NoteMentions
 
 TEXT: Final = """Allergies:
 aspirin
@@ -77,3 +86,36 @@ def extraction_paths(root: Path) -> EntityExtractionPaths:
         slots=root / "slots.parquet",
         manifest=root / "manifest.json",
     )
+
+
+def model_paths(
+    root: Path, texts: list[tuple[str, str]], tagged: list[NoteMentions]
+) -> EntityExtractionPaths:
+    """Zapíše konstruovanou kohortu a nálezy s odpovídajícím manifestem.
+
+    Returns:
+        Cesty vstupů a výstupů modelové extrakce.
+    """
+    paths = replace(
+        extraction_paths(root),
+        mentions=root / "mentions.parquet",
+        mentions_manifest=root / "mentions.json",
+    )
+    assert paths.mentions is not None
+    assert paths.mentions_manifest is not None
+    NoteTextTable(paths.cohort).write(texts)
+    ParquetNoteMentions(paths.mentions).write(tagged)
+    JsonModelFile(paths.mentions_manifest).write(
+        MentionManifest(
+            mentions_sha256=file_sha256(paths.mentions),
+            cohort_sha256=file_sha256(paths.cohort),
+            config_sha256="0" * 64,
+            model=MODEL,
+            sentences=SENTENCES,
+            environment=ENVIRONMENT,
+            notes=len(texts),
+            shards=1,
+            counts={},
+        )
+    )
+    return paths
