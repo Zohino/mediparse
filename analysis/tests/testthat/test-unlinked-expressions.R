@@ -66,3 +66,17 @@ test_that("export escapuje výrazy, otiskuje čtyři vstupy a odmítá změněn�
   cat(" ", file = paths[1], append = TRUE)
   expect_error(write_unlinked_expressions_report(dir, out), "expressions_sha256")
 })
+
+test_that("shodné četnosti se řadí bajtově i pod anglickým locale", {
+  locale <- suppressWarnings(withr::with_collate("en_US.UTF-8", Sys.getlocale("LC_COLLATE")))
+  skip_if(!locale %in% c("en_US.UTF-8", "en_US.utf8"), "Locale en_US.UTF-8 není dostupné.")
+  rows <- data.frame(mention_type = "problem", expression = c(letters[9:1], "___ mg", "5 mg"),
+                     notes = 10L, mentions = 10L)
+  expressions <- stats::setNames(rep(list(rows), 2), UNLINKED_MODELS)
+  withr::with_collate("en_US.UTF-8", {
+    table <- unlinked_expressions_table(expressions, list(`stanza-i2b2` = 100L, `clinical-mobilebert` = 100L))
+    for (model in UNLINKED_MODELS) {
+      expect_identical(table[1:10, model], c("5 mg", "___ mg", letters[1:8]))
+    }
+  })
+})

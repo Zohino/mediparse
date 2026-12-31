@@ -3,6 +3,7 @@ UNLINKED_EXPRESSIONS_COLUMNS <- c(
 )
 MENTION_TYPE_LABELS <- c(problem = "Problém", test = "Vyšetření", treatment = "Léčba")
 UNLINKED_MODELS <- setdiff(names(EXTRACTION_METHOD_LABELS), "rules")
+UNLINKED_TOP <- 10L
 
 read_unlinked_expressions <- function(path) {
   read_contract_table(path, UNLINKED_EXPRESSIONS_COLUMNS)
@@ -10,15 +11,15 @@ read_unlinked_expressions <- function(path) {
 
 unlinked_expressions_table <- function(expressions, notes) {
   parts <- lapply(names(MENTION_TYPE_LABELS), function(kind) {
-    table <- data.frame(Typ = c(unname(MENTION_TYPE_LABELS[kind]), rep("", 9)))
+    table <- data.frame(Typ = c(unname(MENTION_TYPE_LABELS[kind]), rep("", UNLINKED_TOP - 1L)))
     for (model in UNLINKED_MODELS) {
       rows <- expressions[[model]]
       rows <- rows[rows$mention_type == kind, ]
-      rows <- utils::head(rows[order(-rows$notes, rows$expression), ], 10)
-      table[[model]] <- c(rows$expression, rep("–", 10 - nrow(rows)))
-      table[[paste0(model, "_notes")]] <- c(
-        sprintf("%s (%s)", number_text(rows$notes), percent_text(rows$notes, notes[[model]])),
-        rep("", 10 - nrow(rows))
+      rows <- rows[order(-rows$notes, rows$expression, method = "radix"), ][seq_len(UNLINKED_TOP), ]
+      table[[model]] <- ifelse(is.na(rows$expression), "–", rows$expression)
+      table[[paste0(model, "_notes")]] <- ifelse(
+        is.na(rows$notes), "",
+        sprintf("%s (%s)", number_text(rows$notes), percent_text(rows$notes, notes[[model]]))
       )
     }
     table
