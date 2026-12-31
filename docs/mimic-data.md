@@ -281,9 +281,14 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    brání přepočtu dřívější extrakce kvůli přesunutému kódu. Měření rezervuje
    všechna jádra, takže se jednotlivé cesty v pipeline nepřekrývají; samotný
    výpočet používá nejvýš 6 vláken podle protokolu. Pravidla běží na CPU,
-   Stanza a ClinicalMobileBERT postupně na GPU i CPU. Modely zpracovávají
-   dávky 20 zpráv a 128 vět; transformer na CPU 32 vět. Označování celé
-   kohorty Stanzou nadále používá 32 vět kvůli souběhu dvou procesů.
+   Stanza a ClinicalMobileBERT postupně na GPU i CPU, s dávkami 20 zpráv.
+   Stanza používá 128 vět na obou zařízeních v dávkovém okně i při měření
+   jedné zprávy. Transformer na GPU používá 128 vět v dávkovém okně
+   a 32 vět pro jednu zprávu (studený start, zahřátí a latence); na CPU
+   používá vždy 32 vět. Menší dávka pro jednu zprávu omezuje výplň na
+   nejdelší větu, zatímco řazení vět přes více zpráv umožňuje efektivnější
+   dávku 128. Označování celé kohorty nadále používá 32 vět u Stanzy
+   kvůli souběhu dvou procesů a 128 u transformeru i pro jednu zprávu.
 
    Po studeném startu (načtení a první zpráva) následuje zahřátí, dávkové
    okno a latence po jedné zprávě. Základní importy knihoven proběhnou
@@ -293,6 +298,9 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    Veřejné `results/extraction_costs/{rules-cpu,stanza-i2b2-cuda,stanza-i2b2-cpu,clinical-mobilebert-cuda,clinical-mobilebert-cpu}.json`
    obsahují parametry, časy, energii, hardware, prostředí a otisky kohorty,
    šesti configů, protokolu a manifestů extrakce i modelových nálezů.
+   `sentence_batch` udává dávku vět v dávkovém okně,
+   `single_note_sentence_batch` při jedné zprávě; u pravidel jsou obě
+   hodnoty `null`.
    Před měřením se původ ověřuje proti zveřejněné extrakci. Tabulka
    `results/extraction_costs/costs.parquet` odmítá různé kohorty, configy,
    protokoly, plány, délky okna, vlákna, stroje a revize zdrojů.
