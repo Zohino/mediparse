@@ -92,7 +92,11 @@ class ParquetStageCheckpoint:
     def write(
         self, record: StageTrialRecord, results: Sequence[StageFoldResult]
     ) -> None:
-        """Serializuje uloženou metriku a skóre bez přepočítávání cíle."""
+        """Serializuje uloženou metriku a skóre bez přepočítávání cíle.
+
+        Raises:
+            InvalidInputError: Výstup nelze zapsat.
+        """
         branch = str(record.params[BRANCH_KEY])
         representation, family = branch_parts(branch)
         shared = {
@@ -135,12 +139,7 @@ class ParquetStageCheckpoint:
                     result.note_ids, result.labels, result.scores, strict=True
                 )
             )
-        self.parts.write({
-            "predictions": pa.Table.from_pylist(
-                predictions, schema=TRIAL_PREDICTIONS_SCHEMA
-            ),
-            "results": pa.Table.from_pylist(trials, schema=TRIALS_SCHEMA),
-        })
+        self.parts.write({"predictions": predictions, "results": trials})
 
     def outputs(self) -> StageOutputs:
         """Otiskne dokončené tabulky výsledků a predikcí.

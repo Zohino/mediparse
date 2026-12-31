@@ -86,7 +86,7 @@ def write_row_batches(
 ) -> None:
     """Zapíše proud řádků po dávkách a skryje hodnoty při chybě zápisu.
 
-    Na rozdíl od `write_rows` nedrží celou tabulku v paměti a překládá chyby.
+    Na rozdíl od `write_rows` nedrží celou tabulku v paměti.
 
     Raises:
         InvalidInputError: Výstup nelze zapsat nebo zdroj řádků odmítl běžet.
@@ -149,8 +149,12 @@ def write_table(
         path: Cíl zápisu.
         columns: Hodnoty sloupců podle jména.
         schema: Schéma souboru, podle kterého se hodnoty převedou.
+
+    Raises:
+        InvalidInputError: Výstup nelze zapsat.
     """
-    write_arrow(path, pa.Table.from_pydict(dict(columns), schema=schema))
+    with write_errors(f"Soubor {path}"):
+        write_arrow(path, pa.Table.from_pydict(dict(columns), schema=schema))
 
 
 def write_rows(
@@ -162,8 +166,12 @@ def write_rows(
         path: Cíl zápisu.
         rows: Řádky jako slovníky sloupec na hodnotu.
         schema: Schéma souboru, podle kterého se hodnoty převedou.
+
+    Raises:
+        InvalidInputError: Výstup nelze zapsat nebo zdroj řádků odmítl běžet.
     """
-    write_arrow(path, pa.Table.from_pylist(list(rows), schema=schema))
+    with write_errors(f"Soubor {path}"):
+        write_arrow(path, pa.Table.from_pylist(list(rows), schema=schema))
 
 
 def write_arrow(path: Path, table: pa.Table) -> None:

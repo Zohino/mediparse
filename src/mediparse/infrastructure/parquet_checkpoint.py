@@ -3,21 +3,24 @@
 from __future__ import annotations
 
 import re
-from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+import pyarrow as pa
 from pydantic import BaseModel, ConfigDict
 
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.json_file import write_model
-from mediparse.infrastructure.parquet_file import concat_files, write_arrow
+from mediparse.infrastructure.parquet_file import (
+    concat_files,
+    write_arrow,
+    write_errors,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, Mapping
+    from collections.abc import Iterable, Mapping
+    from contextlib import AbstractContextManager
     from pathlib import Path
-
-    import pyarrow as pa
 
 KEY_FILE: Final = "key.json"
 
@@ -73,17 +76,23 @@ class ParquetParts:
                     raise self._invalid(msg)
             return parts
 
-    def write(self, tables: Mapping[str, pa.Table]) -> None:
-        """Zapíše díl každého druhu přes dočasný soubor a značku až nakonec."""
+    def write(self, rows: Mapping[str, Iterable[Mapping[str, object]]]) -> None:
+        """Zapíše díl každého druhu přes dočasný soubor a značku až nakonec.
+
+        Raises:
+            InvalidInputError: Výstup nelze zapsat nebo zdroj řádků odmítl běžet.
+        """
         with self._errors():
             if not self.directory.exists():
                 self.directory.mkdir(parents=True)
                 write_model(self.directory / KEY_FILE, CheckpointKey(key=self.key))
             index = len(list(self.directory.glob(f"*.{self.kinds[-1][0]}.parquet")))
-            for kind, _ in self.kinds:
+            for kind, schema in self.kinds:
                 target = self.directory / f"{index:04d}.{kind}.parquet"
                 temporary = target.with_suffix(".parquet.tmp")
-                write_arrow(temporary, tables[kind])
+                write_arrow(
+                    temporary, pa.Table.from_pylist(list(rows[kind]), schema=schema)
+                )
                 temporary.replace(target)
 
     def finish(self, outputs: Mapping[str, Path]) -> None:
@@ -122,10 +131,5 @@ class ParquetParts:
             f"({reason}); smaž ho, nebo zadej jiný."
         )
 
-    @contextmanager
-    def _errors(self) -> Generator[None]:
-        try:
-            yield
-        except OSError as error:
-            msg = f"Rozpracovaný běh {self.label} {self.directory} nelze zapsat: {type(error).__name__}."
-            raise InvalidInputError(msg) from None
+    def _errors(self) -> AbstractContextManager[None]:
+        return write_errors(f"Rozpracovaný běh {self.label} {self.directory}")

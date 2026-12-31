@@ -19,15 +19,60 @@ from mediparse.infrastructure.parquet_file import (
     read_table,
     write_batches,
     write_row_batches,
+    write_rows,
     write_string_table,
     write_table,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
     from pathlib import Path
 
 SCHEMA = pa.schema([pa.field("note_id", pa.string(), nullable=False)])
+
+
+@pytest.mark.parametrize(
+    "write",
+    [
+        lambda path, value: write_table(path, {"note_id": [value]}, SCHEMA),
+        lambda path, value: write_rows(path, [{"note_id": value}], SCHEMA),
+    ],
+    ids=["write_table", "write_rows"],
+)
+@pytest.mark.parametrize(
+    ("value", "directory", "error"),
+    [
+        ("synthetic\ud800", False, "UnicodeEncodeError"),
+        ("a", True, "IsADirectoryError"),
+    ],
+)
+def test_whole_table_write_masks_failure(
+    tmp_path: Path,
+    write: Callable[[Path, str], None],
+    value: str,
+    error: str,
+    *,
+    directory: bool,
+) -> None:
+    """Převod i zápis celé tabulky ohlásí jen druh chyby."""
+    path = tmp_path if directory else tmp_path / "table.parquet"
+    with pytest.raises(InvalidInputError) as caught:
+        write(path, value)
+    assert str(caught.value) == f"Soubor {path} nelze zapsat: {error}."
+
+
+def test_write_rows_masks_source_failure(tmp_path: Path) -> None:
+    """Vyčerpání zdroje řádků neprozradí text jeho chyby."""
+    path = tmp_path / "table.parquet"
+
+    def rows() -> Iterator[dict[str, object]]:
+        yield {"note_id": "a"}
+        msg = "synthetic-secret"
+        raise ValueError(msg)
+
+    with pytest.raises(InvalidInputError) as caught:
+        write_rows(path, rows(), SCHEMA)
+    assert str(caught.value) == f"Soubor {path} nelze zapsat: ValueError."
 
 
 def test_write_row_batches_keeps_source_error(tmp_path: Path) -> None:
