@@ -211,3 +211,23 @@ rule extraction_costs_table:
         code=code_fingerprint("workflow/scripts/extraction_costs_table.py"),
     script:
         "../scripts/extraction_costs_table.py"
+
+
+rule count_unlinked_expressions:
+    input:
+        cohort="<resources>/cohort.parquet",
+        mentions="<resources>/ner-mentions-{model}.parquet",
+        mentions_manifest="<results>/entity_extraction/mentions/{model}.json",
+        slots_manifest="<results>/entity_extraction/{model}.json",
+        terms="config/extraction_terms.json",
+        candidates="config/diagnosis_candidates.json",
+    output:
+        all_expressions="<resources>/unlinked-expressions-{model}.parquet",
+        expressions="<results>/unlinked_expressions/{model}.parquet",
+        manifest="<results>/unlinked_expressions/{model}.json",
+    log:
+        "<logs>/unlinked_expressions/{model}.log",
+    params:
+        code=code_fingerprint("workflow/scripts/count_unlinked_expressions.py"),
+    script:
+        "../scripts/count_unlinked_expressions.py"

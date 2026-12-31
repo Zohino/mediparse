@@ -78,6 +78,13 @@ JSON a `costs.parquet` jsou v `results/extraction_costs/`, tabulka
 Podmínky samostatného měření a uživatelský příkaz uvádí
 [průvodce daty MIMIC](docs/mimic-data.md).
 
+Výrazy označené modely bez překryvu se slovníkem spočítá krok
+`count_unlinked_expressions`. Úplné četnosti jsou soukromé v `resources/mimic/`,
+veřejné výrazy s aspoň 10 zprávami a 1 % kohorty v `results/unlinked_expressions/`.
+`pixi run --frozen analysis-unlinked-expressions` z nich vysází dvě tabulky
+se sidecary do `results/analysis/`. Výraz mimo slovník sám o sobě neznamená chybu;
+postup reálného běhu uvádí [průvodce daty MIMIC](docs/mimic-data.md).
+
 ### Testy
 
 ```sh
