@@ -116,15 +116,7 @@ def run(
             ParquetNoteMentions(paths.mentions),
             search,
         ),
-        tagged=TaggedMentions(
-            FileArtifact(paths.mentions),
-            LoadedFile(
-                paths.mentions_manifest,
-                lambda path: parse_config_file(
-                    path, MentionManifest.model_validate_json
-                ),
-            ),
-        )
+        tagged=tagged_mentions(paths.mentions, paths.mentions_manifest)
         if paths.mentions is not None and paths.mentions_manifest is not None
         else None,
         configs=config_artifacts(paths),
@@ -164,3 +156,18 @@ def config_artifacts(paths: ExtractionConfigPaths) -> dict[str, FileArtifact]:
         field.name: FileArtifact(getattr(paths, field.name))
         for field in fields(ExtractionConfigPaths)
     }
+
+
+def tagged_mentions(mentions: Path, manifest: Path) -> TaggedMentions:
+    """Složí soubor nálezů s loaderem manifestu.
+
+    Returns:
+        Nálezy s ověřitelným původem.
+    """
+    return TaggedMentions(
+        FileArtifact(mentions),
+        LoadedFile(
+            manifest,
+            lambda path: parse_config_file(path, MentionManifest.model_validate_json),
+        ),
+    )

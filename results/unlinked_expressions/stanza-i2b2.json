@@ -1,0 +1,38 @@
+{
+  "all_expressions_sha256": "a43e5261a1954787816e56c3e58871528b2282692fe09cdf709636c6abb59bff",
+  "expressions_sha256": "7efc8de47215a9d4d1c709829bb634ca9d877a3145091aba38f7e931bf6c01f0",
+  "mentions_sha256": "c367ed6c038eb1dd2f36b80d900735a0b2d377e3ba2cc0e5c573c4601684de72",
+  "cohort_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "slots_manifest_sha256": "d83c64651477647937bb81c6ed653580fb576d7f4a5150ac30dcba64e68da338",
+  "configs_sha256": {
+    "terms": "ddc91d3f3e70135d6a300966a2f218903180f312927bbe71d51e0f4926464f43",
+    "candidates": "bba484ea704d8663c60f1dfaf0ee610bf943f880c4d445aa8d80fe567158b981"
+  },
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0"
+    },
+    "source": {
+      "commit": "4ac6b92ffc612d0aabc24d23f1463050f65ca847",
+      "dirty": false
+    }
+  },
+  "notes": 331604,
+  "minimum_notes": 3317,
+  "links": {
+    "problem": {
+      "linked": 14207193,
+      "unlinked": 25151651
+    },
+    "test": {
+      "linked": 651853,
+      "unlinked": 27745368
+    },
+    "treatment": {
+      "linked": 11219457,
+      "unlinked": 12104403
+    }
+  }
+}

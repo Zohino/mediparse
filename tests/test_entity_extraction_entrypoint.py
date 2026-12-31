@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import pyarrow as pa
@@ -14,20 +13,17 @@ import pytest
 
 from mediparse.domain.mention_span import MentionSpan
 from mediparse.domain.model_mentions import (
-    MentionManifest,
     MentionType,
     ModelMention,
     NoteMentions,
 )
 from mediparse.domain.note_slots import SlotManifest
-from mediparse.entrypoints.entity_extraction import EntityExtractionPaths, run
+from mediparse.entrypoints.entity_extraction import run
 from mediparse.entrypoints.exit_code import ExitCode
-from mediparse.infrastructure.file_digest import file_sha256
-from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.note_mentions_table import ParquetNoteMentions
 from mediparse.infrastructure.note_texts_parquet import NoteTextTable
-from tests.mention_support import ENVIRONMENT, MODEL, SENTENCES
-from tests.note_slots_support import NOTES, SLOTS, TEXT, extraction_paths
+from tests.mention_support import ENVIRONMENT
+from tests.note_slots_support import NOTES, SLOTS, TEXT, extraction_paths, model_paths
 from tests.support import fixed_revision
 
 if TYPE_CHECKING:
@@ -94,37 +90,9 @@ def test_extraction_of_cohort(tmp_path: Path, caplog: pytest.LogCaptureFixture) 
     assert "Patient with diabetes" not in caplog.text
 
 
-def _model_paths(
-    tmp_path: Path, texts: list[tuple[str, str]], tagged: list[NoteMentions]
-) -> EntityExtractionPaths:
-    paths = replace(
-        extraction_paths(tmp_path),
-        mentions=tmp_path / "mentions.parquet",
-        mentions_manifest=tmp_path / "mentions.json",
-    )
-    assert paths.mentions is not None
-    assert paths.mentions_manifest is not None
-    NoteTextTable(paths.cohort).write(texts)
-    ParquetNoteMentions(paths.mentions).write(tagged)
-    JsonModelFile(paths.mentions_manifest).write(
-        MentionManifest(
-            mentions_sha256=file_sha256(paths.mentions),
-            cohort_sha256=file_sha256(paths.cohort),
-            config_sha256="0" * 64,
-            model=MODEL,
-            sentences=SENTENCES,
-            environment=ENVIRONMENT,
-            notes=len(texts),
-            shards=1,
-            counts={},
-        )
-    )
-    return paths
-
-
 def test_unlinked_mention_keeps_negation(tmp_path: Path) -> None:
     """Úsek mimo slovník nesmaže signál popření výčtu."""
-    paths = _model_paths(
+    paths = model_paths(
         tmp_path,
         [("synthetic-note-a", "No focal deficits or pneumonia.")],
         [
@@ -146,7 +114,7 @@ def test_unlinked_mention_keeps_negation(tmp_path: Path) -> None:
 def test_extraction_from_model_mentions(tmp_path: Path) -> None:
     """Pouze první zmínka diabetu projde společnými vrstvami."""
     start = TEXT.index("diabetes")
-    paths = _model_paths(
+    paths = model_paths(
         tmp_path,
         [("synthetic-note-a", TEXT)],
         [
@@ -179,7 +147,7 @@ def test_mentions_of_other_cohort_refused(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, ids: list[str]
 ) -> None:
     """Neshoda identity i délky proudu je odmítnutá bez identifikátorů."""
-    paths = _model_paths(
+    paths = model_paths(
         tmp_path,
         [("synthetic-note-a", TEXT), ("synthetic-note-b", TEXT)],
         [NoteMentions(note_id, ()) for note_id in ids],
@@ -194,7 +162,7 @@ def test_mentions_of_changed_text_refused(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, changed: str
 ) -> None:
     """Otisky odmítnou změněné texty i nálezy při stejné identitě."""
-    paths = _model_paths(
+    paths = model_paths(
         tmp_path, [("synthetic-note-a", TEXT)], [NoteMentions("synthetic-note-a", ())]
     )
     if changed == "cohort":
@@ -232,7 +200,7 @@ def test_manifest_without_links_loads() -> None:
 
 def test_links_accumulate_across_notes(tmp_path: Path) -> None:
     """Ruční počty rozliší propojené úseky i jejich součet přes zprávy."""
-    paths = _model_paths(
+    paths = model_paths(
         tmp_path,
         [("synthetic-note-a", "pneumonia xyzzy"), ("synthetic-note-b", "COPD xyzzy")],
         [
@@ -273,7 +241,7 @@ def test_model_mention_boundaries(
     tmp_path: Path, span: MentionSpan, expected: ExitCode
 ) -> None:
     """Devět znaků pneumonie přijme koncovou hranici a odmítne přesah i prázdno."""
-    paths = _model_paths(
+    paths = model_paths(
         tmp_path,
         [("synthetic-note-a", "pneumonia")],
         [
@@ -287,7 +255,7 @@ def test_model_mention_boundaries(
 
 def test_model_mention_keeps_assertion_context(tmp_path: Path) -> None:
     """Not v názvu výkonu nepopírá sepsi ani při výběru samotné sepse."""
-    paths = _model_paths(
+    paths = model_paths(
         tmp_path,
         [("synthetic-note-a", "Do not resuscitate, sepsis.")],
         [

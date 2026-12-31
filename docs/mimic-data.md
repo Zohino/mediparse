@@ -156,7 +156,8 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    navíc nesou `mentions_sha256` a `links`: za každý typ počty úseků modelu,
    které měly alespoň jeden výraz slovníku (`linked`), a úseků bez něj
    (`unlinked`). Počítají se úseky před filtrováním podle stavu, nikoli entity.
-   Úseky mimo slovník zůstávají v soukromé tabulce nálezů.
+   Úseky mimo slovník zůstávají v soukromé tabulce nálezů modelu
+   `resources/mimic/ner-mentions-{model}.parquet`; do tabulky entit se nepřenášejí.
 
    Nálezy převedené modelem jsou podmnožinou nálezů pravidel. Jejich nižší
    počet není důkazem horšího modelu; pohled popisuje průnik se slovníkem.
@@ -320,7 +321,50 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    o orientační srovnání: ta měřila celé foldy, extrakce vzorek kohorty.
    Smoketest měří pouze pravidla na CPU a prodlouží se asi o minutu a půl.
 
-14. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
+14. **Výrazy modelů mimo slovník.** Krok používá hotové nálezy obou modelů
+   a stejné propojení jako extrakce: mimo slovník je úsek bez překryvu
+   s výrazem slovníku na daném místě textu. Modely znovu nespouští.
+   Reálný běh spouští jen uživatel z hlavního checkoutu s čistým pracovním stromem:
+
+   ```bash
+   pixi run --frozen snakemake -n --config mode=mimic --allowed-rules count_unlinked_expressions -- results/unlinked_expressions/stanza-i2b2.json results/unlinked_expressions/clinical-mobilebert.json
+   ```
+
+   Očekávají se pouze dva joby `count_unlinked_expressions`. Reálný běh:
+
+   ```bash
+   systemd-run --user --scope -p MemoryMax=18G -p MemorySwapMax=0 /usr/bin/time -v -o /tmp/unlinked-expressions.time \
+     pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules count_unlinked_expressions -- \
+     results/unlinked_expressions/stanza-i2b2.json results/unlinked_expressions/clinical-mobilebert.json &&
+     pixi run --frozen analysis-unlinked-expressions
+   ```
+
+   Očekávaný konec výpočtu je `2 of 2 steps (100%) done`.
+   `--allowed-rules` brání přepočtu dřívější extrakce kvůli přesunutému kódu.
+   Úplné četnosti včetně vzácných a prázdných sjednocených výrazů patří pouze
+   do `resources/mimic/unlinked-expressions-{model}.parquet`, kterou agenti
+   nečtou a která se necommituje. Veřejná tabulka
+   `results/unlinked_expressions/{model}.parquet` obsahuje všechny neprázdné
+   výrazy s aspoň 10 zprávami a současně 1 % celé kohorty:
+   `max(10, ceil(notes / 100))`, dnes 3 317 z 331 604 zpráv.
+   Sloupce obou tabulek jsou `mention_type` (problem, test, treatment),
+   `expression` (malá písmena, sjednocené mezery, spojovník jako mezera,
+   bez apostrofu), `notes` (počet zpráv) a `mentions` (počet označení).
+   Řadí se podle typu, sestupného počtu zpráv a výrazu.
+
+   Manifest `results/unlinked_expressions/{model}.json` nese otisky obou
+   tabulek, kohorty, nálezů, manifestu extrakce, dvou configů a prostředí.
+   Počty `links` musí přesně odpovídat extrakci ještě před zápisem tabulek.
+   Zkontroluj `minimum_notes = 3317`, nejmenší veřejné `notes >= 3317`
+   a `environment.source.dirty = false`. R ověří otisk veřejného parquetu
+   a vytvoří `results/analysis/unlinked-expressions.tex` (deset výrazů na typ)
+   a `unlinked-counts.tex` (počty propojení a pokrytí označení veřejnými výrazy)
+   se sidecary obou parquetů a manifestů. Modely stojí vedle sebe bez pořadí.
+   Výraz mimo slovník není chyba modelu ani slovníku: slovník má omezený
+   rozsah extrakce a neobsahuje například laboratorní a zobrazovací vyšetření.
+   Slovník se tímto krokem nemění. Smoketest krok nespouští, nálezy modelů nemá.
+
+15. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
    predikce, netrénuje ani nevybírá model. Syntetické ověření:
 
    ```bash
@@ -416,7 +460,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, označování a extrakce zmínek, extrakce pohlaví, měření nesouladu textu a tabulky, evaluace extrakce, měření nákladů extrakce, měření asertace, splitu, tréninku, evaluace, rozboru chyb a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, označování a extrakce zmínek, extrakce pohlaví, měření nesouladu textu a tabulky, evaluace extrakce, měření nákladů extrakce, počítání výrazů mimo slovník, měření asertace, splitu, tréninku, evaluace, rozboru chyb a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných
