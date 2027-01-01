@@ -10,7 +10,7 @@ from mediparse.domain.note_slots import RULES_METHOD
 from mediparse.domain.run_manifest import ensure_lineage
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from mediparse.application.ports.provenance import Artifact, LoadedInput
     from mediparse.domain.extraction_reference import ReferenceManifest
@@ -57,25 +57,61 @@ class MethodSlots:
     manifest: LoadedInput[SlotManifest]
 
 
-def ensure_method_lineage(
-    manifests: Mapping[str, SlotManifest],
-    digests: Mapping[str, str],
-    reference: ReferenceManifest,
-    reference_sha256: str,
-    configs: Mapping[str, str],
-) -> None:
-    """Ověří společný původ cest a reference.
+@dataclass(frozen=True)
+class VerifiedExtraction[C]:
+    """Ověřené manifesty, otisky a načtená konfigurace cest extrakce."""
+
+    manifests: Mapping[str, SlotManifest]
+    reference: ReferenceManifest
+    reference_sha256: str
+    slots_sha256: dict[str, str]
+    configs_sha256: dict[str, str]
+    configuration: C
+
+    @property
+    def rules(self) -> SlotManifest:
+        """Vrátí manifest povinné cesty pravidel.
+
+        Returns:
+            Pravidla se společným původem.
+        """
+        return self.manifests[RULES_METHOD]
+
+
+def verified_extraction[C](
+    *,
+    methods: Mapping[str, MethodSlots],
+    reference: Artifact,
+    reference_manifest: LoadedInput[ReferenceManifest],
+    load_configuration: Callable[[], C],
+    config_digests: Callable[[C], dict[str, str]],
+) -> VerifiedExtraction[C]:
+    """Načte a ověří vstupy v původním pořadí kontrol evaluace.
+
+    Returns:
+        Manifesty a konfigurace se společným původem.
 
     Raises:
         InvalidInputError: Chybí pravidla nebo nesouhlasí původ.
     """
-    rules = rules_manifest(manifests)
+    manifests = {
+        method: inputs.manifest.read().value for method, inputs in methods.items()
+    }
+    if RULES_METHOD not in manifests:
+        msg = "Chybí cesta rules."
+        raise InvalidInputError(msg)
+    rules = manifests[RULES_METHOD]
+    reference_value = reference_manifest.read().value
+    reference_sha256 = reference.sha256()
+    configuration = load_configuration()
+    digests = {method: inputs.slots.sha256() for method, inputs in methods.items()}
+    configs = config_digests(configuration)
     for method, slots in manifests.items():
         slots.ensure_method(method)
         ensure_extraction_lineage(
             slots=slots,
             slots_sha256=digests[method],
-            reference=reference,
+            reference=reference_value,
             reference_sha256=reference_sha256,
             configs=configs,
         )
@@ -84,18 +120,6 @@ def ensure_method_lineage(
             {"configs_sha256": rules.configs_sha256},
             subject=f"Manifest cesty {method} neodpovídá evaluaci",
         )
-
-
-def rules_manifest(manifests: Mapping[str, SlotManifest]) -> SlotManifest:
-    """Vyžádá cestu pravidel před dalšími kontrolami vstupů.
-
-    Returns:
-        Manifest pravidel.
-
-    Raises:
-        InvalidInputError: Pravidla mezi cestami chybí.
-    """
-    if RULES_METHOD not in manifests:
-        msg = "Chybí cesta rules."
-        raise InvalidInputError(msg)
-    return manifests[RULES_METHOD]
+    return VerifiedExtraction(
+        manifests, reference_value, reference_sha256, digests, configs, configuration
+    )

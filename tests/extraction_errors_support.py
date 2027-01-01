@@ -22,8 +22,8 @@ from mediparse.domain.outcome import Outcome
 from mediparse.entrypoints.entity_extraction import ExtractionConfigPaths
 from mediparse.entrypoints.extraction_errors import ExtractionErrorsPaths
 from mediparse.infrastructure.file_digest import file_sha256
+from tests.extraction_evaluation_support import evaluation_inputs
 from tests.note_slots_support import extraction_paths
-from tests.text_table_gap_support import evaluation_inputs
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -82,6 +82,16 @@ def error_tables() -> tuple[list[ErrorCount], list[ExpressionCount], list[CueCou
         ("symptoms", ("R07",)),
     ):
         entities.update({key: Entity(EntityClass(cls), key) for key in keys})
+    metadata = {
+        key: (
+            "hospital_medications"
+            if entity.entity_class == "drugs"
+            else entity.entity_class.value,
+            entity,
+            key not in {"sepsis", "magnesium citrate"},
+        )
+        for key, entity in entities.items()
+    }
     errors = []
     for method in ("rules", "stanza-i2b2"):
         for key, outcome, cause in (
@@ -98,19 +108,14 @@ def error_tables() -> tuple[list[ErrorCount], list[ExpressionCount], list[CueCou
             ("aspirin", "fn", "no_term"),
             ("pneumonia", "fn", "negated"),
         ):
-            entity = entities[key]
-            category = (
-                "hospital_medications"
-                if entity.entity_class == "drugs"
-                else entity.entity_class.value
-            )
+            category, entity, selected = metadata[key]
             missed = method == "stanza-i2b2" and key == "heparin"
             errors.append(
                 ErrorCount(
                     method,
                     category,
                     entity,
-                    key not in {"sepsis", "magnesium citrate"},
+                    selected,
                     Outcome.FALSE_NEGATIVE if missed else Outcome(outcome),
                     Cause.MODEL_MISSED if missed else Cause(cause),
                     1,
@@ -129,18 +134,13 @@ def error_tables() -> tuple[list[ErrorCount], list[ExpressionCount], list[CueCou
         ("sepsis", "sepsis", (1, 0, 1, 0)),
         ("magnesium citrate", "magnesium citrate", (1, 0, 1, 0)),
     ):
-        entity = entities[key]
-        category = (
-            "hospital_medications"
-            if entity.entity_class == "drugs"
-            else entity.entity_class.value
-        )
+        category, entity, selected = metadata[key]
         expressions.append(
             ExpressionCount(
                 category,
                 entity,
                 expression,
-                key not in {"sepsis", "magnesium citrate"},
+                selected,
                 *counts,
             )
         )
@@ -152,14 +152,14 @@ def error_tables() -> tuple[list[ErrorCount], list[ExpressionCount], list[CueCou
         ("atrial_fibrillation", "uncertain", "possible", (1, 0, 0, 0)),
         ("R07", "hypothetical", "return for", (1, 0, 0, 0)),
     ):
-        entity = entities[key]
+        category, entity, selected = metadata[key]
         cues.append(
             CueCount(
-                entity.entity_class.value,
+                category,
                 entity,
                 AssertionStatus(status),
                 cue,
-                key in {"pneumonia", "copd", "atrial_fibrillation", "R07"},
+                selected,
                 *counts,
             )
         )

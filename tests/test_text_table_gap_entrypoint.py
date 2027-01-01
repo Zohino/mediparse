@@ -13,10 +13,10 @@ import pytest
 from mediparse.domain.text_table_gap import TextTableGapManifest
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.text_table_gap import TextTableGapPaths, run
+from tests.extraction_evaluation_support import evaluation_inputs
 from tests.support import fixed_revision
 from tests.text_table_gap_support import (
     assert_summary,
-    evaluation_inputs,
 )
 
 if TYPE_CHECKING:

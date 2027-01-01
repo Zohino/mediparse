@@ -7,8 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.extraction_lineage import (
-    ensure_method_lineage,
-    rules_manifest,
+    verified_extraction,
 )
 from mediparse.domain.extraction_entity import selected_entities
 from mediparse.domain.extraction_errors import ExtractionErrorsManifest, error_counts
@@ -98,33 +97,21 @@ class ExtractionErrorsRun:
 
     def run(self) -> None:
         """Ověří původ, zapíše doklady a po kontrole zveřejní agregáty."""
-        manifests = {
-            method: inputs.manifest.read().value
-            for method, inputs in self.methods.items()
-        }
-        rules = rules_manifest(manifests)
-        reference = self.reference_manifest.read().value
-        reference_digest = self.reference.sha256()
-        digests = {
-            method: inputs.slots.sha256() for method, inputs in self.methods.items()
-        }
-        configs = {name: artifact.sha256() for name, artifact in self.configs.items()}
-        ensure_method_lineage(manifests, digests, reference, reference_digest, configs)
+        inputs = verified_extraction(
+            methods=self.methods,
+            reference=self.reference,
+            reference_manifest=self.reference_manifest,
+            load_configuration=lambda: self.configs,
+            config_digests=lambda configs: {
+                name: artifact.sha256() for name, artifact in configs.items()
+            },
+        )
+        rules = inputs.rules
         cohort = self.cohort.sha256()
         ensure_lineage(
             rules, {"cohort_sha256": cohort}, subject="Kohorta neodpovídá pravidlům"
         )
-        notes = 0
-
-        def records() -> Iterator[MentionEvidence]:
-            nonlocal notes
-            for found in self.source.notes():
-                notes += 1
-                yield from self.rules.evidence(found.note_id, found.text, found.terms)
-                if notes % 50_000 == 0:
-                    logger.info("Rozbor chyb extrakce: zpracováno %d zpráv.", notes)
-
-        evidence_digest = self.evidence_sink.write(records())
+        evidence_digest = self.evidence_sink.write(self._records())
         selected = selected_entities(self.rules.selection)
         pairs, expressions, cues = self.evidence.read(
             self.rules.categories.verified, selected
@@ -136,14 +123,20 @@ class ExtractionErrorsRun:
                 expressions_sha256=self.expressions.write(expressions),
                 cues_sha256=self.cues.write(cues),
                 evidence_sha256=evidence_digest,
-                slots_sha256=digests,
-                reference_sha256=reference_digest,
+                slots_sha256=inputs.slots_sha256,
+                reference_sha256=inputs.reference_sha256,
                 cohort_sha256=cohort,
-                configs_sha256=configs,
-                notes=notes,
+                configs_sha256=inputs.configs_sha256,
+                notes=rules.notes,
                 environment=self.environment.capture(),
             )
         )
         logger.info(
-            "Rozbor chyb extrakce: %d zpráv, %d cest.", notes, len(self.methods)
+            "Rozbor chyb extrakce: %d zpráv, %d cest.", rules.notes, len(self.methods)
         )
+
+    def _records(self) -> Iterator[MentionEvidence]:
+        for number, found in enumerate(self.source.notes(), 1):
+            yield from self.rules.evidence(found.note_id, found.text, found.terms)
+            if number % 50_000 == 0:
+                logger.info("Rozbor chyb extrakce: zpracováno %d zpráv.", number)

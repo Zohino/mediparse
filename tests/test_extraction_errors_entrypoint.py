@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-from collections import Counter
 from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
@@ -30,6 +29,7 @@ def test_errors_of_constructed_cohort(
     paths = errors_inputs(tmp_path)
     with caplog.at_level(logging.INFO):
         assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
+    assert json.loads(paths.manifest.read_text(encoding="utf-8"))["notes"] == 4
     errors = pq.read_table(paths.errors).to_pylist()
     expressions = pq.read_table(paths.expressions).to_pylist()
     cues = pq.read_table(paths.cues).to_pylist()
@@ -56,14 +56,14 @@ def test_errors_of_constructed_cohort(
             | ({"layer": layers[row.cause]} if isinstance(row, ErrorCount) else {})
             for row in expected
         ]
-    assert Counter({
+    assert {
         outcome: sum(
             row["pairs"]
             for row in errors
             if row["method"] == "rules" and row["outcome"] == outcome
         )
         for outcome in ("tp", "fp", "fn")
-    }) == {"tp": 4, "fp": 5, "fn": 3}
+    } == {"tp": 4, "fp": 5, "fn": 3}
     assert (
         "synthetic-note-"
         not in str(errors + expressions + cues)

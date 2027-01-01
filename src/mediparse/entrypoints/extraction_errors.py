@@ -10,11 +10,8 @@ from typing import TYPE_CHECKING
 
 from mediparse.application.entity_extraction import RuleMentions
 from mediparse.application.extraction_errors import ExtractionErrorsRun
-from mediparse.application.extraction_lineage import MethodSlots
 from mediparse.domain.extraction_reference import ReferenceManifest
 from mediparse.domain.gazetteer_search import GazetteerSearch
-from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.note_slots import SlotManifest
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.entity_extraction import (
     ExtractionConfigPaths,
@@ -22,6 +19,7 @@ from mediparse.entrypoints.entity_extraction import (
     load_slot_rules,
 )
 from mediparse.entrypoints.exit_code import ExitCode
+from mediparse.entrypoints.extraction_methods import extraction_methods
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.duckdb_extraction_errors import DuckDbExtractionErrors
 from mediparse.infrastructure.extraction_errors_table import (
@@ -89,24 +87,11 @@ def run(
     Raises:
         InvalidInputError: Seznamy cest mají různé délky.
     """
-    if not len(paths.methods) == len(paths.slots) == len(paths.slots_manifests):
-        msg = "methods, slots a slots_manifests musí mít stejnou délku."
-        raise InvalidInputError(msg)
+    methods = extraction_methods(paths.methods, paths.slots, paths.slots_manifests)
     check_inputs_access(environ, (paths.cohort, *paths.slots, paths.reference))
     rules = load_slot_rules(paths)
     ExtractionErrorsRun(
-        methods={
-            method: MethodSlots(
-                FileArtifact(slots),
-                LoadedFile(
-                    manifest,
-                    partial(parse_file, parse=SlotManifest.model_validate_json),
-                ),
-            )
-            for method, slots, manifest in zip(
-                paths.methods, paths.slots, paths.slots_manifests, strict=True
-            )
-        },
+        methods=methods,
         reference=FileArtifact(paths.reference),
         reference_manifest=LoadedFile(
             paths.reference_manifest,

@@ -14,8 +14,8 @@ import pytest
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.extraction_evaluation import run
 from mediparse.infrastructure.file_digest import file_sha256
+from tests.extraction_evaluation_support import evaluation_inputs
 from tests.support import fixed_revision
-from tests.text_table_gap_support import evaluation_inputs
 
 if TYPE_CHECKING:
     from pathlib import Path
