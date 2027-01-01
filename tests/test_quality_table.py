@@ -356,18 +356,13 @@ def test_foreign_inputs_are_refused(corruption: str, message: str) -> None:
             plan: BootstrapPlan,
         ) -> QualityEstimates:
             result = bootstrap.estimates(rows, pairs, plan)
-            return replace(
-                result,
-                rows=tuple(
-                    tuple(
-                        replace(value, estimate=0.123)
-                        if value.metric is QualityMetric.MACRO_F1
-                        else value
-                        for value in row
-                    )
-                    for row in result.rows
-                ),
+            changed = tuple(
+                replace(value, estimate=0.123)
+                if value.metric is QualityMetric.MACRO_F1
+                else value
+                for value in result.rows[0]
             )
+            return replace(result, rows=(changed, *result.rows[1:]))
 
         step = replace(step, bootstrap=Mock(estimates=changed_estimates))
     else:
