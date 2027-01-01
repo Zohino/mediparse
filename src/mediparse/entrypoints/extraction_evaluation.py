@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 
 from mediparse.application.extraction_evaluation import (
     ExtractionEvaluationRun,
-    MethodSlots,
 )
+from mediparse.application.extraction_lineage import MethodSlots
 from mediparse.domain.extraction_reference import ReferenceManifest
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.note_slots import SlotManifest

@@ -37,6 +37,8 @@ class AssertionStatus(StrEnum):
     AFFIRMED = "affirmed"
 
 
+# Později deklarovaný stav je silnější doklad při slučování zmínek.
+STRENGTH: Final = tuple(reversed(AssertionStatus))
 AFFIX_CUE: Final = "<affix>"
 FAMILY_SECTION_CUE: Final = "<family_section>"
 

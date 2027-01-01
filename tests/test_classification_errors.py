@@ -7,9 +7,9 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from mediparse.domain.classification_errors import outcome_of
 from mediparse.domain.gazetteer_search import GazetteerSearch
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.outcome import outcome_of
 from tests.error_analysis_support import diagnosis_mentions
 from tests.note_slots_support import TEXT
 

@@ -9,6 +9,11 @@ from typing import TYPE_CHECKING
 from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_evaluation import CodingEra, PairCount
 from mediparse.domain.extraction_scope import EntityClass
+from mediparse.infrastructure.duckdb_method_slots import (
+    method_union,
+    method_views,
+    methods_of,
+)
 from mediparse.infrastructure.duckdb_parquet import (
     SPILL_DIRECTORY,
     connect_views,
@@ -36,13 +41,8 @@ class DuckDbExtractedPairs:
             Počty bez textů a identifikátorů zpráv.
         """
         methods = tuple(self.slots)
-        views = {f"slots_{i}": self.slots[method] for i, method in enumerate(methods)}
-        # SQL obsahuje jen zde generované číselné bity a názvy pohledů, nikdy vstupní hodnoty.
-        union = " UNION ALL ".join(
-            f"SELECT note_id, category, entity_class, entity, status, {1 << i}::UBIGINT AS bit "  # ruff: ignore[hardcoded-sql-expression]
-            f"FROM slots_{i}"
-            for i in range(len(methods))
-        )
+        views = method_views(self.slots)
+        union = method_union(methods)
         with (
             duckdb_errors("Evaluaci extrakce nelze spočítat"),
             closing(
@@ -94,14 +94,10 @@ class DuckDbExtractedPairs:
                 category,
                 Entity(EntityClass(cls), entity),
                 CodingEra(era),
-                self._methods(found, methods),
-                self._methods(affirmed, methods),
+                methods_of(found, methods),
+                methods_of(affirmed, methods),
                 coded,
                 count,
             )
             for category, cls, entity, era, found, affirmed, coded, count in rows
         ]
-
-    @staticmethod
-    def _methods(bits: int, methods: tuple[str, ...]) -> frozenset[str]:
-        return frozenset(method for i, method in enumerate(methods) if bits & (1 << i))

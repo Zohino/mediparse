@@ -11,9 +11,9 @@ import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.assertion import AssertionStatus
-from mediparse.domain.classification_errors import Outcome
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.outcome import Outcome
 from mediparse.infrastructure.classification_errors_table import (
     EXAMPLES_SCHEMA,
     MENTION_ERRORS_SCHEMA,

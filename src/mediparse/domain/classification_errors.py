@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import StrEnum
 from functools import cached_property
 from typing import TYPE_CHECKING, NamedTuple
 
 from pydantic import BaseModel, ConfigDict
 
 from mediparse.domain.assertion import (
+    STRENGTH,
     AssertionClassifier,
     AssertionStatus,
     ensure_family_sections,
@@ -26,27 +26,8 @@ if TYPE_CHECKING:
     from mediparse.domain.assertion import AssertionRules
     from mediparse.domain.gazetteer import Gazetteer
     from mediparse.domain.mention_span import MentionSpan
+    from mediparse.domain.outcome import Outcome
     from mediparse.domain.section_headers import SectionLexicon
-
-
-class Outcome(StrEnum):
-    """Čtyři výsledky binární klasifikace vůči kódu."""
-
-    TRUE_POSITIVE = "tp"
-    FALSE_POSITIVE = "fp"
-    FALSE_NEGATIVE = "fn"
-    TRUE_NEGATIVE = "tn"
-
-
-def outcome_of(*, coded: bool, predicted: bool) -> Outcome:
-    """Vrátí výsledek klasifikace vůči kódu.
-
-    Returns:
-        Buňka matice záměn.
-    """
-    if coded:
-        return Outcome.TRUE_POSITIVE if predicted else Outcome.FALSE_NEGATIVE
-    return Outcome.FALSE_POSITIVE if predicted else Outcome.TRUE_NEGATIVE
 
 
 class StrongestMention(NamedTuple):
@@ -84,18 +65,16 @@ class DiagnosisMentions:
             text, mentions, section_spans(note_id, text, self.lexicon)
         )
         strongest = {}
-        # Později deklarovaný stav je silnější doklad; jeho změna ovlivní horní mez přesnosti.
-        priority = tuple(AssertionStatus)
         for mention, status in zip(mentions, statuses, strict=True):
             for entity in self.gazetteer.entities_of(text[mention.start : mention.end]):
                 if not entity.classified:
                     continue
                 diagnosis = Diagnosis(entity.key)
                 candidate = StrongestMention(status, mention.start)
-                strongest[diagnosis] = max(
+                strongest[diagnosis] = min(
                     candidate,
                     strongest.get(diagnosis, candidate),
-                    key=lambda item: (priority.index(item.status), -item.start),
+                    key=lambda item: (STRENGTH.index(item.status), item.start),
                 )
         return strongest
 

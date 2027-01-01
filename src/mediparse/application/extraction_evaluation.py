@@ -7,7 +7,11 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from mediparse.application.extraction_lineage import ensure_extraction_lineage
+from mediparse.application.extraction_lineage import (
+    MethodSlots,
+    ensure_method_lineage,
+    rules_manifest,
+)
 from mediparse.domain.assertion import AssertionStatus
 from mediparse.domain.extraction_entity import Entity, selected_entities
 from mediparse.domain.extraction_evaluation import (
@@ -74,14 +78,6 @@ class OverlapsSink(Protocol):
         """Zapíše průniky a vrátí SHA-256 souboru."""
 
 
-@dataclass(frozen=True)
-class MethodSlots:
-    """Tabulka jedné cesty se svým manifestem."""
-
-    slots: Artifact
-    manifest: LoadedInput[SlotManifest]
-
-
 @dataclass(frozen=True, kw_only=True)
 class ExtractionEvaluationRun:
     """Kontroly společného původu a součtů před zápisem metrik."""
@@ -111,10 +107,7 @@ class ExtractionEvaluationRun:
             method: inputs.manifest.read().value
             for method, inputs in self.methods.items()
         }
-        if RULES_METHOD not in manifests:
-            msg = "Chybí cesta rules."
-            raise InvalidInputError(msg)
-        rules = manifests[RULES_METHOD]
+        rules = rules_manifest(manifests)
         reference = self.reference_manifest.read().value
         reference_sha256 = self.reference.sha256()
         categories = self.categories.read()
@@ -127,20 +120,7 @@ class ExtractionEvaluationRun:
             "categories": categories.sha256,
             "selection": selection.sha256,
         }
-        for method, slots in manifests.items():
-            slots.ensure_method(method)
-            ensure_extraction_lineage(
-                slots=slots,
-                slots_sha256=digests[method],
-                reference=reference,
-                reference_sha256=reference_sha256,
-                configs=configs,
-            )
-            ensure_lineage(
-                slots,
-                {"configs_sha256": rules.configs_sha256},
-                subject=f"Manifest cesty {method} neodpovídá evaluaci",
-            )
+        ensure_method_lineage(manifests, digests, reference, reference_sha256, configs)
         sources = {
             "discharge": self.discharge.sha256(),
             "diagnoses_icd": self.diagnoses.sha256(),
