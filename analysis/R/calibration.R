@@ -1,7 +1,6 @@
 CALIBRATION_COLUMNS <- c(
   row_id = "VARCHAR", diagnosis = "VARCHAR", method = "VARCHAR",
   brier_mean = "DOUBLE", brier_sd = "DOUBLE", ece_mean = "DOUBLE", ece_sd = "DOUBLE",
-  validation_brier_mean = "DOUBLE",
   evaluation_manifest_sha256 = "VARCHAR", metrics_sha256 = "VARCHAR",
   dataset_sha256 = "VARCHAR", split_sha256 = "VARCHAR"
 )
@@ -15,7 +14,7 @@ CALIBRATION_BINS_COLUMNS <- c(
 read_calibration <- function(path) read_contract_table(path, CALIBRATION_COLUMNS)
 read_calibration_bins <- function(path) read_contract_table(path, CALIBRATION_BINS_COLUMNS)
 
-CALIBRATION_METHOD_LABELS <- c(platt = "Platt", isotonic = "izotonická")
+CALIBRATION_METHOD_LABELS <- c(platt = "Plattův", isotonic = "izotonický")
 
 calibration_method_labels <- function(method) {
   if (any(!method %in% names(CALIBRATION_METHOD_LABELS))) stop("Neznámý převod kalibrace.")

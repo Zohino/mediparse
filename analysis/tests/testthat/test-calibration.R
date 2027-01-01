@@ -35,7 +35,7 @@ test_that("kalibrace exportuje tabulku i graf se sidecary a ruční buňkou", {
   table <- calibration_table(data, labels)
   expect_identical(table[["Brier (průměr ± SD)"]][1], "0,110 ± 0,141")
   expect_identical(table[["Brier (průměr ± SD)"]][2], "0,0900 ± 0,0100")
-  expect_identical(table$Převod[1:2], c("Platt", "izotonická"))
+  expect_identical(table$Převod[1:2], c("Plattův", "izotonický"))
   expect_identical(table$Model[2], "")
   expect_identical(table$Model[5], "en-classical")
 })
