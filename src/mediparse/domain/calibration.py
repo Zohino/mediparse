@@ -24,7 +24,7 @@ BINS: Final = 15
 
 
 class CalibrationMethod(StrEnum):
-    """Dostupné převody v pořadí pro rozhodnutí při shodě."""
+    """Dostupné převody v pořadí pro rozhodnutí při rovnosti chyb."""
 
     PLATT = "platt"
     ISOTONIC = "isotonic"
@@ -80,7 +80,7 @@ def cross_fitted_brier(
 def primary_method(
     validation_brier: Mapping[CalibrationMethod, Sequence[float]],
 ) -> CalibrationMethod:
-    """Vybere nejnižší průměr foldů, při shodě Plattův převod.
+    """Vybere nejnižší průměr foldů, při rovnosti Plattův převod.
 
     Returns:
         Společná hlavní metoda kalibrace.
