@@ -10,9 +10,9 @@ from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_evaluation import CodingEra, PairCount
 from mediparse.domain.extraction_scope import EntityClass
 from mediparse.infrastructure.duckdb_method_slots import (
-    method_union,
     method_views,
     methods_of,
+    prepare_method_tables,
 )
 from mediparse.infrastructure.duckdb_parquet import (
     SPILL_DIRECTORY,
@@ -42,7 +42,6 @@ class DuckDbExtractedPairs:
         """
         methods = tuple(self.slots)
         views = method_views(self.slots)
-        union = method_union(methods)
         with (
             duckdb_errors("Evaluaci extrakce nelze spočítat"),
             closing(
@@ -57,21 +56,9 @@ class DuckDbExtractedPairs:
                 )
             ) as con,
         ):
-            con.execute(
-                "CREATE TEMP TABLE verified (entity_class VARCHAR, category VARCHAR)"
-            )
-            con.executemany(
-                "INSERT INTO verified VALUES (?, ?)", list(verified.items())
-            )
-            rows = con.execute(f"""
-                WITH findings AS (
-                    SELECT note_id, category, entity_class, entity, bit_or(bit) AS found,
-                           bit_or(CASE WHEN status = 'affirmed' THEN bit ELSE 0 END) AS affirmed
-                    FROM ({union}) GROUP BY ALL
-                ), coded AS (
-                    SELECT r.note_id, v.category, r.entity_class, r.entity, true AS coded
-                    FROM reference r JOIN verified v USING (entity_class)
-                ), eras AS (
+            prepare_method_tables(con, methods, verified)
+            rows = con.execute("""
+                WITH eras AS (
                     SELECT d.note_id,
                         CASE WHEN min(icd_version) = max(icd_version) AND min(icd_version) = 9
                              THEN 'icd9'
@@ -88,7 +75,7 @@ class DuckDbExtractedPairs:
                 SELECT category, entity_class, entity, coalesce(era, 'other'),
                        found, affirmed, coded, count(*)
                 FROM pairs LEFT JOIN eras USING (note_id) GROUP BY ALL
-            """).fetchall()  # ruff: ignore[hardcoded-sql-expression]
+            """).fetchall()
         return [
             PairCount(
                 category,

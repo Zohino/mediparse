@@ -10,10 +10,11 @@ from mediparse.domain.assertion import STRENGTH, AssertionStatus
 from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_errors import CueCount, ExpressionCount, PairEvidence
 from mediparse.domain.extraction_scope import EntityClass
+from mediparse.domain.note_slots import COUNTED_STATUSES
 from mediparse.infrastructure.duckdb_method_slots import (
-    method_union,
     method_views,
     methods_of,
+    prepare_method_tables,
 )
 from mediparse.infrastructure.duckdb_parquet import (
     SPILL_DIRECTORY,
@@ -57,42 +58,28 @@ class DuckDbExtractionErrors:
                 )
             ) as con,
         ):
+            prepare_method_tables(con, methods, verified)
             con.execute(
-                "CREATE TEMP TABLE verified (entity_class VARCHAR, category VARCHAR)"
+                "CREATE TEMP TABLE strength (status VARCHAR, rank INTEGER, counted BOOLEAN)"
             )
             con.executemany(
-                "INSERT INTO verified VALUES (?, ?)", list(verified.items())
-            )
-            con.execute("CREATE TEMP TABLE strength (status VARCHAR, rank INTEGER)")
-            con.executemany(
-                "INSERT INTO strength VALUES (?, ?)",
-                [(s, i) for i, s in enumerate(STRENGTH)],
+                "INSERT INTO strength VALUES (?, ?, ?)",
+                [(s, i, s in COUNTED_STATUSES) for i, s in enumerate(STRENGTH)],
             )
             con.execute("""
                 CREATE TEMP TABLE ranked AS
-                SELECT e.*, s.rank, v.category AS verified_category
+                SELECT e.*, s.rank, s.counted, v.category AS verified_category
                 FROM evidence e JOIN strength s USING (status)
                 JOIN verified v USING (entity_class)
             """)
-            # Interpoluje se pouze SQL složené z generovaných indexů pohledů a bitů.
-            con.execute(f"""
-                CREATE TEMP TABLE findings AS
-                SELECT note_id, category, entity_class, entity, bit_or(bit) AS found,
-                       bit_or(CASE WHEN status = 'affirmed' THEN bit ELSE 0 END) AS affirmed
-                FROM ({method_union(methods)}) JOIN verified USING (category, entity_class)
-                GROUP BY ALL
-            """)  # ruff: ignore[hardcoded-sql-expression]
-            con.execute("""
-                CREATE TEMP TABLE coded AS
-                SELECT r.*, v.category, true AS coded FROM reference r
-                JOIN verified v USING (entity_class)
-            """)
             pairs = con.execute("""
-                WITH mentions AS (
+                WITH verified_findings AS (
+                    SELECT f.* FROM findings f JOIN verified USING (category, entity_class)
+                ), mentions AS (
                     SELECT note_id, verified_category AS category, entity_class, entity,
                            min(rank) AS strongest,
                            min(rank) FILTER (WHERE category = verified_category) AS here,
-                           bool_or(category != verified_category AND rank <= 1) AS elsewhere,
+                           bool_or(category != verified_category AND counted) AS elsewhere,
                            bool_or(status = 'negated') AS negated
                     FROM ranked GROUP BY ALL
                 ), pairs AS (
@@ -101,14 +88,14 @@ class DuckDbExtractionErrors:
                            strongest, here, coalesce(elsewhere, false) AS elsewhere,
                            coalesce(negated, false) AS negated
                     FROM mentions FULL JOIN coded USING (note_id, category, entity_class, entity)
-                    FULL JOIN findings USING (note_id, category, entity_class, entity)
+                    FULL JOIN verified_findings USING (note_id, category, entity_class, entity)
                 )
                 SELECT *, count(*) FROM pairs GROUP BY ALL
             """).fetchall()
             expressions = con.execute("""
                 WITH terms AS (
                     SELECT DISTINCT note_id, category, entity_class, entity, expression
-                    FROM ranked WHERE category = verified_category AND rank <= 1
+                    FROM ranked WHERE category = verified_category AND counted
                 ), expressions AS (
                     SELECT *, count(*) OVER (PARTITION BY note_id, category, entity_class, entity) = 1 AS sole
                     FROM terms
@@ -126,12 +113,13 @@ class DuckDbExtractionErrors:
                 ), affirmed AS (
                     SELECT category, entity_class, entity, count(*) AS pairs,
                            count(*) FILTER (WHERE coded) AS coded
-                    FROM strongest LEFT JOIN coded USING (note_id, category, entity_class, entity)
-                    WHERE rank = 0 GROUP BY ALL
+                    FROM strongest JOIN strength USING (rank)
+                    LEFT JOIN coded USING (note_id, category, entity_class, entity)
+                    WHERE status = 'affirmed' GROUP BY ALL
                 ), signals AS (
                     SELECT DISTINCT note_id, category, entity_class, entity, status, cue
                     FROM ranked JOIN strongest USING (note_id, category, entity_class, entity, rank)
-                    WHERE rank > 0 AND cue IS NOT NULL AND category = verified_category
+                    WHERE status != 'affirmed' AND category = verified_category
                 ), counts AS (
                     SELECT category, entity_class, entity, status, cue, count(*) AS pairs,
                            count(*) FILTER (WHERE coded) AS coded
