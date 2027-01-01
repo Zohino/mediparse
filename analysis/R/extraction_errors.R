@@ -25,17 +25,18 @@ read_extraction_error_cues <- function(path) {
   read_contract_table(path, EXTRACTION_ERROR_CUES_COLUMNS)
 }
 
-extraction_error_groups <- function(errors, build) {
+extraction_error_groups <- function(errors, labels, build) {
   data <- errors[errors$selected, ]
   keys <- unique(data[c("category", "method")])
-  keys <- keys[order(keys$category, keys$method, method = "radix"), ]
+  keys <- keys[order(match(keys$category, names(labels)), match(keys$method, names(EXTRACTION_METHOD_LABELS)),
+                     keys$category, keys$method, method = "radix"), ]
   do.call(rbind, lapply(seq_len(nrow(keys)), function(i) {
     build(data[data$category == keys$category[i] & data$method == keys$method[i], ])
   }))
 }
 
 extraction_false_negatives_table <- function(errors, labels) {
-  extraction_error_groups(errors, function(rows) {
+  extraction_error_groups(errors, labels, function(rows) {
     data <- rows[rows$outcome == "fn", ]
     total <- sum(data$pairs)
     data.frame(
@@ -50,7 +51,7 @@ extraction_false_negatives_table <- function(errors, labels) {
 }
 
 extraction_false_positives_table <- function(errors, labels) {
-  extraction_error_groups(errors, function(rows) {
+  extraction_error_groups(errors, labels, function(rows) {
     do.call(rbind, lapply(c("fp", "tp"), function(outcome) {
       data <- rows[rows$outcome == outcome, ]
       total <- sum(data$pairs)
@@ -68,10 +69,9 @@ extraction_false_positives_table <- function(errors, labels) {
 
 extraction_error_expressions_table <- function(expressions, labels) {
   data <- expressions[expressions$selected, ]
-  # Tentýž výraz může patřit více třídám; tabulka sčítá dvojice uvnitř kategorie.
-  data <- stats::aggregate(cbind(sole_pairs, sole_coded) ~ category + expression, data, sum)
-  data <- data[order(data$category, -(data$sole_pairs - data$sole_coded), data$expression, method = "radix"), ]
-  data <- do.call(rbind, lapply(unique(data$category), function(category) utils::head(data[data$category == category, ], 5L)))
+  data <- data[order(match(data$category, names(labels)), -(data$sole_pairs - data$sole_coded), data$expression, method = "radix"), ]
+  indices <- unlist(lapply(unique(data$category), function(category) utils::head(which(data$category == category), 5L)), use.names = FALSE)
+  data <- data[indices, , drop = FALSE]
   data.frame(
     Kategorie = unname(labels[data$category]), Výraz = data$expression,
     Dvojice = number_text(data$sole_pairs), `Bez kódu` = number_text(data$sole_pairs - data$sole_coded),

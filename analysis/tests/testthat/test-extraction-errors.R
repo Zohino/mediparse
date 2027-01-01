@@ -67,3 +67,24 @@ test_that("podíly T4 a všechny tabulky vzniknou i jen s pravidly", {
     expect_true(all(file.exists(paths)))
   }
 })
+
+test_that("prázdný výběr výrazů vrací prázdnou tabulku", {
+  expressions <- read_extraction_error_expressions(EXTRACTION_ERROR_FIXTURES[["expressions"]])
+  expressions$selected <- FALSE
+  table <- extraction_error_expressions_table(expressions, c(diagnoses = "Diagnózy"))
+  expect_equal(nrow(table), 0)
+})
+
+test_that("kategorie a obě cesty dodržují pořadí konfiguračních popisků", {
+  errors <- read_extraction_errors(EXTRACTION_ERROR_FIXTURES[["errors"]])
+  labels <- c(procedures = "Výkony", hospital_medications = "Léky", diagnoses = "Diagnózy")
+  fn <- extraction_false_negatives_table(errors[nrow(errors):1, ], labels)
+  expect_identical(fn$Kategorie, rep(c("Výkony", "Léky", "Diagnózy"), each = 2))
+  expect_identical(fn$Cesta, rep(c("Pravidla", "Stanza"), 3))
+  fp <- extraction_false_positives_table(errors[nrow(errors):1, ], labels)
+  expect_identical(fp$Kategorie, rep(c("Výkony", "Léky", "Diagnózy"), each = 4))
+  expect_identical(fp$Cesta, rep(rep(c("Pravidla", "Stanza"), each = 2), 3))
+  expressions <- read_extraction_error_expressions(EXTRACTION_ERROR_FIXTURES[["expressions"]])
+  table <- extraction_error_expressions_table(expressions, labels)
+  expect_identical(table$Kategorie, c("Výkony", "Léky", rep("Diagnózy", 3)))
+})
