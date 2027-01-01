@@ -32,7 +32,8 @@ def dry_run(
     ):
         link = tmp_path / relative
         link.parent.mkdir(parents=True, exist_ok=True)
-        link.symlink_to(REPOSITORY / relative, target_is_directory=True)
+        if not link.exists():
+            link.symlink_to(REPOSITORY / relative, target_is_directory=True)
     return subprocess.run(
         [
             "snakemake",

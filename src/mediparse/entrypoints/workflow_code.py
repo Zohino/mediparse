@@ -72,13 +72,39 @@ def experiment_runs(matrix: str) -> dict[str, str]:
     return {row.id: row.stage for row in load_matrix(Path(matrix)).rows}
 
 
+def row_languages(matrix: str) -> dict[str, str]:
+    """Přečte jazyk každého deklarovaného řádku.
+
+    Returns:
+        Mapa identity řádku na jazyk korpusu.
+    """
+    return {row.id: row.language for row in load_matrix(Path(matrix)).rows}
+
+
+def english_rows(matrix: str) -> dict[str, str]:
+    """Vybere anglické řádky pro souhrny nad jedinou kohortou.
+
+    Returns:
+        Mapa identity anglického řádku na stupeň.
+    """
+    return {
+        row.id: row.stage
+        for row in load_matrix(Path(matrix)).rows
+        if row.language is Language.EN
+    }
+
+
 def compared_rows(matrix: str) -> list[str]:
     """Vybere hlavní řádky v deklarovaném pořadí matice.
 
     Returns:
         Identity řádků bez ablace.
     """
-    return [row.id for row in load_matrix(Path(matrix)).rows if row.ablation is None]
+    return [
+        row.id
+        for row in load_matrix(Path(matrix)).rows
+        if row.language is Language.EN and row.ablation is None
+    ]
 
 
 def experiment_folds(split: str) -> list[int]:
@@ -90,7 +116,7 @@ def experiment_folds(split: str) -> list[int]:
     return list(range(load_split_config(Path(split)).folds))
 
 
-def row_stage_inputs(stage: str) -> dict[str, str]:
+def row_stage_inputs(stage: str, language: str) -> dict[str, str]:
     """Odvodí souborové vstupy stupně řádku.
 
     Returns:
@@ -100,7 +126,7 @@ def row_stage_inputs(stage: str) -> dict[str, str]:
     return {
         "stage": str(stage_config_path(stage)),
         "refinement": str(
-            refinement_manifest_path(stage, Path("results"), Language.EN)
+            refinement_manifest_path(stage, Path("results"), Language(language))
         ),
     }
 
@@ -117,13 +143,13 @@ def row_declaration(matrix: str, row_id: str) -> dict[str, object]:
     }
 
 
-def _winner_branch(stage: str) -> tuple[StageTuningConfig, Branch]:
+def _winner_branch(stage: str, language: str) -> tuple[StageTuningConfig, Branch]:
     """Načte config a ověřenou vítěznou větev stupně.
 
     Returns:
         Config stupně a větev určená pevnými parametry doladění.
     """
-    inputs = row_stage_inputs(stage)
+    inputs = row_stage_inputs(stage, language)
     config = load_stage_config(Path(inputs["stage"]))
     branch = config.fixed_branch(
         load_stage_refinement_manifest(Path(inputs["refinement"])).best_params
@@ -131,23 +157,23 @@ def _winner_branch(stage: str) -> tuple[StageTuningConfig, Branch]:
     return config, branch
 
 
-def row_threads(stage: str) -> int:
+def row_threads(stage: str, language: str) -> int:
     """Určí vlákna vítěze stupně.
 
     Returns:
         Nároky reprezentace a klasifikátoru.
     """
-    _, branch = _winner_branch(stage)
+    _, branch = _winner_branch(stage, language)
     return branch_threads(branch)
 
 
-def row_device(stage: str, settings: str) -> Device:
+def row_device(stage: str, language: str, settings: str) -> Device:
     """Určí zařízení vítěze podle nastavení režimu.
 
     Returns:
         CUDA pro větev se sítí na GPU, jinak CPU.
     """
-    config, branch = _winner_branch(stage)
+    config, branch = _winner_branch(stage, language)
     # Zařízení sítě určuje nastavení režimu, ne config stupně (S40c).
     config = config.with_network_device(
         load_training_settings(Path(settings)).network_device
@@ -155,13 +181,13 @@ def row_device(stage: str, settings: str) -> Device:
     return "cuda" if "cuda" in config.branch_devices(branch) else "cpu"
 
 
-def row_gpus(stage: str, settings: str) -> int:
+def row_gpus(stage: str, language: str, settings: str) -> int:
     """Určí počet GPU vítěze v režimu tréninku.
 
     Returns:
         Jedna pro CUDA větev, jinak nula.
     """
-    return int(row_device(stage, settings) == "cuda")
+    return int(row_device(stage, language, settings) == "cuda")
 
 
 def stage_manifests(runs: Mapping[str, str]) -> dict[str, list[str]]:
@@ -211,7 +237,9 @@ def normalization_rows(matrix: str) -> list[str]:
     Returns:
         Řádky NONORM, NOVARIANTS a hlavní řádek každého dotčeného stupně.
     """
-    rows = load_matrix(Path(matrix)).rows
+    rows = tuple(
+        row for row in load_matrix(Path(matrix)).rows if row.language is Language.EN
+    )
     stages = [row.stage for row in rows if row.ablation is Ablation.NOVARIANTS]
     by_axis = {(row.stage, row.ablation): row.id for row in rows}
     return [
@@ -231,5 +259,5 @@ def error_analysis_rows(matrix: str) -> list[str]:
     return compared_rows(matrix) + [
         row.id
         for row in load_matrix(Path(matrix)).rows
-        if row.ablation is Ablation.NOVARIANTS
+        if row.language is Language.EN and row.ablation is Ablation.NOVARIANTS
     ]

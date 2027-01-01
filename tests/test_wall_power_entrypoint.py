@@ -238,7 +238,7 @@ def test_cpu_winner_refuses_cuda(
         )
         is ExitCode.REFUSED
     )
-    selected.assert_called_once_with("classical", "config/training.json")
+    selected.assert_called_once_with("classical", "en", "config/training.json")
     assert "na GPU" in caplog.text
     meter.read.assert_not_called()
     step.assert_not_called()

@@ -184,7 +184,8 @@ def run(  # ruff: ignore[too-many-arguments]
     )
     if (
         device == "cuda"
-        and row_device(manifest.stage, "config/training.json") != "cuda"
+        and row_device(manifest.stage, manifest.language, "config/training.json")
+        != "cuda"
     ):
         msg = f"Vítěz řádku {row} neběží na GPU."
         raise InvalidInputError(msg)

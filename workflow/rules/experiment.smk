@@ -4,7 +4,9 @@
 TRAINING_MEMORY_MB = {"classical": 48000, "embeddings": 40000, "networks": 48000}
 EVALUATION_MEMORY_MB = 32000
 GPU_ROWS = [
-    row for row, stage in RUNS.items() if row_device(stage, TRAINING[MODE]) == "cuda"
+    row
+    for row, stage in ENGLISH_RUNS.items()
+    if row_device(stage, LANGUAGES[row], TRAINING[MODE]) == "cuda"
 ]
 
 
@@ -24,9 +26,8 @@ rule make_splits:
 
 rule train_model:
     input:
-        unpack(lambda w: row_stage_inputs(RUNS[w.row])),
-        lemmas="<resources>/lemmas-en.parquet",
-        cohort="<resources>/cohort.parquet",
+        unpack(row_corpus),
+        unpack(lambda w: row_stage_inputs(RUNS[w.row], LANGUAGES[w.row])),
         settings=TRAINING[MODE],
         candidates="config/diagnosis_candidates.json",
         lexicon="config/section_headers.json",
@@ -41,9 +42,9 @@ rule train_model:
     benchmark:
         # repeat() by zopakovalo celý trénink, proto měříme jediný běh.
         EXPERIMENT_OUTPUTS["training_benchmark"]
-    threads: lambda w: row_threads(RUNS[w.row])
+    threads: lambda w: row_threads(RUNS[w.row], LANGUAGES[w.row])
     resources:
-        gpu=lambda w: row_gpus(RUNS[w.row], TRAINING[MODE]),
+        gpu=lambda w: row_gpus(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE]),
         mem_mb=lambda w: TRAINING_MEMORY_MB[RUNS[w.row]],
     params:
         # Parametr řádku přeplánuje jen jeho změnu; matice jako vstup by přepočítala všechny.
@@ -56,10 +57,10 @@ rule train_model:
 
 rule evaluate_model:
     input:
+        unpack(row_cohort),
         predictions=expand(
             rules.train_model.output.predictions, fold=FOLDS, allow_missing=True
         ),
-        cohort="<resources>/cohort.parquet",
         split="<resources>/splits.parquet",
         training_manifests=expand(
             rules.train_model.output.manifest, fold=FOLDS, allow_missing=True
@@ -81,8 +82,7 @@ rule evaluate_model:
 
 rule infer_model:
     input:
-        lemmas="<resources>/lemmas-en.parquet",
-        cohort="<resources>/cohort.parquet",
+        unpack(row_corpus),
         training_manifest=EXPERIMENT_OUTPUTS["training_manifest"],
         lexicon="config/section_headers.json",
         protocol="config/measurement_protocol.json",
@@ -99,7 +99,7 @@ rule infer_model:
     # Rezervace všech jader vyloučí souběžnou inferenci; měření omezí protokol měření.
     threads: workflow.cores
     params:
-        device=lambda w: row_device(RUNS[w.row], TRAINING[MODE]),
+        device=lambda w: row_device(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE]),
         code=code_fingerprint("workflow/scripts/infer_model.py"),
     script:
         "../scripts/infer_model.py"
@@ -107,8 +107,7 @@ rule infer_model:
 
 rule score_validation:
     input:
-        lemmas="<resources>/lemmas-en.parquet",
-        cohort="<resources>/cohort.parquet",
+        unpack(row_corpus),
         split="<resources>/splits.parquet",
         training_manifest=EXPERIMENT_OUTPUTS["training_manifest"],
         inference_manifest=EXPERIMENT_OUTPUTS["inference_manifest"],
@@ -120,12 +119,12 @@ rule score_validation:
         manifest="<results>/experiment/{row}/fold-{fold}/validation_manifest.json",
     log:
         "<logs>/experiment/{row}/fold-{fold}/score_validation.log",
-    threads: lambda w: row_threads(RUNS[w.row])
+    threads: lambda w: row_threads(RUNS[w.row], LANGUAGES[w.row])
     resources:
-        gpu=lambda w: row_gpus(RUNS[w.row], TRAINING[MODE]),
+        gpu=lambda w: row_gpus(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE]),
         mem_mb=EVALUATION_MEMORY_MB,
     params:
-        device=lambda w: row_device(RUNS[w.row], TRAINING[MODE]),
+        device=lambda w: row_device(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE]),
         code=code_fingerprint("workflow/scripts/score_validation.py"),
     script:
         "../scripts/score_validation.py"
@@ -148,8 +147,8 @@ use rule infer_model as infer_model_cpu with:
 
 rule run_table:
     input:
-        metrics=expand(rules.evaluate_model.output.metrics, row=RUNS),
-        evaluations=expand(rules.evaluate_model.output.manifest, row=RUNS),
+        metrics=expand(rules.evaluate_model.output.metrics, row=ENGLISH_RUNS),
+        evaluations=expand(rules.evaluate_model.output.manifest, row=ENGLISH_RUNS),
     output:
         "<results>/experiment/runs.parquet",
     log:
@@ -215,16 +214,20 @@ rule calibration_table:
 
 rule pareto_table:
     input:
-        **stage_manifests(RUNS),
-        metrics=expand(rules.evaluate_model.output.metrics, row=RUNS),
-        evaluations=expand(rules.evaluate_model.output.manifest, row=RUNS),
+        **stage_manifests(ENGLISH_RUNS),
+        metrics=expand(rules.evaluate_model.output.metrics, row=ENGLISH_RUNS),
+        evaluations=expand(rules.evaluate_model.output.manifest, row=ENGLISH_RUNS),
         training_manifests=expand(
-            rules.train_model.output.manifest, row=RUNS, fold=FOLDS
+            rules.train_model.output.manifest, row=ENGLISH_RUNS, fold=FOLDS
         ),
-        training_costs=expand(rules.train_model.output.costs, row=RUNS, fold=FOLDS),
-        inference_costs=expand(rules.infer_model.output.costs, row=RUNS, fold=FOLDS),
+        training_costs=expand(
+            rules.train_model.output.costs, row=ENGLISH_RUNS, fold=FOLDS
+        ),
+        inference_costs=expand(
+            rules.infer_model.output.costs, row=ENGLISH_RUNS, fold=FOLDS
+        ),
         inference_manifests=expand(
-            rules.infer_model.output.manifest, row=RUNS, fold=FOLDS
+            rules.infer_model.output.manifest, row=ENGLISH_RUNS, fold=FOLDS
         ),
         cpu_inference_costs=expand(
             EXPERIMENT_OUTPUTS["cpu_inference_costs"], row=GPU_ROWS, fold=FOLDS
@@ -232,8 +235,12 @@ rule pareto_table:
         cpu_inference_manifests=expand(
             EXPERIMENT_OUTPUTS["cpu_inference_manifest"], row=GPU_ROWS, fold=FOLDS
         ),
-        training_benchmarks=expand(rules.train_model.benchmark, row=RUNS, fold=FOLDS),
-        inference_benchmarks=expand(rules.infer_model.benchmark, row=RUNS, fold=FOLDS),
+        training_benchmarks=expand(
+            rules.train_model.benchmark, row=ENGLISH_RUNS, fold=FOLDS
+        ),
+        inference_benchmarks=expand(
+            rules.infer_model.benchmark, row=ENGLISH_RUNS, fold=FOLDS
+        ),
         protocol="config/measurement_protocol.json",
         cost_model="config/cost_model.json",
     output:
@@ -243,7 +250,7 @@ rule pareto_table:
     log:
         "<logs>/experiment/pareto_table.log",
     params:
-        rows=RUNS,
+        rows=ENGLISH_RUNS,
         cpu_rows=GPU_ROWS,
         folds=FOLDS,
         code=code_fingerprint("workflow/scripts/pareto_table.py"),
@@ -256,6 +263,7 @@ IMPORTANCE_ROWS = [row for row in COMPARED_ROWS if RUNS[row] == "classical"]
 
 rule feature_importance:
     input:
+        unpack(row_corpus),
         models=expand(rules.train_model.output.model, fold=FOLDS, allow_missing=True),
         predictions=expand(
             rules.train_model.output.predictions, fold=FOLDS, allow_missing=True
@@ -268,8 +276,6 @@ rule feature_importance:
         ),
         metrics=rules.evaluate_model.output.metrics,
         evaluation=rules.evaluate_model.output.manifest,
-        cohort="<resources>/cohort.parquet",
-        lemmas="<resources>/lemmas-en.parquet",
         lexicon="config/section_headers.json",
     output:
         importance="<results>/experiment/{row}/feature_importance.parquet",
