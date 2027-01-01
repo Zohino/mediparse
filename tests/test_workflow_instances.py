@@ -563,16 +563,18 @@ def test_czech_row_reads_czech_corpus(tmp_path: Path, mode: str) -> None:
             assert f"{resources}/cohort.parquet" not in inputs
             assert f"{resources}/lemmas-en.parquet" not in inputs
             assert ("results/translation/cohort.json" in inputs) == (mode == "mimic")
+    summary_rules = {
+        "run_table",
+        "quality_table",
+        "calibration_table",
+        "pareto_table",
+        "error_analysis",
+        "normalization_quality",
+    }
+    assert summary_rules <= {job["rule"] for job in jobs}
     for job in jobs:
         inputs = cast("list[str]", job.get("input", []))
-        if job["rule"] in {
-            "run_table",
-            "quality_table",
-            "calibration_table",
-            "pareto_table",
-            "error_analysis",
-            "normalization_quality",
-        }:
+        if job["rule"] in summary_rules:
             assert not any(
                 "cs-classical" in path or "cs-networks" in path for path in inputs
             )
