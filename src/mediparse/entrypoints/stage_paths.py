@@ -60,7 +60,9 @@ def refinement_manifest_path(stage: str, results: Path, language: Language) -> P
 
 def _refinement_root(root: Path, language: Language) -> Path:
     return (
-        root / "refinement" / "cs" if language is Language.CS else root / "refinement"
+        root / "refinement" / language
+        if language is Language.CS
+        else root / "refinement"
     )
 
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Self
 
 from mediparse.domain.inputs import InvalidInputError
@@ -42,22 +42,23 @@ class ModelCorpusPaths:
         Raises:
             InvalidInputError: České cesty nemají kořen výsledků.
         """
-        if language is Language.CS and results is None:
-            msg = "Český korpus vyžaduje kořen výsledků."
-            raise InvalidInputError(msg)
-        return cls(
-            cohort=data
-            / ("cohort-cs.parquet" if language is Language.CS else "cohort.parquet"),
+        paths = cls(
+            cohort=data / "cohort.parquet",
             lemmas=data / f"lemmas-{language}.parquet",
-            translation=results / "translation/cohort.json"
-            if language is Language.CS and results is not None
-            else None,
-            lemmatization=results / "lemmatization/cs.json"
-            if language is Language.CS and results is not None
-            else None,
             split=data / "splits.parquet",
             candidates=CANDIDATES_PATH,
             lexicon=SECTION_LEXICON_PATH,
+        )
+        if language is Language.EN:
+            return paths
+        if results is None:
+            msg = "Český korpus vyžaduje kořen výsledků."
+            raise InvalidInputError(msg)
+        return replace(
+            paths,
+            cohort=data / f"cohort-{language}.parquet",
+            translation=results / "translation/cohort.json",
+            lemmatization=results / f"lemmatization/{language}.json",
         )
 
     @property
