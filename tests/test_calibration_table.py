@@ -234,9 +234,17 @@ def test_calibration_uses_only_validation_of_same_fold() -> None:
 
 
 @pytest.mark.parametrize(
-    "corruption", ["training", "scores", "missing-fold", "foreign-note"]
+    ("corruption", "message"),
+    [
+        ("training", "training_manifest_sha256"),
+        ("scores", "scores_sha256"),
+        ("missing-fold", "Počet validačních souborů neodpovídá počtu foldů evaluace"),
+        ("foreign-note", "Počet predikcí bez zprávy v kohortě: 20"),
+        ("missing-row", "Počet řádků validace neodpovídá evaluaci"),
+        ("foreign-test-note", "Počet predikcí bez zprávy v kohortě: 20"),
+    ],
 )
-def test_foreign_calibration_inputs_are_refused(corruption: str) -> None:
+def test_foreign_calibration_inputs_are_refused(corruption: str, message: str) -> None:
     """Poškozené vstupy nezanechají žádný veřejný zápis."""
     step = calibration_step()
     first, second = step.validations[0]
@@ -251,27 +259,33 @@ def test_foreign_calibration_inputs_are_refused(corruption: str) -> None:
                 loaded.value.model_copy(update={field: "0" * 64}), loaded.sha256
             ),
         )
-    elif corruption == "foreign-note":
-        predictions = first.predictions.source.read()
-        first = replace(
-            first,
-            predictions=replace(
-                first.predictions,
-                source=Mock(
-                    read=Mock(
-                        return_value=tuple(
-                            replace(p, note_id="99-DS-1", subject_id=99)
-                            for p in predictions
-                        )
+    elif corruption in {"foreign-note", "foreign-test-note"}:
+        row = step.rows[0]
+        file = first.predictions if corruption == "foreign-note" else row.predictions[0]
+        changed = replace(
+            file,
+            source=Mock(
+                read=Mock(
+                    return_value=tuple(
+                        replace(p, note_id="99-DS-1", subject_id=99)
+                        for p in file.source.read()
                     )
-                ),
+                )
             ),
         )
+        if corruption == "foreign-note":
+            first = replace(first, predictions=changed)
+        else:
+            step = replace(
+                step, rows=(replace(row, predictions=(changed, *row.predictions[1:])),)
+            )
     step = replace(
         step,
-        validations=((first,) if corruption == "missing-fold" else (first, second),),
+        validations=()
+        if corruption == "missing-row"
+        else ((first,) if corruption == "missing-fold" else (first, second),),
     )
-    with pytest.raises(InvalidInputError) as error:
+    with pytest.raises(InvalidInputError, match=message) as error:
         step.run()
     assert "99-DS-1" not in str(error.value)
     cast("Mock", step.sink).write.assert_not_called()
