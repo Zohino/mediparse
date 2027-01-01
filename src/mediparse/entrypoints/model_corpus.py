@@ -14,8 +14,10 @@ from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.entrypoints.translated_corpus import verify_translation
 from mediparse.infrastructure.code_fingerprint import code_key
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile, file_sha256
+from mediparse.infrastructure.lemmatization_manifest_file import (
+    load_lemmatization_manifest,
+)
 from mediparse.infrastructure.note_table import ParquetNoteTable
-from mediparse.infrastructure.run_manifest_file import load_lemmatization_manifest
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.infrastructure.split_table import ParquetSplitTable
 
