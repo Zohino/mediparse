@@ -16,11 +16,11 @@ from mediparse.entrypoints.predicted_rows import predicted_rows
 from mediparse.infrastructure.calibration_table import (
     ParquetCalibrationBinTable,
     ParquetCalibrationTable,
-    load_validation_manifest,
 )
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile
 from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.measurement_files import load_validation_manifest
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.package_versions import InstalledEnvironment
 from mediparse.infrastructure.platt_calibrator import LogisticPlattCalibrator

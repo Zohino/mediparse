@@ -10,6 +10,7 @@ from mediparse.domain.costs import InferenceCosts, TrainingCosts
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import StepBenchmark
 from mediparse.domain.run_manifest import InferenceManifest
+from mediparse.domain.validation_scoring import ValidationManifest
 from mediparse.infrastructure.input_file import parse_file
 
 if TYPE_CHECKING:
@@ -41,6 +42,15 @@ def load_inference_manifest(path: Path) -> InferenceManifest:
         Validovaný manifest inference.
     """
     return parse_file(path, InferenceManifest.model_validate_json)
+
+
+def load_validation_manifest(path: Path) -> ValidationManifest:
+    """Načte a přísně ověří manifest validačních skóre.
+
+    Returns:
+        Manifest validačního skórování.
+    """
+    return parse_file(path, ValidationManifest.model_validate_json)
 
 
 def load_step_benchmark(path: Path) -> StepBenchmark:

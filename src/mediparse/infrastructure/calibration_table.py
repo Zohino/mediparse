@@ -7,8 +7,6 @@ from typing import TYPE_CHECKING, Final
 
 import pyarrow as pa
 
-from mediparse.domain.validation_scoring import ValidationManifest
-from mediparse.infrastructure.input_file import parse_file
 from mediparse.infrastructure.metrics_table import RUN_DIGESTS
 from mediparse.infrastructure.parquet_file import write_rows
 
@@ -64,12 +62,3 @@ class ParquetCalibrationBinTable:
     def write(self, records: Sequence[CalibrationBinRecord]) -> None:
         """Zapíše pásma včetně podílů spočítaných v Pythonu."""
         write_rows(self.path, map(asdict, records), CALIBRATION_BINS_SCHEMA)
-
-
-def load_validation_manifest(path: Path) -> ValidationManifest:
-    """Načte a přísně ověří manifest validačních skóre.
-
-    Returns:
-        Manifest validačního skórování.
-    """
-    return parse_file(path, ValidationManifest.model_validate_json)
