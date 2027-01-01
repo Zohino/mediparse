@@ -124,7 +124,8 @@ def test_czech_lemmas_must_come_from_cohort(tmp_path: Path, changed: str) -> Non
     if changed == "missing":
         corpus = replace(corpus, lemmatization=None)
     with pytest.raises(
-        InvalidInputError, match="manifest" if changed == "missing" else changed
+        InvalidInputError,
+        match="nemají manifest lemmatizace" if changed == "missing" else changed,
     ):
         model_corpus.model_corpus(
             corpus,
