@@ -1245,3 +1245,26 @@ def test_training_paths_preserve_czech_provenance(*, provenance: bool) -> None:
     assert paths.corpus.lemmatization == (
         Path("R/lemmatization.json") if provenance else None
     )
+
+
+@pytest.mark.parametrize(
+    ("language", "ablation"),
+    [(Language.CS, None), (Language.EN, Ablation.LEMMATIZED)],
+    ids=["cs-main", "en-lemmatized"],
+)
+def test_lemmatized_training_accepts_same_refinement_data(
+    tmp_path: Path, language: Language, ablation: Ablation | None
+) -> None:
+    """Shodné doladění přijme česká lemmata i anglickou ablaci s jiným vstupem."""
+    paths = training_inputs(
+        tmp_path, language=language, ablation=ablation, refinement_data="same"
+    )
+    if language is Language.EN:
+        ParquetNoteTable(paths.corpus.lemmas).write(
+            ParquetNoteTable(paths.corpus.cohort).read()
+        )
+    digest = hashlib.sha256(paths.corpus.lemmas.read_bytes()).hexdigest()
+    refinement = json.loads(paths.refinement.read_bytes())
+    assert refinement["lemmas_sha256"] == (digest if language is Language.CS else None)
+    assert _run(paths) is ExitCode.OK
+    assert _manifest(paths).lemmas_sha256 == digest
