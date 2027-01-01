@@ -169,7 +169,7 @@ class ModelCorpora(Protocol):
     def load(
         self, *, language: Language, strip_diagnostic_sections: bool, lemmatized: bool
     ) -> ModelCorpus:
-        """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""
+        """Vybere jazyk a úpravy korpusu; jazyk zpráv ověří use case obalem LanguageTable."""
 
 
 class TextNormalizations(Protocol):
@@ -253,4 +253,4 @@ class InputTables(Protocol):
     """Vstupní tabulky podle lemmatizace a odstranění sekcí."""
 
     def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> NoteCorpus:
-        """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""
+        """Vybere jazyk a úpravy korpusu; jazyk zpráv ověří use case obalem LanguageTable."""

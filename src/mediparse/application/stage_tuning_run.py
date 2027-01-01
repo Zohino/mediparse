@@ -6,6 +6,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from mediparse.application.language_table import LanguageTable
 from mediparse.application.stage_tuning import StageTuning
 from mediparse.domain.language import Language
 from mediparse.domain.run_manifest import StageTuningManifest
@@ -59,7 +60,7 @@ class StageTuningRun:
             scorer = services.workspace.scorer(config, environment, normalizations)
             progress = services.workspace.progress(corpus.dataset_sha256, environment)
             report = StageTuning(
-                table=corpus.table,
+                table=LanguageTable(corpus.table, Language.EN),
                 split=corpus.split,
                 partitioner=services.partitioner,
                 search=search,

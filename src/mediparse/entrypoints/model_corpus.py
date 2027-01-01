@@ -127,7 +127,7 @@ class FileModelCorpora:
     def load(
         self, *, language: Language, strip_diagnostic_sections: bool, lemmatized: bool
     ) -> ModelCorpus:
-        """Složí korpus podle přepínačů lemmatized a strip_diagnostic_sections.
+        """Složí korpus podle language, lemmatized a strip_diagnostic_sections.
 
         Returns:
             Korpus a jeho provenance.

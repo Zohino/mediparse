@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from mediparse.application.language_table import LanguageTable
 from mediparse.application.transformer_pilot import TransformerPilot
 from mediparse.domain.language import Language
 from mediparse.domain.run_manifest import TransformerPilotManifest
@@ -57,7 +58,7 @@ class TransformerPilotRun:
         )
         with self.hardware.observe() as observed:
             report = TransformerPilot(
-                table=corpus.table,
+                table=LanguageTable(corpus.table, Language.EN),
                 split=corpus.split,
                 partitioner=self.partitioner,
                 trainer=self.trainers(config.seed),
