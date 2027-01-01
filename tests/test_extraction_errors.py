@@ -2,12 +2,24 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.assertion import AssertionStatus
 from mediparse.domain.extraction_entity import Entity
 from mediparse.domain.extraction_errors import PairEvidence, cause_of
 from mediparse.domain.extraction_scope import EntityClass
+from mediparse.infrastructure.extraction_errors_table import (
+    CUES_SCHEMA,
+    ERRORS_SCHEMA,
+    EXPRESSIONS_SCHEMA,
+    ParquetErrorCues,
+    ParquetErrorExpressions,
+    ParquetExtractionErrors,
+)
+from tests.extraction_errors_support import error_tables
 
 
 @pytest.mark.parametrize(
@@ -46,3 +58,24 @@ def test_cause_of(
         pairs=1,
     )
     assert cause_of(pair, "stanza-i2b2") == expected
+
+
+def test_contract_fixtures_match_writers(tmp_path: Path) -> None:
+    """Tři kontrakty R odpovídají zapisovačům nad ručními daty T4."""
+    errors, expressions, cues = error_tables()
+    ParquetExtractionErrors(tmp_path / "extraction_errors.parquet").write(errors)
+    ParquetErrorExpressions(tmp_path / "extraction_error_expressions.parquet").write(
+        expressions
+    )
+    ParquetErrorCues(tmp_path / "extraction_error_cues.parquet").write(cues)
+    for name, schema in (
+        ("errors", ERRORS_SCHEMA),
+        ("error_expressions", EXPRESSIONS_SCHEMA),
+        ("error_cues", CUES_SCHEMA),
+    ):
+        path = tmp_path / f"extraction_{name}.parquet"
+        assert (
+            path.read_bytes()
+            == (Path(__file__).parent / "fixtures/contracts" / path.name).read_bytes()
+        )
+        assert pq.read_schema(path) == schema

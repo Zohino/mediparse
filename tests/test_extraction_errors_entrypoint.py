@@ -5,17 +5,18 @@ from __future__ import annotations
 import json
 import logging
 from collections import Counter
-from dataclasses import replace
+from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from mediparse.domain.extraction_errors import ErrorCount
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.extraction_errors import run
 from mediparse.infrastructure.file_digest import file_sha256
-from tests.extraction_errors_support import errors_inputs
+from tests.extraction_errors_support import error_tables, errors_inputs
 from tests.support import fixed_revision
 
 if TYPE_CHECKING:
@@ -30,66 +31,28 @@ def test_errors_of_constructed_cohort(
     with caplog.at_level(logging.INFO):
         assert run(paths=paths, environ={}, revision=fixed_revision) is ExitCode.OK
     errors = pq.read_table(paths.errors).to_pylist()
-    expected = {
-        ("diabetes", "tp", "unexplained", None): 1,
-        ("heparin", "tp", "unexplained", None): 1,
-        ("216", "tp", "unexplained", None): 1,
-        ("copd", "tp", "uncertain", "assertion"): 1,
-        ("copd", "fp", "contradicted", "assertion"): 1,
-        ("copd", "fp", "unexplained", None): 1,
-        ("atrial_fibrillation", "fp", "uncertain", "assertion"): 1,
-        ("sepsis", "fp", "unexplained", None): 1,
-        ("magnesium citrate", "fp", "other_category", "slot"): 1,
-        ("aspirin", "fn", "other_category", "slot"): 1,
-        ("aspirin", "fn", "no_term", "entity"): 1,
-        ("pneumonia", "fn", "negated", "assertion"): 1,
-    }
-    for method in paths.methods:
-        actual = {
-            (r["entity"], r["outcome"], r["cause"], r["layer"]): r["pairs"]
-            for r in errors
-            if r["method"] == method
-        }
-        wanted = expected.copy()
-        if method != "rules":
-            del wanted["heparin", "tp", "unexplained", None]
-            wanted["heparin", "fn", "model_missed", "entity"] = 1
-        assert actual == wanted
+    expressions = pq.read_table(paths.expressions).to_pylist()
+    cues = pq.read_table(paths.cues).to_pylist()
+    expected_errors, expected_expressions, expected_cues = error_tables()
+    for actual, expected in (
+        (errors, expected_errors),
+        (expressions, expected_expressions),
+        (cues, expected_cues),
+    ):
+        assert actual == [
+            asdict(row)
+            | {"entity_class": row.entity.entity_class, "entity": row.entity.key}
+            | ({"layer": row.cause.layer} if isinstance(row, ErrorCount) else {})
+            for row in expected
+        ]
     assert Counter({
         outcome: sum(
-            r["pairs"]
-            for r in errors
-            if r["method"] == "rules" and r["outcome"] == outcome
+            row["pairs"]
+            for row in errors
+            if row["method"] == "rules" and row["outcome"] == outcome
         )
         for outcome in ("tp", "fp", "fn")
     }) == {"tp": 4, "fp": 5, "fn": 3}
-    expressions = pq.read_table(paths.expressions).to_pylist()
-    assert {
-        r["expression"]: tuple(
-            r[k] for k in ("pairs", "coded", "sole_pairs", "sole_coded")
-        )
-        for r in expressions
-    } == {
-        "COPD": (3, 1, 3, 1),
-        "diabetes": (1, 1, 1, 1),
-        "heparin": (1, 1, 1, 1),
-        "intubated": (1, 1, 1, 1),
-        "atrial fibrillation": (1, 0, 1, 0),
-        "sepsis": (1, 0, 1, 0),
-        "magnesium citrate": (1, 0, 1, 0),
-    }
-    cues = pq.read_table(paths.cues).to_pylist()
-    assert {
-        (r["entity"], r["status"], r["cue"]): tuple(
-            r[k] for k in ("pairs", "coded", "affirmed_pairs", "affirmed_coded")
-        )
-        for r in cues
-    } == {
-        ("pneumonia", "negated", "no"): (2, 1, 0, 0),
-        ("copd", "uncertain", "possible"): (1, 1, 2, 0),
-        ("atrial_fibrillation", "uncertain", "possible"): (1, 0, 0, 0),
-        ("R07", "hypothetical", "return for"): (1, 0, 0, 0),
-    }
     assert (
         "synthetic-note-"
         not in str(errors + expressions + cues)
