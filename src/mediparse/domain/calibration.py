@@ -3,21 +3,89 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 from math import ceil, exp
-from typing import TYPE_CHECKING, Final
+from statistics import fmean
+from typing import TYPE_CHECKING, Annotated, Final, Protocol
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment
-from mediparse.domain.identity import RowId
+from mediparse.domain.identity import RowId, SubjectId
+from mediparse.domain.seed import Seed
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Mapping, Sequence
 
     from mediparse.domain.diagnosis import Diagnosis
 
 BINS: Final = 15
+
+
+class CalibrationMethod(StrEnum):
+    """Dostupné převody v pořadí pro rozhodnutí při shodě."""
+
+    PLATT = "platt"
+    ISOTONIC = "isotonic"
+
+
+class CalibrationPlan(BaseModel):
+    """Vnitřní dělení pacientů pro výběr převodu."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    parts: Annotated[int, Field(ge=2)]
+    seed: Seed
+
+
+class ProbabilityMap(Protocol):
+    """Naučený převod skóre na pravděpodobnosti."""
+
+    def probabilities(self, scores: Sequence[float]) -> list[float]:
+        """Převede skóre ve vstupním pořadí."""
+
+
+type CalibrationFit = Callable[[Sequence[float], Sequence[bool]], ProbabilityMap]
+
+
+def cross_fitted_brier(
+    scores: Sequence[float],
+    truth: Sequence[bool],
+    subjects: Sequence[SubjectId],
+    parts: Sequence[frozenset[SubjectId]],
+    fit: CalibrationFit,
+) -> float:
+    """Změří chybu všech zpráv s převodem učeným mimo jejich pacienty.
+
+    Returns:
+        Brierovo skóre přes všechny odložené zprávy.
+    """
+    probabilities = [0.0] * len(scores)
+    for part in parts:
+        training = [
+            index for index, subject in enumerate(subjects) if subject not in part
+        ]
+        held = [index for index, subject in enumerate(subjects) if subject in part]
+        scaling = fit(
+            [scores[index] for index in training], [truth[index] for index in training]
+        )
+        for index, probability in zip(
+            held, scaling.probabilities([scores[index] for index in held]), strict=True
+        ):
+            probabilities[index] = probability
+    return brier_score(truth, probabilities)
+
+
+def primary_method(
+    validation_brier: Mapping[CalibrationMethod, Sequence[float]],
+) -> CalibrationMethod:
+    """Vybere nejnižší průměr foldů, při shodě Plattův převod.
+
+    Returns:
+        Společná hlavní metoda kalibrace.
+    """
+    return min(CalibrationMethod, key=lambda method: fmean(validation_brier[method]))
 
 
 @dataclass(frozen=True)
@@ -38,6 +106,14 @@ class PlattScaling:
             return 1 / (1 + exp(-value))
         exponential = exp(value)
         return exponential / (1 + exponential)
+
+    def probabilities(self, scores: Sequence[float]) -> list[float]:
+        """Převede skóre ve vstupním pořadí.
+
+        Returns:
+            Pravděpodobnosti pozitivní třídy.
+        """
+        return [self.probability(score) for score in scores]
 
 
 @dataclass(frozen=True)
