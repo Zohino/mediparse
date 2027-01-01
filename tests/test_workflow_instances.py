@@ -49,9 +49,23 @@ def _experiment_paths(resources: str, results: str, logs: str) -> set[str]:
             for template in row_templates
         }
         | {
+            path
+            for row in ("en-classical", "en-embeddings", "en-networks")
+            for fold in range(5)
+            for path in (
+                f"{resources}/validation-{row}-fold-{fold}.parquet",
+                f"{results}/experiment/{row}/fold-{fold}/validation_manifest.json",
+                f"{logs}/experiment/{row}/fold-{fold}/score_validation.log",
+            )
+        }
+        | {
             f"{results}/experiment/en-classical/feature_importance.parquet",
             f"{results}/experiment/en-classical/feature_importance_manifest.json",
             f"{logs}/experiment/en-classical/feature_importance.log",
+            f"{results}/experiment/calibration.parquet",
+            f"{results}/experiment/calibration_bins.parquet",
+            f"{results}/experiment/calibration_manifest.json",
+            f"{logs}/experiment/calibration_table.log",
             f"{results}/experiment/runs.parquet",
             f"{logs}/experiment/run_table.log",
             f"{results}/experiment/pareto.parquet",
@@ -143,6 +157,8 @@ def test_synthetic_mode_writes_only_its_paths(
         "run_table",
         "pareto_table",
         "quality_table",
+        "score_validation",
+        "calibration_table",
         "feature_importance",
         "error_analysis",
         "normalization_quality",
@@ -235,6 +251,8 @@ def test_mimic_mode_writes_experiment_paths(tmp_path: Path) -> None:
                 "run_table",
                 "pareto_table",
                 "quality_table",
+                "score_validation",
+                "calibration_table",
                 "feature_importance",
                 "error_analysis",
                 "normalization_quality",

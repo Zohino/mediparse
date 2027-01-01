@@ -338,3 +338,21 @@ def held_out_patients(
         Pacienti odložené části.
     """
     return patient_parts(notes, parts, seed, partition)[0]
+
+
+def inner_validation(
+    train: Sequence[InputNote],
+    parts: int,
+    seed: Seed,
+    partition: PatientPartition,
+) -> tuple[tuple[InputNote, ...], tuple[InputNote, ...]]:
+    """Oddělí fit a validaci po pacientech v pořadí vstupu.
+
+    Returns:
+        Fit a validační zprávy bez společných pacientů.
+    """
+    held = held_out_patients(train, parts, seed, partition)
+    return (
+        tuple(note for note in train if note.subject_id not in held),
+        tuple(note for note in train if note.subject_id in held),
+    )

@@ -10,11 +10,13 @@ import pytest
 from mediparse.domain.costs import GpuMeasurement, TrainingCosts
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.measurement import StepBenchmark
+from mediparse.domain.validation_scoring import ValidationManifest
 from mediparse.infrastructure.measurement_files import (
     load_inference_costs,
     load_inference_manifest,
     load_step_benchmark,
     load_training_costs,
+    load_validation_manifest,
 )
 from tests.manifest_support import inference_costs, inference_manifest
 
@@ -71,6 +73,19 @@ def test_invalid_benchmark(tmp_path: Path, text: str) -> None:
         ),
         (load_inference_costs, inference_costs((), ()).model_dump(mode="json")),
         (load_inference_manifest, inference_manifest().model_dump(mode="json")),
+        (
+            load_validation_manifest,
+            ValidationManifest(
+                training_manifest_sha256="a" * 64,
+                model_files_sha256="b" * 64,
+                dataset_sha256="c" * 64,
+                split_sha256="d" * 64,
+                lemmas_sha256=None,
+                scores_sha256="e" * 64,
+                validation_notes=4,
+                environment=inference_manifest().environment,
+            ).model_dump(mode="json"),
+        ),
     ],
 )
 def test_measurement_loader_refuses_extra_field(

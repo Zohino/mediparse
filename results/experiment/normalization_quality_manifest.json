@@ -12,17 +12,17 @@
     "en-classical-novariants": "7b69f7cef1a7eb73c42bb665f0b52aa8a0eb75a0b26b5bac5edb1ee699471450",
     "en-classical": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064"
   },
-  "quality_sha256": "1639f4c2f3ffa7bb40a69dc757bfeb1c041984ff7c4af23801ff75df961fed69",
+  "quality_sha256": "d57330ec43e94bcaf7cb088fff2de1eefa2bb501d46b6570119a873ede598a12",
   "environment": {
     "packages": {
-      "python": "3.13.16",
+      "python": "3.13.18",
       "numpy": "2.5.5",
-      "pyarrow": "26.0.0",
-      "pydantic": "2.14.0",
-      "snakemake": "9.27.0"
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2"
     },
     "source": {
-      "commit": "af0b88c1f0cf7f3d36c7a9e9a59be1b16e257710",
+      "commit": "92896c9e606012050c74f845b09ba19f661f5298",
       "dirty": false
     }
   }

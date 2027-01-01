@@ -41,9 +41,9 @@ test_that("mapa zapíše pět výstupů se všemi vstupy a ručně zvolenými bu
   folds <- read_cost_folds(file.path(dir, "cost_folds.parquet"))
   table <- model_map_table(quality, pareto[is.na(pareto$ablation), ], folds[is.na(folds$ablation), ])
   expect_identical(table[["en-classical"]][match(
-    c("Macro-F1 [95% interval]", "FN na 1 000 zpráv [interval]", "FP na 1 000 zpráv [interval]",
+    c("Macro-F1 [95% interval]", "Micro-F1 [95% interval]", "FN na 1 000 zpráv [interval]", "FP na 1 000 zpráv [interval]",
       "CO₂ (g/mil. zpráv)", "CO₂ tréninku (kg)"), table$Vlastnost)],
-    c("0,879 [0,877; 0,881]", "80,0 [78,0; 82,0]", "69,0 [67,0; 71,0]", "25,0", "0,547"))
+    c("0,879 [0,877; 0,881]", "0,902 [0,900; 0,904]", "80,0 [78,0; 82,0]", "69,0 [67,0; 71,0]", "25,0", "0,547"))
   expect_identical(model_differences_table(quality), data.frame(
     Dvojice = "en-classical-strip − en-classical",
     `Δ macro-F1 [95% interval]` = "+0,015 [+0,013; +0,017]",

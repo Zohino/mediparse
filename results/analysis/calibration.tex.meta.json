@@ -1,0 +1,30 @@
+{
+  "inputs": [
+    {
+      "path": "results/experiment/calibration.parquet",
+      "sha256": "9bfd0cebb71706a692f9a7472dd9e01a7928c0d5f1abec09497ca77a728e87d3"
+    },
+    {
+      "path": "results/experiment/calibration_bins.parquet",
+      "sha256": "433d372bf98496bdece0851b4edd9bd1bf8312a8259cc936f248dbbb69e99faf"
+    },
+    {
+      "path": "results/experiment/calibration_manifest.json",
+      "sha256": "f3685a1fb618b2d579ad6fef02b5e96acbd4034dab7861cd3f6f14141c7147ab"
+    }
+  ],
+  "evaluation_manifests": [
+    {
+      "path": "results/experiment/en-classical/evaluation_manifest.json",
+      "sha256": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064"
+    },
+    {
+      "path": "results/experiment/en-embeddings/evaluation_manifest.json",
+      "sha256": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff"
+    },
+    {
+      "path": "results/experiment/en-networks/evaluation_manifest.json",
+      "sha256": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b"
+    }
+  ]
+}

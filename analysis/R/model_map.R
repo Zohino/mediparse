@@ -44,7 +44,7 @@ pair_keys <- function(data) paste(data$baseline_row_id, data$row_id, sep = "/")
 model_map_table <- function(quality, pareto, folds) {
   main <- quality[is.na(quality$baseline_row_id), ]
   properties <- c(
-    "Macro-F1 [95% interval]", "Macro-F1, rozsah foldů", "FN na 1 000 zpráv [interval]",
+    "Macro-F1 [95% interval]", "Macro-F1, rozsah foldů", "Micro-F1 [95% interval]", "FN na 1 000 zpráv [interval]",
     "FP na 1 000 zpráv [interval]", "Zařízení inference", "Latence p95 (ms)",
     "Latence p95 na CPU (ms)", "Energie (J/zprávu)", "Elektřina (Kč/mil. zpráv)",
     "CO₂ (g/mil. zpráv)", "RAM (GiB)", "VRAM (GiB)", "Trénink (h)",
@@ -60,6 +60,7 @@ model_map_table <- function(quality, pareto, folds) {
     macro <- values[values$metric == "macro_f1", ]
     c(
       quality_interval_text(macro), quality_fold_text(macro),
+      quality_interval_text(values[values$metric == "micro_f1", ]),
       quality_interval_text(values[values$metric == "false_negatives_per_note", ], 1000),
       quality_interval_text(values[values$metric == "false_positives_per_note", ], 1000),
       device, significant_text(p$inference_latency_p95_seconds * 1000),

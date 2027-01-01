@@ -1,0 +1,49 @@
+{
+  "bins": 15,
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
+  "evaluation_manifests": {
+    "en-classical": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064",
+    "en-embeddings": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff",
+    "en-networks": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b"
+  },
+  "validation_manifests": {
+    "en-classical": [
+      "8c36f1665ffc79627a783545dea4bb68b35b7eb77d42358962763826d1d0b19d",
+      "594a118836f991f4345c0af4d8e79264ba0d8a13e324794d671175982513dae2",
+      "24a501a9317c9307b44eb2742740e25bbc56af7aaff9eee55ea20a5a394aa4e1",
+      "4eb91444a2b817b491ee8b7cf3b9c8434fb3cbb62480a141437958e81844b79a",
+      "7f2e5d4f59b958e2ce92041654919e6086df39a7739901b83b2116569e5b6459"
+    ],
+    "en-embeddings": [
+      "ddead851ba50e13c75c6e62da267b4be9365deefa2a440df5cd215f93cfef71e",
+      "71565b0e857c5d02ac6da9bf3b442d242414f7d4ceba32cf9932981cd388fd5e",
+      "bb5d642085a1ad89054b320070adb2d455b7f9820ba6126d660967e99b356c58",
+      "4dc3246a0b13dc650f528d9e9a89572f59bd47e604d53b5cd6aee99aa7a49156",
+      "80ec1924560cb262201ac3c3ad972729ad376f6079317ece73475d5f77e893fd"
+    ],
+    "en-networks": [
+      "524d603b2b7db2f002abbaee8f17c29fbd9ffab996968b2ef8466253566b9833",
+      "7797ee0a8c78a934f23e41eb175185d8b14a5a558452382b47bdb2d1af872c5b",
+      "4ac20484136d69bf8dbcbceb0ce25dd5bde555686e1f7f77a408d7bb73460b5b",
+      "e11b1d88643de7ec40e2bfcce0e3ac0165ea173d6be2ef9087bcaea4bd10d238",
+      "95b4464a23fe565f40f74e6de83e2d9108bac69d4b0943915075a225b27ee893"
+    ]
+  },
+  "calibration_sha256": "9bfd0cebb71706a692f9a7472dd9e01a7928c0d5f1abec09497ca77a728e87d3",
+  "bins_sha256": "433d372bf98496bdece0851b4edd9bd1bf8312a8259cc936f248dbbb69e99faf",
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "numpy": "2.5.5",
+      "scikit-learn": "1.9.1",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2"
+    },
+    "source": {
+      "commit": "92896c9e606012050c74f845b09ba19f661f5298",
+      "dirty": false
+    }
+  }
+}

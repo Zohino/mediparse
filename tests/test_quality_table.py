@@ -20,7 +20,13 @@ from mediparse.domain.evaluation import Prediction
 from mediparse.domain.input_note import InputNote
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.domain.quality import QualityManifest, QualityMetric, QualityRecord
+from mediparse.domain.quality import (
+    PatientOutcome,
+    QualityEstimates,
+    QualityManifest,
+    QualityMetric,
+    QualityRecord,
+)
 from mediparse.domain.run_manifest import EvaluatedFold
 from mediparse.infrastructure.patient_bootstrap import PatientQualityBootstrap
 from mediparse.infrastructure.quality_table import QUALITY_SCHEMA, ParquetQualityTable
@@ -195,7 +201,7 @@ def test_estimates_match_sklearn() -> None:
                 and r.metric is metric
             )
             assert result.estimate == pytest.approx(expected / len(notes))
-    assert len(records) == 27
+    assert len(records) == 30
 
 
 def test_records_and_manifest_preserve_lineage() -> None:
@@ -281,7 +287,8 @@ def assert_diabetes_fold_range(
         ("missing-note", "Počet predikcí bez zprávy v kohortě: 15\\."),
         ("patients", "Řádky mají různé pacienty, foldy nebo počty zpráv"),
         ("note-count", "Řádky mají různé pacienty, foldy nebo počty zpráv"),
-        ("f1", "Bodový odhad F1 neodpovídá ověřeným metrikám"),
+        ("macro-f1", "Bodový odhad macro_f1 neodpovídá ověřeným metrikám"),
+        ("f1", "Bodový odhad f1 neodpovídá ověřeným metrikám"),
     ],
 )
 def test_foreign_inputs_are_refused(corruption: str, message: str) -> None:
@@ -340,6 +347,24 @@ def test_foreign_inputs_are_refused(corruption: str, message: str) -> None:
                 ),
             ),
         )
+    elif corruption == "macro-f1":
+        bootstrap = PatientQualityBootstrap()
+
+        def changed_estimates(
+            rows: Mapping[str, Mapping[int, PatientOutcome]],
+            pairs: Sequence[tuple[str, str]],
+            plan: BootstrapPlan,
+        ) -> QualityEstimates:
+            result = bootstrap.estimates(rows, pairs, plan)
+            changed = tuple(
+                replace(value, estimate=0.123)
+                if value.metric is QualityMetric.MACRO_F1
+                else value
+                for value in result.rows[0]
+            )
+            return replace(result, rows=(changed, *result.rows[1:]))
+
+        step = replace(step, bootstrap=Mock(estimates=changed_estimates))
     else:
         metrics = tuple(
             replace(m, decision=replace(m.decision, f1=0.123))
@@ -384,6 +409,7 @@ QUALITY_FIXTURE_ROWS = tuple(
             (
                 (0.9, 0.89, 0.91, 0.88, 0.92),
                 (0.879, 0.877, 0.881, 0.875, 0.883),
+                (0.902, 0.900, 0.904, 0.898, 0.906),
                 (0.08, 0.078, 0.082, 0.076, 0.084),
                 (0.069, 0.067, 0.071, 0.065, 0.073),
                 (0.149, 0.146, 0.152, 0.143, 0.155),
@@ -395,6 +421,7 @@ QUALITY_FIXTURE_ROWS = tuple(
             (
                 (0.91, 0.9, 0.92, 0.89, 0.93),
                 (0.894, 0.892, 0.896, 0.889, 0.899),
+                (0.914, 0.912, 0.916, 0.910, 0.918),
                 (0.07, 0.068, 0.072, 0.066, 0.074),
                 (0.0606, 0.0586, 0.0626, 0.0566, 0.0646),
                 (0.1306, 0.1276, 0.1336, 0.1246, 0.1366),
@@ -406,6 +433,7 @@ QUALITY_FIXTURE_ROWS = tuple(
             (
                 (0.01, 0.008, 0.012, 0.007, 0.013),
                 (0.015, 0.013, 0.017, 0.012, 0.018),
+                (0.012, 0.010, 0.014, 0.009, 0.015),
                 (-0.01, -0.012, -0.008, -0.013, -0.007),
                 (-0.0084, -0.0104, -0.0064, -0.0114, -0.0054),
                 (-0.0184, -0.0214, -0.0154, -0.0224, -0.0144),
@@ -415,9 +443,10 @@ QUALITY_FIXTURE_ROWS = tuple(
     for metric, diagnosis, (point, low, high, fold_min, fold_max) in (
         *((QualityMetric.F1, diagnosis, values[0]) for diagnosis in Diagnosis),
         (QualityMetric.MACRO_F1, None, values[1]),
-        (QualityMetric.FALSE_NEGATIVES, None, values[2]),
-        (QualityMetric.FALSE_POSITIVES, None, values[3]),
-        (QualityMetric.MISMATCHES, None, values[4]),
+        (QualityMetric.MICRO_F1, None, values[2]),
+        (QualityMetric.FALSE_NEGATIVES, None, values[3]),
+        (QualityMetric.FALSE_POSITIVES, None, values[4]),
+        (QualityMetric.MISMATCHES, None, values[5]),
     )
 )
 

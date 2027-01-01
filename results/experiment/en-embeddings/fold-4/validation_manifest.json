@@ -1,0 +1,28 @@
+{
+  "training_manifest_sha256": "e22eeb59670dedddbeac758411284b472168911b6c01b24adee349de6abb76b0",
+  "model_files_sha256": "872154537bdc2fc452b5a10b1219951bc47e42874b0d66dab8e5abf3055123e2",
+  "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
+  "lemmas_sha256": null,
+  "scores_sha256": "5a19f8b01af94f23bef4252e92a2414ab6569cd23d3d47f572bcd1c14c0e3ed0",
+  "validation_notes": 22108,
+  "environment": {
+    "packages": {
+      "python": "3.13.18",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "threadpoolctl": "3.8.0",
+      "skops": "0.16.0",
+      "safetensors": "0.8.0",
+      "pyarrow": "26.0.1",
+      "pydantic": "2.14.3",
+      "snakemake": "9.27.2",
+      "gensim": "4.4.0"
+    },
+    "source": {
+      "commit": "92896c9e606012050c74f845b09ba19f661f5298",
+      "dirty": false
+    }
+  }
+}

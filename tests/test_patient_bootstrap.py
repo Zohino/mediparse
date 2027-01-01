@@ -98,6 +98,7 @@ def test_quality_estimates_match_enumeration(confidence: float) -> None:
         (
             (2 / 3, 0, 1),
             (14 / 15, 4 / 5, 1),
+            (10 / 11, 4 / 5, 1),
             (1 / 6, 0, 1 / 4),
             (1 / 6, 0, 1 / 4),
             (1 / 3, 0, 1 / 2),
@@ -105,6 +106,7 @@ def test_quality_estimates_match_enumeration(confidence: float) -> None:
         (
             (6 / 7, 2 / 3, 1),
             (34 / 35, 14 / 15, 1),
+            (22 / 23, 10 / 11, 1),
             (1 / 6, 0, 1 / 4),
             (0, 0, 0),
             (1 / 6, 0, 1 / 4),
@@ -112,6 +114,7 @@ def test_quality_estimates_match_enumeration(confidence: float) -> None:
         (
             (4 / 21, 0, 2 / 3),
             (4 / 105, 0, 2 / 15),
+            (12 / 253, 0, 6 / 55),
             (0, 0, 0),
             (-1 / 6, -1 / 4, 0),
             (-1 / 6, -1 / 4, 0),

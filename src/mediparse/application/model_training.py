@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from mediparse.application.ports.experiment import ScoringModel
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.evaluation import Prediction, classify_scores
-from mediparse.domain.split import ensure_patients_per_class, held_out_patients
+from mediparse.domain.split import ensure_patients_per_class, inner_validation
 from mediparse.domain.training import TrainingReport
 from mediparse.domain.tuning import diagnosis_max_f1
 
@@ -60,14 +60,12 @@ class ModelTraining[M: ScoringModel]:
         shared = self.split.read()
         holdout = shared.split.holdout(notes, config.fold)
         _checked_labels(holdout.train + holdout.test, shared.config.folds)
-        held = held_out_patients(
+        fit, validation = inner_validation(
             holdout.train,
             config.validation_parts,
             config.seed,
             self.partitioner.partition,
         )
-        fit = tuple(note for note in holdout.train if note.subject_id not in held)
-        validation = tuple(note for note in holdout.train if note.subject_id in held)
         fit_labels, validation_labels = (
             _checked_labels(fit, 1),
             _checked_labels(validation, 1),
