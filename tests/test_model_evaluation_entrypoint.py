@@ -11,14 +11,16 @@ import pyarrow.parquet as pq
 import pytest
 
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.run_manifest import EvaluationManifest
-from mediparse.entrypoints import model_evaluation, model_training
+from mediparse.entrypoints import model_evaluation, model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.json_file import write_model
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.split_table import ParquetSplitTable
+from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 from tests.manifest_support import training_manifest
 from tests.model_support import (
     diagnosis_notes,
@@ -27,6 +29,7 @@ from tests.model_support import (
     write_split,
 )
 from tests.support import (
+    REPOSITORY_MEASUREMENT_PROTOCOL,
     REVISION,
     fixed_revision,
     logged,
@@ -396,3 +399,99 @@ def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
         )
         is ExitCode.OK
     )
+
+
+def test_czech_row_is_evaluated_and_inferred(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Česká evaluace a inference zachovají kohortu a odmítnou anglickou náhradu."""
+    paths = training_inputs(
+        tmp_path, diagnosis_notes(separable_notes(48)), language=Language.CS
+    )
+    predictions, manifests = [], []
+    for fold in range(2):
+        current = replace(
+            paths,
+            model=tmp_path / f"model-{fold}",
+            predictions=tmp_path / f"pred-{fold}.parquet",
+            manifest=tmp_path / f"train-{fold}.json",
+        )
+        assert (
+            model_training.run(
+                paths=current,
+                row_id="row",
+                fold=fold,
+                environ={},
+                revision=fixed_revision,
+                cuda_visible_devices="",
+                cuda_device_order=None,
+            )
+            is ExitCode.OK
+        )
+        predictions.append(current.predictions)
+        manifests.append(current.manifest)
+    evaluation = model_evaluation.EvaluationPaths(
+        predictions=tuple(predictions),
+        cohort=paths.corpus.cohort,
+        split=paths.corpus.split,
+        metrics=tmp_path / "metrics.parquet",
+        training_manifests=tuple(manifests),
+        manifest=tmp_path / "evaluation.json",
+    )
+    assert (
+        model_evaluation.run(paths=evaluation, environ={}, revision=fixed_revision)
+        is ExitCode.OK
+    )
+    assert (
+        EvaluationManifest.model_validate_json(
+            evaluation.manifest.read_bytes()
+        ).dataset_sha256
+        == hashlib.sha256(paths.corpus.cohort.read_bytes()).hexdigest()
+    )
+    inference = model_inference.InferencePaths(
+        cohort=paths.corpus.cohort,
+        lemmas=paths.corpus.lemmas,
+        training_manifest=manifests[0],
+        protocol=REPOSITORY_MEASUREMENT_PROTOCOL,
+        manifest=tmp_path / "inference_manifest.json",
+        lexicon=paths.corpus.lexicon,
+        model=tmp_path / "model-0",
+        predictions=predictions[0],
+        inference=tmp_path / "inference.parquet",
+        costs=tmp_path / "inference_costs.json",
+    )
+
+    def infer(inputs: model_inference.InferencePaths) -> ExitCode:
+        return model_inference.run(
+            revision=fixed_revision,
+            threads=2,
+            device="cpu",
+            paths=inputs,
+            package_energy=WindowsPackageEnergy(powershell=tmp_path / "missing"),
+            environ={},
+            cuda_visible_devices="",
+            cuda_device_order=None,
+        )
+
+    assert infer(inference) is ExitCode.OK
+    assert (
+        ParquetPredictionTable(inference.inference).read()
+        == ParquetPredictionTable(predictions[0]).read()
+    )
+    english = tmp_path / "en.parquet"
+    ParquetNoteTable(english).write(
+        replace(note, language=Language.EN)
+        for note in ParquetNoteTable(paths.corpus.cohort).read()
+    )
+    assert (
+        model_evaluation.run(
+            paths=replace(evaluation, cohort=english),
+            environ={},
+            revision=fixed_revision,
+        )
+        is ExitCode.REFUSED
+    )
+    assert "dataset_sha256" in caplog.text
+    caplog.clear()
+    assert infer(replace(inference, cohort=english)) is ExitCode.REFUSED
+    assert "dataset_sha256" in caplog.text

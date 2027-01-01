@@ -113,9 +113,19 @@ class ModelTrainingRun[C: ScoringModel]:
         )
         ensure_refinement_lineage(
             refinement.value,
+            language=row.language,
             stage_config_sha256=stage.sha256,
             tuning_trials=matrix.value.tuning_trials,
-            data=(corpus.dataset_sha256, corpus.split.read().split.sha256())
+            data={
+                "dataset_sha256": corpus.dataset_sha256,
+                "split_sha256": corpus.split.read().split.sha256(),
+                # Ablace lemmatizace používá jiný vstup než hlavní řádek doladění.
+                **(
+                    {"lemmas_sha256": corpus.lemmas_sha256}
+                    if row.ablation is None
+                    else {}
+                ),
+            }
             if settings.value.refinement_data == "same"
             else None,
         )

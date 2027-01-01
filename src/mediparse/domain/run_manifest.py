@@ -406,9 +406,10 @@ class StageRefinementManifest(BaseModel):
 def ensure_refinement_lineage(
     manifest: StageRefinementManifest,
     *,
+    language: Language,
     stage_config_sha256: str,
     tuning_trials: int,
-    data: tuple[str, str] | None,
+    data: Mapping[str, str | None] | None,
 ) -> None:
     """Ověří původ parametrů před tréninkem evaluačního foldu.
 
@@ -416,12 +417,13 @@ def ensure_refinement_lineage(
         InvalidInputError: Manifest má jiný původ; hláška jmenuje všechna rozdílná pole.
     """
     expected = {
+        "language": language,
         "stage_config_sha256": stage_config_sha256,
         "tuning_trials": tuning_trials,
         "diagnostic_strip": None,
     }
     if data is not None:
-        expected.update(dataset_sha256=data[0], split_sha256=data[1])
+        expected.update(data)
     ensure_lineage(manifest, expected, subject="Manifest doladění neodpovídá tréninku")
 
 

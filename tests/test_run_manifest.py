@@ -16,6 +16,7 @@ from mediparse.domain.environment import (
     SourceRevision,
 )
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.run_manifest import (
@@ -574,9 +575,10 @@ def test_refinement_lineage_rejects_mismatch(changes: dict) -> None:
     with pytest.raises(InvalidInputError) as error:
         ensure_refinement_lineage(
             manifest,
+            language=Language.EN,
             stage_config_sha256="b" * 64,
             tuning_trials=20,
-            data=("a" * 64, "c" * 64),
+            data={"dataset_sha256": "a" * 64, "split_sha256": "c" * 64},
         )
     assert all(field in str(error.value) for field in changes)
 
@@ -588,12 +590,14 @@ def test_refinement_lineage_accepts_matching_and_foreign_data() -> None:
     )
     ensure_refinement_lineage(
         manifest,
+        language=Language.EN,
         stage_config_sha256="b" * 64,
         tuning_trials=20,
-        data=("a" * 64, "c" * 64),
+        data={"dataset_sha256": "a" * 64, "split_sha256": "c" * 64},
     )
     ensure_refinement_lineage(
         manifest.model_copy(update={"dataset_sha256": "c" * 64}),
+        language=Language.EN,
         stage_config_sha256="b" * 64,
         tuning_trials=20,
         data=None,

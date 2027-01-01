@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from threading import Event
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 from unittest.mock import Mock
 
 import pynvml
@@ -53,6 +53,7 @@ from mediparse.infrastructure.split_table import ParquetSplitTable
 from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 from mediparse.synthetic.domain.synthetic_mimic import input_notes
+from tests.corpus_support import write_lemma_manifest
 from tests.model_support import (
     ACRONYM_VOCABULARY,
     BEST_PARAMS,
@@ -1108,3 +1109,87 @@ def test_training_costs_carry_written_manifest_digest(tmp_path: Path) -> None:
         costs.training_manifest_sha256
         == hashlib.sha256(paths.manifest.read_bytes()).hexdigest()
     )
+
+
+@pytest.mark.parametrize("stale_lemmas", [False, True])
+def test_czech_and_english_rows_share_split(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, *, stale_lemmas: bool
+) -> None:
+    """Karanténa nemění split, český model čte lemmata správného překladu."""
+    en_root, cs_root = tmp_path / "en", tmp_path / "cs"
+    en_root.mkdir()
+    cs_root.mkdir()
+    en = training_inputs(en_root)
+    original = ParquetNoteTable(en.corpus.cohort).read()
+    cs = training_inputs(cs_root, original[:-1], language=Language.CS)
+    cs = replace(cs, corpus=replace(cs.corpus, split=en.corpus.split))
+    ParquetNoteTable(cs.corpus.cohort).write(
+        replace(note, language=Language.CS, text="zpráva") for note in original[:-1]
+    )
+    ParquetNoteTable(cs.corpus.lemmas).write(
+        replace(
+            note,
+            language=Language.CS,
+            text="positivelemma"
+            if note.has_label(Diagnosis.DIABETES)
+            else "negativelemma",
+        )
+        for note in original[:-1]
+    )
+    write_lemma_manifest(
+        cs_root / "lemmatization.json",
+        en.corpus.cohort if stale_lemmas else cs.corpus.cohort,
+        cs.corpus.lemmas,
+        Language.CS,
+    )
+    if stale_lemmas:
+        assert _run(cs) is ExitCode.REFUSED
+        assert "source_sha256" in caplog.text
+        return
+    assert _run(en) is ExitCode.OK
+    assert _run(cs) is ExitCode.OK
+    english, czech = _manifest(en), _manifest(cs)
+    assert english.split_sha256 == czech.split_sha256
+    assert english.dataset_sha256 != czech.dataset_sha256
+    assert czech.language is Language.CS
+    assert czech.text_normalization is None
+    assert (
+        czech.lemmas_sha256 == hashlib.sha256(cs.corpus.lemmas.read_bytes()).hexdigest()
+    )
+    classified = (
+        BranchModelDirectory(cs.model)
+        .load()
+        .classify(["positivelemma", "negativelemma"])
+    )
+    assert [row[Diagnosis.DIABETES].predicted for row in classified] == [True, False]
+
+
+@pytest.mark.parametrize("refinement_data", ["foreign", "same"])
+def test_training_refuses_refinement_of_other_language(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    refinement_data: Literal["same", "foreign"],
+) -> None:
+    """Jazyk se hlídá i při syntetickém tréninku s cizím korpusem doladění."""
+    paths = training_inputs(
+        tmp_path, language=Language.CS, refinement_data=refinement_data
+    )
+    body = json.loads(paths.refinement.read_bytes())
+    body["language"] = "en"
+    paths.refinement.write_text(json.dumps(body), encoding="utf-8")
+    assert _run(paths) is ExitCode.REFUSED
+    assert "language" in caplog.text
+    assert _existing(paths) == []
+
+
+def test_czech_training_refuses_other_lemmas(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Doladění stejného korpusu musí znát i právě používaná lemmata."""
+    paths = training_inputs(tmp_path, language=Language.CS, refinement_data="same")
+    body = json.loads(paths.refinement.read_bytes())
+    body["lemmas_sha256"] = "f" * 64
+    paths.refinement.write_text(json.dumps(body), encoding="utf-8")
+    assert _run(paths) is ExitCode.REFUSED
+    assert "lemmas_sha256" in caplog.text
+    assert _existing(paths) == []
