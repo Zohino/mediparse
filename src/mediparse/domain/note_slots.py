@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict
 from mediparse.domain.assertion import (
     AssertionClassifier,
     AssertionStatus,
+    Assessment,
     ensure_family_sections,
 )
 from mediparse.domain.digest import Sha256
@@ -22,7 +23,7 @@ from mediparse.domain.note_sections import section_at, section_spans
 
 if TYPE_CHECKING:
     from collections import Counter
-    from collections.abc import Sequence
+    from collections.abc import Iterator, Sequence
 
     from mediparse.domain.assertion import AssertionRules
     from mediparse.domain.extraction_scope import EntitySelection, ExtractionCategories
@@ -42,6 +43,19 @@ class NoteSlot(NamedTuple):
     entity: Entity
     status: AssertionStatus
     selected: bool
+
+
+class MentionEvidence(NamedTuple):
+    """Slovníkový doklad včetně vyřazeného stavu bez textu zprávy."""
+
+    note_id: str
+    category: str
+    entity: Entity
+    status: AssertionStatus
+    cue: str | None
+    expression: str
+    mentions: int
+    start: int
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -103,22 +117,16 @@ class SlotRules:
         Returns:
             Jedinečné entity seřazené podle kategorie, třídy a klíče.
         """
-        sections = section_spans(note_id, text, self.lexicon)
-        statuses = self._classifier.statuses(text, terms, sections)
         selected = set(mentions)
         slots: dict[tuple[str, Entity], AssertionStatus] = {}
-        for mention, status in zip(terms, statuses, strict=True):
+        for mention, assessment, category, entity in self._assessed(
+            note_id, text, terms
+        ):
+            status = assessment.status
             if mention not in selected or status not in COUNTED_STATUSES:
                 continue
-            section = section_at(sections, mention.start)
-            for entity in self.gazetteer.entities_of(text[mention.start : mention.end]):
-                key = (
-                    self.categories.category_of(entity.entity_class, section),
-                    entity,
-                )
-                slots[key] = min(
-                    status, slots.get(key, status), key=COUNTED_STATUSES.index
-                )
+            key = (category, entity)
+            slots[key] = min(status, slots.get(key, status), key=COUNTED_STATUSES.index)
         return tuple(
             NoteSlot(
                 note_id,
@@ -129,6 +137,50 @@ class SlotRules:
             )
             for (category, entity), status in sorted(slots.items())
         )
+
+    def evidence(
+        self, note_id: str, text: str, terms: Sequence[MentionSpan]
+    ) -> tuple[MentionEvidence, ...]:
+        """Sloučí doklady podle kategorie, entity, stavu, signálu a výrazu.
+
+        Returns:
+            Doklady s počtem výskytů a první pozicí.
+        """
+        rows: dict[
+            tuple[str, Entity, AssertionStatus, str | None, str], MentionEvidence
+        ] = {}
+        for mention, assessment, category, entity in self._assessed(
+            note_id, text, terms
+        ):
+            expression = self.gazetteer.term_of(text[mention.start : mention.end])
+            key = (category, entity, assessment.status, assessment.cue, expression)
+            previous = rows.get(key)
+            rows[key] = MentionEvidence(
+                note_id,
+                category,
+                entity,
+                assessment.status,
+                assessment.cue,
+                expression,
+                previous.mentions + 1 if previous else 1,
+                min(previous.start, mention.start) if previous else mention.start,
+            )
+        return tuple(rows.values())
+
+    def _assessed(
+        self, note_id: str, text: str, terms: Sequence[MentionSpan]
+    ) -> Iterator[tuple[MentionSpan, Assessment, str, Entity]]:
+        sections = section_spans(note_id, text, self.lexicon)
+        assessments = self._classifier.assessments(text, terms, sections)
+        for mention, assessment in zip(terms, assessments, strict=True):
+            section = section_at(sections, mention.start)
+            for entity in self.gazetteer.entities_of(text[mention.start : mention.end]):
+                yield (
+                    mention,
+                    assessment,
+                    self.categories.category_of(entity.entity_class, section),
+                    entity,
+                )
 
 
 class LinkCounts(BaseModel):
