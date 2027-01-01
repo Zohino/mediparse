@@ -9,6 +9,7 @@ import os
 import shutil
 from contextlib import contextmanager
 from dataclasses import replace
+from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Final, Literal
@@ -83,7 +84,6 @@ from tests.training_support import training_inputs
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
-    from pathlib import Path
 
     from mediparse.domain.environment import Hardware, SourceRevision
     from mediparse.domain.stage_tuning import StageTuningConfig
@@ -1213,3 +1213,35 @@ def test_training_refuses_notes_of_other_language(
     assert _run(paths) is ExitCode.REFUSED
     assert "požadovaný jazyk korpusu je en" in caplog.text
     assert _existing(paths) == []
+
+
+@pytest.mark.parametrize("provenance", [False, True])
+def test_training_paths_preserve_czech_provenance(*, provenance: bool) -> None:
+    """Volitelné manifesty pravidla se předají korpusu a bez klíčů zůstanou None."""
+    inputs = {
+        name: f"D/{name}"
+        for name in (
+            "cohort",
+            "lemmas",
+            "candidates",
+            "lexicon",
+            "split",
+            "settings",
+            "refinement",
+            "stage",
+        )
+    }
+    if provenance:
+        inputs.update(
+            translation="R/translation.json", lemmatization="R/lemmatization.json"
+        )
+    outputs = {
+        name: f"O/{name}" for name in ("model", "predictions", "manifest", "costs")
+    }
+    paths = TrainingPaths.of(inputs, outputs, {"matrix": "config/matrix.json"})
+    assert paths.corpus.translation == (
+        Path("R/translation.json") if provenance else None
+    )
+    assert paths.corpus.lemmatization == (
+        Path("R/lemmatization.json") if provenance else None
+    )
