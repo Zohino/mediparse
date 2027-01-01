@@ -197,16 +197,27 @@ def _calibrated_diagnosis(
 ) -> tuple[FoldSpread, FoldSpread, tuple[ReliabilityBin, ...]]:
     brier, ece, bins = [], [], []
     for test, validation in zip(tests, validations, strict=True):
-        selected = [p for p in validation if p.diagnosis is diagnosis]
-        scaling = calibrator.fit(
-            [p.score for p in selected],
-            [diagnosis in labels[p.note_id] for p in selected],
+        validation_scores, validation_truth = _scores_and_truth(
+            validation, diagnosis, labels
         )
-        selected = [p for p in test if p.diagnosis is diagnosis]
-        truth = [diagnosis in labels[p.note_id] for p in selected]
-        probabilities = [scaling.probability(p.score) for p in selected]
+        scaling = calibrator.fit(validation_scores, validation_truth)
+        test_scores, truth = _scores_and_truth(test, diagnosis, labels)
+        probabilities = [scaling.probability(score) for score in test_scores]
         fold_bins = reliability_bins(truth, probabilities)
         bins.append(fold_bins)
         brier.append(brier_score(truth, probabilities))
         ece.append(expected_calibration_error(fold_bins))
     return fold_spread(brier), fold_spread(ece), merged_bins(bins)
+
+
+def _scores_and_truth(
+    predictions: Sequence[Prediction],
+    diagnosis: Diagnosis,
+    labels: Mapping[str, frozenset[Diagnosis]],
+) -> tuple[list[float], list[bool]]:
+    selected = [
+        prediction for prediction in predictions if prediction.diagnosis is diagnosis
+    ]
+    return [prediction.score for prediction in selected], [
+        diagnosis in labels[prediction.note_id] for prediction in selected
+    ]
