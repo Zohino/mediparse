@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import compress
 from math import ceil, exp
 from statistics import fmean
 from typing import TYPE_CHECKING, Annotated, Final, Protocol
@@ -61,20 +62,14 @@ def cross_fitted_brier(
     Returns:
         Brierovo skóre přes všechny odložené zprávy.
     """
-    probabilities = [0.0] * len(scores)
+    actual, probabilities = [], []
     for part in parts:
-        training = [
-            index for index, subject in enumerate(subjects) if subject not in part
-        ]
-        held = [index for index, subject in enumerate(subjects) if subject in part]
-        scaling = fit(
-            [scores[index] for index in training], [truth[index] for index in training]
-        )
-        for index, probability in zip(
-            held, scaling.probabilities([scores[index] for index in held]), strict=True
-        ):
-            probabilities[index] = probability
-    return brier_score(truth, probabilities)
+        held = [subject in part for subject in subjects]
+        training = [not flag for flag in held]
+        scaling = fit(list(compress(scores, training)), list(compress(truth, training)))
+        actual.extend(compress(truth, held))
+        probabilities.extend(scaling.probabilities(list(compress(scores, held))))
+    return brier_score(actual, probabilities)
 
 
 def primary_method(
