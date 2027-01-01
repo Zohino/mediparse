@@ -58,6 +58,10 @@ COST_FOLDS_FIXTURE <- "../../../tests/fixtures/contracts/cost_folds.parquet"
 
 measurement_chain <- function(dir, name, fixture) {
   runs_chain(dir)
+  remap_run_fixture(dir, name, fixture)
+}
+
+remap_run_fixture <- function(dir, name, fixture) {
   runs <- chain_runs(dir)
   rows <- unique(runs$row_id)
   cases <- vapply(seq_along(rows), function(k) {
@@ -224,5 +228,31 @@ classification_errors_chain <- function(dir) {
     jsonlite::write_json(list(quality_sha256 = coreutils_sha256(file.path(dir, paste0(name, ".parquet")))),
                          file.path(dir, paste0(name, "_manifest.json")), auto_unbox = TRUE)
   }
+  invisible(dir)
+}
+
+
+CALIBRATION_FIXTURE <- "../../../tests/fixtures/contracts/calibration.parquet"
+CALIBRATION_BINS_FIXTURE <- "../../../tests/fixtures/contracts/calibration_bins.parquet"
+
+calibration_chain <- function(dir) {
+  runs_chain(dir)
+  remap_run_fixture(dir, "calibration", CALIBRATION_FIXTURE)
+  remap_run_fixture(dir, "calibration_bins", CALIBRATION_BINS_FIXTURE)
+  evaluation <- jsonlite::fromJSON(EVALUATION_MANIFEST_FIXTURE, simplifyVector = FALSE)
+  runs <- chain_runs(dir)
+  rows <- unique(runs$row_id)
+  manifests <- lapply(rows, function(row) coreutils_sha256(file.path(dir, row, "evaluation_manifest.json")))
+  names(manifests) <- rows
+  manifest <- list(
+    bins = 15L, dataset_sha256 = evaluation$dataset_sha256, split_sha256 = evaluation$split_sha256,
+    evaluation_manifests = manifests,
+    validation_manifests = stats::setNames(lapply(rows, function(row) rep(coreutils_sha256(
+      file.path(dir, row, "fold-0", "run_manifest.json")), 2)), rows),
+    calibration_sha256 = coreutils_sha256(file.path(dir, "calibration.parquet")),
+    bins_sha256 = coreutils_sha256(file.path(dir, "calibration_bins.parquet")),
+    environment = evaluation$environment
+  )
+  jsonlite::write_json(manifest, file.path(dir, "calibration_manifest.json"), auto_unbox = TRUE)
   invisible(dir)
 }
