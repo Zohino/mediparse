@@ -155,15 +155,22 @@ class SlotRules:
             expression = self.gazetteer.term_of(text[mention.start : mention.end])
             key = (category, entity, assessment.status, assessment.cue, expression)
             previous = rows.get(key)
-            rows[key] = MentionEvidence(
-                note_id,
-                category,
-                entity,
-                assessment.status,
-                assessment.cue,
-                expression,
-                previous.mentions + 1 if previous else 1,
-                min(previous.start, mention.start) if previous else mention.start,
+            rows[key] = (
+                previous._replace(
+                    mentions=previous.mentions + 1,
+                    start=min(previous.start, mention.start),
+                )
+                if previous
+                else MentionEvidence(
+                    note_id,
+                    category,
+                    entity,
+                    assessment.status,
+                    assessment.cue,
+                    expression,
+                    1,
+                    mention.start,
+                )
             )
         return tuple(rows.values())
 
@@ -174,7 +181,10 @@ class SlotRules:
         assessments = self._classifier.assessments(text, terms, sections)
         for mention, assessment in zip(terms, assessments, strict=True):
             section = section_at(sections, mention.start)
-            for entity in self.gazetteer.entities_of(text[mention.start : mention.end]):
+            # Stabilní pořadí sdílených výrazů zachová reprodukovatelný otisk dokladů.
+            for entity in sorted(
+                self.gazetteer.entities_of(text[mention.start : mention.end])
+            ):
                 yield (
                     mention,
                     assessment,

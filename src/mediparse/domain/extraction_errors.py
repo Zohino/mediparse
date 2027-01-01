@@ -182,7 +182,6 @@ def error_counts(
     return [
         ErrorCount(method, category, entity, entity in selected, outcome, cause, count)
         for (method, category, entity, outcome, cause), count in sorted(counts.items())
-        if count
     ]
 
 

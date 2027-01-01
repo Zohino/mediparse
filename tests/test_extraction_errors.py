@@ -9,8 +9,9 @@ import pytest
 
 from mediparse.domain.assertion import AssertionStatus
 from mediparse.domain.extraction_entity import Entity
-from mediparse.domain.extraction_errors import PairEvidence, cause_of
+from mediparse.domain.extraction_errors import PairEvidence, cause_of, error_counts
 from mediparse.domain.extraction_scope import EntityClass
+from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure.extraction_errors_table import (
     CUES_SCHEMA,
     ERRORS_SCHEMA,
@@ -79,3 +80,62 @@ def test_contract_fixtures_match_writers(tmp_path: Path) -> None:
             == (Path(__file__).parent / "fixtures/contracts" / path.name).read_bytes()
         )
         assert pq.read_schema(path) == schema
+
+
+def test_error_counts_add_pairs_and_skip_only_missing_method() -> None:
+    """Dvě skupiny dávají pravidlům pět FP a poslední cestě dvě FP."""
+    entity = Entity(EntityClass.DIAGNOSES, "copd")
+    pairs = [
+        PairEvidence(
+            "diagnoses",
+            entity,
+            methods,
+            methods,
+            coded=False,
+            strongest=AssertionStatus.AFFIRMED,
+            here=AssertionStatus.AFFIRMED,
+            counted_elsewhere=False,
+            negated=False,
+            pairs=count,
+        )
+        for methods, count in (
+            (frozenset({"rules", "clinical-mobilebert"}), 2),
+            (frozenset({"rules"}), 3),
+        )
+    ]
+    rows = error_counts(
+        pairs, ("rules", "stanza-i2b2", "clinical-mobilebert"), {entity}
+    )
+    assert [(row.method, row.outcome, row.cause, row.pairs) for row in rows] == [
+        ("clinical-mobilebert", "fp", "unexplained", 2),
+        ("rules", "fp", "unexplained", 5),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("here", "found"),
+    [
+        ("uncertain", frozenset()),
+        ("affirmed", frozenset({"rules"})),
+        (None, frozenset({"stanza-i2b2"})),
+    ],
+)
+def test_error_counts_refuse_each_inconsistent_evidence(
+    here: str | None, found: frozenset[str]
+) -> None:
+    """Každá samostatně porušená pojistka zastaví rozbor."""
+    entity = Entity(EntityClass.DIAGNOSES, "copd")
+    pair = PairEvidence(
+        "diagnoses",
+        entity,
+        found,
+        frozenset(),
+        coded=True,
+        strongest=AssertionStatus(here) if here else None,
+        here=AssertionStatus(here) if here else None,
+        counted_elsewhere=False,
+        negated=False,
+        pairs=1,
+    )
+    with pytest.raises(InvalidInputError, match="Zmínky neodpovídají nálezům pravidel"):
+        error_counts([pair], ("rules", "stanza-i2b2"), {entity})

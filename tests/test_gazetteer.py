@@ -190,3 +190,10 @@ def test_single_term_entities(kind: str, term: str) -> None:
     gazetteer = Gazetteer(**maps)
     assert gazetteer.entities == {entity}
     assert gazetteer.entities_of(term) == {entity}
+
+
+def test_unknown_term_is_refused_without_private_value(gazetteer: Gazetteer) -> None:
+    """Odmítnutí neznámého výrazu neprozradí jeho text."""
+    with pytest.raises(InvalidInputError) as error:
+        gazetteer.term_of("synthetic private phrase")
+    assert "synthetic private phrase" not in str(error.value)

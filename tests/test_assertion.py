@@ -285,6 +285,8 @@ def test_family_section(
     ("text", "status", "cue"),
     [
         ("No pneumonia.", "negated", "no"),
+        ("Pneumonia unlikely.", "negated", "unlikely"),
+        ("Possible COPD, not confirmed.", "uncertain", "possible"),
         ("Possible COPD.", "uncertain", "possible"),
         ("Return for chest pain.", "hypothetical", "return for"),
         ("Father had sepsis.", "family_history", "father"),
