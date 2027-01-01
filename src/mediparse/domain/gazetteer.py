@@ -74,6 +74,23 @@ class Gazetteer:
             canonical_spelling(mention), frozenset()
         ) | self.acronyms.get(mention, frozenset())
 
+    def term_of(self, mention: str) -> str:
+        """Vrátí pouze známý slovníkový výraz ve sjednoceném pravopisu.
+
+        Returns:
+            Kanonická fráze nebo přesná zkratka.
+
+        Raises:
+            InvalidInputError: Výraz není ve slovníku.
+        """
+        phrase = canonical_spelling(mention)
+        if phrase in self._canonical_phrases:
+            return phrase
+        if mention in self.acronyms:
+            return mention
+        msg = "Výraz není ve slovníku."
+        raise InvalidInputError(msg)
+
     @property
     def entities(self) -> frozenset[Entity]:
         """Vrátí všechny entity slovníku.

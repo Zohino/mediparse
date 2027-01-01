@@ -159,6 +159,38 @@ rule evaluate_extraction:
         "../scripts/evaluate_extraction.py"
 
 
+rule analyze_extraction_errors:
+    input:
+        cohort="<resources>/cohort.parquet",
+        terms="config/extraction_terms.json",
+        candidates="config/diagnosis_candidates.json",
+        lexicon="config/section_headers.json",
+        categories="config/extraction_categories.json",
+        selection="config/extraction_entities.json",
+        assertion="config/assertion_rules.json",
+        slots=expand(
+            "<resources>/entity-extraction-{method}.parquet", method=EVALUATION_METHODS
+        ),
+        slots_manifests=expand(
+            "<results>/entity_extraction/{method}.json", method=EVALUATION_METHODS
+        ),
+        reference="<resources>/extraction-reference.parquet",
+        reference_manifest="<results>/extraction_reference/manifest.json",
+    output:
+        evidence="<resources>/extraction-evidence.parquet",
+        errors="<results>/extraction_errors/errors.parquet",
+        expressions="<results>/extraction_errors/expressions.parquet",
+        cues="<results>/extraction_errors/cues.parquet",
+        manifest="<results>/extraction_errors/manifest.json",
+    log:
+        "<logs>/extraction_errors/analyze_extraction_errors.log",
+    params:
+        methods=EVALUATION_METHODS,
+        code=code_fingerprint("workflow/scripts/analyze_extraction_errors.py"),
+    script:
+        "../scripts/analyze_extraction_errors.py"
+
+
 EXTRACTION_COST_RUNS = ["rules-cpu"] + (
     [f"{model}-{device}" for model in NER_MODELS for device in ("cuda", "cpu")]
     if MODE == "mimic"

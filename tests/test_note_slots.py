@@ -112,3 +112,51 @@ def test_body_end_is_outside_section() -> None:
     """Konec těla je vyloučený z polootevřeného intervalu."""
     span = section_spans("synthetic-note-a", "Allergies:aspirin", REPOSITORY_LEXICON)[0]
     assert not span.contains(span.body_end)
+
+
+def test_evidence_of_note(gazetteer: Gazetteer) -> None:
+    """Doklady uchovají všechny tři stavy COPD i jiné kategorie aspirinu."""
+    terms = GazetteerSearch(gazetteer).mentions(TEXT)
+    rows = slot_rules(gazetteer).evidence("synthetic-note-a", TEXT, terms)
+    copd = [row for row in rows if row.entity.key == "copd"]
+    assert {(row.category, row.status, row.cue, row.expression) for row in copd} == {
+        ("diagnoses", "uncertain", "possible", "COPD"),
+        ("diagnoses", "affirmed", None, "COPD"),
+        ("diagnoses", "negated", "no", "COPD"),
+    }
+    assert len(copd) == 3
+    assert [row.category for row in rows if row.entity.key == "aspirin"] == [
+        "allergies",
+        "home_medications",
+    ]
+    assert [
+        (row.category, row.status) for row in rows if row.expression == "chest pain"
+    ] == [("symptoms", "hypothetical")]
+
+
+def test_shared_expression_has_stable_evidence_order(
+    gazetteer: Gazetteer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pořadí dokladů nezávisí na pořadí entit vrácených slovníkem."""
+    entities = (
+        Entity(EntityClass.PROCEDURES, "224"),
+        Entity(EntityClass.HEALTH_FACTORS, "chemotherapy"),
+    )
+    monkeypatch.setattr(
+        type(gazetteer), "entities_of", lambda _self, _mention: entities
+    )
+    text = "He received chemotherapy."
+    terms = GazetteerSearch(gazetteer).mentions(text)
+    assert [
+        row.category for row in slot_rules(gazetteer).evidence("synthetic", text, terms)
+    ] == ["health_factors", "procedures"]
+
+
+def test_repeated_evidence_keeps_first_position(gazetteer: Gazetteer) -> None:
+    """Opakovaný stejný doklad má počet dva a první pozici od nuly."""
+    text = "COPD. COPD."
+    rows = slot_rules(gazetteer).evidence(
+        "synthetic", text, GazetteerSearch(gazetteer).mentions(text)
+    )
+    assert len(rows) == 1
+    assert (rows[0].mentions, rows[0].start) == (2, 0)

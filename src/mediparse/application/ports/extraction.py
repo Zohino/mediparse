@@ -5,8 +5,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
+    from mediparse.domain.found_mentions import FoundMentions
     from mediparse.domain.mention_span import MentionSpan
     from mediparse.domain.model_mentions import ModelMention
 
@@ -23,3 +24,10 @@ class MentionTagger(Protocol):
 
     def tag(self, texts: Sequence[str]) -> list[tuple[ModelMention, ...]]:
         """Vrátí seřazené nálezy každého vstupního textu."""
+
+
+class MentionSource(Protocol):
+    """Zprávy se zmínkami pro extrakci."""
+
+    def notes(self) -> Iterable[FoundMentions]:
+        """Vrátí zprávy v pořadí kohorty."""

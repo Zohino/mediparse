@@ -1,0 +1,25 @@
+{
+  "inputs": [
+    {
+      "path": "results/extraction_errors/errors.parquet",
+      "sha256": "2d610e6c8feafd2a69d1e8b5afee9770550a8bd0051f1366b9397e5414d92e96"
+    },
+    {
+      "path": "results/extraction_errors/expressions.parquet",
+      "sha256": "aa551a9bd24bb678ae159a8370d1edd85006890967c3feb25410a6467ee069ad"
+    },
+    {
+      "path": "results/extraction_errors/cues.parquet",
+      "sha256": "20d3b21c23cf5c567767dd7d9ec961a26efcfe3f59f872c0954438c2d77550a7"
+    },
+    {
+      "path": "results/extraction_errors/manifest.json",
+      "sha256": "cd2bd5d52d080d86ec556bfbd1d46ca3f2ad87dc360e43578bb882c8ca18ca2a"
+    },
+    {
+      "path": "config/extraction_categories.json",
+      "sha256": "208e81db666f1dae9bfd15ec1f99c6b90e762be83c7d5fe5e3905fa92858db35"
+    }
+  ],
+  "evaluation_manifests": []
+}

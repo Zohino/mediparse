@@ -8,23 +8,15 @@ import logging
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-import pyarrow as pa
-import pyarrow.parquet as pq
 import pytest
 
-from mediparse.domain.note_slots import SlotManifest
 from mediparse.domain.text_table_gap import TextTableGapManifest
-from mediparse.entrypoints.entity_extraction import run as extract
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.text_table_gap import TextTableGapPaths, run
-from mediparse.infrastructure.duckdb_reference import SCHEMA
-from mediparse.infrastructure.note_texts_parquet import NoteTextTable
-from tests.note_slots_support import NOTES, extraction_paths
+from tests.extraction_evaluation_support import evaluation_inputs
 from tests.support import fixed_revision
 from tests.text_table_gap_support import (
-    REFERENCE,
     assert_summary,
-    reference_manifest,
 )
 
 if TYPE_CHECKING:
@@ -38,36 +30,17 @@ def gap_paths(tmp_path: Path) -> TextTableGapPaths:
     Returns:
         Cesty připravené pro měření i porušení původu.
     """
-    extraction = extraction_paths(tmp_path)
-    NoteTextTable(extraction.cohort).write(NOTES)
-    assert extract(paths=extraction, environ={}, revision=fixed_revision) is ExitCode.OK
-    paths = TextTableGapPaths(
-        slots=extraction.slots,
-        reference=tmp_path / "reference.parquet",
-        slots_manifest=extraction.manifest,
-        reference_manifest=tmp_path / "reference.json",
-        lexicon=extraction.lexicon,
-        categories=extraction.categories,
-        selection=extraction.selection,
+    inputs = evaluation_inputs(tmp_path)
+    return TextTableGapPaths(
+        slots=inputs.slots[0],
+        reference=inputs.reference,
+        slots_manifest=inputs.slots_manifests[0],
+        reference_manifest=inputs.reference_manifest,
+        lexicon=inputs.lexicon,
+        categories=inputs.categories,
+        selection=inputs.selection,
         manifest=tmp_path / "gap.json",
     )
-    pq.write_table(
-        pa.Table.from_pylist(
-            [dict(zip(SCHEMA.names, row, strict=True)) for row in REFERENCE],
-            schema=SCHEMA,
-        ),
-        paths.reference,
-    )
-    slots = SlotManifest.model_validate_json(
-        paths.slots_manifest.read_text(encoding="utf-8")
-    )
-    paths.reference_manifest.write_text(
-        reference_manifest(
-            slots, hashlib.sha256(paths.reference.read_bytes()).hexdigest()
-        ).model_dump_json(),
-        encoding="utf-8",
-    )
-    return paths
 
 
 def test_gap_of_constructed_cohort(

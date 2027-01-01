@@ -7,7 +7,10 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
-from mediparse.application.extraction_lineage import ensure_extraction_lineage
+from mediparse.application.extraction_lineage import (
+    MethodSlots,
+    verified_extraction,
+)
 from mediparse.domain.assertion import AssertionStatus
 from mediparse.domain.extraction_entity import Entity, selected_entities
 from mediparse.domain.extraction_evaluation import (
@@ -74,14 +77,6 @@ class OverlapsSink(Protocol):
         """Zapíše průniky a vrátí SHA-256 souboru."""
 
 
-@dataclass(frozen=True)
-class MethodSlots:
-    """Tabulka jedné cesty se svým manifestem."""
-
-    slots: Artifact
-    manifest: LoadedInput[SlotManifest]
-
-
 @dataclass(frozen=True, kw_only=True)
 class ExtractionEvaluationRun:
     """Kontroly společného původu a součtů před zápisem metrik."""
@@ -107,40 +102,20 @@ class ExtractionEvaluationRun:
         Raises:
             InvalidInputError: Původ, zapojení cest nebo počty nesouhlasí.
         """
-        manifests = {
-            method: inputs.manifest.read().value
-            for method, inputs in self.methods.items()
-        }
-        if RULES_METHOD not in manifests:
-            msg = "Chybí cesta rules."
-            raise InvalidInputError(msg)
-        rules = manifests[RULES_METHOD]
-        reference = self.reference_manifest.read().value
-        reference_sha256 = self.reference.sha256()
-        categories = self.categories.read()
-        selection = self.selection.read()
-        digests = {
-            method: inputs.slots.sha256() for method, inputs in self.methods.items()
-        }
-        configs = {
-            "lexicon": self.lexicon.sha256(),
-            "categories": categories.sha256,
-            "selection": selection.sha256,
-        }
-        for method, slots in manifests.items():
-            slots.ensure_method(method)
-            ensure_extraction_lineage(
-                slots=slots,
-                slots_sha256=digests[method],
-                reference=reference,
-                reference_sha256=reference_sha256,
-                configs=configs,
-            )
-            ensure_lineage(
-                slots,
-                {"configs_sha256": rules.configs_sha256},
-                subject=f"Manifest cesty {method} neodpovídá evaluaci",
-            )
+        inputs = verified_extraction(
+            methods=self.methods,
+            reference=self.reference,
+            reference_manifest=self.reference_manifest,
+            load_configuration=lambda: (self.categories.read(), self.selection.read()),
+            config_digests=lambda config: {
+                "lexicon": self.lexicon.sha256(),
+                "categories": config[0].sha256,
+                "selection": config[1].sha256,
+            },
+        )
+        categories, selection = inputs.configuration
+        reference = inputs.reference
+        rules = inputs.rules
         sources = {
             "discharge": self.discharge.sha256(),
             "diagnoses_icd": self.diagnoses.sha256(),
@@ -155,7 +130,7 @@ class ExtractionEvaluationRun:
                 subject=f"Zdroj {name} neodpovídá referenci",
             )
         pairs = self.pairs.read(categories.value.verified)
-        _ensure_counts(pairs, manifests, reference)
+        _ensure_counts(pairs, inputs.manifests, reference)
         selected = selected_entities(selection.value)
         entities = entity_agreements(
             pairs,
@@ -176,8 +151,8 @@ class ExtractionEvaluationRun:
                 summary_sha256=self.summary.write(summarize_agreements(entities)),
                 entities_sha256=self.entities.write(entities),
                 overlaps_sha256=self.overlaps.write(overlaps),
-                slots_sha256=digests,
-                reference_sha256=reference_sha256,
+                slots_sha256=inputs.slots_sha256,
+                reference_sha256=inputs.reference_sha256,
                 cohort_sha256=rules.cohort_sha256,
                 discharge_sha256=sources["discharge"],
                 diagnoses_icd_sha256=sources["diagnoses_icd"],

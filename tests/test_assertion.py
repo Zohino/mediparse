@@ -279,3 +279,29 @@ def test_family_section(
         for span, status in zip(mentions, statuses, strict=True)
     }
     assert {term: by_mention[term] for term in expected} == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "status", "cue"),
+    [
+        ("No pneumonia.", "negated", "no"),
+        ("Pneumonia unlikely.", "negated", "unlikely"),
+        ("Possible COPD, not confirmed.", "uncertain", "possible"),
+        ("Possible COPD.", "uncertain", "possible"),
+        ("Return for chest pain.", "hypothetical", "return for"),
+        ("Father had sepsis.", "family_history", "father"),
+        ("COPD.", "affirmed", None),
+        ("Diabetes: none.", "negated", "<affix>"),
+        ("Family History:\nSepsis", "family_history", "<family_section>"),
+        ("Family History:\nsepsis", "family_history", "family"),
+        ("Possible or probable COPD.", "uncertain", "probable"),
+    ],
+)
+def test_deciding_cue(
+    gazetteer: Gazetteer, text: str, status: str, cue: str | None
+) -> None:
+    """Rozhodující signál odpovídá pravidlům a nejbližší shodě stavu."""
+    mentions = GazetteerSearch(gazetteer).mentions(text)
+    assert CLASSIFIER.assessments(
+        text, mentions, section_spans("synthetic", text, REPOSITORY_LEXICON)
+    ) == ((status, cue),)

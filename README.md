@@ -48,14 +48,17 @@ modelu a na konci vypíše tabulku metrik a ukázku predikce.
   (`entity_extraction/rules.json`), souhrn shody pohlaví s tabulkou pacientů
   (`sex_extraction/manifest.json`), nesoulad textu a tabulky v obou směrech
   (`text_table_gap/manifest.json`) a metriky s průniky cest
-  (`extraction_evaluation/{summary,entities,overlaps}.parquet`, `manifest.json`);
+  (`extraction_evaluation/{summary,entities,overlaps}.parquet`, `manifest.json`),
+  doklady všech zmínek (`extraction-evidence.parquet`) a rozbor chyb po vrstvách
+  (`extraction_errors/{errors,expressions,cues}.parquet`, `manifest.json`);
   `cohort/` obsahuje manifest kohorty a `experiment/` metriky, run manifest,
   manifest evaluace, náklady a benchmarky
 - `logs/smoketest/`: log generování syntetiky a logy kroků v `cohort/`,
   `extraction_reference/`, `entity_extraction/` (`rules.log`),
   `sex_extraction/` (`extract_sex.log`), `text_table_gap/`
   (`measure_text_table_gap.log`), `extraction_evaluation/`
-  (`evaluate_extraction.log`) a `experiment/`
+  (`evaluate_extraction.log`), `extraction_errors/`
+  (`analyze_extraction_errors.log`) a `experiment/`
 
 Nad MIMIC lze vedle pravidel spustit modely `stanza-i2b2` a `clinical-mobilebert`.
 Soukromé nálezy `resources/mimic/ner-mentions-{model}.parquet` a entity
@@ -69,6 +72,15 @@ Soukromé nálezy `resources/mimic/ner-mentions-{model}.parquet` a entity
 `build/smoketest/extraction_evaluation/`, výstup `build/smoketest/analysis/`.
 Nad MIMIC vznikají veřejné metriky v `results/extraction_evaluation/` a log
 v `logs/extraction_evaluation/evaluate_extraction.log`.
+
+Čtyři tabulky rozboru chyb extrakce vysází
+`pixi run --frozen analysis-extraction-errors` z `build/smoketest/extraction_errors/`
+do `build/smoketest/analysis/`. Nad MIMIC jsou veřejné součty v
+`results/extraction_errors/`, soukromé doklady bez textu zpráv v
+`resources/mimic/extraction-evidence.parquet`. Tabulky
+`extraction-{false-negatives,false-positives,error-expressions,error-cues}.tex`
+doprovází sidecary provenance. Reálný běh a význam příčin popisuje
+[průvodce daty MIMIC](docs/mimic-data.md).
 
 Tabulku nákladů celých cest vysází `pixi run --frozen analysis-extraction-costs`
 z `build/smoketest/extraction_costs/` do `build/smoketest/analysis/`.

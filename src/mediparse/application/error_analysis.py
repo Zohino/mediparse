@@ -14,9 +14,7 @@ from mediparse.domain.classification_errors import (
     ErrorAnalysisManifest,
     MentionCount,
     Misclassification,
-    Outcome,
     VariantCount,
-    outcome_of,
 )
 from mediparse.domain.clinical_text import (
     find_diagnosis_variants,
@@ -25,6 +23,7 @@ from mediparse.domain.clinical_text import (
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mismatches import Mismatches, count_mismatches
+from mediparse.domain.outcome import Outcome, outcome_of
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence

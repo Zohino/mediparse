@@ -6,66 +6,32 @@ import logging
 from collections import Counter
 from dataclasses import dataclass
 from itertools import chain, zip_longest
-from typing import TYPE_CHECKING, NamedTuple, Protocol
+from typing import TYPE_CHECKING, Protocol
 
+from mediparse.domain.found_mentions import FoundMentions, ModelLink
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.mention_linking import linked_spans
 from mediparse.domain.note_slots import COUNTED_STATUSES, SlotManifest, link_counts
 from mediparse.domain.run_manifest import ensure_lineage
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Mapping, Sequence
+    from collections.abc import Iterable, Iterator, Mapping
 
     from mediparse.application.ports.corpus import NoteMentionsSource, NoteTexts
-    from mediparse.application.ports.extraction import MentionFinder
+    from mediparse.application.ports.extraction import MentionFinder, MentionSource
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,
         LoadedInput,
         ManifestSink,
     )
-    from mediparse.domain.mention_span import MentionSpan
     from mediparse.domain.model_mentions import (
         MentionManifest,
         MentionType,
-        ModelMention,
     )
     from mediparse.domain.note_slots import NoteSlot, SlotRules
 
 logger = logging.getLogger(__name__)
-
-
-class ModelLink(NamedTuple):
-    """Úsek modelu s výsledkem propojení se slovníkem."""
-
-    mention: ModelMention
-    linked: bool
-
-    @property
-    def key(self) -> tuple[MentionType, bool]:
-        """Vrátí klíč pro sčítání propojení.
-
-        Returns:
-            Typ úseku a výsledek propojení.
-        """
-        return self.mention.mention_type, self.linked
-
-
-class FoundMentions(NamedTuple):
-    """Text zprávy s výrazy pro společné určení stavu."""
-
-    note_id: str
-    text: str
-    terms: Sequence[MentionSpan]
-    mentions: Sequence[MentionSpan]
-    links: tuple[ModelLink, ...] = ()
-
-
-class MentionSource(Protocol):
-    """Zprávy se zmínkami pro extrakci."""
-
-    def notes(self) -> Iterable[FoundMentions]:
-        """Vrátí zprávy v pořadí kohorty."""
 
 
 @dataclass(frozen=True)
