@@ -66,7 +66,6 @@ def test_invalid_benchmark(tmp_path: Path, text: str) -> None:
     [
         (
             load_training_costs,
-            load_validation_manifest,
             TrainingCosts(
                 training_manifest_sha256="a" * 64,
                 gpu=GpuMeasurement(seconds=0, devices=()),
