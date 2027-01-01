@@ -16,6 +16,7 @@ from unittest.mock import Mock
 
 import pytest
 
+from mediparse.domain.language import Language
 from mediparse.entrypoints import (
     assertion_evaluation,
     calibration_table,
@@ -327,6 +328,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         "stage_refinement": partial(
             stage_refinement.run,
             paths=stage_refinement.StageRefinementPaths(
+                language=Language.EN,
                 corpus=repository_corpus(notes, split),
                 config=root / "missing.json",
                 stage_results=root / "missing-results",

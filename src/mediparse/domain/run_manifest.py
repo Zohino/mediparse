@@ -338,12 +338,18 @@ class RefinementCandidate(BaseModel):
 
 
 class StageRefinementManifest(BaseModel):
-    """Provenance doladění a vítěz stupně; cíl ladění není odhad výkonu modelu."""
+    """Provenance doladění a vítěz stupně; cíl ladění není odhad výkonu modelu.
+
+    ``language`` označuje jazyk korpusu a ``lemmas_sha256`` otisk použitých lemmat.
+    Výchozí en a None pravdivě popisují starší anglické běhy bez lemmat.
+    """
 
     model_config = ConfigDict(
         frozen=True, strict=True, extra="forbid", allow_inf_nan=False
     )
 
+    language: Language = Language.EN
+    lemmas_sha256: Sha256 | None = None
     encoders: tuple[EncoderSpec, ...] = ()
     dataset_sha256: Sha256
     stage_config_sha256: Sha256

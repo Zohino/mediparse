@@ -99,7 +99,9 @@ def row_stage_inputs(stage: str) -> dict[str, str]:
     # Doladění je mimo DAG; i syntetika používá veřejné hyperparametry z MIMIC.
     return {
         "stage": str(stage_config_path(stage)),
-        "refinement": str(refinement_manifest_path(stage, Path("results"))),
+        "refinement": str(
+            refinement_manifest_path(stage, Path("results"), Language.EN)
+        ),
     }
 
 
@@ -170,7 +172,7 @@ def stage_manifests(runs: Mapping[str, str]) -> dict[str, list[str]]:
     """
     return {
         "refinements": sorted({
-            str(refinement_manifest_path(stage, Path("results")))
+            str(refinement_manifest_path(stage, Path("results"), Language.EN))
             for stage in runs.values()
         }),
         "screenings": sorted({

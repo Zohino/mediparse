@@ -10,6 +10,7 @@ import typer
 
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.identity import ensure_stage_name
+from mediparse.domain.language import Language
 from mediparse.entrypoints.cli import check_private_paths
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 
@@ -22,7 +23,7 @@ StageArgument = Annotated[
 ScratchOption = Annotated[
     Path | None,
     typer.Option(
-        help="Dočasné soubory na rychlém disku mimo results/. Výchozí: <data>/screening/scratch při ladění, <data>/refinement/scratch při doladění."
+        help="Dočasné soubory na rychlém disku mimo results/. Výchozí: <data>/screening/scratch při ladění, <data>/refinement/scratch při anglickém a <data>/refinement/cs/scratch při českém doladění."
     ),
 ]
 JobsOption = Annotated[
@@ -48,13 +49,19 @@ def stage_config_path(stage: str) -> Path:
     return Path(f"config/stage_{stage}.json")
 
 
-def refinement_manifest_path(stage: str, results: Path) -> Path:
+def refinement_manifest_path(stage: str, results: Path, language: Language) -> Path:
     """Odvodí cestu veřejného manifestu doladění.
 
     Returns:
         Cesta manifestu stupně pod výsledky.
     """
-    return results / f"refinement/{stage}_manifest.json"
+    return _refinement_root(results, language) / f"{stage}_manifest.json"
+
+
+def _refinement_root(root: Path, language: Language) -> Path:
+    return (
+        root / "refinement" / "cs" if language is Language.CS else root / "refinement"
+    )
 
 
 def screening_manifest_path(stage: str, results: Path) -> Path:
@@ -143,6 +150,7 @@ class StageTuningPaths:
 class StageRefinementPaths:
     """Konvenční vstupy ladění a soukromé i veřejné výstupy doladění."""
 
+    language: Language
     corpus: ModelCorpusPaths
     config: Path
     stage_results: Path
@@ -158,7 +166,13 @@ class StageRefinementPaths:
 
     @classmethod
     def by_convention(
-        cls, *, stage: str, data: Path, results: Path, scratch: Path | None = None
+        cls,
+        *,
+        stage: str,
+        data: Path,
+        results: Path,
+        language: Language,
+        scratch: Path | None = None,
     ) -> Self:
         """Odvodí cesty stupně z kořenů dat a výsledků.
 
@@ -168,21 +182,29 @@ class StageRefinementPaths:
         Raises:
             InvalidInputError: Jméno stupně je neplatné nebo soukromá cesta leží pod výsledky.
         """
-        scratch = scratch if scratch is not None else data / "refinement/scratch"
+        scratch = (
+            scratch
+            if scratch is not None
+            else _refinement_root(data, language) / "scratch"
+        )
         paths = StageTuningPaths.by_convention(
             stage=stage, data=data, results=results, scratch=scratch
         )
         refined = cls(
-            corpus=paths.corpus,
+            language=language,
+            corpus=ModelCorpusPaths.by_convention(
+                data=data, language=language, results=results
+            ),
             config=paths.config,
             stage_results=paths.out,
             stage_manifest=paths.manifest,
             refinement=Path("config/refinement.json"),
             matrix=Path("config/matrix.json"),
-            out=results / f"refinement/{stage}_trials.parquet",
-            predictions=data / f"refinement/{stage}_trial_predictions.parquet",
-            checkpoint=data / f"refinement/{stage}_checkpoint",
-            manifest=refinement_manifest_path(stage, results),
+            out=_refinement_root(results, language) / f"{stage}_trials.parquet",
+            predictions=_refinement_root(data, language)
+            / f"{stage}_trial_predictions.parquet",
+            checkpoint=_refinement_root(data, language) / f"{stage}_checkpoint",
+            manifest=refinement_manifest_path(stage, results, language),
             embeddings=paths.embeddings,
             scratch=paths.scratch,
         )

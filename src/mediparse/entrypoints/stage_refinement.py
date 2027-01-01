@@ -6,6 +6,7 @@ Scratch lze přesměrovat na rychlý disk pomocí --scratch.
 Spuštění z kořene repa:
 
 pixi run --frozen mediparse-stage-refinement classical --jobs 4
+pixi run --frozen mediparse-stage-refinement classical --language cs --jobs 4
 
 Nad MIMIC spouští jen uživatel.
 """
@@ -17,6 +18,7 @@ from functools import partial
 from pathlib import Path
 
 from mediparse.application.stage_refinement_run import StageRefinementRun
+from mediparse.domain.language import Language
 from mediparse.entrypoints.cli import (
     DataOption,
     ResultsOption,
@@ -60,13 +62,14 @@ def main() -> ExitCode:
 
 
 @command
-def _command(
+def _command(  # ruff: ignore[too-many-arguments]
     stage: StageArgument,
     *,
     data: DataOption = DATA_ROOT,
     results: ResultsOption = RESULTS_ROOT,
     scratch: ScratchOption = None,
     jobs: JobsOption = 3,
+    language: Language = Language.EN,
 ) -> ExitCode:
     """Sestaví cesty a předá běh kroku.
 
@@ -75,7 +78,7 @@ def _command(
     """
     return run(
         paths=StageRefinementPaths.by_convention(
-            stage=stage, data=data, results=results, scratch=scratch
+            stage=stage, data=data, results=results, scratch=scratch, language=language
         ),
         process=StageProcess(
             environ=os.environ,
@@ -100,6 +103,7 @@ def run(
         scratch=paths.scratch, embeddings=paths.embeddings, checkpoint=paths.checkpoint
     )
     StageRefinementRun(
+        language=paths.language,
         inputs=RefinementFiles(
             config=paths.config,
             refinement=paths.refinement,
@@ -125,6 +129,11 @@ def run(
                         paths.matrix,
                         paths.stage_results,
                         paths.stage_manifest,
+                        *(
+                            (paths.corpus.lemmas,)
+                            if paths.language is Language.CS
+                            else ()
+                        ),
                     ),
                 ),
                 checkpoint=lambda key: ParquetStageCheckpoint(
