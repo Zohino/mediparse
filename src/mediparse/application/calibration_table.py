@@ -107,9 +107,8 @@ class CalibrationTable:
         for row, evaluated, validations in zip(
             self.rows, verified, self.validations, strict=True
         ):
-            _verify_validations(validations, evaluated)
-            validation_digests[evaluated.manifest.value.row_id] = tuple(
-                file.manifest.read().sha256 for file in validations
+            validation_digests[evaluated.manifest.value.row_id] = _verify_validations(
+                validations, evaluated
             )
             row_records, row_bins = _row_calibration(
                 row, evaluated, validations, labels, self.calibrator
@@ -140,14 +139,16 @@ class CalibrationTable:
 
 def _verify_validations(
     files: Sequence[ValidationFile], evaluated: VerifiedRow
-) -> None:
+) -> tuple[str, ...]:
     manifest = evaluated.manifest.value
     if len(files) != len(manifest.folds):
         msg = "Počet validačních souborů neodpovídá počtu foldů evaluace."
         raise InvalidInputError(msg)
+    digests = []
     for file, fold in zip(files, manifest.folds, strict=True):
+        loaded = file.manifest.read()
         ensure_lineage(
-            file.manifest.read().value,
+            loaded.value,
             {
                 "training_manifest_sha256": fold.training_manifest_sha256,
                 "scores_sha256": file.predictions.file.sha256(),
@@ -156,6 +157,8 @@ def _verify_validations(
             },
             subject="Validace neodpovídá evaluaci",
         )
+        digests.append(loaded.sha256)
+    return tuple(digests)
 
 
 def _calibrated_diagnosis(

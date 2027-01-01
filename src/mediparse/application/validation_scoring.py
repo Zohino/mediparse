@@ -56,18 +56,20 @@ class ValidationScoring:
         """Ověří původ, vybere validaci a zapíše skóre i manifest."""
         training = self.training.read()
         corpus, _ = trained_corpus(training.value, self.tables, self.predictions_file)
+        model_digest = self.model_file.sha256()
         ensure_lineage(
             self.inference.read().value,
             {
                 "training_manifest_sha256": training.sha256,
-                "model_files_sha256": self.model_file.sha256(),
+                "model_files_sha256": model_digest,
             },
             subject="Inference neodpovídá tréninku",
         )
         shared = self.split.read()
+        split_digest = shared.split.sha256()
         ensure_lineage(
             training.value,
-            {"split_sha256": shared.split.sha256()},
+            {"split_sha256": split_digest},
             subject="Split neodpovídá tréninku",
         )
         train = shared.split.holdout(corpus.table.read(), training.value.fold).train
@@ -102,9 +104,9 @@ class ValidationScoring:
         self.manifest.write(
             ValidationManifest(
                 training_manifest_sha256=training.sha256,
-                model_files_sha256=self.model_file.sha256(),
+                model_files_sha256=model_digest,
                 dataset_sha256=corpus.dataset_sha256,
-                split_sha256=shared.split.sha256(),
+                split_sha256=split_digest,
                 lemmas_sha256=corpus.lemmas_sha256,
                 scores_sha256=self.scores_file.sha256(),
                 validation_notes=len(validation),
