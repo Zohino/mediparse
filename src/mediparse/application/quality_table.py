@@ -9,11 +9,13 @@ from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.predicted_rows import known_predictions, verified_predictions
 from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.evaluation import macro_f1
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.quality import (
     ConfusionCounts,
     PatientOutcome,
     QualityManifest,
+    QualityMetric,
     QualityRecord,
     compared_pairs,
 )
@@ -134,6 +136,13 @@ def _ensure_verified_f1(row: VerifiedRow, values: Sequence[QualityEstimate]) -> 
         record.metrics.diagnosis: record.metrics.decision.f1 for record in row.records
     }
     for value in values:
+        if value.metric is QualityMetric.MACRO_F1 and not isclose(
+            value.estimate,
+            macro_f1([record.metrics for record in row.records]),
+            abs_tol=1e-9,
+        ):
+            msg = "Bodový odhad macro-F1 neodpovídá ověřeným metrikám."
+            raise InvalidInputError(msg)
         if value.diagnosis is not None and not isclose(
             value.estimate, expected[value.diagnosis], abs_tol=1e-9
         ):

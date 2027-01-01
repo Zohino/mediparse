@@ -27,6 +27,7 @@ class QualityMetric(StrEnum):
 
     F1 = "f1"
     MACRO_F1 = "macro_f1"
+    MICRO_F1 = "micro_f1"
     FALSE_NEGATIVES = "false_negatives_per_note"
     FALSE_POSITIVES = "false_positives_per_note"
     MISMATCHES = "mismatches_per_note"

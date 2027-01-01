@@ -101,7 +101,7 @@ class PatientQualityBootstrap:
         """Převede součty pacientů na bodové, foldové a bootstrapové odhady.
 
         Returns:
-            Devět metrik každého řádku a dvojice v pořadí vstupu.
+            Deset metrik každého řádku a dvojice v pořadí vstupu.
         """
         order = {row_id: index for index, row_id in enumerate(rows)}
         first = next(iter(rows.values()))
@@ -155,10 +155,15 @@ class PatientQualityBootstrap:
 def _quality_metrics(totals: NDArray[np.int64], rows: int) -> NDArray[np.float64]:
     counts = totals[..., :-1].reshape((*totals.shape[:-1], rows, len(Diagnosis), 3))
     f1 = _f1(counts[..., 0], counts[..., 1], counts[..., 2])
+    micro = _f1(
+        counts[..., 0].sum(axis=-1),
+        counts[..., 1].sum(axis=-1),
+        counts[..., 2].sum(axis=-1),
+    )
     fp = counts[..., 1].sum(axis=-1) / totals[..., -1, None]
     fn = counts[..., 2].sum(axis=-1) / totals[..., -1, None]
     return np.concatenate(
-        (f1, np.stack((f1.mean(axis=-1), fn, fp, fn + fp), axis=-1)), axis=-1
+        (f1, np.stack((f1.mean(axis=-1), micro, fn, fp, fn + fp), axis=-1)), axis=-1
     )
 
 
