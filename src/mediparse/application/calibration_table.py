@@ -111,41 +111,11 @@ class CalibrationTable:
             validation_digests[evaluated.manifest.value.row_id] = tuple(
                 file.manifest.read().sha256 for file in validations
             )
-            tests = [known_predictions(file, labels) for file in row.predictions]
-            held = [known_predictions(file.predictions, labels) for file in validations]
-            provenance = {
-                "row_id": evaluated.manifest.value.row_id,
-                "evaluation_manifest_sha256": evaluated.manifest.sha256,
-                "metrics_sha256": evaluated.manifest.value.metrics_sha256,
-                "dataset_sha256": evaluated.manifest.value.dataset_sha256,
-                "split_sha256": evaluated.manifest.value.split_sha256,
-            }
-            for diagnosis in Diagnosis:
-                brier, ece, bins = _calibrated_diagnosis(
-                    diagnosis, tests, held, labels, self.calibrator
-                )
-                records.append(
-                    CalibrationRecord(
-                        diagnosis=diagnosis,
-                        brier_mean=brier.mean,
-                        brier_sd=brier.sd,
-                        ece_mean=ece.mean,
-                        ece_sd=ece.sd,
-                        **provenance,
-                    )
-                )
-                bins_records.extend(
-                    CalibrationBinRecord(
-                        diagnosis=diagnosis,
-                        bin=item.index,
-                        notes=item.notes,
-                        positives=item.positives,
-                        mean_probability=item.mean_probability,
-                        observed_share=item.observed_share,
-                        **provenance,
-                    )
-                    for item in bins
-                )
+            row_records, row_bins = _row_calibration(
+                row, evaluated, validations, labels, self.calibrator
+            )
+            records.extend(row_records)
+            bins_records.extend(row_bins)
         self.sink.write(records)
         self.bins_sink.write(bins_records)
         first = verified[0].manifest.value
@@ -221,3 +191,50 @@ def _scores_and_truth(
     return [prediction.score for prediction in selected], [
         diagnosis in labels[prediction.note_id] for prediction in selected
     ]
+
+
+def _row_calibration(
+    row: PredictedRow,
+    evaluated: VerifiedRow,
+    validations: Sequence[ValidationFile],
+    labels: Mapping[str, frozenset[Diagnosis]],
+    calibrator: Calibrator,
+) -> tuple[list[CalibrationRecord], list[CalibrationBinRecord]]:
+    records: list[CalibrationRecord] = []
+    bins_records: list[CalibrationBinRecord] = []
+    tests = [known_predictions(file, labels) for file in row.predictions]
+    held = [known_predictions(file.predictions, labels) for file in validations]
+    provenance = {
+        "row_id": evaluated.manifest.value.row_id,
+        "evaluation_manifest_sha256": evaluated.manifest.sha256,
+        "metrics_sha256": evaluated.manifest.value.metrics_sha256,
+        "dataset_sha256": evaluated.manifest.value.dataset_sha256,
+        "split_sha256": evaluated.manifest.value.split_sha256,
+    }
+    for diagnosis in Diagnosis:
+        brier, ece, bins = _calibrated_diagnosis(
+            diagnosis, tests, held, labels, calibrator
+        )
+        records.append(
+            CalibrationRecord(
+                diagnosis=diagnosis,
+                brier_mean=brier.mean,
+                brier_sd=brier.sd,
+                ece_mean=ece.mean,
+                ece_sd=ece.sd,
+                **provenance,
+            )
+        )
+        bins_records.extend(
+            CalibrationBinRecord(
+                diagnosis=diagnosis,
+                bin=item.index,
+                notes=item.notes,
+                positives=item.positives,
+                mean_probability=item.mean_probability,
+                observed_share=item.observed_share,
+                **provenance,
+            )
+            for item in bins
+        )
+    return records, bins_records
