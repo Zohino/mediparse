@@ -391,7 +391,7 @@ def test_fewer_patients_than_folds_is_invalid_input() -> None:
     """K - 1 pacientů je neplatný vstup; hláška nese jen počty."""
     with pytest.raises(
         InvalidInputError,
-        match=r"^Pacientů je 1, dělení do 2 částí \(foldy a vývojová\) potřebuje aspoň 2\.$",
+        match=r"^Pacientů je 1, dělení do 2 částí potřebuje aspoň 2\.$",
     ):
         ensure_enough_patients([987654], FOLDS)
 

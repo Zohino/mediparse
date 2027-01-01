@@ -542,8 +542,13 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    ukáže začátek zprávy. Vybrané úryvky patří pouze do `thesis/excerpts/`.
 
 17. **Kalibrace modelů a micro-F1.** Skórování validace používá uložené modely
-   a stejné validační pacienty jako trénink. Plattův převod se učí po foldech
-   jen na validaci; Brier a ECE se měří na testu. Syntetické ověření:
+   a stejné validační pacienty jako trénink. Plattův i izotonický převod se učí
+   po foldech jen na validaci; Brier a ECE se měří na testu. Společný hlavní
+   převod vybírá nejnižší průměr validačního Brierova skóre přes modely,
+   diagnózy a foldy, při shodě Plattův. V každém foldu se pro výběr použije
+   vnitřní dělení validačních pacientů podle diagnózy: pět částí a seed 0
+   z `config/calibration.json`. Převod se učí na čtyřech částech a měří na páté;
+   chyba se počítá přes všechny odložené zprávy. Syntetické ověření:
 
    ```bash
    CI=true ./smoketest.sh
@@ -576,21 +581,43 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    `--allowed-rules` zabrání přetrénování modelů i přepočtu dřívější inference
    a evaluace kvůli změně otisku kódu. Prahy a původní predikce se nemění.
 
+   Máš-li už hotová skóre validace, přepočítej jen `calibration_table` a výstupy R:
+
+   ```bash
+   pixi run --frozen -e gpu snakemake -n --resources gpu=1 --config mode=mimic --forcerun calibration_table --allowed-rules calibration_table -- results/experiment/calibration.parquet
+   pixi run --frozen -e gpu snakemake --cores 1 --resources gpu=1 --config mode=mimic --forcerun calibration_table --allowed-rules calibration_table -- results/experiment/calibration.parquet
+   pixi run --frozen analysis-metrics results/experiment results/analysis
+   ```
+
+   Plán musí mít přesně jednu úlohu, očekávaný konec výpočtu je
+   `1 of 1 steps (100%) done`. I tento reálný běh spouští jen uživatel.
+
    Veřejné soubory v `results/experiment/`:
 
    - `calibration.parquet`: Brier a ECE jako průměr ± výběrová SD foldů pro
-     každý hlavní model a diagnózu;
+     každý hlavní model, diagnózu a převod (`method`); `validation_brier_mean`
+     je průměr validační chyby přes foldy;
    - `calibration_bins.parquet`: neprázdná pásma 15 stejně širokých, zprava
-     uzavřených intervalů, sloučená přes foldy, s počty a hotovými podíly;
+     uzavřených intervalů, sloučená přes foldy pro každý převod (`method`),
+     s počty a hotovými podíly;
    - `calibration_manifest.json`: otisky kohorty, splitu, evaluací, validací
-     a obou tabulek, počet pásem a prostředí běhu;
+     a obou tabulek, počet pásem a prostředí běhu; `plan_sha256` je otisk
+     plánu kalibrace, `validation_brier` obsahuje pro každý převod chyby
+     po foldech (průměr přes modely a diagnózy), `primary_method` vybraný převod;
    - `<řádek>/fold-<k>/validation_manifest.json`: původ validačních skóre;
    - `quality.parquet` a `normalization_quality.parquet` s manifesty:
      obnovené tabulky kvality včetně micro-F1 a jeho 95% intervalu.
 
    `results/analysis/calibration.tex` a `calibration.pdf` mají sidecary
    `.meta.json`; mapa modelů obsahuje i micro-F1. Brier srovnávej mezi modely
-   u téže diagnózy, protože závisí také na její četnosti.
+   u téže diagnózy, protože závisí také na její četnosti. Tabulka má sloupec
+   „Převod“, graf mřížku diagnóza × převod.
+
+   Společná volba používá i pacienty, kteří jsou v testu jiných foldů. Z chyb
+   po foldech ověř, zda všechny foldy volí stejně; jinak tuto výhradu přiznej
+   v práci. Přiznej také, že izotonický převod přibyl po zjištění prohnutí
+   Plattovy křivky na testu. Výběr výsledky testu nečte a malý rozdíl bez
+   intervalu nedokládá převahu. AUC zůstává ze syrových skóre.
 
    Soukromá skóre `resources/mimic/validation-<řádek>-fold-<k>.parquet`
    obsahují predikce po zprávách a nepatří do commitu. Logy skórování jsou

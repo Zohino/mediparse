@@ -195,8 +195,7 @@ def ensure_enough_patients(subjects: Sequence[SubjectId], parts: int) -> None:
     patients = len(set(subjects))
     if patients < parts:
         msg = (
-            f"Pacientů je {patients}, dělení do {parts} částí (foldy a vývojová) "
-            f"potřebuje aspoň {parts}."
+            f"Pacientů je {patients}, dělení do {parts} částí potřebuje aspoň {parts}."
         )
         raise InvalidInputError(msg)
 

@@ -1,5 +1,23 @@
 {
   "bins": 15,
+  "plan_sha256": "df78793e780183542105fade9c8581445dd997a17802d4ccc838f8e572e75e4f",
+  "validation_brier": {
+    "platt": [
+      0.028330989055726254,
+      0.027578438999749457,
+      0.028261630735131906,
+      0.028340117994373214,
+      0.028236931721199718
+    ],
+    "isotonic": [
+      0.02805187058217943,
+      0.027320501539066965,
+      0.027897948539098837,
+      0.028081699404629634,
+      0.027955296191714628
+    ]
+  },
+  "primary_method": "isotonic",
   "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
   "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
   "evaluation_manifests": {
@@ -30,19 +48,20 @@
       "95b4464a23fe565f40f74e6de83e2d9108bac69d4b0943915075a225b27ee893"
     ]
   },
-  "calibration_sha256": "9bfd0cebb71706a692f9a7472dd9e01a7928c0d5f1abec09497ca77a728e87d3",
-  "bins_sha256": "433d372bf98496bdece0851b4edd9bd1bf8312a8259cc936f248dbbb69e99faf",
+  "calibration_sha256": "6c4d863d3a861ec626ae32046045c04df2c53a6645ddf573d7190527e38db72e",
+  "bins_sha256": "f111963a8b52b4cafbc822f7f05a35485866c8f3d5ba171860bdf6d76bb45a22",
   "environment": {
     "packages": {
       "python": "3.13.18",
       "numpy": "2.5.5",
+      "scipy": "1.18.1",
       "scikit-learn": "1.9.1",
       "pyarrow": "26.0.1",
       "pydantic": "2.14.3",
       "snakemake": "9.27.2"
     },
     "source": {
-      "commit": "92896c9e606012050c74f845b09ba19f661f5298",
+      "commit": "abff8700563609fe8f35480f05de9ff43b98b3be",
       "dirty": false
     }
   }

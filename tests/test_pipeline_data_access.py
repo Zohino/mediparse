@@ -397,6 +397,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
         "calibration_table": partial(
             calibration_table.run,
             paths=calibration_table.CalibrationTablePaths(
+                plan=REPOSITORY / "config/calibration.json",
                 predictions=(predictions, root / "predictions-1.parquet"),
                 folds=2,
                 metrics=(root / "metrics.parquet",),

@@ -246,6 +246,9 @@ calibration_chain <- function(dir) {
   names(manifests) <- rows
   manifest <- list(
     bins = 15L, dataset_sha256 = evaluation$dataset_sha256, split_sha256 = evaluation$split_sha256,
+    plan_sha256 = coreutils_sha256("../../../config/calibration.json"),
+    validation_brier = list(platt = c(0.12, 0.12), isotonic = c(0.10, 0.10)),
+    primary_method = "isotonic",
     evaluation_manifests = manifests,
     validation_manifests = stats::setNames(lapply(rows, function(row) rep(coreutils_sha256(
       file.path(dir, row, "fold-0", "run_manifest.json")), 2)), rows),
