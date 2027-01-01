@@ -29,6 +29,7 @@ from mediparse.infrastructure.training_config import load_training_settings
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from mediparse.domain.matrix import MatrixRow
     from mediparse.domain.representation import Device
     from mediparse.domain.stage_tuning import Branch, StageTuningConfig
 
@@ -81,17 +82,19 @@ def row_languages(matrix: str) -> dict[str, str]:
     return {row.id: row.language for row in load_matrix(Path(matrix)).rows}
 
 
+def _english(matrix: str) -> tuple[MatrixRow, ...]:
+    return tuple(
+        row for row in load_matrix(Path(matrix)).rows if row.language is Language.EN
+    )
+
+
 def english_rows(matrix: str) -> dict[str, str]:
     """Vybere anglické řádky pro souhrny nad jedinou kohortou.
 
     Returns:
         Mapa identity anglického řádku na stupeň.
     """
-    return {
-        row.id: row.stage
-        for row in load_matrix(Path(matrix)).rows
-        if row.language is Language.EN
-    }
+    return {row.id: row.stage for row in _english(matrix)}
 
 
 def compared_rows(matrix: str) -> list[str]:
@@ -100,11 +103,7 @@ def compared_rows(matrix: str) -> list[str]:
     Returns:
         Identity řádků bez ablace.
     """
-    return [
-        row.id
-        for row in load_matrix(Path(matrix)).rows
-        if row.language is Language.EN and row.ablation is None
-    ]
+    return [row.id for row in _english(matrix) if row.ablation is None]
 
 
 def experiment_folds(split: str) -> list[int]:
@@ -237,9 +236,7 @@ def normalization_rows(matrix: str) -> list[str]:
     Returns:
         Řádky NONORM, NOVARIANTS a hlavní řádek každého dotčeného stupně.
     """
-    rows = tuple(
-        row for row in load_matrix(Path(matrix)).rows if row.language is Language.EN
-    )
+    rows = _english(matrix)
     stages = [row.stage for row in rows if row.ablation is Ablation.NOVARIANTS]
     by_axis = {(row.stage, row.ablation): row.id for row in rows}
     return [
@@ -257,7 +254,5 @@ def error_analysis_rows(matrix: str) -> list[str]:
         Hlavní řádky v pořadí matice, potom řádky NOVARIANTS.
     """
     return compared_rows(matrix) + [
-        row.id
-        for row in load_matrix(Path(matrix)).rows
-        if row.language is Language.EN and row.ablation is Ablation.NOVARIANTS
+        row.id for row in _english(matrix) if row.ablation is Ablation.NOVARIANTS
     ]
