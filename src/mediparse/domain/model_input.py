@@ -5,6 +5,8 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
+from mediparse.domain.language import Language
+
 
 class TextPreprocessing(StrEnum):
     """Žebříček předzpracování od původního textu po přepis slovníkem variant."""
@@ -32,6 +34,21 @@ class ModelInput(BaseModel):
     strip_diagnostic_sections: bool
     text_preprocessing: TextPreprocessing
     lemmatized: bool
+
+    @classmethod
+    def main(cls, language: Language, tuned: TextPreprocessing) -> Self:
+        """Odvodí hlavní vstup: česká lemmata bez slovníku, anglický vítěz.
+
+        Returns:
+            Vstup společný doladění a tréninku daného jazyka.
+        """
+        return cls(
+            strip_diagnostic_sections=False,
+            text_preprocessing=tuned
+            if language is Language.EN
+            else TextPreprocessing.NONE,
+            lemmatized=language is Language.CS,
+        )
 
     @model_validator(mode="after")
     def _lemmatization_requires_plain_text(self) -> Self:

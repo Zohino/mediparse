@@ -58,7 +58,7 @@ def training_inputs(  # ruff: ignore[too-many-arguments]
         representation["text_preprocessing"] = tuned
     stage = root / "stage.json"
     stage.write_text(json.dumps(body), encoding="utf-8")
-    row = {"id": "row", "stage": stage_name, "ablation": ablation}
+    row = {"language": "en", "id": "row", "stage": stage_name, "ablation": ablation}
     matrix = root / "matrix.json"
     matrix.write_text(
         json.dumps({"tuning_trials": 20, "rows": [row]}), encoding="utf-8"

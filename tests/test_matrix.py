@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation, ExperimentMatrix, MatrixRow
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.infrastructure.matrix_manifest import load_matrix
@@ -13,7 +14,9 @@ from tests.support import MATRIX_ROWS, REPOSITORY_MATRIX
 
 
 def _row(ablation: Ablation | None = None) -> MatrixRow:
-    return MatrixRow(id="en-svm", stage="classical", ablation=ablation)
+    return MatrixRow(
+        id="en-svm", language=Language.EN, stage="classical", ablation=ablation
+    )
 
 
 @pytest.mark.parametrize(
@@ -66,10 +69,17 @@ def test_ablation_without_effect_is_rejected(
     "rows",
     [
         [],
-        [{"id": "a", "stage": "classical"}, {"id": "a", "stage": "networks"}],
-        [{"id": "a", "stage": "classical"}, {"id": "b", "stage": "classical"}],
-        [{"id": "a", "stage": "Stage-1"}],
-        [{"id": "a", "stage": "classical", "language": "en"}],
+        [{"id": "a", "stage": "classical"}],
+        [
+            {"id": "a", "language": "en", "stage": "classical"},
+            {"id": "a", "language": "en", "stage": "networks"},
+        ],
+        [
+            {"id": "a", "language": "en", "stage": "classical"},
+            {"id": "b", "language": "en", "stage": "classical"},
+        ],
+        [{"id": "a", "language": "en", "stage": "Stage-1"}],
+        [{"id": "a", "language": "en", "stage": "classical", "model": "svm"}],
     ],
 )
 def test_invalid_matrix_is_rejected(rows: list) -> None:
@@ -95,3 +105,32 @@ def test_lemmatized_winner_without_normalization_is_valid() -> None:
     value = _row(Ablation.LEMMATIZED).input(TextPreprocessing.NONE)
     assert value.lemmatized is True
     assert value.text_preprocessing is TextPreprocessing.NONE
+
+
+@pytest.mark.parametrize("tuned", list(TextPreprocessing))
+def test_czech_row_reads_lemmas_without_dictionary(tuned: TextPreprocessing) -> None:
+    """Čeština vždy čte lemmata bez slovníku podle rozhodnutí uživatele."""
+    value = MatrixRow(id="cs", language=Language.CS, stage="classical").input(tuned)
+    assert (
+        value.strip_diagnostic_sections,
+        value.text_preprocessing,
+        value.lemmatized,
+    ) == (False, "none", True)
+
+
+@pytest.mark.parametrize("ablation", list(Ablation))
+def test_czech_ablation_is_rejected(ablation: Ablation) -> None:
+    """České ablace zatím nejsou schválené."""
+    with pytest.raises(ValidationError):
+        MatrixRow(id="cs", language=Language.CS, stage="classical", ablation=ablation)
+
+
+def test_languages_share_stage() -> None:
+    """Jazyk rozlišuje jinak shodné osy, dva české řádky neprojdou."""
+    en = _row()
+    cs = MatrixRow(id="cs", language=Language.CS, stage="classical")
+    ExperimentMatrix(tuning_trials=20, rows=(en, cs))
+    with pytest.raises(ValidationError):
+        ExperimentMatrix(
+            tuning_trials=20, rows=(cs, cs.model_copy(update={"id": "other"}))
+        )

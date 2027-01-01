@@ -33,6 +33,7 @@ def test_row_declaration() -> None:
     strip = row_declaration("config/matrix.json", "en-classical-strip")
     assert main == {
         "id": "en-classical",
+        "language": "en",
         "stage": "classical",
         "ablation": None,
         "tuning_trials": 20,
