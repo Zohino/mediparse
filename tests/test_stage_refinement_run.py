@@ -12,6 +12,7 @@ from mediparse.application.stage_refinement_run import StageRefinementRun
 from mediparse.application.stage_tuning_run import StageTuningRun
 from mediparse.domain.digest import Loaded
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.domain.stage_refinement import Bounds, RefinementConfig, RefinementInputs
 from mediparse.domain.stage_tuning import StageTuningConfig
@@ -111,7 +112,9 @@ def test_refinement_preserves_port_values_and_logs_summary(
     (manifest,) = manifests
     assert_run_provenance(manifest, workspace)
     cast("Mock", services.corpora.load).assert_called_once_with(
-        lemmatized=False, strip_diagnostic_sections=strip is not None
+        language=Language.EN,
+        lemmatized=False,
+        strip_diagnostic_sections=strip is not None,
     )
     cast("Mock", services.environments.prepare).assert_called_once_with(expected_config)
     assert workspace.scorer.call_args.args[0] == expected_config

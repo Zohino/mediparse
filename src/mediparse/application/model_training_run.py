@@ -6,6 +6,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from mediparse.application.language_table import LanguageTable
 from mediparse.application.model_training import ModelTraining
 from mediparse.application.ports.experiment import ScoringModel
 from mediparse.domain.costs import TrainingCosts
@@ -106,6 +107,7 @@ class ModelTrainingRun[C: ScoringModel]:
         trainer = self.trainers.create(training, branch, normalization, config.network)
         environment = self.environment.capture(config, branch)
         corpus = self.corpora.load(
+            language=row.language,
             lemmatized=training.input.lemmatized,
             strip_diagnostic_sections=training.input.strip_diagnostic_sections,
         )
@@ -118,7 +120,7 @@ class ModelTrainingRun[C: ScoringModel]:
             else None,
         )
         step = ModelTraining(
-            table=corpus.table,
+            table=LanguageTable(corpus.table, row.language),
             split=corpus.split,
             partitioner=self.partitioner,
             trainer=trainer,
@@ -129,6 +131,7 @@ class ModelTrainingRun[C: ScoringModel]:
             report = step.run(training)
         self.manifest.write(
             RunManifest(
+                language=row.language,
                 row_id=training.row_id,
                 fold=training.fold,
                 stage=row.stage,

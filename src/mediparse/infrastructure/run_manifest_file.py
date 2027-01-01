@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from mediparse.domain.lemmatization import LemmatizationManifest
 from mediparse.domain.run_manifest import (
     EvaluationManifest,
     RunManifest,
@@ -50,3 +51,12 @@ def load_evaluation_manifest(path: Path) -> EvaluationManifest:
         Ověřený manifest evaluace.
     """
     return parse_file(path, EvaluationManifest.model_validate_json)
+
+
+def load_lemmatization_manifest(path: Path) -> LemmatizationManifest:
+    """Přečte a přísně validuje manifest lemmatizace.
+
+    Returns:
+        Ověřený manifest lemmatizace.
+    """
+    return parse_file(path, LemmatizationManifest.model_validate_json)

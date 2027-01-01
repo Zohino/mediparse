@@ -3,12 +3,12 @@
   "folds": [
     {
       "fold": 0,
-      "training_manifest_sha256": "c64d156e13d7862e6e3504603afec69a6183406b0aeccea4310fd85f8dc45c45",
+      "training_manifest_sha256": "482542f8f590d55f27056433f2fd13161b20f5acf57a0d9813b8c83944c23663",
       "predictions_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     },
     {
       "fold": 1,
-      "training_manifest_sha256": "c64d156e13d7862e6e3504603afec69a6183406b0aeccea4310fd85f8dc45c45",
+      "training_manifest_sha256": "482542f8f590d55f27056433f2fd13161b20f5acf57a0d9813b8c83944c23663",
       "predictions_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     }
   ],

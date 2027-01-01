@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.application.transformer_pilot import TransformerPilot
+from mediparse.domain.language import Language
 from mediparse.domain.run_manifest import TransformerPilotManifest
 
 if TYPE_CHECKING:
@@ -50,7 +51,9 @@ class TransformerPilotRun:
         config = loaded.value
         environment = self.environments.prepare(config)
         corpus = self.corpora.load(
-            lemmatized=False, strip_diagnostic_sections=config.strip_diagnostic_sections
+            language=Language.EN,
+            lemmatized=False,
+            strip_diagnostic_sections=config.strip_diagnostic_sections,
         )
         with self.hardware.observe() as observed:
             report = TransformerPilot(

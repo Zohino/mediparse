@@ -85,10 +85,16 @@ class TrainingPaths:
             Cesty tréninku včetně matice předané parametrem.
         """
         return cls(
-            corpus=ModelCorpusPaths(**{
-                name: Path(inputs[name])
-                for name in ("cohort", "lemmas", "candidates", "lexicon", "split")
-            }),
+            corpus=ModelCorpusPaths(
+                **{
+                    name: Path(inputs[name])
+                    for name in ("cohort", "lemmas", "candidates", "lexicon", "split")
+                },
+                **{
+                    name: Path(inputs[name]) if inputs.get(name) else None
+                    for name in ("translation", "lemmatization")
+                },
+            ),
             settings=Path(inputs["settings"]),
             matrix=Path(str(params["matrix"])),
             refinement=Path(inputs["refinement"]),

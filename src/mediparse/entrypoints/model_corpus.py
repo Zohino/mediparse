@@ -6,11 +6,16 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.application.diagnostic_strip import DiagnosticStripTable
+from mediparse.application.lemmatized_corpus_lineage import LemmatizedCorpusLineage
 from mediparse.application.ports.experiment import ModelCorpus, NoteCorpus
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.run_manifest import DiagnosticStrip
+from mediparse.entrypoints.translated_corpus import verify_translation
 from mediparse.infrastructure.code_fingerprint import code_key
-from mediparse.infrastructure.file_digest import file_sha256
+from mediparse.infrastructure.file_digest import FileArtifact, LoadedFile, file_sha256
 from mediparse.infrastructure.note_table import ParquetNoteTable
+from mediparse.infrastructure.run_manifest_file import load_lemmatization_manifest
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
 from mediparse.infrastructure.split_table import ParquetSplitTable
 
@@ -25,7 +30,11 @@ if TYPE_CHECKING:
 
 
 def model_corpus(
-    paths: ModelCorpusPaths, *, strip_diagnostic_sections: bool, lemmatized: bool
+    paths: ModelCorpusPaths,
+    *,
+    language: Language,
+    strip_diagnostic_sections: bool,
+    lemmatized: bool,
 ) -> ModelCorpus:
     """Složí tabulku vstupu, strip, split a otisky kohorty i případných lemmat.
 
@@ -35,6 +44,17 @@ def model_corpus(
     Raises:
         InvalidInputError: Kohorta chybí nebo lexikon není platný.
     """
+    verify_translation(paths.cohort, paths.translation, language)
+    if language is Language.CS and lemmatized:
+        if paths.lemmatization is None:
+            msg = "Česká lemmata nemají manifest lemmatizace."
+            raise InvalidInputError(msg)
+        LemmatizedCorpusLineage(
+            manifest=LoadedFile(paths.lemmatization, load_lemmatization_manifest),
+            language=language,
+            cohort=FileArtifact(paths.cohort),
+            lemmas=FileArtifact(paths.lemmas),
+        ).run()
     corpus = note_corpus(
         cohort=paths.cohort,
         lemmas=paths.lemmas,
@@ -104,7 +124,9 @@ class FileModelCorpora:
 
     paths: ModelCorpusPaths
 
-    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> ModelCorpus:
+    def load(
+        self, *, language: Language, strip_diagnostic_sections: bool, lemmatized: bool
+    ) -> ModelCorpus:
         """Složí korpus podle přepínačů lemmatized a strip_diagnostic_sections.
 
         Returns:
@@ -112,6 +134,7 @@ class FileModelCorpora:
         """
         return model_corpus(
             self.paths,
+            language=language,
             strip_diagnostic_sections=strip_diagnostic_sections,
             lemmatized=lemmatized,
         )

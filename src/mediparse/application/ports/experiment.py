@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     )
     from mediparse.domain.identity import SubjectId
     from mediparse.domain.input_note import InputNote
+    from mediparse.domain.language import Language
     from mediparse.domain.model_input import TextPreprocessing
     from mediparse.domain.run_manifest import DiagnosticStrip
     from mediparse.domain.scoring_model import ScorePrecision
@@ -165,7 +166,9 @@ class ModelCorpus(NoteCorpus):
 class ModelCorpora(Protocol):
     """Zdroj korpusu modelových kroků."""
 
-    def load(self, *, strip_diagnostic_sections: bool, lemmatized: bool) -> ModelCorpus:
+    def load(
+        self, *, language: Language, strip_diagnostic_sections: bool, lemmatized: bool
+    ) -> ModelCorpus:
         """Přepínačem lemmatized vybere lemmata; strip_diagnostic_sections řídí odstranění sekcí."""
 
 

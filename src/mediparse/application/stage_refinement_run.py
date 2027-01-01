@@ -6,9 +6,11 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from mediparse.application.language_table import LanguageTable
 from mediparse.application.stage_refinement import StageRefinement
 from mediparse.application.stage_tuning_run import stage_normalizations
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.run_manifest import (
     RefinementCandidate,
     StageRefinementManifest,
@@ -42,6 +44,7 @@ class StageRefinementRun:
         candidates = stage_candidates(inputs.screening.value)
         services = self.services
         corpus = services.corpora.load(
+            language=Language.EN,
             lemmatized=False,
             strip_diagnostic_sections=inputs.stage.value.strip_diagnostic_sections,
         )
@@ -71,7 +74,7 @@ class StageRefinementRun:
             scorer = services.workspace.scorer(config, environment, normalizations)
             progress = services.workspace.progress(corpus.dataset_sha256, environment)
             report = StageRefinement(
-                table=corpus.table,
+                table=LanguageTable(corpus.table, Language.EN),
                 split=corpus.split,
                 partitioner=services.partitioner,
                 searches=services.searches,
