@@ -22,9 +22,7 @@ from mediparse.infrastructure.json_file import JsonModelFile
 from mediparse.infrastructure.measurement_files import load_inference_manifest
 from mediparse.infrastructure.package_versions import TrainedModelEnvironment
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
-from mediparse.infrastructure.run_manifest_file import (
-    load_run_manifest,
-)
+from mediparse.infrastructure.run_manifest_file import load_run_manifest
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from mediparse.infrastructure.source_revision import revision_source
 from mediparse.infrastructure.split_table import ParquetSplitTable

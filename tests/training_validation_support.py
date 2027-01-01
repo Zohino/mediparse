@@ -1,4 +1,4 @@
-"""Trénink pěti diagnóz s ručním orákulem prahu a oddělenými pacienty."""
+"""Paměťová sestava tréninku sdílená testy tréninku a skórování validace."""
 
 from __future__ import annotations
 

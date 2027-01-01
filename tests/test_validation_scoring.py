@@ -102,6 +102,7 @@ def test_validation_matches_training_and_excludes_fit_and_test() -> None:
     cast("Mock", classifier.classify).assert_called_once_with(validation)
     predictions = cast("Mock", step.scores).write.call_args.args[0]
     training = step.training.read()
+    validation_notes = [note for note in VALIDATION_NOTES if note.text in validation]
     expected = [
         Prediction(
             training.value.row_id,
@@ -112,9 +113,7 @@ def test_validation_matches_training_and_excludes_fit_and_test() -> None:
             SCORES[diagnosis][index % 4] >= training.value.thresholds[diagnosis],
             SCORES[diagnosis][index % 4],
         )
-        for index, note in enumerate(
-            n for n in VALIDATION_NOTES if n.text in validation
-        )
+        for index, note in enumerate(validation_notes)
         for diagnosis in Diagnosis
     ]
     assert predictions == expected

@@ -15,7 +15,7 @@ read_calibration <- function(path) read_contract_table(path, CALIBRATION_COLUMNS
 read_calibration_bins <- function(path) read_contract_table(path, CALIBRATION_BINS_COLUMNS)
 
 calibration_table <- function(data, labels) {
-  data <- data[order(match(data$diagnosis, names(labels)), match(data$row_id, unique(data$row_id))), ]
+  data <- data[order(match(data$diagnosis, names(labels))), ]
   data.frame(
     Diagnóza = ifelse(duplicated(data$diagnosis), "", labels[data$diagnosis]),
     Model = data$row_id,

@@ -7,10 +7,10 @@ from mediparse.entrypoints.calibration_table import CalibrationTablePaths, main
 raise SystemExit(
     main(
         paths=CalibrationTablePaths(
-            predictions=tuple(Path(path) for path in snakemake.input.predictions),
+            predictions=tuple(map(Path, snakemake.input.predictions)),
             folds=len(snakemake.params.folds),
-            metrics=tuple(Path(path) for path in snakemake.input.metrics),
-            evaluations=tuple(Path(path) for path in snakemake.input.evaluations),
+            metrics=tuple(map(Path, snakemake.input.metrics)),
+            evaluations=tuple(map(Path, snakemake.input.evaluations)),
             cohort=Path(snakemake.input.cohort),
             scores=tuple(map(Path, snakemake.input.scores)),
             validations=tuple(map(Path, snakemake.input.validations)),
