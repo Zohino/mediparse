@@ -118,7 +118,7 @@ class CalibrationTable:
         records: list[CalibrationRecord] = []
         bins_records: list[CalibrationBinRecord] = []
         validation_digests = {}
-        validation_scores: dict[CalibrationMethod, list[tuple[float, ...]]] = {
+        validation_brier: dict[CalibrationMethod, list[tuple[float, ...]]] = {
             method: [] for method in CalibrationMethod
         }
         for row, evaluated, validations in zip(
@@ -130,12 +130,12 @@ class CalibrationTable:
             row_records, row_bins, row_brier = self._row_calibration(
                 row, evaluated, validations, labels, plan.value
             )
-            for method, scores in row_brier.items():
-                validation_scores[method].append(scores)
+            for method, diagnosis_brier in row_brier.items():
+                validation_brier[method].extend(diagnosis_brier)
             records.extend(row_records)
             bins_records.extend(row_bins)
-        validation_brier = _mean_validation_brier(validation_scores)
-        primary = primary_method(validation_brier)
+        fold_brier = _mean_validation_brier(validation_brier)
+        primary = primary_method(fold_brier)
         self.sink.write(records)
         self.bins_sink.write(bins_records)
         first = verified[0].manifest.value
@@ -143,7 +143,7 @@ class CalibrationTable:
             CalibrationManifest(
                 bins=BINS,
                 plan_sha256=plan.sha256,
-                validation_brier=validation_brier,
+                validation_brier=fold_brier,
                 primary_method=primary,
                 dataset_sha256=first.dataset_sha256,
                 split_sha256=first.split_sha256,
@@ -159,7 +159,9 @@ class CalibrationTable:
         logger.info(
             "Hlavní převod %s; validační Brier: %s.",
             primary,
-            {method: fmean(values) for method, values in validation_brier.items()},
+            ", ".join(
+                f"{method} {fmean(values):.4f}" for method, values in fold_brier.items()
+            ),
         )
         logger.info(
             "Zapsána kalibrace: %d souhrnů a %d pásem.", len(records), len(bins_records)
@@ -175,7 +177,7 @@ class CalibrationTable:
     ) -> tuple[
         list[CalibrationRecord],
         list[CalibrationBinRecord],
-        dict[CalibrationMethod, tuple[float, ...]],
+        dict[CalibrationMethod, list[tuple[float, ...]]],
     ]:
         records: list[CalibrationRecord] = []
         bins_records: list[CalibrationBinRecord] = []
@@ -188,16 +190,16 @@ class CalibrationTable:
             "dataset_sha256": evaluated.manifest.value.dataset_sha256,
             "split_sha256": evaluated.manifest.value.split_sha256,
         }
-        validation_scores: dict[CalibrationMethod, list[tuple[float, ...]]] = {
+        validation_brier: dict[CalibrationMethod, list[tuple[float, ...]]] = {
             method: [] for method in CalibrationMethod
         }
         for diagnosis in Diagnosis:
             folds = self._diagnosis_folds(diagnosis, tests, held, labels, plan)
             for method in CalibrationMethod:
-                brier, ece, bins, validation_brier = _calibrated_diagnosis(
+                brier, ece, bins, fold_brier = _calibrated_diagnosis(
                     folds, self.calibrators[method]
                 )
-                validation_scores[method].append(validation_brier)
+                validation_brier[method].append(fold_brier)
                 records.append(
                     CalibrationRecord(
                         diagnosis=diagnosis,
@@ -206,7 +208,7 @@ class CalibrationTable:
                         brier_sd=brier.sd,
                         ece_mean=ece.mean,
                         ece_sd=ece.sd,
-                        validation_brier_mean=fmean(validation_brier),
+                        validation_brier_mean=fmean(fold_brier),
                         **provenance,
                     )
                 )
@@ -223,11 +225,7 @@ class CalibrationTable:
                     )
                     for item in bins
                 )
-        return (
-            records,
-            bins_records,
-            _mean_validation_brier(validation_scores),
-        )
+        return records, bins_records, validation_brier
 
     def _diagnosis_folds(
         self,
@@ -239,15 +237,16 @@ class CalibrationTable:
     ) -> tuple[CalibrationFold, ...]:
         folds = []
         for test, validation in zip(tests, validations, strict=True):
-            scores, truth = _scores_and_truth(validation, diagnosis, labels)
-            subjects = [
-                item.subject_id for item in validation if item.diagnosis is diagnosis
-            ]
+            selected = [item for item in validation if item.diagnosis is diagnosis]
+            scores, truth = _scores_and_truth(selected, labels)
+            subjects = [item.subject_id for item in selected]
             ensure_enough_patients(subjects, plan.parts)
             parts = self.partitioner.partition(
                 subjects, [int(t) for t in truth], plan.parts, plan.seed
             )
-            test_scores, test_truth = _scores_and_truth(test, diagnosis, labels)
+            test_scores, test_truth = _scores_and_truth(
+                [item for item in test if item.diagnosis is diagnosis], labels
+            )
             folds.append(
                 CalibrationFold(scores, truth, subjects, parts, test_scores, test_truth)
             )
@@ -255,11 +254,11 @@ class CalibrationTable:
 
 
 def _mean_validation_brier(
-    scores: Mapping[CalibrationMethod, Sequence[Sequence[float]]],
+    validation_brier: Mapping[CalibrationMethod, Sequence[Sequence[float]]],
 ) -> dict[CalibrationMethod, tuple[float, ...]]:
     return {
         method: tuple(map(fmean, zip(*folds, strict=True)))
-        for method, folds in scores.items()
+        for method, folds in validation_brier.items()
     }
 
 
@@ -330,12 +329,8 @@ def _calibrated_diagnosis(
 
 def _scores_and_truth(
     predictions: Sequence[Prediction],
-    diagnosis: Diagnosis,
     labels: Mapping[str, frozenset[Diagnosis]],
 ) -> tuple[list[float], list[bool]]:
-    selected = [
-        prediction for prediction in predictions if prediction.diagnosis is diagnosis
-    ]
-    return [prediction.score for prediction in selected], [
-        diagnosis in labels[prediction.note_id] for prediction in selected
+    return [prediction.score for prediction in predictions], [
+        prediction.diagnosis in labels[prediction.note_id] for prediction in predictions
     ]

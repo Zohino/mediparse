@@ -256,6 +256,16 @@ def test_calibration_uses_only_validation_of_same_fold() -> None:
     assert manifest.calibration_sha256 == "c" * 64
     assert manifest.bins_sha256 == "d" * 64
 
+
+def test_primary_method_and_isotonic_rows_come_from_validation() -> None:
+    """Hlavní převod a jeho metriky vycházejí z oddělené validace pacientů."""
+    step = calibration_step()
+    step.run()
+    calls = cast("Mock", step.calibrators[CalibrationMethod.PLATT]).fit.call_args_list
+    all_records = cast("Mock", step.sink).write.call_args.args[0]
+    records = [r for r in all_records if r.method is CalibrationMethod.PLATT]
+    all_bins = cast("Mock", step.bins_sink).write.call_args.args[0]
+    manifest = cast("Mock", step.manifest).write.call_args.args[0]
     assert [call.args for call in calls if len(call.args[0]) == 2][:2] == [
         ([12, 13], [True, True]),
         ([10, 11], [False, True]),
