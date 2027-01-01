@@ -6,8 +6,16 @@ from dataclasses import dataclass
 from math import ceil, exp
 from typing import TYPE_CHECKING, Final
 
+from pydantic import BaseModel, ConfigDict
+
+from mediparse.domain.digest import Sha256
+from mediparse.domain.environment import Environment
+from mediparse.domain.identity import RowId
+
 if TYPE_CHECKING:
     from collections.abc import Sequence
+
+    from mediparse.domain.diagnosis import Diagnosis
 
 BINS: Final = 15
 
@@ -112,3 +120,51 @@ def brier_score(truth: Sequence[bool], probabilities: Sequence[float]) -> float:
         (probability - actual) ** 2
         for actual, probability in zip(truth, probabilities, strict=True)
     ) / len(truth)
+
+
+@dataclass(frozen=True)
+class CalibrationRecord:
+    """Souhrn kalibrace diagnózy po foldech s původem evaluace."""
+
+    row_id: RowId
+    diagnosis: Diagnosis
+    brier_mean: float
+    brier_sd: float
+    ece_mean: float
+    ece_sd: float
+    evaluation_manifest_sha256: str
+    metrics_sha256: str
+    dataset_sha256: str
+    split_sha256: str
+
+
+@dataclass(frozen=True)
+class CalibrationBinRecord:
+    """Veřejné pásmo sloučených pravděpodobností se spočítanými podíly."""
+
+    row_id: RowId
+    diagnosis: Diagnosis
+    bin: int
+    notes: int
+    positives: int
+    mean_probability: float
+    observed_share: float
+    evaluation_manifest_sha256: str
+    metrics_sha256: str
+    dataset_sha256: str
+    split_sha256: str
+
+
+class CalibrationManifest(BaseModel):
+    """Původ veřejných agregátů a počet společných pásem."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+
+    bins: int
+    dataset_sha256: Sha256
+    split_sha256: Sha256
+    evaluation_manifests: dict[RowId, Sha256]
+    validation_manifests: dict[RowId, tuple[Sha256, ...]]
+    calibration_sha256: Sha256
+    bins_sha256: Sha256
+    environment: Environment

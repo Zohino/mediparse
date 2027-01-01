@@ -18,6 +18,7 @@ import pytest
 
 from mediparse.entrypoints import (
     assertion_evaluation,
+    calibration_table,
     cohort,
     entity_extraction,
     error_analysis,
@@ -393,6 +394,23 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             revision=fixed_revision,
             environ=environ,
         ),
+        "calibration_table": partial(
+            calibration_table.run,
+            paths=calibration_table.CalibrationTablePaths(
+                predictions=(predictions, root / "predictions-1.parquet"),
+                folds=2,
+                metrics=(root / "metrics.parquet",),
+                evaluations=(root / "evaluation_manifest.json",),
+                cohort=notes,
+                scores=(root / "validation.parquet", root / "validation-1.parquet"),
+                validations=(root / "validation.json", root / "validation-1.json"),
+                output=root / "calibration.parquet",
+                bins=root / "calibration_bins.parquet",
+                manifest=root / "calibration.json",
+            ),
+            revision=fixed_revision,
+            environ=environ,
+        ),
         "quality_table": partial(
             quality_table.run,
             paths=quality_table.QualityTablePaths(
@@ -589,6 +607,7 @@ GUARD_CASES: Final = {
     "validation_scoring": _GuardCase(
         ("cohort", "lemmas", "split", "model", "predictions"), native=False
     ),
+    "calibration_table": _GuardCase(("predictions", "scores", "cohort"), native=False),
     "quality_table": _GuardCase(("predictions", "cohort")),
     "error_analysis": _GuardCase(("predictions", "cohort")),
     "model_inference": _GuardCase(("cohort", "lemmas", "model", "predictions")),

@@ -99,6 +99,7 @@ rule experiment:
         runs=rules.run_table.output,
         pareto=rules.pareto_table.output,
         quality=rules.quality_table.output,
+        calibration=rules.calibration_table.output,
         importance=expand(rules.feature_importance.output, row=IMPORTANCE_ROWS),
         errors=rules.error_analysis.output,
         normalization=rules.normalization_quality.output,

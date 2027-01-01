@@ -1,0 +1,212 @@
+"""Kalibrace na validaci a veřejné agregáty nad odloženými predikcemi."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol
+
+from mediparse.application.predicted_rows import (
+    PredictionFile,
+    known_predictions,
+    verified_predictions,
+)
+from mediparse.domain.calibration import (
+    BINS,
+    CalibrationBinRecord,
+    CalibrationManifest,
+    CalibrationRecord,
+    brier_score,
+    expected_calibration_error,
+    merged_bins,
+    reliability_bins,
+)
+from mediparse.domain.diagnosis import Diagnosis
+from mediparse.domain.evaluation import fold_spread
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.run_manifest import ensure_lineage
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
+    from mediparse.application.ports.corpus import NoteStream
+    from mediparse.application.ports.provenance import (
+        Artifact,
+        EnvironmentSource,
+        LoadedInput,
+        ManifestSink,
+    )
+    from mediparse.application.predicted_rows import PredictedRow
+    from mediparse.application.run_table import VerifiedRow
+    from mediparse.domain.calibration import PlattScaling, ReliabilityBin
+    from mediparse.domain.evaluation import FoldSpread, Prediction
+    from mediparse.domain.validation_scoring import ValidationManifest
+
+logger = logging.getLogger(__name__)
+
+
+class Calibrator(Protocol):
+    """Knihovní odhad převodu ze skóre na pravděpodobnost."""
+
+    def fit(self, scores: Sequence[float], truth: Sequence[bool]) -> PlattScaling:
+        """Naučí převod z validační části jediného foldu."""
+
+
+class CalibrationSink(Protocol):
+    """Zápis souhrnných metrik kalibrace."""
+
+    def write(self, records: Sequence[CalibrationRecord]) -> None:
+        """Zapíše veřejné agregáty."""
+
+
+class CalibrationBinSink(Protocol):
+    """Zápis pásem pro graf kalibrace."""
+
+    def write(self, records: Sequence[CalibrationBinRecord]) -> None:
+        """Zapíše veřejná pásma."""
+
+
+@dataclass(frozen=True)
+class ValidationFile:
+    """Validační skóre a manifest jejich původu."""
+
+    manifest: LoadedInput[ValidationManifest]
+    predictions: PredictionFile
+
+
+@dataclass(frozen=True)
+class CalibrationTable:
+    """Ověření vstupů a srovnatelná kalibrace hlavních modelů."""
+
+    rows: Sequence[PredictedRow]
+    validations: Sequence[Sequence[ValidationFile]]
+    notes: NoteStream
+    cohort_file: Artifact
+    calibrator: Calibrator
+    sink: CalibrationSink
+    bins_sink: CalibrationBinSink
+    calibration_file: Artifact
+    bins_file: Artifact
+    environment: EnvironmentSource
+    manifest: ManifestSink[CalibrationManifest]
+
+    def run(self) -> None:
+        """Naučí převody po foldech a zapíše agregáty nad testem.
+
+        Raises:
+            InvalidInputError: Počty nebo původ validačních souborů nesouhlasí.
+        """
+        verified = verified_predictions(self.rows, self.cohort_file)
+        if len(self.validations) != len(verified):
+            msg = "Počet řádků validace neodpovídá evaluaci."
+            raise InvalidInputError(msg)
+        labels = {note.note_id: note.labels for note in self.notes.stream()}
+        records: list[CalibrationRecord] = []
+        bins_records: list[CalibrationBinRecord] = []
+        validation_digests = {}
+        for row, evaluated, validations in zip(
+            self.rows, verified, self.validations, strict=True
+        ):
+            _verify_validations(validations, evaluated)
+            validation_digests[evaluated.manifest.value.row_id] = tuple(
+                file.manifest.read().sha256 for file in validations
+            )
+            tests = [known_predictions(file, labels) for file in row.predictions]
+            held = [known_predictions(file.predictions, labels) for file in validations]
+            provenance = {
+                "row_id": evaluated.manifest.value.row_id,
+                "evaluation_manifest_sha256": evaluated.manifest.sha256,
+                "metrics_sha256": evaluated.manifest.value.metrics_sha256,
+                "dataset_sha256": evaluated.manifest.value.dataset_sha256,
+                "split_sha256": evaluated.manifest.value.split_sha256,
+            }
+            for diagnosis in Diagnosis:
+                brier, ece, bins = _calibrated_diagnosis(
+                    diagnosis, tests, held, labels, self.calibrator
+                )
+                records.append(
+                    CalibrationRecord(
+                        diagnosis=diagnosis,
+                        brier_mean=brier.mean,
+                        brier_sd=brier.sd,
+                        ece_mean=ece.mean,
+                        ece_sd=ece.sd,
+                        **provenance,
+                    )
+                )
+                bins_records.extend(
+                    CalibrationBinRecord(
+                        diagnosis=diagnosis,
+                        bin=item.index,
+                        notes=item.notes,
+                        positives=item.positives,
+                        mean_probability=item.mean_probability,
+                        observed_share=item.observed_share,
+                        **provenance,
+                    )
+                    for item in bins
+                )
+        self.sink.write(records)
+        self.bins_sink.write(bins_records)
+        first = verified[0].manifest.value
+        self.manifest.write(
+            CalibrationManifest(
+                bins=BINS,
+                dataset_sha256=first.dataset_sha256,
+                split_sha256=first.split_sha256,
+                evaluation_manifests={
+                    row.manifest.value.row_id: row.manifest.sha256 for row in verified
+                },
+                validation_manifests=validation_digests,
+                calibration_sha256=self.calibration_file.sha256(),
+                bins_sha256=self.bins_file.sha256(),
+                environment=self.environment.capture(),
+            )
+        )
+        logger.info(
+            "Zapsána kalibrace: %d souhrnů a %d pásem.", len(records), len(bins_records)
+        )
+
+
+def _verify_validations(
+    files: Sequence[ValidationFile], evaluated: VerifiedRow
+) -> None:
+    manifest = evaluated.manifest.value
+    if len(files) != len(manifest.folds):
+        msg = "Počet validačních souborů neodpovídá počtu foldů evaluace."
+        raise InvalidInputError(msg)
+    for file, fold in zip(files, manifest.folds, strict=True):
+        ensure_lineage(
+            file.manifest.read().value,
+            {
+                "training_manifest_sha256": fold.training_manifest_sha256,
+                "scores_sha256": file.predictions.file.sha256(),
+                "dataset_sha256": manifest.dataset_sha256,
+                "split_sha256": manifest.split_sha256,
+            },
+            subject="Validace neodpovídá evaluaci",
+        )
+
+
+def _calibrated_diagnosis(
+    diagnosis: Diagnosis,
+    tests: Sequence[Sequence[Prediction]],
+    validations: Sequence[Sequence[Prediction]],
+    labels: Mapping[str, frozenset[Diagnosis]],
+    calibrator: Calibrator,
+) -> tuple[FoldSpread, FoldSpread, tuple[ReliabilityBin, ...]]:
+    brier, ece, bins = [], [], []
+    for test, validation in zip(tests, validations, strict=True):
+        selected = [p for p in validation if p.diagnosis is diagnosis]
+        scaling = calibrator.fit(
+            [p.score for p in selected],
+            [diagnosis in labels[p.note_id] for p in selected],
+        )
+        selected = [p for p in test if p.diagnosis is diagnosis]
+        truth = [diagnosis in labels[p.note_id] for p in selected]
+        probabilities = [scaling.probability(p.score) for p in selected]
+        fold_bins = reliability_bins(truth, probabilities)
+        bins.append(fold_bins)
+        brier.append(brier_score(truth, probabilities))
+        ece.append(expected_calibration_error(fold_bins))
+    return fold_spread(brier), fold_spread(ece), merged_bins(bins)

@@ -183,6 +183,35 @@ rule quality_table:
         "../scripts/quality_table.py"
 
 
+rule calibration_table:
+    input:
+        predictions=expand(
+            rules.train_model.output.predictions, row=COMPARED_ROWS, fold=FOLDS
+        ),
+        metrics=expand(rules.evaluate_model.output.metrics, row=COMPARED_ROWS),
+        evaluations=expand(rules.evaluate_model.output.manifest, row=COMPARED_ROWS),
+        scores=expand(
+            rules.score_validation.output.scores, row=COMPARED_ROWS, fold=FOLDS
+        ),
+        validations=expand(
+            rules.score_validation.output.manifest, row=COMPARED_ROWS, fold=FOLDS
+        ),
+        cohort="<resources>/cohort.parquet",
+    output:
+        calibration="<results>/experiment/calibration.parquet",
+        bins="<results>/experiment/calibration_bins.parquet",
+        manifest="<results>/experiment/calibration_manifest.json",
+    log:
+        "<logs>/experiment/calibration_table.log",
+    resources:
+        mem_mb=EVALUATION_MEMORY_MB,
+    params:
+        folds=FOLDS,
+        code=code_fingerprint("workflow/scripts/calibration_table.py"),
+    script:
+        "../scripts/calibration_table.py"
+
+
 rule pareto_table:
     input:
         **stage_manifests(RUNS),
