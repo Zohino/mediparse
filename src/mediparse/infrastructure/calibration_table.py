@@ -9,6 +9,7 @@ import pyarrow as pa
 
 from mediparse.domain.validation_scoring import ValidationManifest
 from mediparse.infrastructure.input_file import parse_file
+from mediparse.infrastructure.metrics_table import RUN_DIGESTS
 from mediparse.infrastructure.parquet_file import write_rows
 
 if TYPE_CHECKING:
@@ -17,15 +18,6 @@ if TYPE_CHECKING:
 
     from mediparse.domain.calibration import CalibrationBinRecord, CalibrationRecord
 
-_LINEAGE: Final = tuple(
-    pa.field(name, pa.string(), nullable=False)
-    for name in (
-        "evaluation_manifest_sha256",
-        "metrics_sha256",
-        "dataset_sha256",
-        "split_sha256",
-    )
-)
 _IDENTITY: Final = (
     pa.field("row_id", pa.string(), nullable=False),
     pa.field("diagnosis", pa.string(), nullable=False),
@@ -36,7 +28,7 @@ CALIBRATION_SCHEMA: Final = pa.schema([
         pa.field(name, pa.float64(), nullable=False)
         for name in ("brier_mean", "brier_sd", "ece_mean", "ece_sd")
     ),
-    *_LINEAGE,
+    *(pa.field(name, pa.string(), nullable=False) for name in RUN_DIGESTS),
 ])
 CALIBRATION_BINS_SCHEMA: Final = pa.schema([
     *_IDENTITY,
@@ -48,7 +40,7 @@ CALIBRATION_BINS_SCHEMA: Final = pa.schema([
         pa.field(name, pa.float64(), nullable=False)
         for name in ("mean_probability", "observed_share")
     ),
-    *_LINEAGE,
+    *(pa.field(name, pa.string(), nullable=False) for name in RUN_DIGESTS),
 ])
 
 
