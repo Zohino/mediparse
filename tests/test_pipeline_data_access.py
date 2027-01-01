@@ -39,6 +39,7 @@ from mediparse.entrypoints import (
     stage_tuning,
     text_table_gap,
     unlinked_expressions,
+    validation_scoring,
     wall_power,
 )
 from mediparse.entrypoints.exit_code import ExitCode
@@ -374,6 +375,24 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             revision=fixed_revision,
             environ=environ,
         ),
+        "validation_scoring": partial(
+            validation_scoring.run,
+            paths=validation_scoring.ValidationScoringPaths(
+                cohort=notes,
+                lemmas=root / "lemmas-en.parquet",
+                split=split,
+                model=model,
+                predictions=predictions,
+                training_manifest=root / "run_manifest.json",
+                inference_manifest=root / "inference_manifest.json",
+                lexicon=REPOSITORY_SECTION_HEADERS,
+                scores=root / "validation.parquet",
+                manifest=root / "validation.json",
+            ),
+            device="cpu",
+            revision=fixed_revision,
+            environ=environ,
+        ),
         "quality_table": partial(
             quality_table.run,
             paths=quality_table.QualityTablePaths(
@@ -567,6 +586,9 @@ GUARD_CASES: Final = {
         ("cohort", "lemmas", "split"), corpus=True, native=False
     ),
     "model_evaluation": _GuardCase(("predictions", "cohort", "split")),
+    "validation_scoring": _GuardCase(
+        ("cohort", "lemmas", "split", "model", "predictions"), native=False
+    ),
     "quality_table": _GuardCase(("predictions", "cohort")),
     "error_analysis": _GuardCase(("predictions", "cohort")),
     "model_inference": _GuardCase(("cohort", "lemmas", "model", "predictions")),

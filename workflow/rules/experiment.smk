@@ -105,6 +105,32 @@ rule infer_model:
         "../scripts/infer_model.py"
 
 
+rule score_validation:
+    input:
+        lemmas="<resources>/lemmas-en.parquet",
+        cohort="<resources>/cohort.parquet",
+        split="<resources>/splits.parquet",
+        training_manifest=EXPERIMENT_OUTPUTS["training_manifest"],
+        inference_manifest=EXPERIMENT_OUTPUTS["inference_manifest"],
+        lexicon="config/section_headers.json",
+        model="<resources>/model-{row}-fold-{fold}",
+        predictions="<resources>/predictions-{row}-fold-{fold}.parquet",
+    output:
+        scores="<resources>/validation-{row}-fold-{fold}.parquet",
+        manifest="<results>/experiment/{row}/fold-{fold}/validation_manifest.json",
+    log:
+        "<logs>/experiment/{row}/fold-{fold}/score_validation.log",
+    threads: lambda w: row_threads(RUNS[w.row])
+    resources:
+        gpu=lambda w: row_gpus(RUNS[w.row], TRAINING[MODE]),
+        mem_mb=EVALUATION_MEMORY_MB,
+    params:
+        device=lambda w: row_device(RUNS[w.row], TRAINING[MODE]),
+        code=code_fingerprint("workflow/scripts/score_validation.py"),
+    script:
+        "../scripts/score_validation.py"
+
+
 use rule infer_model as infer_model_cpu with:
     output:
         inference="<resources>/inference-cpu-{row}-fold-{fold}.parquet",
