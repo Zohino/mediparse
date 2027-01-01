@@ -20,6 +20,12 @@ StageArgument = Annotated[
         metavar="STAGE", help="Jméno stupně; konfigurace config/stage_<stupeň>.json."
     ),
 ]
+LanguageOption = Annotated[
+    Language,
+    typer.Option(
+        help="Jazyk korpusu doladění; cs čte ověřený překlad a lemmata a zapisuje do refinement/cs/."
+    ),
+]
 ScratchOption = Annotated[
     Path | None,
     typer.Option(

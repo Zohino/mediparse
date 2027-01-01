@@ -37,6 +37,7 @@ from mediparse.entrypoints.stage_composition import (
 )
 from mediparse.entrypoints.stage_paths import (
     JobsOption,
+    LanguageOption,
     ScratchOption,
     StageArgument,
     StageRefinementPaths,
@@ -69,7 +70,7 @@ def _command(  # ruff: ignore[too-many-arguments]
     results: ResultsOption = RESULTS_ROOT,
     scratch: ScratchOption = None,
     jobs: JobsOption = 3,
-    language: Language = Language.EN,
+    language: LanguageOption = Language.EN,
 ) -> ExitCode:
     """Sestaví cesty a předá běh kroku.
 
