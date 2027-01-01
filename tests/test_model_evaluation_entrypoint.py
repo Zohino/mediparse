@@ -43,6 +43,7 @@ if TYPE_CHECKING:
 
     from mediparse.domain.evaluation import Prediction
     from mediparse.domain.split import SharedSplit
+    from mediparse.entrypoints.model_training import TrainingPaths
 
 PATIENTS: Final = 24
 
@@ -352,23 +353,21 @@ def test_unreadable_revision_is_refused_before_evaluation(tmp_path: Path) -> Non
     assert not inputs.manifest.exists()
 
 
-def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
-    """Evaluace lemmatizovaného modelu dál ověřuje původní kohortu."""
-    notes = diagnosis_notes(separable_notes(48))
-    cohort = tmp_path / "cohort.parquet"
-    ParquetNoteTable(cohort).write(notes)
-    split = tmp_path / "splits.parquet"
-    write_split(split, notes)
-    paths = training_inputs(tmp_path, notes, ablation=Ablation.LEMMATIZED)
-    ParquetNoteTable(paths.corpus.lemmas).write(
-        replace(note, text=note.text.upper()) for note in notes
-    )
+def _train_evaluation_folds(
+    root: Path, paths: TrainingPaths
+) -> model_evaluation.EvaluationPaths:
+    """Natrénuje oba foldy a složí jejich společné evaluační vstupy.
+
+    Returns:
+        Cesty predikcí, manifestů a výstupů evaluace.
+    """
     predictions, manifests = [], []
     for fold in range(2):
         current = replace(
             paths,
-            predictions=tmp_path / f"pred-{fold}.parquet",
-            manifest=tmp_path / f"train-{fold}.json",
+            model=root / f"model-{fold}",
+            predictions=root / f"pred-{fold}.parquet",
+            manifest=root / f"train-{fold}.json",
         )
         assert (
             model_training.run(
@@ -384,16 +383,30 @@ def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
         )
         predictions.append(current.predictions)
         manifests.append(current.manifest)
+    return model_evaluation.EvaluationPaths(
+        predictions=tuple(predictions),
+        cohort=paths.corpus.cohort,
+        split=paths.corpus.split,
+        metrics=root / "metrics.parquet",
+        training_manifests=tuple(manifests),
+        manifest=root / "evaluation.json",
+    )
+
+
+def test_evaluates_lemmatized_training(tmp_path: Path) -> None:
+    """Evaluace lemmatizovaného modelu dál ověřuje původní kohortu."""
+    notes = diagnosis_notes(separable_notes(48))
+    cohort = tmp_path / "cohort.parquet"
+    ParquetNoteTable(cohort).write(notes)
+    split = tmp_path / "splits.parquet"
+    write_split(split, notes)
+    paths = training_inputs(tmp_path, notes, ablation=Ablation.LEMMATIZED)
+    ParquetNoteTable(paths.corpus.lemmas).write(
+        replace(note, text=note.text.upper()) for note in notes
+    )
     assert (
         model_evaluation.run(
-            paths=model_evaluation.EvaluationPaths(
-                predictions=tuple(predictions),
-                cohort=paths.corpus.cohort,
-                split=paths.corpus.split,
-                metrics=tmp_path / "metrics.parquet",
-                training_manifests=tuple(manifests),
-                manifest=tmp_path / "evaluation.json",
-            ),
+            paths=_train_evaluation_folds(tmp_path, paths),
             environ={},
             revision=fixed_revision,
         )
@@ -408,36 +421,7 @@ def test_czech_row_is_evaluated_and_inferred(
     paths = training_inputs(
         tmp_path, diagnosis_notes(separable_notes(48)), language=Language.CS
     )
-    predictions, manifests = [], []
-    for fold in range(2):
-        current = replace(
-            paths,
-            model=tmp_path / f"model-{fold}",
-            predictions=tmp_path / f"pred-{fold}.parquet",
-            manifest=tmp_path / f"train-{fold}.json",
-        )
-        assert (
-            model_training.run(
-                paths=current,
-                row_id="row",
-                fold=fold,
-                environ={},
-                revision=fixed_revision,
-                cuda_visible_devices="",
-                cuda_device_order=None,
-            )
-            is ExitCode.OK
-        )
-        predictions.append(current.predictions)
-        manifests.append(current.manifest)
-    evaluation = model_evaluation.EvaluationPaths(
-        predictions=tuple(predictions),
-        cohort=paths.corpus.cohort,
-        split=paths.corpus.split,
-        metrics=tmp_path / "metrics.parquet",
-        training_manifests=tuple(manifests),
-        manifest=tmp_path / "evaluation.json",
-    )
+    evaluation = _train_evaluation_folds(tmp_path, paths)
     assert (
         model_evaluation.run(paths=evaluation, environ={}, revision=fixed_revision)
         is ExitCode.OK
@@ -451,12 +435,12 @@ def test_czech_row_is_evaluated_and_inferred(
     inference = model_inference.InferencePaths(
         cohort=paths.corpus.cohort,
         lemmas=paths.corpus.lemmas,
-        training_manifest=manifests[0],
+        training_manifest=evaluation.training_manifests[0],
         protocol=REPOSITORY_MEASUREMENT_PROTOCOL,
         manifest=tmp_path / "inference_manifest.json",
         lexicon=paths.corpus.lexicon,
         model=tmp_path / "model-0",
-        predictions=predictions[0],
+        predictions=evaluation.predictions[0],
         inference=tmp_path / "inference.parquet",
         costs=tmp_path / "inference_costs.json",
     )
@@ -476,7 +460,7 @@ def test_czech_row_is_evaluated_and_inferred(
     assert infer(inference) is ExitCode.OK
     assert (
         ParquetPredictionTable(inference.inference).read()
-        == ParquetPredictionTable(predictions[0]).read()
+        == ParquetPredictionTable(evaluation.predictions[0]).read()
     )
     english = tmp_path / "en.parquet"
     ParquetNoteTable(english).write(
