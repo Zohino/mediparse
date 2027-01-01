@@ -12,7 +12,7 @@
     "en-embeddings": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff",
     "en-networks": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b"
   },
-  "quality_sha256": "ea8d2b0072a21d8b630e6aae225334d2257027ab54b506003e9e4c07b52e4c37",
+  "quality_sha256": "e99d82ded032efc0610a76d3d8d7594e2b0704f2247c7581accffe2e661f7ea1",
   "environment": {
     "packages": {
       "python": "3.13.18",
@@ -22,7 +22,7 @@
       "snakemake": "9.27.2"
     },
     "source": {
-      "commit": "28b23931a2a62594d50e81490375c3364a545257",
+      "commit": "92896c9e606012050c74f845b09ba19f661f5298",
       "dirty": false
     }
   }
