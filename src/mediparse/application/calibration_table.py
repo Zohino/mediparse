@@ -117,7 +117,9 @@ class CalibrationTable:
         records: list[CalibrationRecord] = []
         bins_records: list[CalibrationBinRecord] = []
         validation_digests = {}
-        validation_scores = []
+        validation_scores: dict[CalibrationMethod, list[tuple[float, ...]]] = {
+            method: [] for method in CalibrationMethod
+        }
         for row, evaluated, validations in zip(
             self.rows, verified, self.validations, strict=True
         ):
@@ -127,18 +129,11 @@ class CalibrationTable:
             row_records, row_bins, row_brier = self._row_calibration(
                 row, evaluated, validations, labels, plan.value
             )
-            validation_scores.append(row_brier)
+            for method, scores in row_brier.items():
+                validation_scores[method].append(scores)
             records.extend(row_records)
             bins_records.extend(row_bins)
-        validation_brier = {
-            method: tuple(
-                fmean(values)
-                for values in zip(
-                    *(row[method] for row in validation_scores), strict=True
-                )
-            )
-            for method in CalibrationMethod
-        }
+        validation_brier = _mean_validation_brier(validation_scores)
         primary = primary_method(validation_brier)
         self.sink.write(records)
         self.bins_sink.write(bins_records)
@@ -230,10 +225,7 @@ class CalibrationTable:
         return (
             records,
             bins_records,
-            {
-                method: tuple(fmean(values) for values in zip(*scores, strict=True))
-                for method, scores in validation_scores.items()
-            },
+            _mean_validation_brier(validation_scores),
         )
 
     def _diagnosis_folds(
@@ -258,6 +250,15 @@ class CalibrationTable:
                 CalibrationFold(scores, truth, subjects, parts, test_scores, test_truth)
             )
         return tuple(folds)
+
+
+def _mean_validation_brier(
+    scores: Mapping[CalibrationMethod, Sequence[Sequence[float]]],
+) -> dict[CalibrationMethod, tuple[float, ...]]:
+    return {
+        method: tuple(map(fmean, zip(*folds, strict=True)))
+        for method, folds in scores.items()
+    }
 
 
 def _verify_validations(
