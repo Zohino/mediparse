@@ -132,21 +132,15 @@ def _ensure_same_patients(
 
 
 def _ensure_verified_f1(row: VerifiedRow, values: Sequence[QualityEstimate]) -> None:
-    expected = {
+    expected: dict[Diagnosis | None, float] = {
         record.metrics.diagnosis: record.metrics.decision.f1 for record in row.records
     }
+    expected[None] = macro_f1([record.metrics for record in row.records])
     for value in values:
-        if value.metric is QualityMetric.MACRO_F1 and not isclose(
-            value.estimate,
-            macro_f1([record.metrics for record in row.records]),
-            abs_tol=1e-9,
-        ):
-            msg = "Bodový odhad macro-F1 neodpovídá ověřeným metrikám."
-            raise InvalidInputError(msg)
-        if value.diagnosis is not None and not isclose(
+        if value.metric in {QualityMetric.F1, QualityMetric.MACRO_F1} and not isclose(
             value.estimate, expected[value.diagnosis], abs_tol=1e-9
         ):
-            msg = "Bodový odhad F1 neodpovídá ověřeným metrikám."
+            msg = f"Bodový odhad {value.metric} neodpovídá ověřeným metrikám."
             raise InvalidInputError(msg)
 
 

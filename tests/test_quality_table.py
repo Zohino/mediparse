@@ -287,8 +287,8 @@ def assert_diabetes_fold_range(
         ("missing-note", "Počet predikcí bez zprávy v kohortě: 15\\."),
         ("patients", "Řádky mají různé pacienty, foldy nebo počty zpráv"),
         ("note-count", "Řádky mají různé pacienty, foldy nebo počty zpráv"),
-        ("macro-f1", "Bodový odhad macro-F1 neodpovídá ověřeným metrikám"),
-        ("f1", "Bodový odhad F1 neodpovídá ověřeným metrikám"),
+        ("macro-f1", "Bodový odhad macro_f1 neodpovídá ověřeným metrikám"),
+        ("f1", "Bodový odhad f1 neodpovídá ověřeným metrikám"),
     ],
 )
 def test_foreign_inputs_are_refused(corruption: str, message: str) -> None:
