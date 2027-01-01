@@ -12,6 +12,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.infrastructure import data_access_rules
 from mediparse.infrastructure.assertion_rules_file import load_assertion_rules
 from mediparse.infrastructure.bootstrap_plan_file import load_bootstrap_plan
+from mediparse.infrastructure.calibration_plan_file import load_calibration_plan
 from mediparse.infrastructure.cost_model_file import load_cost_model
 from mediparse.infrastructure.diagnosis_candidates_file import (
     load_candidate_prefixes,
@@ -52,6 +53,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 CONFIG_LOADERS = (
+    pytest.param("calibration.json", load_calibration_plan, id="calibration"),
     pytest.param("ner_models.json", load_ner_config, id="ner-models"),
     pytest.param("quality_intervals.json", load_bootstrap_plan, id="quality-intervals"),
     pytest.param("ext_notes.json", load_ext_notes_config, id="ext-notes"),

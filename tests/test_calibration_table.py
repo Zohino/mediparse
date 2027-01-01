@@ -15,6 +15,8 @@ from mediparse.application.predicted_rows import PredictedRow, PredictionFile
 from mediparse.application.run_table import EvaluatedRow
 from mediparse.domain.calibration import (
     CalibrationBinRecord,
+    CalibrationMethod,
+    CalibrationPlan,
     CalibrationRecord,
     PlattScaling,
 )
@@ -139,7 +141,27 @@ def calibration_step() -> CalibrationTable:
         validations=(validations,),
         notes=Mock(stream=Mock(side_effect=lambda: iter(notes))),
         cohort_file=FixedArtifact("kohorta", evaluation.dataset_sha256),
-        calibrator=Mock(fit=Mock(return_value=PlattScaling(1, 0))),
+        calibrators={
+            CalibrationMethod.PLATT: Mock(fit=Mock(return_value=PlattScaling(1, 0))),
+            CalibrationMethod.ISOTONIC: Mock(
+                fit=Mock(
+                    side_effect=lambda _scores, truth: Mock(
+                        probabilities=lambda scores: (
+                            [sum(truth) / len(truth)] * len(scores)
+                        )
+                    )
+                )
+            ),
+        },
+        plan=FixedInput(CalibrationPlan(parts=2, seed=7), "9" * 64),
+        partitioner=Mock(
+            partition=Mock(
+                side_effect=lambda subjects, _truth, _parts, _seed: (
+                    frozenset(subjects[:2]),
+                    frozenset(subjects[2:]),
+                )
+            )
+        ),
         sink=Mock(),
         bins_sink=Mock(),
         calibration_file=FixedArtifact("souhrn", "c" * 64),
@@ -157,8 +179,8 @@ def test_calibration_uses_only_validation_of_same_fold() -> None:
     """
     step = calibration_step()
     step.run()
-    calls = cast("Mock", step.calibrator).fit.call_args_list
-    assert [call.args for call in calls] == [
+    calls = cast("Mock", step.calibrators[CalibrationMethod.PLATT]).fit.call_args_list
+    assert [call.args for call in calls if len(call.args[0]) == 4] == [
         ([10.0, 11.0, 12.0, 13.0], [False, True, True, True]),
         ([20.0, 21.0, 22.0, 23.0], [False, False, True, True]),
         ([110.0, 111.0, 112.0, 113.0], [True, False, False, False]),
@@ -170,7 +192,8 @@ def test_calibration_uses_only_validation_of_same_fold() -> None:
         ([410.0, 411.0, 412.0, 413.0], [False, True, False, True]),
         ([420.0, 421.0, 422.0, 423.0], [False, True, False, True]),
     ]
-    records = cast("Mock", step.sink).write.call_args.args[0]
+    all_records = cast("Mock", step.sink).write.call_args.args[0]
+    records = [r for r in all_records if r.method is CalibrationMethod.PLATT]
     assert [(r.row_id, r.diagnosis) for r in records] == [
         ("smoketest", d) for d in Diagnosis
     ]
@@ -191,7 +214,8 @@ def test_calibration_uses_only_validation_of_same_fold() -> None:
             record.ece_mean,
             record.ece_sd,
         ) == pytest.approx(expected)
-    bins = cast("Mock", step.bins_sink).write.call_args.args[0]
+    all_bins = cast("Mock", step.bins_sink).write.call_args.args[0]
+    bins = [b for b in all_bins if b.method is CalibrationMethod.PLATT]
     assert [(b.row_id, b.diagnosis) for b in bins] == [
         ("smoketest", d)
         for d in (
@@ -231,6 +255,67 @@ def test_calibration_uses_only_validation_of_same_fold() -> None:
     assert manifest.validation_manifests == {"smoketest": ("1" * 64, "2" * 64)}
     assert manifest.calibration_sha256 == "c" * 64
     assert manifest.bins_sha256 == "d" * 64
+
+    assert [call.args for call in calls if len(call.args[0]) == 2][:2] == [
+        ([12, 13], [True, True]),
+        ([10, 11], [False, True]),
+    ]
+    assert [(r.diagnosis, r.method) for r in all_records] == [
+        (d, method) for d in Diagnosis for method in CalibrationMethod
+    ]
+    isotonic = [r for r in all_records if r.method is CalibrationMethod.ISOTONIC]
+    assert [r.brier_mean for r in isotonic] == pytest.approx([
+        0.21875,
+        0.1875,
+        0.21875,
+        0.1875,
+        0.25,
+    ])
+    assert [r.ece_mean for r in isotonic] == [0] * 5
+    assert [r.validation_brier_mean for r in isotonic] == pytest.approx([
+        0.6875,
+        0.375,
+        0.3125,
+        0.375,
+        0.25,
+    ])
+    assert [r.validation_brier_mean for r in records] == pytest.approx(
+        [0.375, 0.75, 0.625, 0.25, 0.5], abs=1e-4
+    )
+    isotonic_bins = [b for b in all_bins if b.method is CalibrationMethod.ISOTONIC]
+    assert [
+        (b.bin, b.notes, b.positives, b.mean_probability, b.observed_share)
+        for b in isotonic_bins
+    ] == [
+        (7, 4, 2, 0.5, 0.5),
+        (11, 4, 3, 0.75, 0.75),
+        (3, 8, 2, 0.25, 0.25),
+        (3, 4, 1, 0.25, 0.25),
+        (7, 4, 2, 0.5, 0.5),
+        (11, 8, 6, 0.75, 0.75),
+        (7, 8, 4, 0.5, 0.5),
+    ]
+    assert manifest.validation_brier[CalibrationMethod.PLATT] == pytest.approx(
+        (0.5, 0.5), abs=1e-4
+    )
+    assert manifest.validation_brier[CalibrationMethod.ISOTONIC] == pytest.approx((
+        0.35,
+        0.45,
+    ))
+    assert manifest.primary_method is CalibrationMethod.ISOTONIC
+    assert manifest.plan_sha256 == "9" * 64
+    assert [
+        call.args for call in cast("Mock", step.partitioner).partition.call_args_list
+    ] == [
+        (
+            list(range(5 + fold * 8, 9 + fold * 8)),
+            [int(t) for t in CALIBRATION_TRUTH[d][fold]],
+            2,
+            7,
+        )
+        for d in Diagnosis
+        for fold in range(2)
+    ]
 
 
 @pytest.mark.parametrize(
@@ -297,10 +382,12 @@ CALIBRATION_FIXTURE_ROWS = tuple(
     CalibrationRecord(
         row,
         d,
-        0.11,
-        0.2 / sqrt(2),
-        0.175,
-        0.15 / sqrt(2),
+        method,
+        0.11 if method is CalibrationMethod.PLATT else 0.09,
+        0.2 / sqrt(2) if method is CalibrationMethod.PLATT else 0.01,
+        0.175 if method is CalibrationMethod.PLATT else 0.05,
+        0.15 / sqrt(2) if method is CalibrationMethod.PLATT else 0.02,
+        0.12 if method is CalibrationMethod.PLATT else 0.10,
         "a" * 64,
         "c" * 64,
         "b" * 64,
@@ -308,11 +395,13 @@ CALIBRATION_FIXTURE_ROWS = tuple(
     )
     for row in ("smoketest", "other")
     for d in Diagnosis
+    for method in CalibrationMethod
 )
 CALIBRATION_BIN_FIXTURE_ROWS = tuple(
     CalibrationBinRecord(
         row,
         d,
+        method,
         index,
         4,
         positives,
@@ -325,9 +414,11 @@ CALIBRATION_BIN_FIXTURE_ROWS = tuple(
     )
     for row in ("smoketest", "other")
     for d in Diagnosis
+    for method in CalibrationMethod
     for index, positives, probability, observed in (
-        (1, 1, 0.1, 0.25),
-        (13, 4, 0.9, 1.0),
+        ((1, 1, 0.1, 0.25), (13, 4, 0.9, 1.0))
+        if method is CalibrationMethod.PLATT
+        else ((2, 1, 0.2, 0.25), (13, 4, 0.9, 1.0))
     )
 )
 

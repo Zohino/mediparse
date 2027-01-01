@@ -11,6 +11,7 @@ raise SystemExit(
             folds=len(snakemake.params.folds),
             metrics=tuple(map(Path, snakemake.input.metrics)),
             evaluations=tuple(map(Path, snakemake.input.evaluations)),
+            plan=Path(snakemake.input.plan),
             cohort=Path(snakemake.input.cohort),
             scores=tuple(map(Path, snakemake.input.scores)),
             validations=tuple(map(Path, snakemake.input.validations)),

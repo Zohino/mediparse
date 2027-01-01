@@ -14,6 +14,7 @@
 !config/transformer_pilot.json
 !config/cost_model.json
 !config/quality_intervals.json
+!config/calibration.json
 !config/measurement_protocol.json
 !config/extraction_categories.json
 !config/extraction_entities.json

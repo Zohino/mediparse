@@ -204,10 +204,12 @@ class CalibrationRecord:
 
     row_id: RowId
     diagnosis: Diagnosis
+    method: CalibrationMethod
     brier_mean: float
     brier_sd: float
     ece_mean: float
     ece_sd: float
+    validation_brier_mean: float
     evaluation_manifest_sha256: str
     metrics_sha256: str
     dataset_sha256: str
@@ -220,6 +222,7 @@ class CalibrationBinRecord:
 
     row_id: RowId
     diagnosis: Diagnosis
+    method: CalibrationMethod
     bin: int
     notes: int
     positives: int
@@ -237,6 +240,9 @@ class CalibrationManifest(BaseModel):
     model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
 
     bins: int
+    plan_sha256: Sha256
+    validation_brier: dict[CalibrationMethod, tuple[float, ...]]
+    primary_method: CalibrationMethod
     dataset_sha256: Sha256
     split_sha256: Sha256
     evaluation_manifests: dict[RowId, Sha256]

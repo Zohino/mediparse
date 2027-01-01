@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from statistics import fmean
 from typing import TYPE_CHECKING, Protocol
 
 from mediparse.application.predicted_rows import (
@@ -15,10 +16,13 @@ from mediparse.domain.calibration import (
     BINS,
     CalibrationBinRecord,
     CalibrationManifest,
+    CalibrationMethod,
     CalibrationRecord,
     brier_score,
+    cross_fitted_brier,
     expected_calibration_error,
     merged_bins,
+    primary_method,
     reliability_bins,
 )
 from mediparse.domain.diagnosis import Diagnosis
@@ -30,6 +34,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.application.ports.corpus import NoteStream
+    from mediparse.application.ports.experiment import PatientPartitioner
     from mediparse.application.ports.provenance import (
         Artifact,
         EnvironmentSource,
@@ -38,8 +43,13 @@ if TYPE_CHECKING:
     )
     from mediparse.application.predicted_rows import PredictedRow
     from mediparse.application.run_table import VerifiedRow
-    from mediparse.domain.calibration import PlattScaling, ReliabilityBin
+    from mediparse.domain.calibration import (
+        CalibrationPlan,
+        ProbabilityMap,
+        ReliabilityBin,
+    )
     from mediparse.domain.evaluation import FoldSpread, Prediction
+    from mediparse.domain.identity import SubjectId
     from mediparse.domain.validation_scoring import ValidationManifest
 
 logger = logging.getLogger(__name__)
@@ -48,7 +58,7 @@ logger = logging.getLogger(__name__)
 class Calibrator(Protocol):
     """Knihovní odhad převodu ze skóre na pravděpodobnost."""
 
-    def fit(self, scores: Sequence[float], truth: Sequence[bool]) -> PlattScaling:
+    def fit(self, scores: Sequence[float], truth: Sequence[bool]) -> ProbabilityMap:
         """Naučí převod z validační části jediného foldu."""
 
 
@@ -82,7 +92,9 @@ class CalibrationTable:
     validations: Sequence[Sequence[ValidationFile]]
     notes: NoteStream
     cohort_file: Artifact
-    calibrator: Calibrator
+    calibrators: Mapping[CalibrationMethod, Calibrator]
+    plan: LoadedInput[CalibrationPlan]
+    partitioner: PatientPartitioner
     sink: CalibrationSink
     bins_sink: CalibrationBinSink
     calibration_file: Artifact
@@ -96,6 +108,7 @@ class CalibrationTable:
         Raises:
             InvalidInputError: Počty nebo původ validačních souborů nesouhlasí.
         """
+        plan = self.plan.read()
         verified = verified_predictions(self.rows, self.cohort_file)
         if len(self.validations) != len(verified):
             msg = "Počet řádků validace neodpovídá evaluaci."
@@ -104,23 +117,38 @@ class CalibrationTable:
         records: list[CalibrationRecord] = []
         bins_records: list[CalibrationBinRecord] = []
         validation_digests = {}
+        validation_scores = []
         for row, evaluated, validations in zip(
             self.rows, verified, self.validations, strict=True
         ):
             validation_digests[evaluated.manifest.value.row_id] = _verify_validations(
                 validations, evaluated
             )
-            row_records, row_bins = _row_calibration(
-                row, evaluated, validations, labels, self.calibrator
+            row_records, row_bins, row_brier = self._row_calibration(
+                row, evaluated, validations, labels, plan.value
             )
+            validation_scores.append(row_brier)
             records.extend(row_records)
             bins_records.extend(row_bins)
+        validation_brier = {
+            method: tuple(
+                fmean(values)
+                for values in zip(
+                    *(row[method] for row in validation_scores), strict=True
+                )
+            )
+            for method in CalibrationMethod
+        }
+        primary = primary_method(validation_brier)
         self.sink.write(records)
         self.bins_sink.write(bins_records)
         first = verified[0].manifest.value
         self.manifest.write(
             CalibrationManifest(
                 bins=BINS,
+                plan_sha256=plan.sha256,
+                validation_brier=validation_brier,
+                primary_method=primary,
                 dataset_sha256=first.dataset_sha256,
                 split_sha256=first.split_sha256,
                 evaluation_manifests={
@@ -133,8 +161,103 @@ class CalibrationTable:
             )
         )
         logger.info(
+            "Hlavní převod %s; validační Brier: %s.",
+            primary,
+            {method: fmean(values) for method, values in validation_brier.items()},
+        )
+        logger.info(
             "Zapsána kalibrace: %d souhrnů a %d pásem.", len(records), len(bins_records)
         )
+
+    def _row_calibration(
+        self,
+        row: PredictedRow,
+        evaluated: VerifiedRow,
+        validations: Sequence[ValidationFile],
+        labels: Mapping[str, frozenset[Diagnosis]],
+        plan: CalibrationPlan,
+    ) -> tuple[
+        list[CalibrationRecord],
+        list[CalibrationBinRecord],
+        dict[CalibrationMethod, tuple[float, ...]],
+    ]:
+        records: list[CalibrationRecord] = []
+        bins_records: list[CalibrationBinRecord] = []
+        tests = [known_predictions(file, labels) for file in row.predictions]
+        held = [known_predictions(file.predictions, labels) for file in validations]
+        provenance = {
+            "row_id": evaluated.manifest.value.row_id,
+            "evaluation_manifest_sha256": evaluated.manifest.sha256,
+            "metrics_sha256": evaluated.manifest.value.metrics_sha256,
+            "dataset_sha256": evaluated.manifest.value.dataset_sha256,
+            "split_sha256": evaluated.manifest.value.split_sha256,
+        }
+        validation_scores: dict[CalibrationMethod, list[tuple[float, ...]]] = {
+            method: [] for method in CalibrationMethod
+        }
+        for diagnosis in Diagnosis:
+            folds = self._diagnosis_folds(diagnosis, tests, held, labels, plan)
+            for method in CalibrationMethod:
+                brier, ece, bins, validation_brier = _calibrated_diagnosis(
+                    folds, self.calibrators[method]
+                )
+                validation_scores[method].append(validation_brier)
+                records.append(
+                    CalibrationRecord(
+                        diagnosis=diagnosis,
+                        method=method,
+                        brier_mean=brier.mean,
+                        brier_sd=brier.sd,
+                        ece_mean=ece.mean,
+                        ece_sd=ece.sd,
+                        validation_brier_mean=fmean(validation_brier),
+                        **provenance,
+                    )
+                )
+                bins_records.extend(
+                    CalibrationBinRecord(
+                        diagnosis=diagnosis,
+                        method=method,
+                        bin=item.index,
+                        notes=item.notes,
+                        positives=item.positives,
+                        mean_probability=item.mean_probability,
+                        observed_share=item.observed_share,
+                        **provenance,
+                    )
+                    for item in bins
+                )
+        return (
+            records,
+            bins_records,
+            {
+                method: tuple(fmean(values) for values in zip(*scores, strict=True))
+                for method, scores in validation_scores.items()
+            },
+        )
+
+    def _diagnosis_folds(
+        self,
+        diagnosis: Diagnosis,
+        tests: Sequence[Sequence[Prediction]],
+        validations: Sequence[Sequence[Prediction]],
+        labels: Mapping[str, frozenset[Diagnosis]],
+        plan: CalibrationPlan,
+    ) -> tuple[CalibrationFold, ...]:
+        folds = []
+        for test, validation in zip(tests, validations, strict=True):
+            scores, truth = _scores_and_truth(validation, diagnosis, labels)
+            subjects = [
+                item.subject_id for item in validation if item.diagnosis is diagnosis
+            ]
+            parts = self.partitioner.partition(
+                subjects, [int(t) for t in truth], plan.parts, plan.seed
+            )
+            test_scores, test_truth = _scores_and_truth(test, diagnosis, labels)
+            folds.append(
+                CalibrationFold(scores, truth, subjects, parts, test_scores, test_truth)
+            )
+        return tuple(folds)
 
 
 def _verify_validations(
@@ -161,26 +284,45 @@ def _verify_validations(
     return tuple(digests)
 
 
+@dataclass(frozen=True)
+class CalibrationFold:
+    """Společné vstupy obou převodů jedné diagnózy a foldu."""
+
+    validation_scores: Sequence[float]
+    validation_truth: Sequence[bool]
+    subjects: Sequence[SubjectId]
+    parts: Sequence[frozenset[SubjectId]]
+    test_scores: Sequence[float]
+    test_truth: Sequence[bool]
+
+
 def _calibrated_diagnosis(
-    diagnosis: Diagnosis,
-    tests: Sequence[Sequence[Prediction]],
-    validations: Sequence[Sequence[Prediction]],
-    labels: Mapping[str, frozenset[Diagnosis]],
+    folds: Sequence[CalibrationFold],
     calibrator: Calibrator,
-) -> tuple[FoldSpread, FoldSpread, tuple[ReliabilityBin, ...]]:
-    brier, ece, bins = [], [], []
-    for test, validation in zip(tests, validations, strict=True):
-        validation_scores, validation_truth = _scores_and_truth(
-            validation, diagnosis, labels
+) -> tuple[FoldSpread, FoldSpread, tuple[ReliabilityBin, ...], tuple[float, ...]]:
+    brier, ece, bins, validation_brier = [], [], [], []
+    for fold in folds:
+        validation_brier.append(
+            cross_fitted_brier(
+                fold.validation_scores,
+                fold.validation_truth,
+                fold.subjects,
+                fold.parts,
+                calibrator.fit,
+            )
         )
-        scaling = calibrator.fit(validation_scores, validation_truth)
-        test_scores, truth = _scores_and_truth(test, diagnosis, labels)
-        probabilities = [scaling.probability(score) for score in test_scores]
-        fold_bins = reliability_bins(truth, probabilities)
+        scaling = calibrator.fit(fold.validation_scores, fold.validation_truth)
+        probabilities = scaling.probabilities(fold.test_scores)
+        fold_bins = reliability_bins(fold.test_truth, probabilities)
         bins.append(fold_bins)
-        brier.append(brier_score(truth, probabilities))
+        brier.append(brier_score(fold.test_truth, probabilities))
         ece.append(expected_calibration_error(fold_bins))
-    return fold_spread(brier), fold_spread(ece), merged_bins(bins)
+    return (
+        fold_spread(brier),
+        fold_spread(ece),
+        merged_bins(bins),
+        tuple(validation_brier),
+    )
 
 
 def _scores_and_truth(
@@ -194,50 +336,3 @@ def _scores_and_truth(
     return [prediction.score for prediction in selected], [
         diagnosis in labels[prediction.note_id] for prediction in selected
     ]
-
-
-def _row_calibration(
-    row: PredictedRow,
-    evaluated: VerifiedRow,
-    validations: Sequence[ValidationFile],
-    labels: Mapping[str, frozenset[Diagnosis]],
-    calibrator: Calibrator,
-) -> tuple[list[CalibrationRecord], list[CalibrationBinRecord]]:
-    records: list[CalibrationRecord] = []
-    bins_records: list[CalibrationBinRecord] = []
-    tests = [known_predictions(file, labels) for file in row.predictions]
-    held = [known_predictions(file.predictions, labels) for file in validations]
-    provenance = {
-        "row_id": evaluated.manifest.value.row_id,
-        "evaluation_manifest_sha256": evaluated.manifest.sha256,
-        "metrics_sha256": evaluated.manifest.value.metrics_sha256,
-        "dataset_sha256": evaluated.manifest.value.dataset_sha256,
-        "split_sha256": evaluated.manifest.value.split_sha256,
-    }
-    for diagnosis in Diagnosis:
-        brier, ece, bins = _calibrated_diagnosis(
-            diagnosis, tests, held, labels, calibrator
-        )
-        records.append(
-            CalibrationRecord(
-                diagnosis=diagnosis,
-                brier_mean=brier.mean,
-                brier_sd=brier.sd,
-                ece_mean=ece.mean,
-                ece_sd=ece.sd,
-                **provenance,
-            )
-        )
-        bins_records.extend(
-            CalibrationBinRecord(
-                diagnosis=diagnosis,
-                bin=item.index,
-                notes=item.notes,
-                positives=item.positives,
-                mean_probability=item.mean_probability,
-                observed_share=item.observed_share,
-                **provenance,
-            )
-            for item in bins
-        )
-    return records, bins_records

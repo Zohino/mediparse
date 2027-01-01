@@ -185,6 +185,7 @@ rule quality_table:
 
 rule calibration_table:
     input:
+        plan="config/calibration.json",
         predictions=expand(
             rules.train_model.output.predictions, row=COMPARED_ROWS, fold=FOLDS
         ),

@@ -19,12 +19,19 @@ if TYPE_CHECKING:
 _IDENTITY: Final = (
     pa.field("row_id", pa.string(), nullable=False),
     pa.field("diagnosis", pa.string(), nullable=False),
+    pa.field("method", pa.string(), nullable=False),
 )
 CALIBRATION_SCHEMA: Final = pa.schema([
     *_IDENTITY,
     *(
         pa.field(name, pa.float64(), nullable=False)
-        for name in ("brier_mean", "brier_sd", "ece_mean", "ece_sd")
+        for name in (
+            "brier_mean",
+            "brier_sd",
+            "ece_mean",
+            "ece_sd",
+            "validation_brier_mean",
+        )
     ),
     *(pa.field(name, pa.string(), nullable=False) for name in RUN_DIGESTS),
 ])
