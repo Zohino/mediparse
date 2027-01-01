@@ -33,12 +33,13 @@ calibration_figure <- function(data, labels) {
     ggplot2::geom_line(linewidth = 0.4) +
     ggplot2::geom_point(ggplot2::aes(size = notes)) +
     ggplot2::facet_wrap(~diagnóza, ncol = 2) +
-    ggplot2::scale_x_continuous(limits = c(0, 1)) +
-    ggplot2::scale_y_continuous(limits = c(0, 1)) +
-    ggplot2::scale_size_continuous(transform = "log10", range = c(1, 4)) +
+    ggplot2::scale_x_continuous(limits = c(0, 1), labels = axis_number) +
+    ggplot2::scale_y_continuous(limits = c(0, 1), labels = axis_number) +
+    ggplot2::scale_size_continuous(transform = "log10", range = c(1, 4), labels = axis_number) +
+    ggplot2::scale_shape_manual(values = row_shapes(data$row_id)) +
     ggplot2::labs(x = "Průměrná předpovězená pravděpodobnost", y = "Skutečný podíl pozitivních",
                   colour = "Model", shape = "Model", size = "Počet zpráv") +
-    theme_thesis() + ggplot2::theme(legend.position = "bottom")
+    theme_thesis() + ggplot2::theme(legend.position = "bottom", legend.box = "vertical")
 }
 
 write_calibration_report <- function(experiment_dir, out_dir, candidates_path) {
