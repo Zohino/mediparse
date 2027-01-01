@@ -364,7 +364,114 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    rozsah extrakce a neobsahuje například laboratorní a zobrazovací vyšetření.
    Slovník se tímto krokem nemění. Smoketest krok nespouští, nálezy modelů nemá.
 
-15. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
+15. **Rozbor chyb extrakce po vrstvách.** Samostatný krok jednou projde kohortu
+   slovníkem a asertací, uchová i vyřazené zmínky a spojí je s hotovými nálezy
+   všech tří cest a referencí. Modely znovu nespouští a slovník, pravidla ani
+   výsledky evaluace nemění. Reálný běh spouští pouze uživatel mimo agenty,
+   z čisté větve s dostupnými daty:
+
+   ```bash
+   systemd-run --user --scope -p MemoryMax=16G -p MemorySwapMax=0 /usr/bin/time -v -o /tmp/s85-errors.time \
+     pixi run --frozen snakemake --cores 1 --config mode=mimic --allowed-rules analyze_extraction_errors -- results/extraction_errors/manifest.json
+   pixi run --frozen analysis-extraction-errors results/extraction_errors results/analysis
+   ```
+
+   `--allowed-rules` zabrání přepočtu starších kroků, jejichž otisk kódu změnilo
+   sdílení pomocníků. Průběh je v
+   `logs/extraction_errors/analyze_extraction_errors.log`, každých 50 000 zpráv.
+   Smoketest provede stejný rozbor pouze nad syntetikou a cestou `rules`.
+
+   Veřejné soubory v `results/extraction_errors/` mají společné sloupce
+   `category`, `entity_class`, `entity` a `selected` (výběr z configu):
+
+   - `errors.parquet`: `method`, `outcome` (`tp`, `fp`, `fn`), `cause`, `layer`
+     (`entity`, `assertion`, `slot`, NULL bez signálu) a `pairs`. Každé FN má
+     právě jednu příčinu: `model_missed`, `other_category`, stav vyřazené
+     zmínky (`hypothetical`, `family_history`, `negated`), nebo `no_term`.
+     Nalezené TP i FP mají stejně určené podezření: `uncertain`,
+     `contradicted` (jinde popřená), `other_category`, nebo `unexplained`.
+     Pořadí je prioritou při souběhu. Podezření u FP se vykládá proti TP;
+     nález bez kódu sám o sobě nedokazuje chybu extrakce.
+   - `expressions.parquet`: `expression`, `pairs`, `coded`, `sole_pairs`,
+     `sole_coded`. Jen počítané zmínky pravidel v ověřované kategorii;
+     `sole_*` počítá dvojice s právě jedním různým výrazem v této kategorii.
+     `expression` je výraz z configu ve sjednoceném pravopisu: malá písmena,
+     spojovník jako mezera, bez apostrofu; samostatná zkratka zachová zápis
+     slovníku, například `COPD`. Nejde o řetězec ze zprávy.
+   - `cues.parquet`: `status`, `cue`, `pairs`, `coded`, `affirmed_pairs`,
+     `affirmed_coded`. Počítají se dvojice s nejsilnějším netvrzeným stavem
+     v ověřované kategorii, u každého různého rozhodujícího signálu jednou.
+     Srovnávací `affirmed_*` patří tvrzeným dvojicím téže entity v kategorii
+     a opakují se v každém jejím řádku. Signál vybírá asertace: nejbližší
+     před zmínkou, za ní, předpona či přípona (`<affix>`) a rodinný oddíl
+     (`<family_section>`). Část rodinných oddílů se počítá pod `family`
+     z nadpisu: před malým písmenem pokračuje stejný úsek textu.
+   - `manifest.json`: otisky tří veřejných souborů, soukromé evidence,
+     nálezů cest, reference, kohorty a šesti configů, počet zpráv a prostředí.
+
+   Výrazy a signály pocházejí z configu, proto se na ně nevztahuje práh
+   pro zveřejnění popisků z textu zpráv. Soukromá tabulka
+   `resources/mimic/extraction-evidence.parquet` obsahuje `note_id`, `category`,
+   `entity_class`, `entity`, `status`, `cue` (NULL u tvrzeného stavu),
+   `expression`, `mentions` (počet shodných dokladů) a `start` (první pozice
+   od nuly). Text zprávy neobsahuje, necommituje se a agenti ji nečtou.
+   R vytvoří čtyři tabulky `extraction-false-negatives.tex`,
+   `extraction-false-positives.tex`, `extraction-error-expressions.tex`
+   a `extraction-error-cues.tex` se sidecary provenance v `results/analysis/`.
+   Všechny používají `selected`; výrazy mají pět největších počtů bez kódu
+   ze `sole_*` v kategorii a signály pět největších součtů `coded` ve stavu.
+   Srovnávací podíl tvrzených je průměr `affirmed_coded / affirmed_pairs`
+   vážený `pairs`, jen přes řádky s nenulovým `affirmed_pairs`.
+
+   Kontrola proti S78: pro každou cestu a entitu součty odpovídají
+   `entities.parquet` evaluace pro `statuses = counted`, `era` NULL:
+   `tp = both`, `tp + fp = text`, `tp + fn = reference`.
+   „Výraz nenalezen“ nerozliší mezeru slovníku od mlčící zprávy.
+   Lék platně uvedený jen doma a zároveň popřený v nemocnici patří slotu;
+   model, který vynechal zmínku vyřazenou asertací, patří asertaci.
+   Reference léků zachycuje objednávky, nikoli podání.
+
+   Uživatel může mimo agenty vybrat příklady FN podle příčiny. Následující
+   DuckDB dotaz pro diagnózy a cestu Stanza vrátí pouze odkazy na popřené
+   zmínky. `cause = 'negated'` lze změnit na `family_history` nebo
+   `hypothetical`. Výběr je automaticky omezený hashem, nejde o ruční anotaci;
+   text ani odkazy se nevkládají do chatu nebo veřejných souborů.
+
+   ```sql
+   WITH strength(status, rank) AS (
+       VALUES ('affirmed', 0), ('uncertain', 1), ('hypothetical', 2),
+              ('family_history', 3), ('negated', 4)
+   ), evidence AS (
+       SELECT * FROM 'resources/mimic/extraction-evidence.parquet'
+       WHERE entity_class = 'diagnoses'
+   ), mentions AS (
+       SELECT note_id, entity, min(rank) AS strongest,
+              min(rank) FILTER (WHERE category = 'diagnoses') AS here,
+              bool_or(category != 'diagnoses' AND rank <= 1) AS elsewhere
+       FROM evidence JOIN strength USING (status) GROUP BY ALL
+   ), missing AS (
+       SELECT r.note_id, r.entity,
+              CASE WHEN m.here <= 1 THEN 'model_missed'
+                   WHEN m.elsewhere THEN 'other_category'
+                   WHEN m.strongest IS NULL THEN 'no_term'
+                   ELSE s.status END AS cause
+       FROM 'resources/mimic/extraction-reference.parquet' r
+       LEFT JOIN mentions m USING (note_id, entity)
+       LEFT JOIN strength s ON s.rank = m.strongest
+       WHERE r.entity_class = 'diagnoses' AND NOT EXISTS (
+           SELECT 1 FROM 'resources/mimic/entity-extraction-stanza-i2b2.parquet' f
+           WHERE f.note_id = r.note_id AND f.entity = r.entity
+                 AND f.category = 'diagnoses'
+       )
+   )
+   SELECT m.note_id, m.entity, min(e.start) AS start
+   FROM missing m JOIN evidence e USING (note_id, entity)
+   WHERE m.cause = 'negated' AND e.status = m.cause
+   GROUP BY m.note_id, m.entity
+   QUALIFY row_number() OVER (PARTITION BY m.entity ORDER BY hash(m.note_id)) <= 5;
+   ```
+
+16. **Rozbor chyb klasifikace a vliv normalizace.** Výpočet používá hotové
    predikce, netrénuje ani nevybírá model. Syntetické ověření:
 
    ```bash
@@ -460,7 +567,7 @@ vazby se zdrojem `https://mediparse.invalid/synthetic/<tabulka>`; protože
 nemá zdrojové CSV, oba otisky ve vazbě patří syntetickému parquetu.
 EDA rozpoznává svůj syntetický adresář nadále pomocí `synthetic.json`.
 
-Kroky převodu, kohorty, reference extrakce, označování a extrakce zmínek, extrakce pohlaví, měření nesouladu textu a tabulky, evaluace extrakce, měření nákladů extrakce, počítání výrazů mimo slovník, měření asertace, splitu, tréninku, evaluace, rozboru chyb a inference odmítnou neoznačený
+Kroky převodu, kohorty, reference extrakce, označování a extrakce zmínek, extrakce pohlaví, měření nesouladu textu a tabulky, evaluace extrakce, měření nákladů extrakce, počítání výrazů mimo slovník, rozboru chyb extrakce, měření asertace, splitu, tréninku, evaluace, rozboru chyb a inference odmítnou neoznačený
 datový vstup, pokud je neprázdná některá blokující proměnná z
 [`data_access.json`](../src/mediparse/domain/data_access.json).
 Stažení a inventář tabulek pod neprázdnou blokující proměnnou ze stejných
@@ -521,6 +628,7 @@ označí uživatel hotové výstupy za aktuální v hlavním checkoutu:
      results/sex_extraction/manifest.json \
      results/text_table_gap/manifest.json \
      results/extraction_evaluation/manifest.json \
+     results/extraction_errors/manifest.json \
      results/extraction_costs/costs.parquet \
      results/unlinked_expressions/stanza-i2b2.json \
      results/unlinked_expressions/clinical-mobilebert.json \
