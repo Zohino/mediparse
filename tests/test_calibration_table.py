@@ -37,29 +37,48 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 
+CALIBRATION_TRUTH = {
+    Diagnosis.DIABETES: ((False, True, True, True), (False, False, True, True)),
+    Diagnosis.COPD: ((True, False, False, False),) * 2,
+    Diagnosis.CKD: ((False, True, False, False), (True, False, True, False)),
+    Diagnosis.PNEUMONIA: ((True, True, True, False),) * 2,
+    Diagnosis.ATRIAL_FIBRILLATION: ((False, True, False, True),) * 2,
+}
+CALIBRATION_PROBABILITIES = {
+    Diagnosis.DIABETES: (0.1, 0.1, 0.9, 0.9),
+    Diagnosis.COPD: (0.2,) * 4,
+    Diagnosis.CKD: (0.4,) * 4,
+    Diagnosis.PNEUMONIA: (0.6,) * 4,
+    Diagnosis.ATRIAL_FIBRILLATION: (0.8,) * 4,
+}
+
+
 def calibration_step() -> CalibrationTable:
     """Složí dva foldy orákula T6 s odlišnou validací.
 
     Returns:
         Use case s paměťovými vstupy a zaznamenávajícím kalibrátorem.
     """
-    evaluation = evaluation_manifest()
+    evaluation = evaluation_manifest().model_copy(update={"split_sha256": "d" * 64})
     notes, tests, validations = [], [], []
     for fold in evaluation.folds:
         test, validation = [], []
-        for index, probability in enumerate((0.1, 0.1, 0.9, 0.9)):
+        for index in range(4):
             subject = 1 + index + fold.fold * 8
-            truth = index >= (1 if fold.fold == 0 else 2)
             note = InputNote(
                 f"{subject}-DS-1",
                 subject,
                 Language.EN,
                 "Synthetic note.",
-                frozenset(Diagnosis) if truth else frozenset(),
+                frozenset(
+                    d for d in Diagnosis if CALIBRATION_TRUTH[d][fold.fold][index]
+                ),
             )
             held = replace(note, subject_id=subject + 4, note_id=f"{subject + 4}-DS-1")
             notes.extend((note, held))
-            for d in Diagnosis:
+            for diagnosis_index, d in enumerate(Diagnosis):
+                truth = CALIBRATION_TRUTH[d][fold.fold][index]
+                probability = CALIBRATION_PROBABILITIES[d][index]
                 test.append(
                     Prediction(
                         evaluation.row_id,
@@ -79,7 +98,7 @@ def calibration_step() -> CalibrationTable:
                         held.subject_id,
                         d,
                         truth,
-                        float(index + 10 + fold.fold * 10),
+                        float(index + 10 + fold.fold * 10 + diagnosis_index * 100),
                     )
                 )
         tests.append(
@@ -131,35 +150,82 @@ def calibration_step() -> CalibrationTable:
 
 
 def test_calibration_uses_only_validation_of_same_fold() -> None:
-    """Ruční Brier 0,21/0,01 a ECE 0,25/0,1 dávají výběrové SD."""
+    """Diabetes zachová T6, další diagnózy mají jiné pravdy i skóre.
+
+    Pro konstantní p platí Brier = (k(1-p)^2 + (4-k)p^2)/4 a ECE = |k/4-p|.
+    CKD má k=1 a k=2, tedy Brier 0,21 a 0,26; ostatní mají shodné foldy.
+    """
     step = calibration_step()
     step.run()
     calls = cast("Mock", step.calibrator).fit.call_args_list
     assert [call.args for call in calls] == [
-        (scores, truth)
-        for _ in Diagnosis
-        for scores, truth in (
-            ([10.0, 11.0, 12.0, 13.0], [False, True, True, True]),
-            ([20.0, 21.0, 22.0, 23.0], [False, False, True, True]),
-        )
+        ([10.0, 11.0, 12.0, 13.0], [False, True, True, True]),
+        ([20.0, 21.0, 22.0, 23.0], [False, False, True, True]),
+        ([110.0, 111.0, 112.0, 113.0], [True, False, False, False]),
+        ([120.0, 121.0, 122.0, 123.0], [True, False, False, False]),
+        ([210.0, 211.0, 212.0, 213.0], [False, True, False, False]),
+        ([220.0, 221.0, 222.0, 223.0], [True, False, True, False]),
+        ([310.0, 311.0, 312.0, 313.0], [True, True, True, False]),
+        ([320.0, 321.0, 322.0, 323.0], [True, True, True, False]),
+        ([410.0, 411.0, 412.0, 413.0], [False, True, False, True]),
+        ([420.0, 421.0, 422.0, 423.0], [False, True, False, True]),
     ]
     records = cast("Mock", step.sink).write.call_args.args[0]
-    for record in records:
+    assert [(r.row_id, r.diagnosis) for r in records] == [
+        ("smoketest", d) for d in Diagnosis
+    ]
+    for record, expected in zip(
+        records,
+        (
+            (0.11, 0.2 / sqrt(2), 0.175, 0.15 / sqrt(2)),
+            (0.19, 0, 0.05, 0),
+            ((0.21 + 0.26) / 2, 0.05 / sqrt(2), 0.125, 0.05 / sqrt(2)),
+            (0.21, 0, 0.15, 0),
+            (0.34, 0, 0.3, 0),
+        ),
+        strict=True,
+    ):
         assert (
             record.brier_mean,
             record.brier_sd,
             record.ece_mean,
             record.ece_sd,
-        ) == pytest.approx((0.11, 0.2 / sqrt(2), 0.175, 0.15 / sqrt(2)))
-        assert record.evaluation_manifest_sha256 == "a" * 64
+        ) == pytest.approx(expected)
     bins = cast("Mock", step.bins_sink).write.call_args.args[0]
+    assert [(b.row_id, b.diagnosis) for b in bins] == [
+        ("smoketest", d)
+        for d in (
+            Diagnosis.DIABETES,
+            Diagnosis.DIABETES,
+            Diagnosis.COPD,
+            Diagnosis.CKD,
+            Diagnosis.PNEUMONIA,
+            Diagnosis.ATRIAL_FIBRILLATION,
+        )
+    ]
     for item, expected in zip(
-        bins[:2], ((1, 4, 1, 0.1, 0.25), (13, 4, 4, 0.9, 1.0)), strict=True
+        bins,
+        (
+            (1, 4, 1, 0.1, 0.25),
+            (13, 4, 4, 0.9, 1.0),
+            (2, 8, 2, 0.2, 0.25),
+            (5, 8, 3, 0.4, 0.375),
+            (8, 8, 6, 0.6, 0.75),
+            (11, 8, 4, 0.8, 0.5),
+        ),
+        strict=True,
     ):
         assert (item.bin, item.notes, item.positives) == expected[:3]
         assert (item.mean_probability, item.observed_share) == pytest.approx(
             expected[3:]
         )
+    for record in (*records, *bins):
+        assert (
+            record.evaluation_manifest_sha256,
+            record.metrics_sha256,
+            record.dataset_sha256,
+            record.split_sha256,
+        ) == ("a" * 64, "c" * 64, "b" * 64, "d" * 64)
     manifest = cast("Mock", step.manifest).write.call_args.args[0]
     assert manifest.bins == 15
     assert manifest.validation_manifests == {"smoketest": ("1" * 64, "2" * 64)}
