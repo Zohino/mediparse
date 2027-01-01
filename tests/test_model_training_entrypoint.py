@@ -1136,9 +1136,15 @@ def test_czech_and_english_rows_share_split(
         )
         for note in original[:-1]
     )
+    source = cs.corpus.cohort
+    if stale_lemmas:
+        source = cs_root / "before-quarantine.parquet"
+        ParquetNoteTable(source).write(
+            replace(note, language=Language.CS, text="zpráva") for note in original
+        )
     write_lemma_manifest(
         cs_root / "lemmatization.json",
-        en.corpus.cohort if stale_lemmas else cs.corpus.cohort,
+        source,
         cs.corpus.lemmas,
         Language.CS,
     )

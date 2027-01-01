@@ -95,7 +95,7 @@ def english_rows(matrix: str) -> dict[str, str]:
 
 
 def compared_rows(matrix: str) -> list[str]:
-    """Vybere hlavní řádky v deklarovaném pořadí matice.
+    """Vybere anglické hlavní řádky v deklarovaném pořadí matice.
 
     Returns:
         Identity řádků bez ablace.
@@ -251,7 +251,7 @@ def normalization_rows(matrix: str) -> list[str]:
 
 
 def error_analysis_rows(matrix: str) -> list[str]:
-    """Vybere hlavní modely a ablace přepisu variant podle jejich deklarace.
+    """Vybere anglické hlavní modely a ablace přepisu variant podle deklarace.
 
     Returns:
         Hlavní řádky v pořadí matice, potom řádky NOVARIANTS.

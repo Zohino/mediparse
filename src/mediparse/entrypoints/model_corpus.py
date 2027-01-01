@@ -42,7 +42,7 @@ def model_corpus(
         Sdílený korpus modelového kroku.
 
     Raises:
-        InvalidInputError: Kohorta chybí nebo lexikon není platný.
+        InvalidInputError: Kohorta, lexikon nebo provenance překladu a lemmat nejsou platné.
     """
     verify_translation(paths.cohort, paths.translation, language)
     if language is Language.CS and lemmatized:

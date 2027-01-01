@@ -96,16 +96,16 @@ def training_inputs(  # ruff: ignore[too-many-arguments]
         tuning_trials=20,
         completed_trials=21,
     )
-    # Neplatné best_params musí odmítnout až loader tréninku, ne příprava testu.
-    manifest = manifest.model_copy(update={"best_params": params})
     paths = repository_corpus(notes, split)
     if language is Language.CS:
         mark_synthetic(root)
         paths = replace(paths, lemmatization=root / "lemmatization.json")
         ParquetNoteTable(paths.lemmas).write(corpus)
         write_lemma_manifest(root / "lemmatization.json", notes, paths.lemmas, language)
+    # Neplatné best_params musí odmítnout až loader tréninku, ne příprava testu.
     manifest = manifest.model_copy(
         update={
+            "best_params": params,
             "language": language,
             "dataset_sha256": hashlib.sha256(notes.read_bytes()).hexdigest(),
             "split_sha256": shared.split.sha256(),

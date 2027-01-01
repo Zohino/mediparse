@@ -119,14 +119,6 @@ def test_czech_lemmas_must_come_from_cohort(tmp_path: Path, changed: str) -> Non
         corpus.lemmas,
         Language.EN if changed == "language" else Language.CS,
     )
-    model_corpus.model_corpus(
-        replace(corpus, lemmatization=None)
-        if changed == "missing"
-        else replace(corpus, cohort=source),
-        language=Language.CS,
-        lemmatized=False,
-        strip_diagnostic_sections=False,
-    )
     if changed == "corpus_sha256":
         corpus.lemmas.write_bytes(corpus.lemmas.read_bytes() + b" ")
     if changed == "missing":

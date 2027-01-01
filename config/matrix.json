@@ -2,30 +2,36 @@
   "tuning_trials": 20,
   "rows": [
     {
-      "id": "en-classical", "language": "en",
+      "id": "en-classical",
+      "language": "en",
       "stage": "classical"
     },
     {
-      "id": "en-classical-strip", "language": "en",
+      "id": "en-classical-strip",
+      "language": "en",
       "stage": "classical",
       "ablation": "strip"
     },
     {
-      "id": "en-classical-nonorm", "language": "en",
+      "id": "en-classical-nonorm",
+      "language": "en",
       "stage": "classical",
       "ablation": "nonorm"
     },
     {
-      "id": "en-classical-novariants", "language": "en",
+      "id": "en-classical-novariants",
+      "language": "en",
       "stage": "classical",
       "ablation": "novariants"
     },
     {
-      "id": "en-embeddings", "language": "en",
+      "id": "en-embeddings",
+      "language": "en",
       "stage": "embeddings"
     },
     {
-      "id": "en-networks", "language": "en",
+      "id": "en-networks",
+      "language": "en",
       "stage": "networks"
     }
   ]
