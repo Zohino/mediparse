@@ -318,6 +318,18 @@ def test_calibration_uses_only_validation_of_same_fold() -> None:
     ]
 
 
+def test_fewer_validation_patients_than_parts_is_refused() -> None:
+    """Dělení validace odmítne příliš mnoho částí doménovou chybou."""
+    step = replace(
+        calibration_step(), plan=FixedInput(CalibrationPlan(parts=5, seed=7), "9" * 64)
+    )
+    with pytest.raises(
+        InvalidInputError,
+        match=r"^Pacientů je 4, dělení do 5 částí potřebuje aspoň 5\.$",
+    ):
+        step.run()
+
+
 @pytest.mark.parametrize(
     ("corruption", "message"),
     [

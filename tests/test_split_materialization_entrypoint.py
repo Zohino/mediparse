@@ -107,10 +107,7 @@ def test_fewer_patients_than_folds_is_refused(
 
     assert code is ExitCode.REFUSED
     assert not output.exists()
-    assert (
-        "Pacientů je 1, dělení do 3 částí (foldy a vývojová) potřebuje aspoň 3."
-        in caplog.text
-    )
+    assert "Pacientů je 1, dělení do 3 částí potřebuje aspoň 3." in caplog.text
 
 
 def test_same_inputs_give_identical_file(tmp_path: Path) -> None:

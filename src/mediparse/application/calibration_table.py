@@ -29,6 +29,7 @@ from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.evaluation import fold_spread
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.run_manifest import ensure_lineage
+from mediparse.domain.split import ensure_enough_patients
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -242,6 +243,7 @@ class CalibrationTable:
             subjects = [
                 item.subject_id for item in validation if item.diagnosis is diagnosis
             ]
+            ensure_enough_patients(subjects, plan.parts)
             parts = self.partitioner.partition(
                 subjects, [int(t) for t in truth], plan.parts, plan.seed
             )
