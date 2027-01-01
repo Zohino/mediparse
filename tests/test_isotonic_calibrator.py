@@ -37,3 +37,17 @@ def test_probabilities_are_bounded_and_monotone(rows: list[tuple[float, bool]]) 
     probabilities = scaling.probabilities(sorted(scores))
     assert all(0 <= probability <= 1 for probability in probabilities)
     assert all(left <= right + 1e-12 for left, right in pairwise(probabilities))
+
+
+def test_interpolation_rounding_is_clipped_to_one() -> None:
+    """Zaokrouhlení mezi učicími body nesmí překročit jednotkový interval."""
+    scaling = IsotonicCalibrator().fit(
+        [
+            0.0007763766728819744,
+            -0.010451085572251153,
+            -0.009574343577820483,
+            -0.012895114241846964,
+        ],
+        [True, False, False, True],
+    )
+    assert scaling.probabilities([0.0007763766728819743]) == [1.0]
