@@ -111,23 +111,21 @@ class ModelTrainingRun[C: ScoringModel]:
             lemmatized=training.input.lemmatized,
             strip_diagnostic_sections=training.input.strip_diagnostic_sections,
         )
+        data: dict[str, str | None] | None = None
+        if settings.value.refinement_data == "same":
+            data = {
+                "dataset_sha256": corpus.dataset_sha256,
+                "split_sha256": corpus.split.read().split.sha256(),
+            }
+            if row.ablation is None:
+                # Ablace lemmatizace používá jiný vstup než hlavní řádek doladění.
+                data["lemmas_sha256"] = corpus.lemmas_sha256
         ensure_refinement_lineage(
             refinement.value,
             language=row.language,
             stage_config_sha256=stage.sha256,
             tuning_trials=matrix.value.tuning_trials,
-            data={
-                "dataset_sha256": corpus.dataset_sha256,
-                "split_sha256": corpus.split.read().split.sha256(),
-                # Ablace lemmatizace používá jiný vstup než hlavní řádek doladění.
-                **(
-                    {"lemmas_sha256": corpus.lemmas_sha256}
-                    if row.ablation is None
-                    else {}
-                ),
-            }
-            if settings.value.refinement_data == "same"
-            else None,
+            data=data,
         )
         step = ModelTraining(
             table=LanguageTable(corpus.table, row.language),
