@@ -39,11 +39,17 @@ if TYPE_CHECKING:
 PACKAGES: Final = (
     "python",
     "numpy",
+    "scipy",
     "scikit-learn",
     "pyarrow",
     "pydantic",
     "snakemake",
 )
+
+CALIBRATORS: Final = {
+    CalibrationMethod.PLATT: LogisticPlattCalibrator(),
+    CalibrationMethod.ISOTONIC: IsotonicCalibrator(),
+}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -107,10 +113,7 @@ def run(
         notes=ParquetNoteTable(paths.cohort),
         cohort_file=FileArtifact(paths.cohort),
         validations=tuple(batched(validation_files, paths.folds, strict=True)),
-        calibrators={
-            CalibrationMethod.PLATT: LogisticPlattCalibrator(),
-            CalibrationMethod.ISOTONIC: IsotonicCalibrator(),
-        },
+        calibrators=CALIBRATORS,
         plan=LoadedFile(paths.plan, load_calibration_plan),
         partitioner=StratifiedGroupFolds(),
         sink=ParquetCalibrationTable(paths.output),
