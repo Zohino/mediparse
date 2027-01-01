@@ -405,11 +405,7 @@ CALIBRATION_FIXTURE_ROWS = tuple(
         row,
         d,
         method,
-        0.11 if method is CalibrationMethod.PLATT else 0.09,
-        0.2 / sqrt(2) if method is CalibrationMethod.PLATT else 0.01,
-        0.175 if method is CalibrationMethod.PLATT else 0.05,
-        0.15 / sqrt(2) if method is CalibrationMethod.PLATT else 0.02,
-        0.12 if method is CalibrationMethod.PLATT else 0.10,
+        *values,
         "a" * 64,
         "c" * 64,
         "b" * 64,
@@ -417,7 +413,10 @@ CALIBRATION_FIXTURE_ROWS = tuple(
     )
     for row in ("smoketest", "other")
     for d in Diagnosis
-    for method in CalibrationMethod
+    for method, values in (
+        (CalibrationMethod.PLATT, (0.11, 0.2 / sqrt(2), 0.175, 0.15 / sqrt(2), 0.12)),
+        (CalibrationMethod.ISOTONIC, (0.09, 0.01, 0.05, 0.02, 0.10)),
+    )
 )
 CALIBRATION_BIN_FIXTURE_ROWS = tuple(
     CalibrationBinRecord(
@@ -436,12 +435,11 @@ CALIBRATION_BIN_FIXTURE_ROWS = tuple(
     )
     for row in ("smoketest", "other")
     for d in Diagnosis
-    for method in CalibrationMethod
-    for index, positives, probability, observed in (
-        ((1, 1, 0.1, 0.25), (13, 4, 0.9, 1.0))
-        if method is CalibrationMethod.PLATT
-        else ((2, 1, 0.2, 0.25), (13, 4, 0.9, 1.0))
+    for method, bins in (
+        (CalibrationMethod.PLATT, ((1, 1, 0.1, 0.25), (13, 4, 0.9, 1.0))),
+        (CalibrationMethod.ISOTONIC, ((2, 1, 0.2, 0.25), (13, 4, 0.9, 1.0))),
     )
+    for index, positives, probability, observed in bins
 )
 
 
