@@ -17,18 +17,16 @@ if TYPE_CHECKING:
     from mediparse.domain.extraction_errors import CueCount, ErrorCount, ExpressionCount
 
 _DIMENSIONS: Final = [
-    *(
-        pa.field(name, pa.string(), nullable=False)
-        for name in ("category", "entity_class", "entity")
-    ),
+    pa.field(name, pa.string(), nullable=False)
+    for name in ("category", "entity_class", "entity")
 ]
 
 ERRORS_SCHEMA: Final = pa.schema([
-    *_DIMENSIONS,
     pa.field("method", pa.string(), nullable=False),
+    *_DIMENSIONS,
+    pa.field("selected", pa.bool_(), nullable=False),
     pa.field("outcome", pa.string(), nullable=False),
     pa.field("cause", pa.string(), nullable=False),
-    pa.field("selected", pa.bool_(), nullable=False),
     pa.field("layer", pa.string(), nullable=True),
     pa.field("pairs", pa.int64(), nullable=False),
 ])
@@ -69,12 +67,7 @@ class ParquetExtractionErrors:
         """
         write_rows(
             self.path,
-            (
-                asdict(row)
-                | {"entity_class": row.entity.entity_class, "entity": row.entity.key}
-                | {"layer": row.cause.layer}
-                for row in rows
-            ),
+            (_entity_row(row) | {"layer": row.cause.layer} for row in rows),
             ERRORS_SCHEMA,
         )
         return file_sha256(self.path)
@@ -94,11 +87,7 @@ class ParquetErrorExpressions:
         """
         write_rows(
             self.path,
-            (
-                asdict(row)
-                | {"entity_class": row.entity.entity_class, "entity": row.entity.key}
-                for row in rows
-            ),
+            (_entity_row(row) for row in rows),
             EXPRESSIONS_SCHEMA,
         )
         return file_sha256(self.path)
@@ -118,11 +107,14 @@ class ParquetErrorCues:
         """
         write_rows(
             self.path,
-            (
-                asdict(row)
-                | {"entity_class": row.entity.entity_class, "entity": row.entity.key}
-                for row in rows
-            ),
+            (_entity_row(row) for row in rows),
             CUES_SCHEMA,
         )
         return file_sha256(self.path)
+
+
+def _entity_row(row: ErrorCount | ExpressionCount | CueCount) -> dict[str, object]:
+    return asdict(row) | {
+        "entity_class": row.entity.entity_class,
+        "entity": row.entity.key,
+    }

@@ -61,7 +61,7 @@ class Cause(StrEnum):
 
 
 class PairEvidence(NamedTuple):
-    """Agregát dvojic se shodnými nálezy a nejsilnějšími doklady."""
+    """Agregát dvojic se stejnými nálezy a nejsilnějšími doklady."""
 
     category: str
     entity: Entity
@@ -148,7 +148,7 @@ class CueCount:
 def error_counts(
     pairs: Iterable[PairEvidence], methods: Sequence[str], selected: AbstractSet[Entity]
 ) -> list[ErrorCount]:
-    """Ověří shodu nového průchodu a rozloží nenulové výsledky cest.
+    """Ověří soulad nového průchodu a rozloží nenulové výsledky cest.
 
     Returns:
         Seřazené veřejné součty bez správně nenalezených dvojic.

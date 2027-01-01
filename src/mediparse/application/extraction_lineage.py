@@ -63,11 +63,8 @@ def ensure_method_lineage(
     reference: ReferenceManifest,
     reference_sha256: str,
     configs: Mapping[str, str],
-) -> SlotManifest:
+) -> None:
     """Ověří společný původ cest a reference.
-
-    Returns:
-        Manifest pravidel jako společný zdroj původu.
 
     Raises:
         InvalidInputError: Chybí pravidla nebo nesouhlasí původ.
@@ -87,7 +84,6 @@ def ensure_method_lineage(
             {"configs_sha256": rules.configs_sha256},
             subject=f"Manifest cesty {method} neodpovídá evaluaci",
         )
-    return rules
 
 
 def rules_manifest(manifests: Mapping[str, SlotManifest]) -> SlotManifest:

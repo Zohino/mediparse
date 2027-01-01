@@ -34,6 +34,17 @@ def test_errors_of_constructed_cohort(
     expressions = pq.read_table(paths.expressions).to_pylist()
     cues = pq.read_table(paths.cues).to_pylist()
     expected_errors, expected_expressions, expected_cues = error_tables()
+    layers = {
+        "model_missed": "entity",
+        "no_term": "entity",
+        "negated": "assertion",
+        "family_history": "assertion",
+        "hypothetical": "assertion",
+        "uncertain": "assertion",
+        "contradicted": "assertion",
+        "other_category": "slot",
+        "unexplained": None,
+    }
     for actual, expected in (
         (errors, expected_errors),
         (expressions, expected_expressions),
@@ -42,7 +53,7 @@ def test_errors_of_constructed_cohort(
         assert actual == [
             asdict(row)
             | {"entity_class": row.entity.entity_class, "entity": row.entity.key}
-            | ({"layer": row.cause.layer} if isinstance(row, ErrorCount) else {})
+            | ({"layer": layers[row.cause]} if isinstance(row, ErrorCount) else {})
             for row in expected
         ]
     assert Counter({

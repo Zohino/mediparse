@@ -79,7 +79,7 @@ class CuesSink(Protocol):
 
 @dataclass(frozen=True, kw_only=True)
 class ExtractionErrorsRun:
-    """Ověření vstupů před texty a shody pravidel před publikací."""
+    """Ověření vstupů před texty a souladu pravidel před publikací."""
 
     methods: Mapping[str, MethodSlots]
     reference: Artifact
