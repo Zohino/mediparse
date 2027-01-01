@@ -1199,3 +1199,17 @@ def test_czech_training_refuses_other_lemmas(
     assert _run(paths) is ExitCode.REFUSED
     assert "lemmas_sha256" in caplog.text
     assert _existing(paths) == []
+
+
+def test_training_refuses_notes_of_other_language(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Anglický trénink odmítne české zprávy před zápisem výstupů."""
+    paths = training_inputs(tmp_path)
+    notes = ParquetNoteTable(paths.corpus.cohort).read()
+    ParquetNoteTable(paths.corpus.cohort).write(
+        replace(note, language=Language.CS) for note in notes
+    )
+    assert _run(paths) is ExitCode.REFUSED
+    assert "požadovaný jazyk korpusu je en" in caplog.text
+    assert _existing(paths) == []

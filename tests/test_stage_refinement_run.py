@@ -174,3 +174,18 @@ def test_czech_refinement_scores_without_dictionary() -> None:
     cast("Mock", services.corpora.load).assert_called_once_with(
         language=Language.CS, lemmatized=True, strip_diagnostic_sections=False
     )
+
+
+def test_czech_refinement_refuses_english_notes() -> None:
+    """České doladění odmítne anglickou tabulku bez zápisu manifestu."""
+    inputs = screening_inputs()
+    services, _ = run_services()
+    manifest = Mock()
+    with pytest.raises(InvalidInputError, match="požadovaný jazyk korpusu je cs"):
+        StageRefinementRun(
+            language=Language.CS,
+            inputs=Mock(read=Mock(return_value=inputs)),
+            services=services,
+            manifest=manifest,
+        ).run()
+    manifest.write.assert_not_called()
