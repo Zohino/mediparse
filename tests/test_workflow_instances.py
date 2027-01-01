@@ -132,6 +132,7 @@ def test_synthetic_mode_writes_only_its_paths(
         "extract_sex",
         "measure_text_table_gap",
         "evaluate_extraction",
+        "analyze_extraction_errors",
         "measure_extraction_costs",
         "extraction_costs_table",
         "make_splits",
@@ -171,6 +172,12 @@ def test_synthetic_mode_writes_only_its_paths(
     assert set().union(*jobs.values()) == lemma_paths | _experiment_paths(
         "build/smoketest", "build/smoketest", "logs/smoketest"
     ) | {
+        "build/smoketest/extraction-evidence.parquet",
+        "build/smoketest/extraction_errors/errors.parquet",
+        "build/smoketest/extraction_errors/expressions.parquet",
+        "build/smoketest/extraction_errors/cues.parquet",
+        "build/smoketest/extraction_errors/manifest.json",
+        "logs/smoketest/extraction_errors/analyze_extraction_errors.log",
         "build/smoketest/extraction_costs/rules-cpu.json",
         "build/smoketest/extraction_costs/costs.parquet",
         "logs/smoketest/extraction_costs/rules-cpu.log",

@@ -119,6 +119,7 @@ else:
     rule smoketest:
         default_target: True
         input:
+            errors=rules.analyze_extraction_errors.output,
             experiment=rules.experiment.input,
             metrics=expand(rules.evaluate_model.output.metrics, row=MAIN_ROW)[0],
             inference=expand(
