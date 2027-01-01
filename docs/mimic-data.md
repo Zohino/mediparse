@@ -558,15 +558,17 @@ ORDER BY m.label, m.status''').show(max_rows=500, max_width=260)"
    inference i evaluace. Nejdřív spusť plán se stejnými cíli:
 
    ```bash
-   pixi run --frozen -e gpu snakemake -n --resources gpu=1 --config mode=mimic --allowed-rules score_validation calibration_table quality_table normalization_quality -- results/experiment/calibration.parquet results/experiment/quality.parquet results/experiment/normalization_quality.parquet
+   pixi run --frozen -e gpu snakemake -n --resources gpu=1 --config mode=mimic --forcerun normalization_quality --allowed-rules score_validation calibration_table quality_table normalization_quality -- results/experiment/calibration.parquet results/experiment/quality.parquet results/experiment/normalization_quality.parquet
    ```
 
    Plán musí mít přesně 18 jobů: 15× `score_validation` a po jednom
    `calibration_table`, `quality_table` a `normalization_quality`. Jiný počet
-   znamená chybějící vstup nebo nepřeplánovanou tabulku. Potom spusť:
+   znamená chybějící vstup nebo nepřeplánovanou tabulku. `--forcerun` je nutný,
+   protože Snakemake u tabulky převzaté z gitu nezná kód, kterým vznikla, a sám
+   ji nepřeplánuje. Potom spusť:
 
    ```bash
-   pixi run --frozen -e gpu snakemake --cores 1 --resources gpu=1 --config mode=mimic --allowed-rules score_validation calibration_table quality_table normalization_quality -- results/experiment/calibration.parquet results/experiment/quality.parquet results/experiment/normalization_quality.parquet
+   pixi run --frozen -e gpu snakemake --cores 1 --resources gpu=1 --config mode=mimic --forcerun normalization_quality --allowed-rules score_validation calibration_table quality_table normalization_quality -- results/experiment/calibration.parquet results/experiment/quality.parquet results/experiment/normalization_quality.parquet
    pixi run --frozen analysis-metrics results/experiment results/analysis
    ```
 
