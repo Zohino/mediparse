@@ -1,0 +1,34 @@
+{
+  "errors_sha256": "2d610e6c8feafd2a69d1e8b5afee9770550a8bd0051f1366b9397e5414d92e96",
+  "expressions_sha256": "aa551a9bd24bb678ae159a8370d1edd85006890967c3feb25410a6467ee069ad",
+  "cues_sha256": "20d3b21c23cf5c567767dd7d9ec961a26efcfe3f59f872c0954438c2d77550a7",
+  "evidence_sha256": "cc70a860895b35a937e146906dfb302461737faa4f6d70bdafddbf5b69889982",
+  "slots_sha256": {
+    "rules": "4101d02866cf99775f2b18d1d4ce4844f03e3a95da0291eeb8ee067f8205f451",
+    "stanza-i2b2": "03ec222f085c221b40f13b0fd0650fe6e3df573749746e83ca63f4886f004dd3",
+    "clinical-mobilebert": "76eb16a86a2e8a9d8c3f4f2ef8a46c8a16ad585890184b6e9fa937f0fb9e2da2"
+  },
+  "reference_sha256": "9b3c54e651c06ffef10145b34442a6ce3739255c84ad1779dafdede23ab4b15d",
+  "cohort_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
+  "configs_sha256": {
+    "terms": "ddc91d3f3e70135d6a300966a2f218903180f312927bbe71d51e0f4926464f43",
+    "candidates": "bba484ea704d8663c60f1dfaf0ee610bf943f880c4d445aa8d80fe567158b981",
+    "lexicon": "f8ce7abcb4ee18a31069d713600ed247bbe00a14b148b267fc3a13bc8cae958c",
+    "categories": "208e81db666f1dae9bfd15ec1f99c6b90e762be83c7d5fe5e3905fa92858db35",
+    "selection": "57bfec33c1a30a5fb7b4c89c203e48daa77779272f378cdc725fa507e642fd65",
+    "assertion": "3c3734ba81cc75ec3d88ac3578eed8488f317280d3696d58875663b47b0cd606"
+  },
+  "notes": 331604,
+  "environment": {
+    "packages": {
+      "python": "3.13.16",
+      "duckdb": "1.5.6",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0"
+    },
+    "source": {
+      "commit": "91a06516bebf748fcf2feb39a27c411c48409ba2",
+      "dirty": false
+    }
+  }
+}
