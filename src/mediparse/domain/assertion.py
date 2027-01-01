@@ -7,7 +7,7 @@ from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
-from typing import TYPE_CHECKING, Annotated, Self
+from typing import TYPE_CHECKING, Annotated, Final, NamedTuple, Self
 
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
@@ -35,6 +35,17 @@ class AssertionStatus(StrEnum):
     HYPOTHETICAL = "hypothetical"
     UNCERTAIN = "uncertain"
     AFFIRMED = "affirmed"
+
+
+AFFIX_CUE: Final = "<affix>"
+FAMILY_SECTION_CUE: Final = "<family_section>"
+
+
+class Assessment(NamedTuple):
+    """Stav zmínky a rozhodující signál z pravidel."""
+
+    status: AssertionStatus
+    cue: str | None
 
 
 class Cues(BaseModel):
@@ -201,6 +212,22 @@ class AssertionClassifier:
         Returns:
             Jeden stav pro každou vstupní zmínku.
         """
+        return tuple(
+            assessment.status
+            for assessment in self.assessments(text, mentions, sections)
+        )
+
+    def assessments(
+        self,
+        text: str,
+        mentions: Sequence[MentionSpan],
+        sections: Sequence[SectionSpan],
+    ) -> tuple[Assessment, ...]:
+        """Vrátí stavy a rozhodující signály v pořadí zmínek.
+
+        Returns:
+            Jeden posudek pro každou vstupní zmínku.
+        """
         # „Do Not Resuscitate“ nesmí negovat samo sebe ani následující zmínky.
         signals = [
             match
@@ -235,17 +262,17 @@ class AssertionClassifier:
                 ),
                 self._before,
             )
-            found.update(self._cue_statuses(after, self._after))
+            for status, cue in self._cue_statuses(after, self._after).items():
+                found.setdefault(status, cue)
             if self._negated_by_affix(text, mention, left):
-                found.add(AssertionStatus.NEGATED)
+                found.setdefault(AssertionStatus.NEGATED, AFFIX_CUE)
             if self._in_family_section(mention, sections):
-                found.add(AssertionStatus.FAMILY_HISTORY)
-            result.append(
-                next(
-                    (status for status in AssertionStatus if status in found),
-                    AssertionStatus.AFFIRMED,
-                )
+                found.setdefault(AssertionStatus.FAMILY_HISTORY, FAMILY_SECTION_CUE)
+            status = next(
+                (status for status in AssertionStatus if status in found),
+                AssertionStatus.AFFIRMED,
             )
+            result.append(Assessment(status, found.get(status)))
         return tuple(result)
 
     def _within_negation_reach(
@@ -259,14 +286,14 @@ class AssertionClassifier:
 
     def _cue_statuses(
         self, signals: Iterable[re.Match[str]], roles: Mapping[str, AssertionStatus]
-    ) -> set[AssertionStatus]:
-        found = set()
+    ) -> dict[AssertionStatus, str]:
+        found = {}
         for signal in signals:
             phrase = canonical_spelling(signal.group())
             if phrase in self._terminations:
                 break
             if phrase in roles:
-                found.add(roles[phrase])
+                found.setdefault(roles[phrase], phrase)
         return found
 
     def _negated_by_affix(self, text: str, mention: MentionSpan, left: int) -> bool:
