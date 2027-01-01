@@ -1,22 +1,37 @@
 \noindent
-\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.23\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.27\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.25\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.25\linewidth-2\tabcolsep\relax}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr 0.2\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.17\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.15\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.24\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr 0.24\linewidth-2\tabcolsep\relax}}
 \toprule
-Diagnóza & Model & Brier (průměr ± SD) & ECE (průměr ± SD)\\
+Diagnóza & Model & Převod & Brier (průměr ± SD) & ECE (průměr ± SD)\\
 \midrule
-Diabetes mellitus & en-classical & 0,0257 ± 0,000445 & 0,0144 ± 0,00126\\
- & en-embeddings & 0,0421 ± 0,00123 & 0,0151 ± 0,00173\\
- & en-networks & 0,0209 ± 0,000527 & 0,00365 ± 0,000860\\
-CHOPN & en-classical & 0,0252 ± 0,000490 & 0,00613 ± 0,00108\\
- & en-embeddings & 0,0390 ± 0,00148 & 0,00935 ± 0,00160\\
- & en-networks & 0,0216 ± 0,000233 & 0,00427 ± 0,000747\\
-Chronické onemocnění ledvin & en-classical & 0,0294 ± 0,000661 & 0,00699 ± 0,00171\\
- & en-embeddings & 0,0576 ± 0,000915 & 0,00972 ± 0,00177\\
- & en-networks & 0,0281 ± 0,000699 & 0,00347 ± 0,000991\\
-Pneumonie & en-classical & 0,0229 ± 0,000460 & 0,0107 ± 0,000769\\
- & en-embeddings & 0,0280 ± 0,000323 & 0,0120 ± 0,000773\\
- & en-networks & 0,0191 ± 0,000375 & 0,00292 ± 0,000519\\
-Fibrilace síní & en-classical & 0,0196 ± 0,000496 & 0,00802 ± 0,000743\\
- & en-embeddings & 0,0281 ± 0,000656 & 0,0152 ± 0,00176\\
- & en-networks & 0,0182 ± 0,000525 & 0,00285 ± 0,000446\\
+Diabetes mellitus & en-classical & Plattův & 0,0257 ± 0,000445 & 0,0144 ± 0,00126\\
+ &  & izotonický & 0,0247 ± 0,000529 & 0,00434 ± 0,000898\\
+ & en-embeddings & Plattův & 0,0421 ± 0,00123 & 0,0151 ± 0,00173\\
+ &  & izotonický & 0,0413 ± 0,00128 & 0,00510 ± 0,00108\\
+ & en-networks & Plattův & 0,0209 ± 0,000527 & 0,00365 ± 0,000860\\
+ &  & izotonický & 0,0209 ± 0,000544 & 0,00331 ± 0,000554\\
+CHOPN & en-classical & Plattův & 0,0252 ± 0,000490 & 0,00613 ± 0,00108\\
+ &  & izotonický & 0,0251 ± 0,000476 & 0,00327 ± 0,000628\\
+ & en-embeddings & Plattův & 0,0390 ± 0,00148 & 0,00935 ± 0,00160\\
+ &  & izotonický & 0,0387 ± 0,00146 & 0,00398 ± 0,000827\\
+ & en-networks & Plattův & 0,0216 ± 0,000233 & 0,00427 ± 0,000747\\
+ &  & izotonický & 0,0216 ± 0,000214 & 0,00248 ± 0,000585\\
+Chronické onemocnění ledvin & en-classical & Plattův & 0,0294 ± 0,000661 & 0,00699 ± 0,00171\\
+ &  & izotonický & 0,0294 ± 0,000714 & 0,00376 ± 0,000636\\
+ & en-embeddings & Plattův & 0,0576 ± 0,000915 & 0,00972 ± 0,00177\\
+ &  & izotonický & 0,0575 ± 0,000912 & 0,00619 ± 0,000986\\
+ & en-networks & Plattův & 0,0281 ± 0,000699 & 0,00347 ± 0,000991\\
+ &  & izotonický & 0,0282 ± 0,000753 & 0,00401 ± 0,000896\\
+Pneumonie & en-classical & Plattův & 0,0229 ± 0,000460 & 0,0107 ± 0,000769\\
+ &  & izotonický & 0,0223 ± 0,000382 & 0,00276 ± 0,000170\\
+ & en-embeddings & Plattův & 0,0280 ± 0,000323 & 0,0120 ± 0,000773\\
+ &  & izotonický & 0,0274 ± 0,000347 & 0,00290 ± 0,000526\\
+ & en-networks & Plattův & 0,0191 ± 0,000375 & 0,00292 ± 0,000519\\
+ &  & izotonický & 0,0192 ± 0,000360 & 0,00285 ± 0,000654\\
+Fibrilace síní & en-classical & Plattův & 0,0196 ± 0,000496 & 0,00802 ± 0,000743\\
+ &  & izotonický & 0,0193 ± 0,000505 & 0,00249 ± 0,000291\\
+ & en-embeddings & Plattův & 0,0281 ± 0,000656 & 0,0152 ± 0,00176\\
+ &  & izotonický & 0,0269 ± 0,000726 & 0,00316 ± 0,000751\\
+ & en-networks & Plattův & 0,0182 ± 0,000525 & 0,00285 ± 0,000446\\
+ &  & izotonický & 0,0183 ± 0,000544 & 0,00187 ± 0,000419\\
 \bottomrule
 \end{tabular}\par
