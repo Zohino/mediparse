@@ -6,9 +6,12 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from mediparse.application.language_table import LanguageTable
 from mediparse.application.stage_refinement import StageRefinement
 from mediparse.application.stage_tuning_run import stage_normalizations
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
+from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.run_manifest import (
     RefinementCandidate,
     StageRefinementManifest,
@@ -28,6 +31,7 @@ logger = logging.getLogger(__name__)
 class StageRefinementRun:
     """Načtení vstupů, výpočet a zápis provenance doladění."""
 
+    language: Language
     inputs: StageRefinementInputs
     services: StageServices
     manifest: ManifestSink[StageRefinementManifest]
@@ -42,7 +46,10 @@ class StageRefinementRun:
         candidates = stage_candidates(inputs.screening.value)
         services = self.services
         corpus = services.corpora.load(
-            lemmatized=False,
+            language=self.language,
+            lemmatized=ModelInput.main(
+                self.language, TextPreprocessing.NONE
+            ).lemmatized,
             strip_diagnostic_sections=inputs.stage.value.strip_diagnostic_sections,
         )
         normalizations = stage_normalizations(
@@ -53,7 +60,12 @@ class StageRefinementRun:
             {
                 "config_sha256": inputs.stage.sha256,
                 "results_sha256": inputs.screening.sha256,
-                "dataset_sha256": corpus.dataset_sha256,
+                # Český korpus má jiný otisk; společný split hlídá split_sha256.
+                **(
+                    {"dataset_sha256": corpus.dataset_sha256}
+                    if self.language is Language.EN
+                    else {}
+                ),
                 "split_sha256": corpus.split.read().split.sha256(),
                 "diagnostic_strip": corpus.strip,
                 "text_normalization": normalizations,
@@ -62,16 +74,19 @@ class StageRefinementRun:
             subject="Manifest předkola neodpovídá vstupům doladění",
         )
         try:
-            config = widen(inputs.stage.value, inputs.refinement.value)
+            config = widen(inputs.stage.value, inputs.refinement.value).for_language(
+                self.language
+            )
         except ValueError as error:
             msg = f"Config doladění {inputs.refinement.source}: {error}"
             raise InvalidInputError(msg) from error
+        normalizations = stage_normalizations(services.normalizations, config)
         environment = services.environments.prepare(config)
         with services.hardware.observe() as observed:
             scorer = services.workspace.scorer(config, environment, normalizations)
             progress = services.workspace.progress(corpus.dataset_sha256, environment)
             report = StageRefinement(
-                table=corpus.table,
+                table=LanguageTable(corpus.table, self.language),
                 split=corpus.split,
                 partitioner=services.partitioner,
                 searches=services.searches,
@@ -98,6 +113,8 @@ class StageRefinementRun:
         description = services.searches.describe(report.study)
         self.manifest.write(
             StageRefinementManifest(
+                language=self.language,
+                lemmas_sha256=corpus.lemmas_sha256,
                 jobs=services.workspace.jobs,
                 encoders=config.encoders,
                 dataset_sha256=corpus.dataset_sha256,

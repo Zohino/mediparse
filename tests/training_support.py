@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from typing import TYPE_CHECKING, Literal
 
+from mediparse.domain.language import Language
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.run_manifest import RefinementCandidate
 from mediparse.entrypoints.model_training import TrainingPaths
 from mediparse.infrastructure.note_table import ParquetNoteTable
+from tests.corpus_support import write_lemma_manifest
 from tests.manifest_support import refinement_manifest
 from tests.model_support import (
     BEST_PARAMS,
@@ -18,7 +21,7 @@ from tests.model_support import (
     separable_notes,
     write_split,
 )
-from tests.support import REPOSITORY, repository_corpus
+from tests.support import REPOSITORY, mark_synthetic, repository_corpus
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -42,6 +45,7 @@ def training_inputs(  # ruff: ignore[too-many-arguments]
     validation_parts: int = 3,
     refinement_data: Literal["same", "foreign"] = "foreign",
     stage_name: str = "classical",
+    language: Language = Language.EN,
 ) -> TrainingPaths:
     """Zapíše syntetický korpus a skutečné vstupy skládání tréninku.
 
@@ -49,16 +53,17 @@ def training_inputs(  # ruff: ignore[too-many-arguments]
         Cesty nastavení, matice, doladění a modelových artefaktů.
     """
     corpus = diagnosis_notes(corpus or separable_notes(48, OVERLAPPING))
+    corpus = tuple(replace(note, language=language) for note in corpus)
     notes, split = root / "notes.parquet", root / "splits.parquet"
     ParquetNoteTable(notes).write(corpus)
-    write_split(split, corpus)
+    shared = write_split(split, corpus)
     stage = stage or REPOSITORY / f"config/stage_{stage_name}.json"
     body = json.loads(stage.read_bytes())
     for representation in body["representations"]:
         representation["text_preprocessing"] = tuned
     stage = root / "stage.json"
     stage.write_text(json.dumps(body), encoding="utf-8")
-    row = {"id": "row", "stage": stage_name, "ablation": ablation}
+    row = {"language": language, "id": "row", "stage": stage_name, "ablation": ablation}
     matrix = root / "matrix.json"
     matrix.write_text(
         json.dumps({"tuning_trials": 20, "rows": [row]}), encoding="utf-8"
@@ -91,12 +96,28 @@ def training_inputs(  # ruff: ignore[too-many-arguments]
         tuning_trials=20,
         completed_trials=21,
     )
+    paths = repository_corpus(notes, split)
+    if language is Language.CS:
+        mark_synthetic(root)
+        paths = replace(paths, lemmatization=root / "lemmatization.json")
+        ParquetNoteTable(paths.lemmas).write(corpus)
+        write_lemma_manifest(root / "lemmatization.json", notes, paths.lemmas, language)
     # Neplatné best_params musí odmítnout až loader tréninku, ne příprava testu.
-    manifest = manifest.model_copy(update={"best_params": params})
+    manifest = manifest.model_copy(
+        update={
+            "best_params": params,
+            "language": language,
+            "dataset_sha256": hashlib.sha256(notes.read_bytes()).hexdigest(),
+            "split_sha256": shared.split.sha256(),
+            "lemmas_sha256": hashlib.sha256(paths.lemmas.read_bytes()).hexdigest()
+            if language is Language.CS
+            else None,
+        }
+    )
     refinement = root / "refinement.json"
     refinement.write_text(manifest.model_dump_json(), encoding="utf-8")
     return TrainingPaths(
-        corpus=repository_corpus(notes, split),
+        corpus=paths,
         stage=stage,
         settings=settings,
         matrix=matrix,

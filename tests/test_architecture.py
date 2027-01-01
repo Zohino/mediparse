@@ -1112,7 +1112,10 @@ def test_data_guard_check_accepts_both_guard_imports(
 @pytest.mark.parametrize(
     ("rule_name", "declaration"),
     [
-        ("infer_model", "device=lambda w: row_device(RUNS[w.row], TRAINING[MODE])"),
+        (
+            "infer_model",
+            "device=lambda w: row_device(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE])",
+        ),
         ("infer_model_cpu", 'device="cpu"'),
     ],
 )

@@ -11,11 +11,14 @@ from unittest.mock import Mock
 import pytest
 from pydantic import ValidationError
 
+from mediparse.domain.language import Language
 from mediparse.domain.run_manifest import StageRefinementManifest, StageTuningManifest
 from mediparse.entrypoints import stage_composition, stage_refinement
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.stage_composition import StageProcess
+from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.stage_trials_table import read_trial_records
+from tests.corpus_support import write_lemma_manifest
 from tests.screening_support import SHARED
 from tests.stage_entrypoint_support import refinement_paths
 from tests.stage_support import StepClock
@@ -195,6 +198,7 @@ def test_refinement_refuses_invalid_study_before_scoring(
     [
         [],
         ["--data", "D", "--results", "R"],
+        ["--data", "D", "--results", "R", "--language", "cs"],
         ["--data", "D", "--results", "R", "--scratch", "S", "--jobs", "4"],
     ],
 )
@@ -226,6 +230,20 @@ def test_main_conventional_paths(
         "refinement": "config/refinement.json",
         "matrix": "config/matrix.json",
     }
+    if "--language" in options:
+        expected.update({
+            "corpus.cohort": "D/cohort-cs.parquet",
+            "corpus.lemmas": "D/lemmas-cs.parquet",
+            "corpus.translation": "R/translation/cohort.json",
+            "corpus.lemmatization": "R/lemmatization/cs.json",
+            "out": "R/refinement/cs/networks_trials.parquet",
+            "predictions": "D/refinement/cs/networks_trial_predictions.parquet",
+            "checkpoint": "D/refinement/cs/networks_checkpoint",
+            "manifest": "R/refinement/cs/networks_manifest.json",
+            "scratch": "D/refinement/cs/scratch",
+        })
+    else:
+        assert paths.corpus.translation is None
     for name, template in expected.items():
         value = template
         owner, field = (
@@ -322,3 +340,68 @@ def test_refinement_preserves_diagnostic_strip(
         )
     else:
         assert manifest.diagnostic_strip is None
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [None, "split_sha256", "config_sha256", "results_sha256", "source_sha256"],
+)
+def test_czech_refinement_uses_lemmas_and_english_screening(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    changed: str | None,
+) -> None:
+    """České doladění čte rozlišující lemmata a zachovává provenanci předkola."""
+    paths = refinement_paths(tmp_path)
+    original = paths.corpus.cohort
+    corpus = replace(
+        paths.corpus,
+        cohort=tmp_path / "cohort-cs.parquet",
+        lemmas=tmp_path / "lemmas-cs.parquet",
+        lemmatization=tmp_path / "cs.json",
+    )
+    notes = tuple(
+        replace(note, language=Language.CS)
+        for note in ParquetNoteTable(original).read()
+    )
+    ParquetNoteTable(corpus.cohort).write([
+        replace(note, text="zpráva") for note in notes
+    ])
+    ParquetNoteTable(corpus.lemmas).write(notes)
+    write_lemma_manifest(
+        tmp_path / "cs.json",
+        original if changed == "source_sha256" else corpus.cohort,
+        corpus.lemmas,
+        Language.CS,
+    )
+    paths = replace(paths, language=Language.CS, corpus=corpus)
+    if changed in {"split_sha256", "config_sha256", "results_sha256"}:
+        body = json.loads(paths.stage_manifest.read_bytes())
+        body[changed] = "f" * 64
+        paths.stage_manifest.write_text(json.dumps(body), encoding="utf-8")
+    checkpoint_key = Mock(wraps=stage_refinement.checkpoint_key)
+    monkeypatch.setattr(stage_refinement, "checkpoint_key", checkpoint_key)
+    if changed is not None:
+        assert _run(paths) is ExitCode.REFUSED
+        assert changed in caplog.text
+        assert not any(
+            path.exists()
+            for path in (paths.out, paths.predictions, paths.manifest, paths.checkpoint)
+        )
+        return
+    assert _run(paths) is ExitCode.OK
+    manifest = StageRefinementManifest.model_validate_json(paths.manifest.read_bytes())
+    assert manifest.language is Language.CS
+    assert (
+        manifest.lemmas_sha256 == hashlib.sha256(corpus.lemmas.read_bytes()).hexdigest()
+    )
+    assert (
+        manifest.dataset_sha256
+        == hashlib.sha256(corpus.cohort.read_bytes()).hexdigest()
+    )
+    assert set(manifest.text_preprocessing.values()) == {"none"}
+    assert all(value is None for value in manifest.text_normalization.values())
+    assert manifest.completed_trials == 7
+    assert manifest.best_macro_f1 > 0.9
+    assert corpus.lemmas in checkpoint_key.call_args.kwargs["extra"]

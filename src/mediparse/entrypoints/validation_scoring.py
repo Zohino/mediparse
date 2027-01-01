@@ -57,9 +57,22 @@ class ValidationScoringPaths:
         Returns:
             Cesty validačního skórování.
         """
-        return cls(**{
-            name: Path(value) for name, value in {**inputs, **outputs}.items()
-        })
+        return cls(
+            **{
+                name: Path(inputs[name])
+                for name in (
+                    "cohort",
+                    "lemmas",
+                    "split",
+                    "model",
+                    "predictions",
+                    "training_manifest",
+                    "inference_manifest",
+                    "lexicon",
+                )
+            },
+            **{name: Path(outputs[name]) for name in ("scores", "manifest")},
+        )
 
 
 def main(*, paths: ValidationScoringPaths, device: Device, log: Path) -> ExitCode:

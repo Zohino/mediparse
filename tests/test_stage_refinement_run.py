@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 from unittest.mock import Mock
 
@@ -12,10 +13,12 @@ from mediparse.application.stage_refinement_run import StageRefinementRun
 from mediparse.application.stage_tuning_run import StageTuningRun
 from mediparse.domain.digest import Loaded
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.domain.stage_refinement import Bounds, RefinementConfig, RefinementInputs
 from mediparse.domain.stage_tuning import StageTuningConfig
 from mediparse.infrastructure.matrix_manifest import load_matrix
+from tests.screening_support import notes
 from tests.stage_run_support import (
     ENVIRONMENT,
     assert_run_provenance,
@@ -104,6 +107,7 @@ def test_refinement_preserves_port_values_and_logs_summary(
     services, workspace = run_services(strip=strip)
     manifests: list[StageRefinementManifest] = []
     StageRefinementRun(
+        language=Language.EN,
         inputs=Mock(read=Mock(return_value=inputs)),
         services=services,
         manifest=Mock(write=manifests.append),
@@ -111,7 +115,9 @@ def test_refinement_preserves_port_values_and_logs_summary(
     (manifest,) = manifests
     assert_run_provenance(manifest, workspace)
     cast("Mock", services.corpora.load).assert_called_once_with(
-        lemmatized=False, strip_diagnostic_sections=strip is not None
+        language=Language.EN,
+        lemmatized=False,
+        strip_diagnostic_sections=strip is not None,
     )
     cast("Mock", services.environments.prepare).assert_called_once_with(expected_config)
     assert workspace.scorer.call_args.args[0] == expected_config
@@ -133,6 +139,7 @@ def test_invalid_widened_config_reports_refinement_source() -> None:
 
     with pytest.raises(InvalidInputError) as error:
         StageRefinementRun(
+            language=Language.EN,
             inputs=Mock(read=Mock(return_value=inputs)),
             services=services,
             manifest=manifest,
@@ -143,4 +150,42 @@ def test_invalid_widened_config_reports_refinement_source() -> None:
         == "Config doladění refinement: Meze min_df musí rozšířit původní prostor."
     )
     cast("Mock", services.environments.prepare).assert_not_called()
+    manifest.write.assert_not_called()
+
+
+def test_czech_refinement_scores_without_dictionary() -> None:
+    """Předkolo drží anglické normalizace, scorer dostane české bez slovníku."""
+    inputs = screening_inputs()
+    services, workspace = run_services()
+    corpus = cast("Mock", services.corpora.load).return_value
+    table = corpus.table
+    table.read_patients.side_effect = lambda subjects: tuple(
+        replace(note, language=Language.CS)
+        for note in notes()
+        if note.subject_id in subjects
+    )
+    StageRefinementRun(
+        language=Language.CS,
+        inputs=Mock(read=Mock(return_value=inputs)),
+        services=services,
+        manifest=Mock(),
+    ).run()
+    assert workspace.scorer.call_args.args[2] == {"test": None, "r1": None}
+    cast("Mock", services.corpora.load).assert_called_once_with(
+        language=Language.CS, lemmatized=True, strip_diagnostic_sections=False
+    )
+
+
+def test_czech_refinement_refuses_english_notes() -> None:
+    """České doladění odmítne anglickou tabulku bez zápisu manifestu."""
+    inputs = screening_inputs()
+    services, _ = run_services()
+    manifest = Mock()
+    with pytest.raises(InvalidInputError, match="požadovaný jazyk korpusu je cs"):
+        StageRefinementRun(
+            language=Language.CS,
+            inputs=Mock(read=Mock(return_value=inputs)),
+            services=services,
+            manifest=manifest,
+        ).run()
     manifest.write.assert_not_called()

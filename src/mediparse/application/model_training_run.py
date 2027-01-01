@@ -6,6 +6,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
+from mediparse.application.language_table import LanguageTable
 from mediparse.application.model_training import ModelTraining
 from mediparse.application.ports.experiment import ScoringModel
 from mediparse.domain.costs import TrainingCosts
@@ -106,19 +107,28 @@ class ModelTrainingRun[C: ScoringModel]:
         trainer = self.trainers.create(training, branch, normalization, config.network)
         environment = self.environment.capture(config, branch)
         corpus = self.corpora.load(
+            language=row.language,
             lemmatized=training.input.lemmatized,
             strip_diagnostic_sections=training.input.strip_diagnostic_sections,
         )
+        data: dict[str, str | None] | None = None
+        if settings.value.refinement_data == "same":
+            data = {
+                "dataset_sha256": corpus.dataset_sha256,
+                "split_sha256": corpus.split.read().split.sha256(),
+            }
+            if row.ablation is None:
+                # Ablace lemmatizace používá jiný vstup než hlavní řádek doladění.
+                data["lemmas_sha256"] = corpus.lemmas_sha256
         ensure_refinement_lineage(
             refinement.value,
+            language=row.language,
             stage_config_sha256=stage.sha256,
             tuning_trials=matrix.value.tuning_trials,
-            data=(corpus.dataset_sha256, corpus.split.read().split.sha256())
-            if settings.value.refinement_data == "same"
-            else None,
+            data=data,
         )
         step = ModelTraining(
-            table=corpus.table,
+            table=LanguageTable(corpus.table, row.language),
             split=corpus.split,
             partitioner=self.partitioner,
             trainer=trainer,
@@ -129,6 +139,7 @@ class ModelTrainingRun[C: ScoringModel]:
             report = step.run(training)
         self.manifest.write(
             RunManifest(
+                language=row.language,
                 row_id=training.row_id,
                 fold=training.fold,
                 stage=row.stage,

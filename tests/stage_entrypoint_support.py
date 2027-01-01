@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING
 
+from mediparse.domain.language import Language
 from mediparse.domain.stage_tuning import StageTuningConfig
 from mediparse.entrypoints import stage_refinement, stage_tuning
 from mediparse.entrypoints.exit_code import ExitCode
@@ -98,6 +99,7 @@ def refinement_paths(
     matrix_data["tuning_trials"] = 6
     matrix.write_text(json.dumps(matrix_data), encoding="utf-8")
     return stage_refinement.StageRefinementPaths(
+        language=Language.EN,
         corpus=corpus,
         config=config,
         stage_results=screening.out,

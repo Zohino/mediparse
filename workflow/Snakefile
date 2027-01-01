@@ -6,6 +6,8 @@ from mediparse.entrypoints.workflow_code import (
     error_analysis_rows,
     normalization_rows,
     experiment_runs,
+    row_languages,
+    english_rows,
     experiment_outputs,
     experiment_folds,
     row_stage_inputs,
@@ -45,6 +47,8 @@ NER_MODELS = ner_models(NER_CONFIG)
 MATRIX = "config/matrix.json"
 SPLIT = "config/split.json"
 RUNS = experiment_runs(MATRIX)
+LANGUAGES = row_languages(MATRIX)
+ENGLISH_RUNS = english_rows(MATRIX)
 COMPARED_ROWS = compared_rows(MATRIX)
 NORMALIZATION_ROWS = normalization_rows(MATRIX)
 FOLDS = experiment_folds(SPLIT)
@@ -65,11 +69,28 @@ pathvars:
 COHORTS = {"en": "<resources>/cohort.parquet", "cs": "<resources>/cohort-cs.parquet"}
 
 
-def cohort_input(wildcards) -> dict[str, str]:
+def language_cohort(language) -> dict[str, str]:
     # D14 (6): česká kohorta MIMIC vzniká mimo pipeline, konzument čeká na ověření provenance.
-    inputs = {"cohort": COHORTS[wildcards.language]}
-    if MODE == "mimic" and wildcards.language == "cs":
+    inputs = {"cohort": COHORTS[language]}
+    if MODE == "mimic" and language == "cs":
         inputs["translation"] = rules.translation_corpus.output[0]
+    return inputs
+
+
+def cohort_input(wildcards) -> dict[str, str]:
+    return language_cohort(wildcards.language)
+
+
+def row_cohort(wildcards) -> dict[str, str]:
+    return language_cohort(LANGUAGES[wildcards.row])
+
+
+def row_corpus(wildcards) -> dict[str, str]:
+    language = LANGUAGES[wildcards.row]
+    inputs = language_cohort(language)
+    inputs["lemmas"] = f"<resources>/lemmas-{language}.parquet"
+    if language == "cs":
+        inputs["lemmatization"] = "<results>/lemmatization/cs.json"
     return inputs
 
 
@@ -97,6 +118,7 @@ include: "rules/experiment.smk"
 rule experiment:
     input:
         runs=rules.run_table.output,
+        metrics=expand(rules.evaluate_model.output.metrics, row=RUNS),
         pareto=rules.pareto_table.output,
         quality=rules.quality_table.output,
         calibration=rules.calibration_table.output,

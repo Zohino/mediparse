@@ -12,6 +12,7 @@ from mediparse.application.pareto_table import (
     ParetoTable,
 )
 from mediparse.application.run_table import EvaluatedRow
+from mediparse.domain.language import Language
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.stage_paths import (
@@ -100,7 +101,7 @@ def run(*, paths: ParetoTablePaths) -> ExitCode:
                     for fold in paths.folds
                 ),
                 LoadedFile(
-                    refinement_manifest_path(stage, paths.results),
+                    refinement_manifest_path(stage, paths.results, Language.EN),
                     load_stage_refinement_manifest,
                 ),
                 LoadedFile(

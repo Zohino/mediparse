@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 import pytest
 
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation, MatrixRow
 from mediparse.domain.model_input import TextPreprocessing
 from mediparse.domain.training import TrainingConfig
@@ -44,7 +45,10 @@ def test_for_row_derives_row_config() -> None:
     settings = load_training_settings(REPOSITORY / "config/training.json")
     config = TrainingConfig.for_row(
         MatrixRow(
-            id="en-classical-nonorm", stage="classical", ablation=Ablation.NONORM
+            id="en-classical-nonorm",
+            language=Language.EN,
+            stage="classical",
+            ablation=Ablation.NONORM,
         ),
         fold=2,
         settings=settings,

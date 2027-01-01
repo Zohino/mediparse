@@ -1,6 +1,7 @@
 """Validační pacienti podle skutečného tréninku a odmítnutí cizí provenance."""
 
 from dataclasses import replace
+from pathlib import Path
 from typing import cast
 from unittest.mock import Mock
 
@@ -13,6 +14,7 @@ from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.scoring_model import ScorePrecision
 from mediparse.domain.split import SharedSplit, Split, SplitConfig
 from mediparse.domain.validation_scoring import ensure_validation_thresholds
+from mediparse.entrypoints.validation_scoring import ValidationScoringPaths
 from mediparse.infrastructure.sklearn_split import StratifiedGroupFolds
 from tests.manifest_support import inference_manifest, training_manifest
 from tests.model_support import parsed_training_config
@@ -205,3 +207,28 @@ def test_single_precision_threshold_tolerance(
     else:
         with pytest.raises(InvalidInputError, match="Prah tréninku"):
             ensure_validation_thresholds(scores, thresholds, ScorePrecision.SINGLE)
+
+
+def test_paths_ignore_czech_provenance_inputs() -> None:
+    """Cesty skórování přijmou další závislosti DAG pro českou provenanci."""
+    names = (
+        "cohort",
+        "lemmas",
+        "split",
+        "model",
+        "predictions",
+        "training_manifest",
+        "inference_manifest",
+        "lexicon",
+    )
+    inputs = {name: f"D/{name}" for name in names} | {
+        "translation": "R/translation.json",
+        "lemmatization": "R/lemmatization.json",
+    }
+    outputs = {"scores": "D/scores", "manifest": "R/manifest"}
+    paths = ValidationScoringPaths.of(inputs, outputs)
+    assert vars(paths) == {
+        name: Path(value)
+        for name, value in (inputs | outputs).items()
+        if name not in {"translation", "lemmatization"}
+    }

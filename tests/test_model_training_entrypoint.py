@@ -9,9 +9,10 @@ import os
 import shutil
 from contextlib import contextmanager
 from dataclasses import replace
+from pathlib import Path
 from threading import Event
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Literal
 from unittest.mock import Mock
 
 import pynvml
@@ -53,6 +54,7 @@ from mediparse.infrastructure.split_table import ParquetSplitTable
 from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 from mediparse.synthetic.domain.synthetic_mimic import input_notes
+from tests.corpus_support import write_lemma_manifest
 from tests.model_support import (
     ACRONYM_VOCABULARY,
     BEST_PARAMS,
@@ -82,7 +84,6 @@ from tests.training_support import training_inputs
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator
-    from pathlib import Path
 
     from mediparse.domain.environment import Hardware, SourceRevision
     from mediparse.domain.stage_tuning import StageTuningConfig
@@ -1108,3 +1109,162 @@ def test_training_costs_carry_written_manifest_digest(tmp_path: Path) -> None:
         costs.training_manifest_sha256
         == hashlib.sha256(paths.manifest.read_bytes()).hexdigest()
     )
+
+
+@pytest.mark.parametrize("stale_lemmas", [False, True])
+def test_czech_and_english_rows_share_split(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, *, stale_lemmas: bool
+) -> None:
+    """Karanténa nemění split, český model čte lemmata správného překladu."""
+    en_root, cs_root = tmp_path / "en", tmp_path / "cs"
+    en_root.mkdir()
+    cs_root.mkdir()
+    en = training_inputs(en_root)
+    original = ParquetNoteTable(en.corpus.cohort).read()
+    cs = training_inputs(cs_root, original[:-1], language=Language.CS)
+    cs = replace(cs, corpus=replace(cs.corpus, split=en.corpus.split))
+    ParquetNoteTable(cs.corpus.cohort).write(
+        replace(note, language=Language.CS, text="zpráva") for note in original[:-1]
+    )
+    ParquetNoteTable(cs.corpus.lemmas).write(
+        replace(
+            note,
+            language=Language.CS,
+            text="positivelemma"
+            if note.has_label(Diagnosis.DIABETES)
+            else "negativelemma",
+        )
+        for note in original[:-1]
+    )
+    source = cs.corpus.cohort
+    if stale_lemmas:
+        source = cs_root / "before-quarantine.parquet"
+        ParquetNoteTable(source).write(
+            replace(note, language=Language.CS, text="zpráva") for note in original
+        )
+    write_lemma_manifest(
+        cs_root / "lemmatization.json",
+        source,
+        cs.corpus.lemmas,
+        Language.CS,
+    )
+    if stale_lemmas:
+        assert _run(cs) is ExitCode.REFUSED
+        assert "source_sha256" in caplog.text
+        return
+    assert _run(en) is ExitCode.OK
+    assert _run(cs) is ExitCode.OK
+    english, czech = _manifest(en), _manifest(cs)
+    assert english.split_sha256 == czech.split_sha256
+    assert english.dataset_sha256 != czech.dataset_sha256
+    assert czech.language is Language.CS
+    assert czech.text_normalization is None
+    assert (
+        czech.lemmas_sha256 == hashlib.sha256(cs.corpus.lemmas.read_bytes()).hexdigest()
+    )
+    classified = (
+        BranchModelDirectory(cs.model)
+        .load()
+        .classify(["positivelemma", "negativelemma"])
+    )
+    assert [row[Diagnosis.DIABETES].predicted for row in classified] == [True, False]
+
+
+@pytest.mark.parametrize("refinement_data", ["foreign", "same"])
+def test_training_refuses_refinement_of_other_language(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    refinement_data: Literal["same", "foreign"],
+) -> None:
+    """Jazyk se hlídá i při syntetickém tréninku s cizím korpusem doladění."""
+    paths = training_inputs(
+        tmp_path, language=Language.CS, refinement_data=refinement_data
+    )
+    body = json.loads(paths.refinement.read_bytes())
+    body["language"] = "en"
+    paths.refinement.write_text(json.dumps(body), encoding="utf-8")
+    assert _run(paths) is ExitCode.REFUSED
+    assert "language" in caplog.text
+    assert _existing(paths) == []
+
+
+def test_czech_training_refuses_other_lemmas(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Doladění stejného korpusu musí znát i právě používaná lemmata."""
+    paths = training_inputs(tmp_path, language=Language.CS, refinement_data="same")
+    body = json.loads(paths.refinement.read_bytes())
+    body["lemmas_sha256"] = "f" * 64
+    paths.refinement.write_text(json.dumps(body), encoding="utf-8")
+    assert _run(paths) is ExitCode.REFUSED
+    assert "lemmas_sha256" in caplog.text
+    assert _existing(paths) == []
+
+
+def test_training_refuses_notes_of_other_language(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Anglický trénink odmítne české zprávy před zápisem výstupů."""
+    paths = training_inputs(tmp_path)
+    notes = ParquetNoteTable(paths.corpus.cohort).read()
+    ParquetNoteTable(paths.corpus.cohort).write(
+        replace(note, language=Language.CS) for note in notes
+    )
+    assert _run(paths) is ExitCode.REFUSED
+    assert "požadovaný jazyk korpusu je en" in caplog.text
+    assert _existing(paths) == []
+
+
+@pytest.mark.parametrize("provenance", [False, True])
+def test_training_paths_preserve_czech_provenance(*, provenance: bool) -> None:
+    """Volitelné manifesty pravidla se předají korpusu a bez klíčů zůstanou None."""
+    inputs = {
+        name: f"D/{name}"
+        for name in (
+            "cohort",
+            "lemmas",
+            "candidates",
+            "lexicon",
+            "split",
+            "settings",
+            "refinement",
+            "stage",
+        )
+    }
+    if provenance:
+        inputs.update(
+            translation="R/translation.json", lemmatization="R/lemmatization.json"
+        )
+    outputs = {
+        name: f"O/{name}" for name in ("model", "predictions", "manifest", "costs")
+    }
+    paths = TrainingPaths.of(inputs, outputs, {"matrix": "config/matrix.json"})
+    assert paths.corpus.translation == (
+        Path("R/translation.json") if provenance else None
+    )
+    assert paths.corpus.lemmatization == (
+        Path("R/lemmatization.json") if provenance else None
+    )
+
+
+@pytest.mark.parametrize(
+    ("language", "ablation"),
+    [(Language.CS, None), (Language.EN, Ablation.LEMMATIZED)],
+    ids=["cs-main", "en-lemmatized"],
+)
+def test_lemmatized_training_accepts_same_refinement_data(
+    tmp_path: Path, language: Language, ablation: Ablation | None
+) -> None:
+    """Shodné doladění přijme česká lemmata i anglickou ablaci s jiným vstupem."""
+    paths = training_inputs(
+        tmp_path, language=language, ablation=ablation, refinement_data="same"
+    )
+    if language is Language.EN:
+        ParquetNoteTable(paths.corpus.lemmas).write(
+            ParquetNoteTable(paths.corpus.cohort).read()
+        )
+    digest = hashlib.sha256(paths.corpus.lemmas.read_bytes()).hexdigest()
+    refinement = json.loads(paths.refinement.read_bytes())
+    assert refinement["lemmas_sha256"] == (digest if language is Language.CS else None)
+    assert _run(paths) is ExitCode.OK
+    assert _manifest(paths).lemmas_sha256 == digest

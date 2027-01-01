@@ -20,6 +20,7 @@ from mediparse.domain.digest import Sha256
 from mediparse.domain.environment import Environment, Hardware
 from mediparse.domain.identity import Fold, RowId, StageName, ValidationParts
 from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation
 from mediparse.domain.model_input import ModelInput, TextPreprocessing
 from mediparse.domain.representation import EncoderSpec, RepresentationName
@@ -88,6 +89,7 @@ class RunManifest(BaseModel):
     ``diagnostic_strip`` je ``None``, když se zprávy nestripovaly.
     ``lemmas_sha256`` je otisk čtené tabulky lemmat, ``None`` bez lemmatizace;
     ``dataset_sha256`` zůstává otiskem kohorty.
+    ``language`` je jazyk korpusu; výchozí en pravdivě popisuje starší běhy.
     ``input`` zaznamenává úpravy vstupu modelu.
     ``text_normalization`` nese slovníky předané trenérovi, při úrovni ``none`` je ``None``.
     Úroveň ``normalized`` používá jen zkratky, s prázdným slovníkem variant.
@@ -95,6 +97,7 @@ class RunManifest(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
+    language: Language = Language.EN
     row_id: RowId
     fold: Fold
     stage: StageName
@@ -335,12 +338,18 @@ class RefinementCandidate(BaseModel):
 
 
 class StageRefinementManifest(BaseModel):
-    """Provenance doladění a vítěz stupně; cíl ladění není odhad výkonu modelu."""
+    """Provenance doladění a vítěz stupně; cíl ladění není odhad výkonu modelu.
+
+    ``language`` označuje jazyk korpusu a ``lemmas_sha256`` otisk použitých lemmat.
+    Výchozí en a None pravdivě popisují starší anglické běhy bez lemmat.
+    """
 
     model_config = ConfigDict(
         frozen=True, strict=True, extra="forbid", allow_inf_nan=False
     )
 
+    language: Language = Language.EN
+    lemmas_sha256: Sha256 | None = None
     encoders: tuple[EncoderSpec, ...] = ()
     dataset_sha256: Sha256
     stage_config_sha256: Sha256
@@ -397,9 +406,10 @@ class StageRefinementManifest(BaseModel):
 def ensure_refinement_lineage(
     manifest: StageRefinementManifest,
     *,
+    language: Language,
     stage_config_sha256: str,
     tuning_trials: int,
-    data: tuple[str, str] | None,
+    data: Mapping[str, str | None] | None,
 ) -> None:
     """Ověří původ parametrů před tréninkem evaluačního foldu.
 
@@ -407,12 +417,13 @@ def ensure_refinement_lineage(
         InvalidInputError: Manifest má jiný původ; hláška jmenuje všechna rozdílná pole.
     """
     expected = {
+        "language": language,
         "stage_config_sha256": stage_config_sha256,
         "tuning_trials": tuning_trials,
         "diagnostic_strip": None,
     }
     if data is not None:
-        expected.update(dataset_sha256=data[0], split_sha256=data[1])
+        expected.update(data)
     ensure_lineage(manifest, expected, subject="Manifest doladění neodpovídá tréninku")
 
 

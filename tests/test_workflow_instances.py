@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 from itertools import product
 from pathlib import Path
 from typing import cast
@@ -10,7 +12,7 @@ import pytest
 
 from mediparse.entrypoints.workflow_code import normalization_rows
 from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
-from tests.support import MATRIX_ROWS
+from tests.support import MATRIX_ROWS, REPOSITORY
 from tests.workflow_support import dry_run, planned_jobs
 
 
@@ -501,3 +503,83 @@ def test_extraction_costs_plan_has_five_exclusive_measurements(tmp_path: Path) -
     }
     assert all(job["threads"] == 40 for job in measured)
     assert sum(job["rule"] == "extraction_costs_table" for job in jobs) == 1
+
+
+@pytest.mark.parametrize("mode", ["mimic", "synthetic"])
+def test_czech_row_reads_czech_corpus(tmp_path: Path, mode: str) -> None:
+    """Český řádek používá české vstupy, souhrny zůstávají anglické."""
+    shutil.copytree(REPOSITORY / "config", tmp_path / "config")
+    refinements = tmp_path / "results/refinement"
+    shutil.copytree(REPOSITORY / "results/refinement", refinements)
+    matrix = tmp_path / "config/matrix.json"
+    body = json.loads(matrix.read_bytes())
+    for stage in ("classical", "networks"):
+        body["rows"].append({"id": f"cs-{stage}", "language": "cs", "stage": stage})
+        manifest = json.loads((refinements / f"{stage}_manifest.json").read_bytes())
+        manifest["language"] = "cs"
+        output = refinements / f"cs/{stage}_manifest.json"
+        output.parent.mkdir(exist_ok=True)
+        output.write_text(json.dumps(manifest), encoding="utf-8")
+    matrix.write_text(json.dumps(body), encoding="utf-8")
+    if mode == "mimic":
+        for relative in (
+            "cohort-cs.parquet",
+            "translation/cohort/requests.jsonl",
+            "translation/cohort/quarantine/defects.json",
+        ):
+            path = tmp_path / "resources/mimic" / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+    jobs = planned_jobs(tmp_path, ["experiment"], mode)
+    resources, results = (
+        ("resources/mimic", "results")
+        if mode == "mimic"
+        else ("build/smoketest", "build/smoketest")
+    )
+    corpus_inputs = {
+        f"{resources}/cohort-cs.parquet",
+        f"{resources}/lemmas-cs.parquet",
+        f"{results}/lemmatization/cs.json",
+    }
+    required_by_rule = {
+        "train_model": corpus_inputs
+        | {
+            f"{resources}/splits.parquet",
+            "results/refinement/cs/classical_manifest.json",
+        },
+        "infer_model": corpus_inputs,
+        "evaluate_model": {f"{resources}/cohort-cs.parquet"},
+    }
+    for rule, required in required_by_rule.items():
+        selected = [
+            job
+            for job in jobs
+            if job["rule"] == rule and job.get("row") == "cs-classical"
+        ]
+        assert selected
+        for job in selected:
+            inputs = set(cast("list[str]", job["input"]))
+            assert required <= inputs
+            assert f"{resources}/cohort.parquet" not in inputs
+            assert f"{resources}/lemmas-en.parquet" not in inputs
+            assert ("results/translation/cohort.json" in inputs) == (mode == "mimic")
+    summary_rules = {
+        "run_table",
+        "quality_table",
+        "calibration_table",
+        "pareto_table",
+        "error_analysis",
+        "normalization_quality",
+    }
+    assert summary_rules <= {job["rule"] for job in jobs}
+    for job in jobs:
+        inputs = cast("list[str]", job.get("input", []))
+        if job["rule"] in summary_rules:
+            assert not any(
+                "cs-classical" in path or "cs-networks" in path for path in inputs
+            )
+        assert not (
+            job["rule"] == "infer_model_cpu" and job.get("row") == "cs-networks"
+        )
+        if str(job.get("row", "")).startswith("en-"):
+            assert not any("-cs" in path for path in inputs)
