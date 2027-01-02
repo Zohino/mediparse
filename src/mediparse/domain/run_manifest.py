@@ -413,7 +413,9 @@ def best_refinement(manifests: Mapping[RowId, StageRefinementManifest]) -> RowId
         InvalidInputError: Podmínky doladění některého řádku se liší.
     """
     first = next(iter(manifests.values()))
-    # Config doladění rozšířil jen meze word2vec; jeho otisk by odmítl platná starší doladění.
+    # Otisk refinement.json se neporovnává: soubor sdílejí všechny stupně a změna
+    # mezí jiného stupně by odmítla platná doladění. Meze téhož stupně se mezi
+    # podobami měnit nesmí; manifest takovou změnu nepozná.
     fields = (
         "language",
         "dataset_sha256",
