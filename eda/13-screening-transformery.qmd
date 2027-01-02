@@ -23,7 +23,7 @@ Kandidáty jsou vícejazyčné předtrénované encodery mmBERT [@Marone2025], X
 
 ## Protokol
 
-Zpráva se beze ztrát dělí na okna 512 tokenů. Logity oken se spojí maximem nebo průměrem podle laděného parametru. Epochu vybírá nejnižší chyba na oddělené části celých pacientů tréninku foldu. Stupeň má jedinou rodinu, kandidáty jsou proto encodery (D45) a slovo rodina v tabulkách a textu znamená encoder.
+Zpráva se beze ztrát dělí na okna `r paste(unique(manifest$encoders$window), collapse = " nebo ")` tokenů. Logity oken se spojí maximem nebo průměrem podle laděného parametru. Epochu vybírá nejnižší chyba na oddělené části celých pacientů tréninku foldu. Stupeň má jedinou rodinu, kandidáty jsou proto encodery (D45) a slovo rodina v tabulkách a textu znamená encoder.
 
 ```{r}
 #| label: tbl-transformer
