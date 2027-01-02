@@ -23,12 +23,12 @@ LEMMATIZER_PACKAGES: Final = ("ufal.morphodita", "spacy", MODEL_PACKAGE)
 
 @dataclass(frozen=True)
 class InstalledLemmatizerSource:
-    """Připravené načtení modelu bez importu knihovny v měřeném okně."""
+    """Zdroj připravený k načtení modelu do paměti."""
 
     loader: Callable[[], MorphoditaLemmatizer | SpacyLemmatizer]
 
     def load(self) -> MorphoditaLemmatizer | SpacyLemmatizer:
-        """Načte připravený model.
+        """Načte připravený model do paměti.
 
         Returns:
             Lemmatizátor pro opakovaná volání.
@@ -43,10 +43,10 @@ class InstalledLemmatizers:
     root: Path
 
     def prepare(self, language: Language) -> InstalledLemmatizerSource:
-        """Importuje knihovnu a ověří český tagger před měřením.
+        """Importuje knihovnu a ověří český tagger.
 
         Returns:
-            Zdroj načítající model až v měřeném okně.
+            Zdroj pro načtení modelu do paměti.
 
         Raises:
             InvalidInputError: Otisk českého taggeru nesouhlasí nebo soubor chybí.

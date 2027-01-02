@@ -89,6 +89,7 @@ class ModelInferenceRun:
             table = self.tables.load(
                 lemmatized=False, strip_diagnostic_sections=False
             ).table
+            # Import knihovny patří před studený start, který měří jen načtení modelu.
             model = LemmatizedModel(
                 self.model, self.lemmatizers.prepare(training.value.language)
             )

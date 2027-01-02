@@ -93,14 +93,14 @@ class NoteMentionsSource(Protocol):
 
 
 class LemmatizerSource(Protocol):
-    """Zdroj načítající model lemmatizátoru uvnitř měřeného okna."""
+    """Zdroj modelu lemmatizátoru pro načtení do paměti."""
 
     def load(self) -> Lemmatizer:
-        """Načte model lemmatizátoru."""
+        """Načte model lemmatizátoru do paměti."""
 
 
 class Lemmatizers(Protocol):
-    """Příprava knihovny a ověření modelu před měřením."""
+    """Import knihovny a ověření dostupnosti modelu."""
 
     def prepare(self, language: Language) -> LemmatizerSource:
         """Připraví zdroj lemmatizátoru požadovaného jazyka."""
