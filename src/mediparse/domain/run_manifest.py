@@ -404,7 +404,7 @@ class StageRefinementManifest(BaseModel):
 
 
 def best_refinement(manifests: Mapping[RowId, StageRefinementManifest]) -> RowId:
-    """Vybere nejlepší skóre doladění za shodných podmínek, při shodě první řádek.
+    """Vybere nejlepší skóre doladění za stejných podmínek, při remíze první řádek.
 
     Returns:
         Identita vítězného řádku v pořadí matice.
