@@ -458,12 +458,13 @@ testthat::test_that("Výchozí pokusy mohou dokončit až po nevýchozím pokusu
 
 testthat::test_that("Triviální F1 vychází z prevalence diagnózy ve foldu", {
   con <- stage_test_con()
-  predictions <- data.frame(fold = 0L, diagnosis = rep(c("x", "y"), each = 4),
-    label = c(TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE))
+  predictions <- data.frame(fold = rep(0:1, each = 8), diagnosis = rep(rep(c("x", "y"), each = 4), 2),
+    label = c(TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE,
+      TRUE, TRUE, TRUE, FALSE, TRUE, FALSE, FALSE, FALSE))
   DBI::dbWriteTable(con, "predictions", predictions)
   trivial <- stage_trivial_f1(con, "predictions")
-  testthat::expect_equal(trivial$diagnosis, c("x", "y"))
-  testthat::expect_equal(trivial$trivial, c(0.4, 2 / 3))
+  testthat::expect_equal(trivial$diagnosis, c("x", "y", "x", "y"))
+  testthat::expect_equal(trivial$trivial, c(0.4, 2 / 3, 6 / 7, 0.4))
 })
 
 testthat::test_that("Kolaps zahrnuje mez, rozlišuje sítě a odmítá F1 pod triviálním", {
@@ -471,9 +472,13 @@ testthat::test_that("Kolaps zahrnuje mez, rozlišuje sítě a odmítá F1 pod tr
     trivial = c(0.25, 0.5, 0.5, 0.25))
   trials <- data.frame(trial = 0, representation = "a", fold = trivial$fold,
     diagnosis = trivial$diagnosis, max_f1 = c(0.40, 0.60, 0.60, 0.80))
+  trials <- rbind(trials, data.frame(trial = rep(1:2, each = 4), representation = "b",
+    fold = rep(trivial$fold, 2), diagnosis = rep(trivial$diagnosis, 2),
+    max_f1 = c(0.28, 0.52, 0.52, 0.28, rep(0.90, 4))))
   testthat::expect_equal(stage_collapse_table(trials, trivial), data.frame(
-    reprezentace = "a", pokusy = 1L, sítě = "1 z 2", měření = "3 z 4",
-    přísně = "0 z 4", rozsah = "0,500–0,700"))
+    reprezentace = c("a", "b"), pokusy = c(1L, 2L), sítě = c("1 z 2", "2 z 4"),
+    měření = c("3 z 4", "4 z 8"), přísně = c("0 z 4", "4 z 8"),
+    rozsah = c("0,500–0,700", "0,400–0,900")))
   trials$max_f1[1] <- 0.20
   testthat::expect_error(stage_collapse_table(trials, trivial), "F1 pod triviálním modelem")
 })
@@ -484,4 +489,9 @@ testthat::test_that("Dominance vyžaduje ostře vyšší skóre ve foldu", {
   selection <- list(winner = data.frame(representation = "a"))
   testthat::expect_equal(stage_dominance_text(trials, selection),
     "V 1 z 2 foldů je i nejhorší pokus a lepší než nejlepší pokus ostatních encoderů.")
+  trials <- data.frame(trial = rep(0:3, 3), fold = rep(0:2, each = 4),
+    representation = rep(c("a", "b", "a", "b"), 3),
+    max_f1 = c(0.8, 0.7, 0.9, 0.85, 0.8, 0.7, 0.9, 0.75, 0.8, 0.7, 0.9, 0.8))
+  testthat::expect_equal(stage_dominance_text(trials, selection),
+    "V 1 z 3 foldů je i nejhorší pokus a lepší než nejlepší pokus ostatních encoderů.")
 })
