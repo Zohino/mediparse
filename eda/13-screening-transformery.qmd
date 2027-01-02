@@ -55,7 +55,9 @@ Sloupec Konvergence v tabulce výchozích pokusů znamená jen konečnou chybu n
 #| tbl-cap: "Kolaps tréninku po encoderech: počet pokusů, zkolabované sítě a měření, měření při přísnější hranici a rozsah foldových macro-MaxF1."
 trivial <- stage_trivial_f1(con, prediction_source)
 export_table(stage_collapse_table(trials, trivial),
-  col.names = c("Reprezentace", "Pokusy", "Sítě", "Měření", "Přísně", "Rozsah"), align = "lrllll")
+  col.names = c("Reprezentace", "Pokusy", "Sítě",
+    paste0("Měření (", space_value_text(STAGE_COLLAPSE_MARGIN), ")"),
+    paste0("Měření (", space_value_text(STAGE_COLLAPSE_STRICT_MARGIN), ")"), "Rozsah"), align = "lrllll")
 ```
 
 ```{r}
