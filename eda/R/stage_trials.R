@@ -145,7 +145,7 @@ check_stage_trials <- function(trials, manifest, config, candidates) {
 }
 
 stage_trial_summary <- function(trials) {
-  folds <- stats::aggregate(trials["max_f1"], trials[c("trial", "fold")], mean)
+  folds <- stage_fold_summary(trials)
   summary <- do.call(rbind, lapply(split(trials, trials$trial), function(group) {
     values <- folds$max_f1[folds$trial == group$trial[1]]
     if (any(abs(group$value - mean(values)) > 1e-9)) {
@@ -377,4 +377,59 @@ stage_provenance_table <- function(manifest) {
     unlist(manifest$environment$packages)
   )
   provenance_table(as.list(items))
+}
+STAGE_COLLAPSE_MARGIN <- 0.15
+STAGE_COLLAPSE_STRICT_MARGIN <- 0.05
+
+stage_trivial_f1 <- function(con, source) {
+  DBI::dbGetQuery(con, sprintf("
+    SELECT fold, diagnosis,
+      2.0 * count(*) FILTER (WHERE label) / (count(*) + count(*) FILTER (WHERE label)) AS trivial
+    FROM %s GROUP BY fold, diagnosis ORDER BY fold, diagnosis
+  ", source))
+}
+
+stage_fold_summary <- function(trials) {
+  stats::aggregate(trials["max_f1"], trials[c("trial", "fold", "representation")], mean)
+}
+
+stage_collapse_table <- function(trials, trivial) {
+  cells <- merge(trials, trivial, by = c("fold", "diagnosis"))
+  if (any(cells$max_f1 < cells$trivial - 1e-9)) {
+    stop("F1 pod triviálním modelem", call. = FALSE)
+  }
+  cells$collapsed <- cells$max_f1 <= cells$trivial + STAGE_COLLAPSE_MARGIN + 1e-9
+  cells$strict <- cells$max_f1 <= cells$trivial + STAGE_COLLAPSE_STRICT_MARGIN + 1e-9
+  folds <- stage_fold_summary(trials)
+  do.call(rbind, lapply(sort(unique(cells$representation)), function(name) {
+    group <- cells[cells$representation == name, ]
+    networks <- stats::aggregate(group["collapsed"], group[c("trial", "fold")], all)
+    values <- folds$max_f1[folds$representation == name]
+    data.frame(reprezentace = name, pokusy = length(unique(group$trial)),
+      sítě = paste(sum(networks$collapsed), "z", nrow(networks)),
+      měření = paste(sum(group$collapsed), "z", nrow(group)),
+      přísně = paste(sum(group$strict), "z", nrow(group)),
+      rozsah = paste(metric_text(range(values)), collapse = "–"))
+  }))
+}
+
+stage_dominance_text <- function(trials, selection) {
+  folds <- stage_fold_summary(trials)
+  winner <- selection$winner$representation
+  dominant <- vapply(split(folds, folds$fold), function(group) {
+    min(group$max_f1[group$representation == winner]) >
+      max(group$max_f1[group$representation != winner])
+  }, logical(1))
+  sprintf("V %d z %d foldů je i nejhorší pokus %s lepší než nejlepší pokus ostatních encoderů.",
+    sum(dominant), length(dominant), winner)
+}
+
+stage_fold_plot <- function(trials, trivial) {
+  ggplot2::ggplot(stage_fold_summary(trials), ggplot2::aes(x = trial, y = max_f1)) +
+    ggplot2::geom_hline(yintercept = mean(trivial$trivial), linetype = "dashed") +
+    ggplot2::geom_point() +
+    ggplot2::facet_grid(cols = ggplot2::vars(representation), scales = "free_x", space = "free_x") +
+    ggplot2::scale_y_continuous(labels = metric_text) +
+    ggplot2::labs(x = "Číslo pokusu", y = "Foldové macro-MaxF1") +
+    theme_thesis()
 }

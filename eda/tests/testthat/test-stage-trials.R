@@ -451,3 +451,33 @@ testthat::test_that("Výchozí pokusy mohou dokončit až po nevýchozím pokusu
   testthat::expect_error(check(duplicate), "není úplná nebo konzistentní")
   testthat::expect_error(check(rows[rows$trial != 2, ]), "není úplná nebo konzistentní")
 })
+
+testthat::test_that("Triviální F1 vychází z prevalence diagnózy ve foldu", {
+  con <- stage_test_con()
+  predictions <- data.frame(fold = 0L, diagnosis = rep(c("x", "y"), each = 4),
+    label = c(TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE))
+  DBI::dbWriteTable(con, "predictions", predictions)
+  trivial <- stage_trivial_f1(con, "predictions")
+  testthat::expect_equal(trivial$diagnosis, c("x", "y"))
+  testthat::expect_equal(trivial$trivial, c(0.4, 2 / 3))
+})
+
+testthat::test_that("Kolaps zahrnuje mez, rozlišuje sítě a odmítá F1 pod triviálním", {
+  trivial <- data.frame(fold = c(0, 0, 1, 1), diagnosis = c("x", "y", "x", "y"),
+    trivial = c(0.25, 0.5, 0.5, 0.25))
+  trials <- data.frame(trial = 0, representation = "a", fold = trivial$fold,
+    diagnosis = trivial$diagnosis, max_f1 = c(0.40, 0.60, 0.60, 0.80))
+  testthat::expect_equal(stage_collapse_table(trials, trivial), data.frame(
+    reprezentace = "a", pokusy = 1L, sítě = "1 z 2", měření = "3 z 4",
+    přísně = "0 z 4", rozsah = "0,500–0,700"))
+  trials$max_f1[1] <- 0.20
+  testthat::expect_error(stage_collapse_table(trials, trivial), "F1 pod triviálním modelem")
+})
+
+testthat::test_that("Dominance vyžaduje ostře vyšší skóre ve foldu", {
+  trials <- data.frame(trial = c(0, 0, 1, 1), fold = c(0, 1, 0, 1),
+    representation = c("a", "a", "b", "b"), max_f1 = c(0.8, 0.8, 0.7, 0.8))
+  selection <- list(winner = data.frame(representation = "a"))
+  testthat::expect_equal(stage_dominance_text(trials, selection),
+    "V 1 z 2 foldů je i nejhorší pokus a lepší než nejlepší pokus ostatních encoderů.")
+})
