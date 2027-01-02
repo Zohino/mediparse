@@ -192,11 +192,9 @@ class StageRefinementPaths:
         Raises:
             InvalidInputError: Jméno stupně je neplatné nebo soukromá cesta leží pod výsledky.
         """
-        scratch = (
-            scratch
-            if scratch is not None
-            else _refinement_root(data, language, text_form) / "scratch"
-        )
+        private_root = _refinement_root(data, language, text_form)
+        public_root = _refinement_root(results, language, text_form)
+        scratch = scratch if scratch is not None else private_root / "scratch"
         paths = StageTuningPaths.by_convention(
             stage=stage, data=data, results=results, scratch=scratch
         )
@@ -211,12 +209,9 @@ class StageRefinementPaths:
             stage_manifest=paths.manifest,
             refinement=Path("config/refinement.json"),
             matrix=Path("config/matrix.json"),
-            out=_refinement_root(results, language, text_form)
-            / f"{stage}_trials.parquet",
-            predictions=_refinement_root(data, language, text_form)
-            / f"{stage}_trial_predictions.parquet",
-            checkpoint=_refinement_root(data, language, text_form)
-            / f"{stage}_checkpoint",
+            out=public_root / f"{stage}_trials.parquet",
+            predictions=private_root / f"{stage}_trial_predictions.parquet",
+            checkpoint=private_root / f"{stage}_checkpoint",
             manifest=refinement_manifest_path(stage, results, language, text_form),
             embeddings=paths.embeddings,
             scratch=paths.scratch,
