@@ -273,7 +273,7 @@ class StageTuningConfig(BaseModel):
         if text_form is TextForm.DICTIONARY and not any(
             rep.text_preprocessing.normalizes for rep in self.representations
         ):
-            msg = "Slovníková podoba vyžaduje normalizaci alespoň jedné reprezentace."
+            msg = "Slovníková podoba vyžaduje normalizaci alespoň jedné reprezentace. Zvolte podobu original."
             raise InvalidInputError(msg)
         return type(self).model_validate(
             self.model_dump()

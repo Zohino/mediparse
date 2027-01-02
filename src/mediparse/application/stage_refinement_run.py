@@ -45,6 +45,7 @@ class StageRefinementRun:
         """
         ensure_text_form(self.language, self.text_form)
         inputs = self.inputs.read()
+        config = inputs.stage.value.for_text_form(self.text_form)
         candidates = stage_candidates(inputs.screening.value)
         services = self.services
         corpus = services.corpora.load(
@@ -74,9 +75,7 @@ class StageRefinementRun:
             subject="Manifest předkola neodpovídá vstupům doladění",
         )
         try:
-            config = widen(inputs.stage.value, inputs.refinement.value).for_text_form(
-                self.text_form
-            )
+            config = widen(config, inputs.refinement.value)
         except ValueError as error:
             msg = f"Config doladění {inputs.refinement.source}: {error}"
             raise InvalidInputError(msg) from error

@@ -215,3 +215,25 @@ def test_text_form_selects_corpus_and_normalization(
         strip_diagnostic_sections=False,
     )
     assert workspace.scorer.call_args.args[2] == {"test": None, "r1": None}
+
+
+def test_dictionary_without_normalization_is_refused_before_corpus() -> None:
+    """Nevhodná podoba poradí original před čtením korpusu a neobviní meze."""
+    inputs = screening_inputs()
+    inputs = replace(
+        inputs,
+        stage=replace(
+            inputs.stage, value=inputs.stage.value.for_text_form(TextForm.ORIGINAL)
+        ),
+    )
+    services, _ = run_services()
+    with pytest.raises(InvalidInputError, match="original") as error:
+        StageRefinementRun(
+            language=Language.EN,
+            text_form=TextForm.DICTIONARY,
+            inputs=Mock(read=Mock(return_value=inputs)),
+            services=services,
+            manifest=Mock(),
+        ).run()
+    assert "Config doladění" not in str(error.value)
+    cast("Mock", services.corpora.load).assert_not_called()
