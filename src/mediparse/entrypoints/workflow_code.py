@@ -96,24 +96,24 @@ def english_rows(matrix: str) -> dict[str, str]:
 
 
 def compared_rows(matrix: str) -> list[str]:
-    """Vybere anglické hlavní řádky v deklarovaném pořadí matice.
+    """Vybere nejlepší anglickou podobu každého stupně podle doladění.
 
     Returns:
-        Identity řádků bez ablace.
+        Identity vítězů bez ablace v deklarovaném pořadí matice.
     """
     groups: dict[str, list[str]] = {}
     for row in _english(matrix):
         if row.ablation is None:
             groups.setdefault(row.stage, []).append(row.id)
-    selected = {
-        best_refinement({
+    selected = set()
+    for group in groups.values():
+        manifests = {
             row_id: load_stage_refinement_manifest(
                 Path(row_stage_inputs(matrix, row_id)["refinement"])
             )
             for row_id in group
-        })
-        for group in groups.values()
-    }
+        }
+        selected.add(best_refinement(manifests))
     return [row.id for row in _english(matrix) if row.id in selected]
 
 
@@ -269,18 +269,15 @@ def error_analysis_rows(matrix: str) -> list[str]:
     """Vybere anglické hlavní modely a ablace přepisu variant podle deklarace.
 
     Returns:
-        Hlavní řádky v pořadí matice, potom řádky NOVARIANTS.
+        Hlavní řádky, chybějící reference ablací a řádky NOVARIANTS.
     """
     rows = _english(matrix)
     variants = [row for row in rows if row.ablation is Ablation.NOVARIANTS]
+    axes = {(row.stage, row.text_form) for row in variants}
     references = [
         row.id
         for row in rows
-        if row.ablation is None
-        and any(
-            (row.stage, row.text_form) == (variant.stage, variant.text_form)
-            for variant in variants
-        )
+        if row.ablation is None and (row.stage, row.text_form) in axes
     ]
     return list(
         dict.fromkeys([

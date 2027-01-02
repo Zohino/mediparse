@@ -622,6 +622,7 @@ def test_inference_does_not_import_spacy() -> None:
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
         check=True,
     )
     assert result.stdout.strip() == "False"

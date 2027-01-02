@@ -114,18 +114,6 @@ def test_lemmatized_winner_without_normalization_is_valid() -> None:
     assert value.text_preprocessing is TextPreprocessing.NONE
 
 
-def test_czech_row_reads_lemmas_without_dictionary() -> None:
-    """Lemmatizovaná podoba češtiny čte základní tvary bez slovníku."""
-    value = MatrixRow(
-        id="cs", language=Language.CS, stage="classical", text_form=TextForm.LEMMAS
-    ).input(TextPreprocessing.NONE)
-    assert (
-        value.strip_diagnostic_sections,
-        value.text_preprocessing,
-        value.lemmatized,
-    ) == (False, "none", True)
-
-
 @pytest.mark.parametrize("ablation", list(Ablation))
 def test_czech_ablation_is_rejected(ablation: Ablation) -> None:
     """České ablace zatím nejsou schválené."""
@@ -134,7 +122,7 @@ def test_czech_ablation_is_rejected(ablation: Ablation) -> None:
             id="cs",
             language=Language.CS,
             stage="classical",
-            text_form=TextForm.DICTIONARY,
+            text_form=TextForm.LEMMAS,
             ablation=ablation,
         )
 

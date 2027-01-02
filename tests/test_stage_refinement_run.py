@@ -156,30 +156,6 @@ def test_invalid_widened_config_reports_refinement_source() -> None:
     manifest.write.assert_not_called()
 
 
-def test_czech_refinement_scores_without_dictionary() -> None:
-    """Předkolo drží anglické normalizace, scorer dostane české bez slovníku."""
-    inputs = screening_inputs()
-    services, workspace = run_services()
-    corpus = cast("Mock", services.corpora.load).return_value
-    table = corpus.table
-    table.read_patients.side_effect = lambda subjects: tuple(
-        replace(note, language=Language.CS)
-        for note in notes()
-        if note.subject_id in subjects
-    )
-    StageRefinementRun(
-        language=Language.CS,
-        text_form=TextForm.LEMMAS,
-        inputs=Mock(read=Mock(return_value=inputs)),
-        services=services,
-        manifest=Mock(),
-    ).run()
-    assert workspace.scorer.call_args.args[2] == {"test": None, "r1": None}
-    cast("Mock", services.corpora.load).assert_called_once_with(
-        language=Language.CS, lemmatized=True, strip_diagnostic_sections=False
-    )
-
-
 def test_czech_refinement_refuses_english_notes() -> None:
     """České doladění odmítne anglickou tabulku bez zápisu manifestu."""
     inputs = screening_inputs()

@@ -65,13 +65,10 @@ def training_inputs(  # ruff: ignore[too-many-arguments]
         representation["text_preprocessing"] = tuned
     stage = root / "stage.json"
     stage.write_text(json.dumps(body), encoding="utf-8")
-    text_form = text_form or (
-        TextForm.LEMMAS
-        if language is Language.CS
-        else TextForm.DICTIONARY
-        if tuned.normalizes
-        else TextForm.ORIGINAL
-    )
+    if text_form is None:
+        text_form = TextForm.DICTIONARY if tuned.normalizes else TextForm.ORIGINAL
+        if language is Language.CS:
+            text_form = TextForm.LEMMAS
     row = {
         "text_form": text_form,
         "language": language,

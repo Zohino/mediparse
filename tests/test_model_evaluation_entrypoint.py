@@ -17,10 +17,12 @@ from mediparse.domain.run_manifest import EvaluationManifest
 from mediparse.entrypoints import model_evaluation, model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.json_file import write_model
+from mediparse.infrastructure.lemmatizers import InstalledLemmatizers
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.split_table import ParquetSplitTable
 from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
+from tests.corpus_support import write_lemma_manifest
 from tests.manifest_support import training_manifest
 from tests.model_support import (
     diagnosis_notes,
@@ -29,6 +31,7 @@ from tests.model_support import (
     write_split,
 )
 from tests.support import (
+    REPOSITORY,
     REPOSITORY_MEASUREMENT_PROTOCOL,
     REVISION,
     fixed_revision,
@@ -420,6 +423,17 @@ def test_czech_row_is_evaluated_and_inferred(
     """Česká evaluace a inference zachovají kohortu a odmítnou anglickou náhradu."""
     paths = training_inputs(
         tmp_path, diagnosis_notes(separable_notes(48)), language=Language.CS
+    )
+    lemmatizer = InstalledLemmatizers(REPOSITORY).prepare(Language.CS).load()
+    ParquetNoteTable(paths.corpus.lemmas).write(
+        replace(note, text=lemmatizer.lemmatize(note.text))
+        for note in ParquetNoteTable(paths.corpus.cohort).read()
+    )
+    write_lemma_manifest(
+        tmp_path / "lemmatization.json",
+        paths.corpus.cohort,
+        paths.corpus.lemmas,
+        Language.CS,
     )
     evaluation = _train_evaluation_folds(tmp_path, paths)
     assert (

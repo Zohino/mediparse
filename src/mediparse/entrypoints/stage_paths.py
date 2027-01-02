@@ -29,7 +29,7 @@ TextFormOption = Annotated[TextForm, typer.Option(help="Podoba textu doladění.
 ScratchOption = Annotated[
     Path | None,
     typer.Option(
-        help="Dočasné soubory na rychlém disku mimo results/. Výchozí: <data>/screening/scratch při ladění, <data>/refinement/scratch při anglickém a <data>/refinement/<jazyk>-<podoba>/scratch při českém doladění."
+        help="Dočasné soubory na rychlém disku mimo results/. Výchozí: <data>/screening/scratch při ladění, <data>/refinement/scratch pro en-dictionary, jinak <data>/refinement/<jazyk>-<podoba>/scratch."
     ),
 ]
 JobsOption = Annotated[

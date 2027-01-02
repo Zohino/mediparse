@@ -112,7 +112,7 @@ class TrainedModelEnvironment:
             Prostředí inference.
 
         Raises:
-            InvalidInputError: Některá knihovna uvedená v tréninku není instalovaná.
+            InvalidInputError: Některá knihovna modelu nebo lemmatizace není instalovaná.
         """
         packages = tuple(config.environment.packages)
         if config.input.lemmatized:
@@ -120,5 +120,5 @@ class TrainedModelEnvironment:
         try:
             return InstalledEnvironment(packages, self.revision).capture()
         except PackageNotFoundError as error:
-            msg = f"Chybí balíček prostředí tréninku: {error.name}."
+            msg = f"Chybí balíček prostředí modelu: {error.name}."
             raise InvalidInputError(msg) from error

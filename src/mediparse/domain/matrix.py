@@ -57,7 +57,7 @@ class MatrixRow(BaseModel):
     ablation: Ablation | None = None
 
     @model_validator(mode="after")
-    def _czech_row_has_no_ablation(self) -> Self:
+    def _valid_input(self) -> Self:
         ensure_text_form(self.language, self.text_form)
         if self.language is Language.CS and self.ablation is not None:
             msg = "Český řádek nepovoluje ablaci."

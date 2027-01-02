@@ -1288,7 +1288,9 @@ def test_training_refuses_refinement_of_other_text_form(
             for name in body["text_preprocessing"]
         }
     elif case == "cs-lemmas":
-        body["lemmas_sha256"] = "f" * 64
+        body["lemmas_sha256"] = hashlib.sha256(
+            paths.corpus.lemmas.read_bytes()
+        ).hexdigest()
     paths.refinement.write_text(json.dumps(body), encoding="utf-8")
     if case == "cs-original":
         assert _run(paths) is ExitCode.OK
