@@ -60,6 +60,7 @@ class ModelInference:
     measurement: CostMeasurement
     thresholds: Mapping[Diagnosis, float]
     verification: VerificationSample
+    sampled_batch: bool = False
 
     def run(self) -> InferenceResult:
         """Změří studený start, ověří vzorek a změří dávku i zahřátou inferenci.
@@ -87,8 +88,13 @@ class ModelInference:
         )
         agreement, predictions = self._verify(classifier, expected, texts)
         self.inference.write(predictions)
+        batch_texts = [texts[note_id] for note_id in note_ids]
+        if self.sampled_batch:
+            # Lemmatizace celého foldu trvá řádově hodinu; dávka používá vzorek pro latenci.
+            plan = self.measurement.plan
+            batch_texts = self.measurement.sample(batch_texts, plan.samples, plan.seed)
         measured_latency, batch, observed = self.measurement.warm(
-            classifier.classify, [texts[note_id] for note_id in note_ids]
+            classifier.classify, batch_texts
         )
         return InferenceResult(
             parameters=classifier.parameter_count,

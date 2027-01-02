@@ -17,7 +17,11 @@ from mediparse.entrypoints.translated_corpus import verify_translation
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.file_digest import FileArtifact
 from mediparse.infrastructure.json_file import JsonModelFile
-from mediparse.infrastructure.morphodita_lemmatizer import MorphoditaLemmatizer
+from mediparse.infrastructure.lemmatizers import (
+    LEMMATIZER_PACKAGES,
+    MODEL_PACKAGE,
+    InstalledLemmatizers,
+)
 from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.package_versions import (
@@ -25,11 +29,7 @@ from mediparse.infrastructure.package_versions import (
     installed_versions,
 )
 from mediparse.infrastructure.source_revision import revision_source
-from mediparse.infrastructure.spacy_lemmatizer import (
-    MODEL_NAME,
-    MODEL_PACKAGE,
-    SpacyLemmatizer,
-)
+from mediparse.infrastructure.spacy_lemmatizer import MODEL_NAME
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -38,9 +38,7 @@ if TYPE_CHECKING:
 
 PACKAGES: Final = (
     "python",
-    "ufal.morphodita",
-    "spacy",
-    MODEL_PACKAGE,
+    *LEMMATIZER_PACKAGES,
     "pyarrow",
     "pydantic",
     "snakemake",
@@ -115,9 +113,7 @@ def run_shard(
         language=selected,
         shard=shard,
         source=ParquetNoteTable(paths.cohort),
-        lemmatizer=MorphoditaLemmatizer.load(root / CZECH_TAGGER.path)
-        if selected is Language.CS
-        else SpacyLemmatizer.load(),
+        lemmatizer=InstalledLemmatizers(root).prepare(selected).load(),
         sink=ParquetNoteTable(paths.lemmas),
     ).run()
     return ExitCode.OK

@@ -6,6 +6,8 @@ import hashlib
 import json
 import logging
 import shutil
+import subprocess
+import sys
 from contextlib import contextmanager
 from dataclasses import replace
 from threading import Event
@@ -30,6 +32,7 @@ from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
+from mediparse.infrastructure.spacy_lemmatizer import SpacyLemmatizer
 from tests.inference_support import Trained, infer_model, train_model
 from tests.model_support import ACRONYM_VOCABULARY
 from tests.support import (
@@ -347,12 +350,36 @@ def test_inference_main_forwards_cuda_environment(
     assert execute.call_args.kwargs["revision"] is fixed_revision
 
 
-def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
-    """Inference reprodukuje lemmatizovaný trénink a odmítne záměnu za povrchový text."""
-    trained = train_model(tmp_path / "training", lemmatized=True)
-    assert infer_model(trained, tmp_path / "inference") is ExitCode.OK
-    shutil.copyfile(trained.notes, trained.lemmas)
-    assert infer_model(trained, tmp_path / "inference") is ExitCode.REFUSED
+@pytest.mark.parametrize("case", ["matching", "tampered", "artificial"])
+def test_lemmatized_inference_matches_training(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    case: str,
+) -> None:
+    """Živá lemmatizace souhlasí s tréninkem a odmítne cizí i umělá lemmata."""
+    with monkeypatch.context() as patch:
+        if case == "artificial":
+            patch.setattr(
+                SpacyLemmatizer,
+                "lemmatize",
+                lambda _self, text: (
+                    "positivelemma" if "diabetes" in text else "negativelemma"
+                ),
+            )
+        trained = train_model(tmp_path / "training", lemmatized=True)
+    if case == "tampered":
+        shutil.copyfile(trained.notes, trained.lemmas)
+    assert infer_model(trained, tmp_path / "inference") is (
+        ExitCode.OK if case == "matching" else ExitCode.REFUSED
+    )
+    if case == "matching":
+        manifest = InferenceManifest.model_validate_json(
+            (tmp_path / "inference/inference.manifest.json").read_bytes()
+        )
+        assert "spacy" in manifest.environment.packages
+    elif case == "artificial":
+        assert "Nesoulad" in caplog.text
 
 
 type TamperedInput = tuple[Path, Path, str | None]
@@ -474,10 +501,14 @@ def test_inference_writes_manifest_bound_to_training(
         if item.is_file()
     )
     assert manifest.model_files_sha256 == hashlib.sha256(listing.encode()).hexdigest()
-    assert (
-        manifest.environment.packages.keys()
-        == json.loads(trained.manifest.read_bytes())["environment"]["packages"].keys()
+    training_packages = set(
+        json.loads(trained.manifest.read_bytes())["environment"]["packages"]
     )
+    expected_packages = training_packages | (
+        {"ufal.morphodita", "spacy", "en-core-web-sm"} if lemmatized else set()
+    )
+    assert manifest.environment.packages.keys() == expected_packages
+    assert ("spacy" in manifest.environment.packages) is lemmatized
     assert manifest.lemmas_sha256 == (
         hashlib.sha256(trained.lemmas.read_bytes()).hexdigest() if lemmatized else None
     )
@@ -579,3 +610,18 @@ def test_cuda_device_is_passed_to_model(
         (tmp_path / "inference.costs.json").read_text(encoding="utf-8")
     )
     assert costs.device == "cuda"
+
+
+def test_inference_does_not_import_spacy() -> None:
+    """Čerstvý import entrypointu nepotřebuje knihovnu spaCy."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; import mediparse.entrypoints.model_inference; print('spacy' in sys.modules)",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert result.stdout.strip() == "False"

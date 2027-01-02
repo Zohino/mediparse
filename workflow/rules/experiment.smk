@@ -81,6 +81,7 @@ rule evaluate_model:
 rule infer_model:
     input:
         unpack(row_corpus),
+        tagger=lambda w: lemmatizer_files(LANGUAGES[w.row]),
         training_manifest=EXPERIMENT_OUTPUTS["training_manifest"],
         lexicon="config/section_headers.json",
         protocol="config/measurement_protocol.json",

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mediparse.application.cost_measurement import CostMeasurement
+from mediparse.application.lemmatized_model import LemmatizedModel
 from mediparse.application.model_inference import ModelInference
 from mediparse.application.trained_corpus import trained_corpus
 from mediparse.domain.costs import InferenceCosts, ModelSize
@@ -17,6 +18,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from random import Random
 
+    from mediparse.application.ports.corpus import Lemmatizers
     from mediparse.application.ports.experiment import (
         Clock,
         CpuPackageEnergy,
@@ -54,6 +56,7 @@ class ModelInferenceRun:
     tables: InputTables
     predictions: PredictionSource
     model: ModelSource
+    lemmatizers: Lemmatizers
     inference: PredictionSink
     clock: Clock
     hardware: HardwareObserver
@@ -80,10 +83,20 @@ class ModelInferenceRun:
         )
         environment = self.environment.prepare(training.value)
         thread_count = min(self.thread_count, protocol.value.max_threads)
+        table = corpus.table
+        model = self.model
+        if training.value.input.lemmatized:
+            table = self.tables.load(
+                lemmatized=False, strip_diagnostic_sections=False
+            ).table
+            model = LemmatizedModel(
+                self.model, self.lemmatizers.prepare(training.value.language)
+            )
         step = ModelInference(
-            table=corpus.table,
+            table=table,
             predictions=self.predictions,
-            model=self.model,
+            model=model,
+            sampled_batch=training.value.input.lemmatized,
             inference=self.inference,
             measurement=CostMeasurement(
                 clock=self.clock,

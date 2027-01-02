@@ -100,9 +100,10 @@ class InstalledModelEnvironment:
 
 @dataclass(frozen=True)
 class TrainedModelEnvironment:
-    """Prostředí měření se stejnou sadou knihoven jako při tréninku modelu."""
+    """Knihovny tréninku a případné živé lemmatizace při měření."""
 
     revision: Callable[[], SourceRevision]
+    lemmatizer_packages: tuple[str, ...] = ()
 
     def prepare(self, config: RunManifest) -> Environment:
         """Zachytí aktuální knihovny modelu a revizi před jeho načtením.
@@ -113,10 +114,11 @@ class TrainedModelEnvironment:
         Raises:
             InvalidInputError: Některá knihovna uvedená v tréninku není instalovaná.
         """
+        packages = tuple(config.environment.packages)
+        if config.input.lemmatized:
+            packages += self.lemmatizer_packages
         try:
-            return InstalledEnvironment(
-                tuple(config.environment.packages), self.revision
-            ).capture()
+            return InstalledEnvironment(packages, self.revision).capture()
         except PackageNotFoundError as error:
             msg = f"Chybí balíček prostředí tréninku: {error.name}."
             raise InvalidInputError(msg) from error

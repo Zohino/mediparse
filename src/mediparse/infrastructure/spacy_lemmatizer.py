@@ -14,7 +14,6 @@ if TYPE_CHECKING:
 
 
 MODEL_NAME: Final = "en_core_web_sm"
-MODEL_PACKAGE: Final = "en-core-web-sm"
 
 
 @dataclass(frozen=True)
