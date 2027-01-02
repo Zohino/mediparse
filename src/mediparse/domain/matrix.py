@@ -73,6 +73,7 @@ class MatrixRow(BaseModel):
         Raises:
             InvalidInputError: Ablace proti vítězi nemá účinek.
         """
+        tuned = self.text_form.preprocessing(tuned)
         main = ModelInput(
             strip_diagnostic_sections=False,
             text_preprocessing=tuned,

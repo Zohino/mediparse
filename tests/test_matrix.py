@@ -162,6 +162,24 @@ def test_languages_share_stage() -> None:
             TextPreprocessing.NONE,
             (False, "none", False),
         ),
+        (
+            Language.EN,
+            TextForm.ORIGINAL,
+            TextPreprocessing.DICTIONARY,
+            (False, "none", False),
+        ),
+        (
+            Language.CS,
+            TextForm.ORIGINAL,
+            TextPreprocessing.DICTIONARY,
+            (False, "none", False),
+        ),
+        (
+            Language.CS,
+            TextForm.LEMMAS,
+            TextPreprocessing.DICTIONARY,
+            (False, "none", True),
+        ),
     ],
 )
 def test_text_form_input(
