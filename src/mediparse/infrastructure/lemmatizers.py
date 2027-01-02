@@ -53,8 +53,8 @@ class InstalledLemmatizers:
         """
         if language is Language.CS:
             path = self.root / CZECH_TAGGER.path
-            if file_sha256(path) != CZECH_TAGGER.sha256:
-                msg = "Otisk modelu MorphoDiTa neodpovídá připnutému taggeru."
+            if not path.is_file() or file_sha256(path) != CZECH_TAGGER.sha256:
+                msg = f"Model MorphoDiTa {path} chybí nebo má jiný otisk. Nainstalujte jej příkazem pixi run --frozen mediparse-morphodita-model."
                 raise InvalidInputError(msg)
             return InstalledLemmatizerSource(lambda: MorphoditaLemmatizer.load(path))
         # spaCy načítá i závislosti sítě; ostatním podobám by zkreslilo měření paměti.
