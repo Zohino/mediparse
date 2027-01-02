@@ -238,7 +238,9 @@ def test_cpu_winner_refuses_cuda(
         )
         is ExitCode.REFUSED
     )
-    selected.assert_called_once_with("classical", "en", "config/training.json")
+    selected.assert_called_once_with(
+        "config/matrix.json", "row", "config/training.json"
+    )
     assert "na GPU" in caplog.text
     meter.read.assert_not_called()
     step.assert_not_called()
@@ -274,3 +276,36 @@ def test_network_cpu_measurement_is_allowed(
     )
     selected.assert_not_called()
     assert step.call_args.kwargs["device"] == "cpu"
+
+
+def test_lemmatized_training_is_refused(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Wattmetr odmítne lemmata, protože jejich přípravu neměří."""
+    paths = _paths(tmp_path)
+    training = load_run_manifest(paths.training_manifest)
+    training = training.model_copy(
+        update={
+            "input": training.input.model_copy(update={"lemmatized": True}),
+            "lemmas_sha256": "a" * 64,
+        }
+    )
+    paths.training_manifest.write_text(training.model_dump_json(), encoding="utf-8")
+    meter = Mock()
+    assert (
+        wall_power.run(
+            environ={},
+            paths=paths,
+            device="cpu",
+            row="row",
+            fold=0,
+            threads=6,
+            revision=fixed_revision,
+            meter=meter,
+            pause=Mock(),
+            plan=SHORT_PLAN,
+        )
+        is ExitCode.REFUSED
+    )
+    assert "lemmas_sha256" in caplog.text
+    meter.read.assert_not_called()

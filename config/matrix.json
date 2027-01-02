@@ -4,35 +4,41 @@
     {
       "id": "en-classical",
       "language": "en",
-      "stage": "classical"
+      "stage": "classical",
+      "text_form": "dictionary"
     },
     {
       "id": "en-classical-strip",
       "language": "en",
       "stage": "classical",
-      "ablation": "strip"
+      "ablation": "strip",
+      "text_form": "dictionary"
     },
     {
       "id": "en-classical-nonorm",
       "language": "en",
       "stage": "classical",
-      "ablation": "nonorm"
+      "ablation": "nonorm",
+      "text_form": "dictionary"
     },
     {
       "id": "en-classical-novariants",
       "language": "en",
       "stage": "classical",
-      "ablation": "novariants"
+      "ablation": "novariants",
+      "text_form": "dictionary"
     },
     {
       "id": "en-embeddings",
       "language": "en",
-      "stage": "embeddings"
+      "stage": "embeddings",
+      "text_form": "dictionary"
     },
     {
       "id": "en-networks",
       "language": "en",
-      "stage": "networks"
+      "stage": "networks",
+      "text_form": "dictionary"
     }
   ]
 }

@@ -577,6 +577,7 @@ def test_refinement_lineage_rejects_mismatch(changes: dict) -> None:
             manifest,
             language=Language.EN,
             stage_config_sha256="b" * 64,
+            text_preprocessing=manifest.text_preprocessing,
             tuning_trials=20,
             data={"dataset_sha256": "a" * 64, "split_sha256": "c" * 64},
         )
@@ -592,6 +593,7 @@ def test_refinement_lineage_accepts_matching_and_foreign_data() -> None:
         manifest,
         language=Language.EN,
         stage_config_sha256="b" * 64,
+        text_preprocessing=manifest.text_preprocessing,
         tuning_trials=20,
         data={"dataset_sha256": "a" * 64, "split_sha256": "c" * 64},
     )
@@ -599,6 +601,7 @@ def test_refinement_lineage_accepts_matching_and_foreign_data() -> None:
         manifest.model_copy(update={"dataset_sha256": "c" * 64}),
         language=Language.EN,
         stage_config_sha256="b" * 64,
+        text_preprocessing=manifest.text_preprocessing,
         tuning_trials=20,
         data=None,
     )

@@ -514,10 +514,15 @@ def test_czech_row_reads_czech_corpus(tmp_path: Path, mode: str) -> None:
     matrix = tmp_path / "config/matrix.json"
     body = json.loads(matrix.read_bytes())
     for stage in ("classical", "networks"):
-        body["rows"].append({"id": f"cs-{stage}", "language": "cs", "stage": stage})
+        body["rows"].append({
+            "id": f"cs-{stage}",
+            "language": "cs",
+            "stage": stage,
+            "text_form": "lemmas",
+        })
         manifest = json.loads((refinements / f"{stage}_manifest.json").read_bytes())
         manifest["language"] = "cs"
-        output = refinements / f"cs/{stage}_manifest.json"
+        output = refinements / f"cs-lemmas/{stage}_manifest.json"
         output.parent.mkdir(exist_ok=True)
         output.write_text(json.dumps(manifest), encoding="utf-8")
     matrix.write_text(json.dumps(body), encoding="utf-8")
@@ -545,7 +550,7 @@ def test_czech_row_reads_czech_corpus(tmp_path: Path, mode: str) -> None:
         "train_model": corpus_inputs
         | {
             f"{resources}/splits.parquet",
-            "results/refinement/cs/classical_manifest.json",
+            "results/refinement/cs-lemmas/classical_manifest.json",
         },
         "infer_model": corpus_inputs,
         "evaluate_model": {f"{resources}/cohort-cs.parquet"},

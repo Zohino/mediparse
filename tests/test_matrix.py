@@ -8,14 +8,18 @@ from pydantic import ValidationError
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation, ExperimentMatrix, MatrixRow
-from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.model_input import TextForm, TextPreprocessing
 from mediparse.infrastructure.matrix_manifest import load_matrix
 from tests.support import MATRIX_ROWS, REPOSITORY_MATRIX
 
 
 def _row(ablation: Ablation | None = None) -> MatrixRow:
     return MatrixRow(
-        id="en-svm", language=Language.EN, stage="classical", ablation=ablation
+        id="en-svm",
+        language=Language.EN,
+        stage="classical",
+        text_form=TextForm.DICTIONARY,
+        ablation=ablation,
     )
 
 
@@ -86,7 +90,10 @@ def test_invalid_matrix_is_rejected(rows: list) -> None:
     """Prázdná matice, duplicity, neplatný stupeň a staré osy neprojdou."""
     with pytest.raises(ValidationError):
         ExperimentMatrix.model_validate_json(
-            json.dumps({"tuning_trials": 20, "rows": rows})
+            json.dumps({
+                "tuning_trials": 20,
+                "rows": [{"text_form": "dictionary", **row} for row in rows],
+            })
         )
 
 
@@ -107,10 +114,11 @@ def test_lemmatized_winner_without_normalization_is_valid() -> None:
     assert value.text_preprocessing is TextPreprocessing.NONE
 
 
-@pytest.mark.parametrize("tuned", list(TextPreprocessing))
-def test_czech_row_reads_lemmas_without_dictionary(tuned: TextPreprocessing) -> None:
-    """Čeština vždy čte lemmata bez slovníku podle rozhodnutí uživatele."""
-    value = MatrixRow(id="cs", language=Language.CS, stage="classical").input(tuned)
+def test_czech_row_reads_lemmas_without_dictionary() -> None:
+    """Lemmatizovaná podoba češtiny čte základní tvary bez slovníku."""
+    value = MatrixRow(
+        id="cs", language=Language.CS, stage="classical", text_form=TextForm.LEMMAS
+    ).input(TextPreprocessing.NONE)
     assert (
         value.strip_diagnostic_sections,
         value.text_preprocessing,
@@ -122,15 +130,87 @@ def test_czech_row_reads_lemmas_without_dictionary(tuned: TextPreprocessing) -> 
 def test_czech_ablation_is_rejected(ablation: Ablation) -> None:
     """České ablace zatím nejsou schválené."""
     with pytest.raises(ValidationError):
-        MatrixRow(id="cs", language=Language.CS, stage="classical", ablation=ablation)
+        MatrixRow(
+            id="cs",
+            language=Language.CS,
+            stage="classical",
+            text_form=TextForm.DICTIONARY,
+            ablation=ablation,
+        )
 
 
 def test_languages_share_stage() -> None:
     """Jazyk rozlišuje jinak shodné osy, dva české řádky neprojdou."""
     en = _row()
-    cs = MatrixRow(id="cs", language=Language.CS, stage="classical")
+    cs = MatrixRow(
+        id="cs", language=Language.CS, stage="classical", text_form=TextForm.LEMMAS
+    )
     ExperimentMatrix(tuning_trials=20, rows=(en, cs))
     with pytest.raises(ValidationError):
         ExperimentMatrix(
             tuning_trials=20, rows=(cs, cs.model_copy(update={"id": "other"}))
+        )
+
+
+@pytest.mark.parametrize(
+    ("language", "text_form", "tuned", "expected"),
+    [
+        (
+            Language.EN,
+            TextForm.DICTIONARY,
+            TextPreprocessing.DICTIONARY,
+            (False, "dictionary", False),
+        ),
+        (
+            Language.EN,
+            TextForm.ORIGINAL,
+            TextPreprocessing.NONE,
+            (False, "none", False),
+        ),
+        (Language.CS, TextForm.LEMMAS, TextPreprocessing.NONE, (False, "none", True)),
+        (
+            Language.CS,
+            TextForm.ORIGINAL,
+            TextPreprocessing.NONE,
+            (False, "none", False),
+        ),
+    ],
+)
+def test_text_form_input(
+    language: Language, text_form: TextForm, tuned: TextPreprocessing, expected: tuple
+) -> None:
+    """Podoby odpovídají definici původního textu, slovníku a lemmat."""
+    value = MatrixRow(
+        id="row", language=language, stage="classical", text_form=text_form
+    ).input(tuned)
+    assert (
+        value.strip_diagnostic_sections,
+        value.text_preprocessing,
+        value.lemmatized,
+    ) == expected
+
+
+@pytest.mark.parametrize(
+    ("language", "text_form"),
+    [(Language.CS, TextForm.DICTIONARY), (Language.EN, TextForm.LEMMAS)],
+)
+def test_text_form_of_other_language_is_rejected(
+    language: Language, text_form: TextForm
+) -> None:
+    """Jazyk odmítá podobu vyhrazenou druhému jazyku."""
+    with pytest.raises(ValidationError, match="povolené podoby"):
+        MatrixRow(id="row", language=language, stage="classical", text_form=text_form)
+
+
+def test_text_form_distinguishes_matrix_axes() -> None:
+    """Dvě podoby stejného stupně projdou, opakovaná podoba ne."""
+    dictionary = _row()
+    original = dictionary.model_copy(
+        update={"id": "original", "text_form": TextForm.ORIGINAL}
+    )
+    ExperimentMatrix(tuning_trials=20, rows=(dictionary, original))
+    with pytest.raises(ValidationError, match="stejné osy"):
+        ExperimentMatrix(
+            tuning_trials=20,
+            rows=(dictionary, dictionary.model_copy(update={"id": "other"})),
         )

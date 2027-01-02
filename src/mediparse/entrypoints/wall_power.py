@@ -179,13 +179,12 @@ def run(  # ruff: ignore[too-many-arguments]
     manifest = training.read().value
     ensure_lineage(
         manifest,
-        {"row_id": row, "fold": fold},
+        {"row_id": row, "fold": fold, "lemmas_sha256": None},
         subject="Manifest tréninku neodpovídá zvolenému foldu",
     )
     if (
         device == "cuda"
-        and row_device(manifest.stage, manifest.language, "config/training.json")
-        != "cuda"
+        and row_device("config/matrix.json", row, "config/training.json") != "cuda"
     ):
         msg = f"Vítěz řádku {row} neběží na GPU."
         raise InvalidInputError(msg)

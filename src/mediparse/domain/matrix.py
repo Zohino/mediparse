@@ -12,7 +12,12 @@ from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 from mediparse.domain.identity import RowId, StageName
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.domain.model_input import ModelInput, TextPreprocessing
+from mediparse.domain.model_input import (
+    ModelInput,
+    TextForm,
+    TextPreprocessing,
+    ensure_text_form,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -48,10 +53,12 @@ class MatrixRow(BaseModel):
     id: RowId
     language: Language
     stage: StageName
+    text_form: TextForm
     ablation: Ablation | None = None
 
     @model_validator(mode="after")
     def _czech_row_has_no_ablation(self) -> Self:
+        ensure_text_form(self.language, self.text_form)
         if self.language is Language.CS and self.ablation is not None:
             msg = "Český řádek nepovoluje ablaci."
             raise ValueError(msg)
@@ -66,7 +73,11 @@ class MatrixRow(BaseModel):
         Raises:
             InvalidInputError: Ablace proti vítězi nemá účinek.
         """
-        main = ModelInput.main(self.language, tuned)
+        main = ModelInput(
+            strip_diagnostic_sections=False,
+            text_preprocessing=tuned,
+            lemmatized=self.text_form.lemmatized,
+        )
         if self.ablation is None:
             return main
         if (self.ablation is Ablation.NONORM and not tuned.normalizes) or (
@@ -116,7 +127,7 @@ class ExperimentMatrix(BaseModel):
     @model_validator(mode="after")
     def _axes_are_unique(self) -> Self:
         duplicates = _duplicates(
-            (row.language, row.stage, row.ablation) for row in self.rows
+            (row.language, row.stage, row.text_form, row.ablation) for row in self.rows
         )
         if duplicates:
             msg = f"Více řádků má stejné osy: {sorted(duplicates, key=repr)}"

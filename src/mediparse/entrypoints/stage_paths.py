@@ -11,6 +11,7 @@ import typer
 from mediparse.domain.diagnosis import Diagnosis
 from mediparse.domain.identity import ensure_stage_name
 from mediparse.domain.language import Language
+from mediparse.domain.model_input import TextForm
 from mediparse.entrypoints.cli import check_private_paths
 from mediparse.entrypoints.model_corpus_paths import ModelCorpusPaths
 
@@ -22,14 +23,13 @@ StageArgument = Annotated[
 ]
 LanguageOption = Annotated[
     Language,
-    typer.Option(
-        help="Jazyk korpusu doladění; cs čte ověřený překlad a lemmata a zapisuje do refinement/cs/."
-    ),
+    typer.Option(help="Jazyk korpusu doladění."),
 ]
+TextFormOption = Annotated[TextForm, typer.Option(help="Podoba textu doladění.")]
 ScratchOption = Annotated[
     Path | None,
     typer.Option(
-        help="Dočasné soubory na rychlém disku mimo results/. Výchozí: <data>/screening/scratch při ladění, <data>/refinement/scratch při anglickém a <data>/refinement/cs/scratch při českém doladění."
+        help="Dočasné soubory na rychlém disku mimo results/. Výchozí: <data>/screening/scratch při ladění, <data>/refinement/scratch při anglickém a <data>/refinement/<jazyk>-<podoba>/scratch při českém doladění."
     ),
 ]
 JobsOption = Annotated[
@@ -55,21 +55,21 @@ def stage_config_path(stage: str) -> Path:
     return Path(f"config/stage_{stage}.json")
 
 
-def refinement_manifest_path(stage: str, results: Path, language: Language) -> Path:
+def refinement_manifest_path(
+    stage: str, results: Path, language: Language, text_form: TextForm
+) -> Path:
     """Odvodí cestu veřejného manifestu doladění.
 
     Returns:
         Cesta manifestu stupně pod výsledky.
     """
-    return _refinement_root(results, language) / f"{stage}_manifest.json"
+    return _refinement_root(results, language, text_form) / f"{stage}_manifest.json"
 
 
-def _refinement_root(root: Path, language: Language) -> Path:
-    return (
-        root / "refinement" / language
-        if language is Language.CS
-        else root / "refinement"
-    )
+def _refinement_root(root: Path, language: Language, text_form: TextForm) -> Path:
+    if language is Language.EN and text_form is TextForm.DICTIONARY:
+        return root / "refinement"
+    return root / "refinement" / f"{language}-{text_form}"
 
 
 def screening_manifest_path(stage: str, results: Path) -> Path:
@@ -159,6 +159,7 @@ class StageRefinementPaths:
     """Konvenční vstupy ladění a soukromé i veřejné výstupy doladění."""
 
     language: Language
+    text_form: TextForm
     corpus: ModelCorpusPaths
     config: Path
     stage_results: Path
@@ -173,13 +174,14 @@ class StageRefinementPaths:
     scratch: Path
 
     @classmethod
-    def by_convention(
+    def by_convention(  # ruff: ignore[too-many-arguments]
         cls,
         *,
         stage: str,
         data: Path,
         results: Path,
         language: Language,
+        text_form: TextForm,
         scratch: Path | None = None,
     ) -> Self:
         """Odvodí cesty stupně z kořenů dat a výsledků.
@@ -193,13 +195,14 @@ class StageRefinementPaths:
         scratch = (
             scratch
             if scratch is not None
-            else _refinement_root(data, language) / "scratch"
+            else _refinement_root(data, language, text_form) / "scratch"
         )
         paths = StageTuningPaths.by_convention(
             stage=stage, data=data, results=results, scratch=scratch
         )
         refined = cls(
             language=language,
+            text_form=text_form,
             corpus=ModelCorpusPaths.by_convention(
                 data=data, language=language, results=results
             ),
@@ -208,11 +211,13 @@ class StageRefinementPaths:
             stage_manifest=paths.manifest,
             refinement=Path("config/refinement.json"),
             matrix=Path("config/matrix.json"),
-            out=_refinement_root(results, language) / f"{stage}_trials.parquet",
-            predictions=_refinement_root(data, language)
+            out=_refinement_root(results, language, text_form)
+            / f"{stage}_trials.parquet",
+            predictions=_refinement_root(data, language, text_form)
             / f"{stage}_trial_predictions.parquet",
-            checkpoint=_refinement_root(data, language) / f"{stage}_checkpoint",
-            manifest=refinement_manifest_path(stage, results, language),
+            checkpoint=_refinement_root(data, language, text_form)
+            / f"{stage}_checkpoint",
+            manifest=refinement_manifest_path(stage, results, language, text_form),
             embeddings=paths.embeddings,
             scratch=paths.scratch,
         )

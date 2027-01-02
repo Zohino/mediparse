@@ -11,7 +11,7 @@ from mediparse.application.stage_refinement import StageRefinement
 from mediparse.application.stage_tuning_run import stage_normalizations
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
-from mediparse.domain.model_input import ModelInput, TextPreprocessing
+from mediparse.domain.model_input import TextForm, ensure_text_form
 from mediparse.domain.run_manifest import (
     RefinementCandidate,
     StageRefinementManifest,
@@ -32,6 +32,7 @@ class StageRefinementRun:
     """Načtení vstupů, výpočet a zápis provenance doladění."""
 
     language: Language
+    text_form: TextForm
     inputs: StageRefinementInputs
     services: StageServices
     manifest: ManifestSink[StageRefinementManifest]
@@ -42,14 +43,13 @@ class StageRefinementRun:
         Raises:
             InvalidInputError: Rozšíření prostoru není platné.
         """
+        ensure_text_form(self.language, self.text_form)
         inputs = self.inputs.read()
         candidates = stage_candidates(inputs.screening.value)
         services = self.services
         corpus = services.corpora.load(
             language=self.language,
-            lemmatized=ModelInput.main(
-                self.language, TextPreprocessing.NONE
-            ).lemmatized,
+            lemmatized=self.text_form.lemmatized,
             strip_diagnostic_sections=inputs.stage.value.strip_diagnostic_sections,
         )
         normalizations = stage_normalizations(
@@ -74,8 +74,8 @@ class StageRefinementRun:
             subject="Manifest předkola neodpovídá vstupům doladění",
         )
         try:
-            config = widen(inputs.stage.value, inputs.refinement.value).for_language(
-                self.language
+            config = widen(inputs.stage.value, inputs.refinement.value).for_text_form(
+                self.text_form
             )
         except ValueError as error:
             msg = f"Config doladění {inputs.refinement.source}: {error}"

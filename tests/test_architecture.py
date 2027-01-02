@@ -1114,7 +1114,7 @@ def test_data_guard_check_accepts_both_guard_imports(
     [
         (
             "infer_model",
-            "device=lambda w: row_device(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE])",
+            "device=lambda w: row_device(MATRIX, w.row, TRAINING[MODE])",
         ),
         ("infer_model_cpu", 'device="cpu"'),
     ],

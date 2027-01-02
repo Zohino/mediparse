@@ -4,9 +4,7 @@
 TRAINING_MEMORY_MB = {"classical": 48000, "embeddings": 40000, "networks": 48000}
 EVALUATION_MEMORY_MB = 32000
 GPU_ROWS = [
-    row
-    for row, stage in ENGLISH_RUNS.items()
-    if row_device(stage, LANGUAGES[row], TRAINING[MODE]) == "cuda"
+    row for row in ENGLISH_RUNS if row_device(MATRIX, row, TRAINING[MODE]) == "cuda"
 ]
 
 
@@ -27,7 +25,7 @@ rule make_splits:
 rule train_model:
     input:
         unpack(row_corpus),
-        unpack(lambda w: row_stage_inputs(RUNS[w.row], LANGUAGES[w.row])),
+        unpack(lambda w: row_stage_inputs(MATRIX, w.row)),
         settings=TRAINING[MODE],
         candidates="config/diagnosis_candidates.json",
         lexicon="config/section_headers.json",
@@ -42,9 +40,9 @@ rule train_model:
     benchmark:
         # repeat() by zopakovalo celý trénink, proto měříme jediný běh.
         EXPERIMENT_OUTPUTS["training_benchmark"]
-    threads: lambda w: row_threads(RUNS[w.row], LANGUAGES[w.row])
+    threads: lambda w: row_threads(MATRIX, w.row)
     resources:
-        gpu=lambda w: row_gpus(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE]),
+        gpu=lambda w: row_gpus(MATRIX, w.row, TRAINING[MODE]),
         mem_mb=lambda w: TRAINING_MEMORY_MB[RUNS[w.row]],
     params:
         # Parametr řádku přeplánuje jen jeho změnu; matice jako vstup by přepočítala všechny.
@@ -99,7 +97,7 @@ rule infer_model:
     # Rezervace všech jader vyloučí souběžnou inferenci; měření omezí protokol měření.
     threads: workflow.cores
     params:
-        device=lambda w: row_device(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE]),
+        device=lambda w: row_device(MATRIX, w.row, TRAINING[MODE]),
         code=code_fingerprint("workflow/scripts/infer_model.py"),
     script:
         "../scripts/infer_model.py"
@@ -119,12 +117,12 @@ rule score_validation:
         manifest="<results>/experiment/{row}/fold-{fold}/validation_manifest.json",
     log:
         "<logs>/experiment/{row}/fold-{fold}/score_validation.log",
-    threads: lambda w: row_threads(RUNS[w.row], LANGUAGES[w.row])
+    threads: lambda w: row_threads(MATRIX, w.row)
     resources:
-        gpu=lambda w: row_gpus(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE]),
+        gpu=lambda w: row_gpus(MATRIX, w.row, TRAINING[MODE]),
         mem_mb=EVALUATION_MEMORY_MB,
     params:
-        device=lambda w: row_device(RUNS[w.row], LANGUAGES[w.row], TRAINING[MODE]),
+        device=lambda w: row_device(MATRIX, w.row, TRAINING[MODE]),
         code=code_fingerprint("workflow/scripts/score_validation.py"),
     script:
         "../scripts/score_validation.py"
@@ -214,7 +212,7 @@ rule calibration_table:
 
 rule pareto_table:
     input:
-        **stage_manifests(ENGLISH_RUNS),
+        **stage_manifests(MATRIX),
         metrics=expand(rules.evaluate_model.output.metrics, row=ENGLISH_RUNS),
         evaluations=expand(rules.evaluate_model.output.manifest, row=ENGLISH_RUNS),
         training_manifests=expand(
@@ -251,6 +249,9 @@ rule pareto_table:
         "<logs>/experiment/pareto_table.log",
     params:
         rows=ENGLISH_RUNS,
+        refinements={
+            row: row_stage_inputs(MATRIX, row)["refinement"] for row in ENGLISH_RUNS
+        },
         cpu_rows=GPU_ROWS,
         folds=FOLDS,
         code=code_fingerprint("workflow/scripts/pareto_table.py"),

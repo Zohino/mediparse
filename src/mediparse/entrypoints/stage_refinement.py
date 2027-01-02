@@ -6,7 +6,8 @@ Scratch lze přesměrovat na rychlý disk pomocí --scratch.
 Spuštění z kořene repa:
 
 pixi run --frozen mediparse-stage-refinement classical --jobs 4
-pixi run --frozen mediparse-stage-refinement classical --language cs --jobs 4
+pixi run --frozen mediparse-stage-refinement classical --language cs --text-form lemmas --jobs 4
+pixi run --frozen mediparse-stage-refinement classical --text-form original --jobs 4
 
 Nad MIMIC spouští jen uživatel.
 """
@@ -19,6 +20,7 @@ from pathlib import Path
 
 from mediparse.application.stage_refinement_run import StageRefinementRun
 from mediparse.domain.language import Language
+from mediparse.domain.model_input import TextForm
 from mediparse.entrypoints.cli import (
     DataOption,
     ResultsOption,
@@ -41,6 +43,7 @@ from mediparse.entrypoints.stage_paths import (
     ScratchOption,
     StageArgument,
     StageRefinementPaths,
+    TextFormOption,
 )
 from mediparse.infrastructure.data_access_guard import check_inputs_access
 from mediparse.infrastructure.diagnosis_candidates_file import CandidatesNormalizations
@@ -71,6 +74,7 @@ def _command(  # ruff: ignore[too-many-arguments]
     scratch: ScratchOption = None,
     jobs: JobsOption = 3,
     language: LanguageOption = Language.EN,
+    text_form: TextFormOption = TextForm.DICTIONARY,
 ) -> ExitCode:
     """Sestaví cesty a předá běh kroku.
 
@@ -79,7 +83,12 @@ def _command(  # ruff: ignore[too-many-arguments]
     """
     return run(
         paths=StageRefinementPaths.by_convention(
-            stage=stage, data=data, results=results, scratch=scratch, language=language
+            stage=stage,
+            data=data,
+            results=results,
+            scratch=scratch,
+            language=language,
+            text_form=text_form,
         ),
         process=StageProcess(
             environ=os.environ,
@@ -105,6 +114,7 @@ def run(
     )
     StageRefinementRun(
         language=paths.language,
+        text_form=paths.text_form,
         inputs=RefinementFiles(
             config=paths.config,
             refinement=paths.refinement,
@@ -130,11 +140,7 @@ def run(
                         paths.matrix,
                         paths.stage_results,
                         paths.stage_manifest,
-                        *(
-                            (paths.corpus.lemmas,)
-                            if paths.language is Language.CS
-                            else ()
-                        ),
+                        *((paths.corpus.lemmas,) if paths.text_form.lemmatized else ()),
                     ),
                 ),
                 checkpoint=lambda key: ParquetStageCheckpoint(

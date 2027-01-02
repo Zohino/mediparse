@@ -6,6 +6,7 @@ import json
 from typing import TYPE_CHECKING
 
 from mediparse.domain.language import Language
+from mediparse.domain.model_input import TextForm
 from mediparse.domain.stage_tuning import StageTuningConfig
 from mediparse.entrypoints import stage_refinement, stage_tuning
 from mediparse.entrypoints.exit_code import ExitCode
@@ -100,6 +101,7 @@ def refinement_paths(
     matrix.write_text(json.dumps(matrix_data), encoding="utf-8")
     return stage_refinement.StageRefinementPaths(
         language=Language.EN,
+        text_form=TextForm.DICTIONARY,
         corpus=corpus,
         config=config,
         stage_results=screening.out,

@@ -13,7 +13,7 @@ import pytest
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation, MatrixRow
-from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.model_input import TextForm, TextPreprocessing
 from mediparse.domain.training import TrainingConfig
 from mediparse.infrastructure.training_config import load_training_settings
 from tests.model_support import CLASSICAL_WINNER_PARAMS
@@ -48,6 +48,7 @@ def test_for_row_derives_row_config() -> None:
             id="en-classical-nonorm",
             language=Language.EN,
             stage="classical",
+            text_form=TextForm.DICTIONARY,
             ablation=Ablation.NONORM,
         ),
         fold=2,

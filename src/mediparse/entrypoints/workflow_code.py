@@ -27,8 +27,6 @@ from mediparse.infrastructure.stage_config import load_stage_config
 from mediparse.infrastructure.training_config import load_training_settings
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from mediparse.domain.matrix import MatrixRow
     from mediparse.domain.representation import Device
     from mediparse.domain.stage_tuning import Branch, StageTuningConfig
@@ -115,17 +113,20 @@ def experiment_folds(split: str) -> list[int]:
     return list(range(load_split_config(Path(split)).folds))
 
 
-def row_stage_inputs(stage: str, language: str) -> dict[str, str]:
+def row_stage_inputs(matrix: str, row_id: str) -> dict[str, str]:
     """Odvodí souborové vstupy stupně řádku.
 
     Returns:
         Config stupně a veřejný manifest doladění.
     """
+    row = load_matrix(Path(matrix)).row(row_id)
     # Doladění je mimo DAG; i syntetika používá veřejné hyperparametry z MIMIC.
     return {
-        "stage": str(stage_config_path(stage)),
+        "stage": str(stage_config_path(row.stage)),
         "refinement": str(
-            refinement_manifest_path(stage, Path("results"), Language(language))
+            refinement_manifest_path(
+                row.stage, Path("results"), row.language, row.text_form
+            )
         ),
     }
 
@@ -142,37 +143,39 @@ def row_declaration(matrix: str, row_id: str) -> dict[str, object]:
     }
 
 
-def _winner_branch(stage: str, language: str) -> tuple[StageTuningConfig, Branch]:
+def _winner_branch(matrix: str, row_id: str) -> tuple[StageTuningConfig, Branch]:
     """Načte config a ověřenou vítěznou větev stupně.
 
     Returns:
         Config stupně a větev určená pevnými parametry doladění.
     """
-    inputs = row_stage_inputs(stage, language)
-    config = load_stage_config(Path(inputs["stage"]))
+    inputs = row_stage_inputs(matrix, row_id)
+    config = load_stage_config(Path(inputs["stage"])).for_text_form(
+        load_matrix(Path(matrix)).row(row_id).text_form
+    )
     branch = config.fixed_branch(
         load_stage_refinement_manifest(Path(inputs["refinement"])).best_params
     )
     return config, branch
 
 
-def row_threads(stage: str, language: str) -> int:
+def row_threads(matrix: str, row_id: str) -> int:
     """Určí vlákna vítěze stupně.
 
     Returns:
         Nároky reprezentace a klasifikátoru.
     """
-    _, branch = _winner_branch(stage, language)
+    _, branch = _winner_branch(matrix, row_id)
     return branch_threads(branch)
 
 
-def row_device(stage: str, language: str, settings: str) -> Device:
+def row_device(matrix: str, row_id: str, settings: str) -> Device:
     """Určí zařízení vítěze podle nastavení režimu.
 
     Returns:
         CUDA pro větev se sítí na GPU, jinak CPU.
     """
-    config, branch = _winner_branch(stage, language)
+    config, branch = _winner_branch(matrix, row_id)
     # Zařízení sítě určuje nastavení režimu, ne config stupně (S40c).
     config = config.with_network_device(
         load_training_settings(Path(settings)).network_device
@@ -180,16 +183,16 @@ def row_device(stage: str, language: str, settings: str) -> Device:
     return "cuda" if "cuda" in config.branch_devices(branch) else "cpu"
 
 
-def row_gpus(stage: str, language: str, settings: str) -> int:
+def row_gpus(matrix: str, row_id: str, settings: str) -> int:
     """Určí počet GPU vítěze v režimu tréninku.
 
     Returns:
         Jedna pro CUDA větev, jinak nula.
     """
-    return int(row_device(stage, language, settings) == "cuda")
+    return int(row_device(matrix, row_id, settings) == "cuda")
 
 
-def stage_manifests(runs: Mapping[str, str]) -> dict[str, list[str]]:
+def stage_manifests(matrix: str) -> dict[str, list[str]]:
     """Odvodí unikátní manifesty obou fází ladění řádků.
 
     Returns:
@@ -197,12 +200,11 @@ def stage_manifests(runs: Mapping[str, str]) -> dict[str, list[str]]:
     """
     return {
         "refinements": sorted({
-            str(refinement_manifest_path(stage, Path("results"), Language.EN))
-            for stage in runs.values()
+            row_stage_inputs(matrix, row.id)["refinement"] for row in _english(matrix)
         }),
         "screenings": sorted({
-            str(screening_manifest_path(stage, Path("results")))
-            for stage in runs.values()
+            str(screening_manifest_path(row.stage, Path("results")))
+            for row in _english(matrix)
         }),
     }
 

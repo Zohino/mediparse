@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Self
 
 from mediparse.application.pareto_table import (
     FoldMeasurements,
@@ -12,12 +13,10 @@ from mediparse.application.pareto_table import (
     ParetoTable,
 )
 from mediparse.application.run_table import EvaluatedRow
-from mediparse.domain.language import Language
 from mediparse.entrypoints.cli import configure_logging, refusing_invalid_input
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.entrypoints.stage_paths import (
     experiment_row_paths,
-    refinement_manifest_path,
     screening_manifest_path,
 )
 from mediparse.infrastructure.cost_comparisons import ParquetCostComparisons
@@ -42,7 +41,6 @@ from mediparse.infrastructure.run_manifest_file import (
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
-    from pathlib import Path
 
     from mediparse.domain.identity import Fold, RowId, StageName
 
@@ -53,6 +51,7 @@ class ParetoTablePaths:
 
     experiment: Path
     results: Path
+    refinements: Mapping[RowId, Path]
     rows: Mapping[RowId, StageName]
     cpu_rows: frozenset[RowId]
     folds: tuple[Fold, ...]
@@ -61,6 +60,36 @@ class ParetoTablePaths:
     output: Path
     cost_folds: Path
     cost_comparisons: Path
+
+    @classmethod
+    def of(  # ruff: ignore[too-many-arguments]
+        cls,
+        inputs: Mapping[str, str],
+        outputs: Mapping[str, str],
+        *,
+        rows: Mapping[RowId, StageName],
+        refinements: Mapping[RowId, Path],
+        cpu_rows: frozenset[RowId],
+        folds: tuple[Fold, ...],
+    ) -> Self:
+        """Složí souborové cesty předané pravidlem workflow.
+
+        Returns:
+            Cesty vstupů a výstupů tabulky.
+        """
+        return cls(
+            experiment=Path(outputs["pareto"]).parent,
+            results=Path("results"),
+            rows=rows,
+            refinements=refinements,
+            cpu_rows=cpu_rows,
+            folds=folds,
+            cost_model=Path(inputs["cost_model"]),
+            protocol=Path(inputs["protocol"]),
+            output=Path(outputs["pareto"]),
+            cost_folds=Path(outputs["cost_folds"]),
+            cost_comparisons=Path(outputs["cost_comparisons"]),
+        )
 
 
 def main(*, paths: ParetoTablePaths, log: Path) -> ExitCode:
@@ -101,7 +130,7 @@ def run(*, paths: ParetoTablePaths) -> ExitCode:
                     for fold in paths.folds
                 ),
                 LoadedFile(
-                    refinement_manifest_path(stage, paths.results, Language.EN),
+                    paths.refinements[row_id],
                     load_stage_refinement_manifest,
                 ),
                 LoadedFile(

@@ -403,13 +403,14 @@ class StageRefinementManifest(BaseModel):
         return self
 
 
-def ensure_refinement_lineage(
+def ensure_refinement_lineage(  # ruff: ignore[too-many-arguments]
     manifest: StageRefinementManifest,
     *,
     language: Language,
     stage_config_sha256: str,
     tuning_trials: int,
     data: Mapping[str, str | None] | None,
+    text_preprocessing: Mapping[str, TextPreprocessing],
 ) -> None:
     """Ověří původ parametrů před tréninkem evaluačního foldu.
 
@@ -421,6 +422,7 @@ def ensure_refinement_lineage(
         "stage_config_sha256": stage_config_sha256,
         "tuning_trials": tuning_trials,
         "diagnostic_strip": None,
+        "text_preprocessing": text_preprocessing,
     }
     if data is not None:
         expected.update(data)

@@ -12,6 +12,7 @@ import pytest
 from pydantic import ValidationError
 
 from mediparse.domain.language import Language
+from mediparse.domain.model_input import TextForm
 from mediparse.domain.run_manifest import StageRefinementManifest, StageTuningManifest
 from mediparse.entrypoints import stage_composition, stage_refinement
 from mediparse.entrypoints.exit_code import ExitCode
@@ -198,7 +199,7 @@ def test_refinement_refuses_invalid_study_before_scoring(
     [
         [],
         ["--data", "D", "--results", "R"],
-        ["--data", "D", "--results", "R", "--language", "cs"],
+        ["--data", "D", "--results", "R", "--language", "cs", "--text-form", "lemmas"],
         ["--data", "D", "--results", "R", "--scratch", "S", "--jobs", "4"],
     ],
 )
@@ -236,11 +237,11 @@ def test_main_conventional_paths(
             "corpus.lemmas": "D/lemmas-cs.parquet",
             "corpus.translation": "R/translation/cohort.json",
             "corpus.lemmatization": "R/lemmatization/cs.json",
-            "out": "R/refinement/cs/networks_trials.parquet",
-            "predictions": "D/refinement/cs/networks_trial_predictions.parquet",
-            "checkpoint": "D/refinement/cs/networks_checkpoint",
-            "manifest": "R/refinement/cs/networks_manifest.json",
-            "scratch": "D/refinement/cs/scratch",
+            "out": "R/refinement/cs-lemmas/networks_trials.parquet",
+            "predictions": "D/refinement/cs-lemmas/networks_trial_predictions.parquet",
+            "checkpoint": "D/refinement/cs-lemmas/networks_checkpoint",
+            "manifest": "R/refinement/cs-lemmas/networks_manifest.json",
+            "scratch": "D/refinement/cs-lemmas/scratch",
         })
     else:
         assert paths.corpus.translation is None
@@ -375,7 +376,9 @@ def test_czech_refinement_uses_lemmas_and_english_screening(
         corpus.lemmas,
         Language.CS,
     )
-    paths = replace(paths, language=Language.CS, corpus=corpus)
+    paths = replace(
+        paths, language=Language.CS, text_form=TextForm.LEMMAS, corpus=corpus
+    )
     if changed in {"split_sha256", "config_sha256", "results_sha256"}:
         body = json.loads(paths.stage_manifest.read_bytes())
         body[changed] = "f" * 64

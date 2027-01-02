@@ -29,7 +29,7 @@ from mediparse.domain.environment import GpuDevice
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation
-from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.model_input import TextForm, TextPreprocessing
 from mediparse.domain.run_manifest import RunManifest
 from mediparse.domain.split import held_out_patients
 from mediparse.entrypoints import model_inference, model_training
@@ -1268,3 +1268,34 @@ def test_lemmatized_training_accepts_same_refinement_data(
     assert refinement["lemmas_sha256"] == (digest if language is Language.CS else None)
     assert _run(paths) is ExitCode.OK
     assert _manifest(paths).lemmas_sha256 == digest
+
+
+@pytest.mark.parametrize("case", ["en-dictionary", "cs-lemmas", "cs-original"])
+def test_training_refuses_refinement_of_other_text_form(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, case: str
+) -> None:
+    """Trénink kontroluje podobu doladění a původní češtinu čte bez lemmat."""
+    language = Language.EN if case == "en-dictionary" else Language.CS
+    paths = training_inputs(
+        tmp_path, language=language, text_form=TextForm.ORIGINAL, refinement_data="same"
+    )
+    body = json.loads(paths.refinement.read_bytes())
+    if case == "en-dictionary":
+        body["text_preprocessing"] = {"word": "dictionary", "char": "dictionary"}
+        normalization = load_text_normalization(paths.corpus.candidates, variants=True)
+        body["text_normalization"] = {
+            name: normalization.model_dump(mode="json")
+            for name in body["text_preprocessing"]
+        }
+    elif case == "cs-lemmas":
+        body["lemmas_sha256"] = "f" * 64
+    paths.refinement.write_text(json.dumps(body), encoding="utf-8")
+    if case == "cs-original":
+        assert _run(paths) is ExitCode.OK
+        assert _manifest(paths).input.lemmatized is False
+        assert _manifest(paths).lemmas_sha256 is None
+    else:
+        assert _run(paths) is ExitCode.REFUSED
+        assert (
+            "text_preprocessing" if case == "en-dictionary" else "lemmas_sha256"
+        ) in caplog.text

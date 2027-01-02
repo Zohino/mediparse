@@ -8,9 +8,10 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Literal
 
 from mediparse.domain.language import Language
-from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.model_input import TextForm, TextPreprocessing
 from mediparse.domain.run_manifest import RefinementCandidate
 from mediparse.entrypoints.model_training import TrainingPaths
+from mediparse.infrastructure.diagnosis_candidates_file import CandidatesNormalizations
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from tests.corpus_support import write_lemma_manifest
 from tests.manifest_support import refinement_manifest
@@ -46,6 +47,7 @@ def training_inputs(  # ruff: ignore[too-many-arguments]
     refinement_data: Literal["same", "foreign"] = "foreign",
     stage_name: str = "classical",
     language: Language = Language.EN,
+    text_form: TextForm | None = None,
 ) -> TrainingPaths:
     """Zapíše syntetický korpus a skutečné vstupy skládání tréninku.
 
@@ -63,7 +65,20 @@ def training_inputs(  # ruff: ignore[too-many-arguments]
         representation["text_preprocessing"] = tuned
     stage = root / "stage.json"
     stage.write_text(json.dumps(body), encoding="utf-8")
-    row = {"language": language, "id": "row", "stage": stage_name, "ablation": ablation}
+    text_form = text_form or (
+        TextForm.LEMMAS
+        if language is Language.CS
+        else TextForm.DICTIONARY
+        if tuned.normalizes
+        else TextForm.ORIGINAL
+    )
+    row = {
+        "text_form": text_form,
+        "language": language,
+        "id": "row",
+        "stage": stage_name,
+        "ablation": ablation,
+    }
     matrix = root / "matrix.json"
     matrix.write_text(
         json.dumps({"tuning_trials": 20, "rows": [row]}), encoding="utf-8"
@@ -107,10 +122,20 @@ def training_inputs(  # ruff: ignore[too-many-arguments]
         update={
             "best_params": params,
             "language": language,
+            "text_preprocessing": {
+                rep["name"]: text_form.preprocessing(tuned)
+                for rep in body["representations"]
+            },
+            "text_normalization": {
+                rep["name"]: CandidatesNormalizations(paths.candidates).load(
+                    text_form.preprocessing(tuned)
+                )
+                for rep in body["representations"]
+            },
             "dataset_sha256": hashlib.sha256(notes.read_bytes()).hexdigest(),
             "split_sha256": shared.split.sha256(),
             "lemmas_sha256": hashlib.sha256(paths.lemmas.read_bytes()).hexdigest()
-            if language is Language.CS
+            if text_form.lemmatized
             else None,
         }
     )
