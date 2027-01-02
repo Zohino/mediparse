@@ -101,20 +101,18 @@ def compared_rows(matrix: str) -> list[str]:
     Returns:
         Identity vítězů bez ablace v deklarovaném pořadí matice.
     """
-    groups: dict[str, list[str]] = {}
-    for row in _english(matrix):
-        if row.ablation is None:
-            groups.setdefault(row.stage, []).append(row.id)
-    selected = set()
-    for group in groups.values():
+    rows = [row for row in _english(matrix) if row.ablation is None]
+    selected = []
+    for stage in dict.fromkeys(row.stage for row in rows):
         manifests = {
-            row_id: load_stage_refinement_manifest(
-                Path(row_stage_inputs(matrix, row_id)["refinement"])
+            row.id: load_stage_refinement_manifest(
+                Path(row_stage_inputs(matrix, row.id)["refinement"])
             )
-            for row_id in group
+            for row in rows
+            if row.stage == stage
         }
-        selected.add(best_refinement(manifests))
-    return [row.id for row in _english(matrix) if row.id in selected]
+        selected.append(best_refinement(manifests))
+    return [row.id for row in rows if row.id in selected]
 
 
 def experiment_folds(split: str) -> list[int]:
