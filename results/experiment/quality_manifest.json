@@ -8,21 +8,21 @@
   "dataset_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
   "split_sha256": "d731997935c49905c4f7dc6124d5352abac63be10e809de2df0f0aa36332dc18",
   "evaluation_manifests": {
-    "en-classical": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064",
-    "en-embeddings": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff",
-    "en-networks": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b"
+    "en-classical": "f4fba0ffee087b861e364e2839e7d1842f222d7b4d564a5230cd88030e684b5a",
+    "en-embeddings": "9a7b1fcd8bd36b66669ae4be5172f5abb580d655e1c0dfae86af416c389161ee",
+    "en-networks": "53c719a6b32744499f5270872960942527645b621f63f475b39bf45c60947904"
   },
-  "quality_sha256": "e99d82ded032efc0610a76d3d8d7594e2b0704f2247c7581accffe2e661f7ea1",
+  "quality_sha256": "ff0e9eb9bddc6aa13d9da2c37f5e08249c05d5ac791544138a8d3a0df4bb997a",
   "environment": {
     "packages": {
-      "python": "3.13.18",
+      "python": "3.13.16",
       "numpy": "2.5.5",
-      "pyarrow": "26.0.1",
-      "pydantic": "2.14.3",
-      "snakemake": "9.27.2"
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0",
+      "snakemake": "9.27.0"
     },
     "source": {
-      "commit": "92896c9e606012050c74f845b09ba19f661f5298",
+      "commit": "ff0f5d1150efb184a16ccc88d57b4986ddce410f",
       "dirty": false
     }
   }

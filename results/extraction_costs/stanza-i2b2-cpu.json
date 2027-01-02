@@ -12,17 +12,17 @@
   "sentence_batch": 128,
   "single_note_sentence_batch": 128,
   "cold_start": {
-    "load_seconds": 0.778669459046796,
-    "first_call_seconds": 1.6671369990799576,
+    "load_seconds": 0.800911322934553,
+    "first_call_seconds": 1.8456953080603853,
     "gpu": {
-      "seconds": 2.454165433999151,
+      "seconds": 2.65563671302516,
       "devices": [
         {
           "device": {
             "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
             "memory_total_bytes": 6439305216
           },
-          "energy_joules": 40.697,
+          "energy_joules": 63.571,
           "memory_used_start_bytes": 231735296,
           "memory_used_peak_bytes": 231735296
         }
@@ -31,23 +31,23 @@
   },
   "latency": {
     "samples": 1000,
-    "p50_seconds": 1.2879819669760764,
-    "p95_seconds": 2.5084007459226996
+    "p50_seconds": 1.293067718972452,
+    "p95_seconds": 2.518875021021813
   },
   "batch": {
     "notes": 1000,
-    "seconds": 1261.4209258360788,
-    "cpu_package_joules": 49725.824694000185
+    "seconds": 1266.199749535066,
+    "cpu_package_joules": 50001.0790809989
   },
   "gpu": {
-    "seconds": 1266.0221020129975,
+    "seconds": 1270.781766843982,
     "devices": [
       {
         "device": {
           "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
           "memory_total_bytes": 6439305216
         },
-        "energy_joules": 339.18,
+        "energy_joules": 354.411,
         "memory_used_start_bytes": 231735296,
         "memory_used_peak_bytes": 231735296
       }
@@ -77,7 +77,7 @@
       "snakemake": "9.27.2"
     },
     "source": {
-      "commit": "985223ab2c13246c5ed494faf49a4d48d9256f4f",
+      "commit": "ff0f5d1150efb184a16ccc88d57b4986ddce410f",
       "dirty": false
     }
   },
@@ -91,6 +91,6 @@
     "assertion": "3c3734ba81cc75ec3d88ac3578eed8488f317280d3696d58875663b47b0cd606"
   },
   "protocol_sha256": "5aee8115c0765e1b7b26e705a338a9900f157de19b755b920b56b5508523d42f",
-  "slots_manifest_sha256": "d83c64651477647937bb81c6ed653580fb576d7f4a5150ac30dcba64e68da338",
+  "slots_manifest_sha256": "29c99d11e7aa37936017dd5eceb4922d7ce76818ec086c23a3b6adcf40c682e0",
   "mentions_manifest_sha256": "6cfb64100ebfa2d07f9327380b03ecbe70bf4d26eb1d3c7c3efdba0ae61ed21f"
 }

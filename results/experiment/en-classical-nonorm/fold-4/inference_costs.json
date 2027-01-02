@@ -12,17 +12,17 @@
     "parameters": 19106895
   },
   "cold_start": {
-    "load_seconds": 0.18260256099165417,
-    "first_call_seconds": 0.01138884000829421,
+    "load_seconds": 0.439786016009748,
+    "first_call_seconds": 0.012675631907768548,
     "gpu": {
-      "seconds": 0.21211111801676452,
+      "seconds": 0.47371255001053214,
       "devices": [
         {
           "device": {
             "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
             "memory_total_bytes": 6439305216
           },
-          "energy_joules": 2.776,
+          "energy_joules": 7.304,
           "memory_used_start_bytes": 231735296,
           "memory_used_peak_bytes": 231735296
         }
@@ -31,13 +31,13 @@
   },
   "latency": {
     "samples": 1000,
-    "p50_seconds": 0.0018456030229572207,
-    "p95_seconds": 0.003612835018429905
+    "p50_seconds": 0.0019817709689959884,
+    "p95_seconds": 0.0037659279769286513
   },
   "batch": {
     "notes": 55267,
-    "seconds": 108.53265654001734,
-    "cpu_package_joules": 2571.9022519993596
+    "seconds": 115.70205414306838,
+    "cpu_package_joules": 3092.0974420011044
   },
   "hardware": {
     "cpu_model": "Intel(R) Core(TM) Ultra 9 185H",
@@ -52,14 +52,14 @@
     ]
   },
   "gpu": {
-    "seconds": 111.3560869829962,
+    "seconds": 118.51517641206738,
     "devices": [
       {
         "device": {
           "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
           "memory_total_bytes": 6439305216
         },
-        "energy_joules": 26.682,
+        "energy_joules": 308.824,
         "memory_used_start_bytes": 231735296,
         "memory_used_peak_bytes": 231735296
       }

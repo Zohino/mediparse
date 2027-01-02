@@ -2,37 +2,37 @@
   "inputs": [
     {
       "path": "results/experiment/quality.parquet",
-      "sha256": "e99d82ded032efc0610a76d3d8d7594e2b0704f2247c7581accffe2e661f7ea1"
+      "sha256": "ff0e9eb9bddc6aa13d9da2c37f5e08249c05d5ac791544138a8d3a0df4bb997a"
     },
     {
       "path": "results/experiment/pareto.parquet",
-      "sha256": "11bb84cb644b502703a998dab11185c73e0ad2397f8fe9acd3d784119a3883b5"
+      "sha256": "c2b3d15e0fdef134a3139ea82271a196fd86d1bac5e0d435a659acefe65637e2"
     },
     {
       "path": "results/experiment/cost_folds.parquet",
-      "sha256": "a557ec6e2aaeaaa007a7614fe951ff692f26db6d57c52cc5819015766f9b4b96"
+      "sha256": "ffe27791a00c38484ee766b3aee7fdcec98ef4394022a971983dcd6306a52b9f"
     },
     {
       "path": "results/experiment/cost_comparisons.parquet",
-      "sha256": "6d9b57cddf02d50160d4f32fa124b79705656d9ab256f533a7bc194f4c698de7"
+      "sha256": "7a9882afab4909efa5d3bc2e39197962d699129d11926162440f41dac2a85cb4"
     },
     {
       "path": "results/experiment/quality_manifest.json",
-      "sha256": "bbe6829515d4a6b3947fb919b12e58ce9b9d90099130abd66947f7d66b84de0a"
+      "sha256": "b820223121e614fb7e7c14e116cba52cae82b94215dde67bc364826509bcc22d"
     }
   ],
   "evaluation_manifests": [
     {
       "path": "results/experiment/en-classical/evaluation_manifest.json",
-      "sha256": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064"
+      "sha256": "f4fba0ffee087b861e364e2839e7d1842f222d7b4d564a5230cd88030e684b5a"
     },
     {
       "path": "results/experiment/en-embeddings/evaluation_manifest.json",
-      "sha256": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff"
+      "sha256": "9a7b1fcd8bd36b66669ae4be5172f5abb580d655e1c0dfae86af416c389161ee"
     },
     {
       "path": "results/experiment/en-networks/evaluation_manifest.json",
-      "sha256": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b"
+      "sha256": "53c719a6b32744499f5270872960942527645b621f63f475b39bf45c60947904"
     }
   ]
 }

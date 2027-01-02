@@ -14,7 +14,7 @@
     },
     {
       "path": "results/extraction_evaluation/manifest.json",
-      "sha256": "3e7343eca4dc4f6764c83f75ee1379d8f1918325398c6565e1f0952dec69f80e"
+      "sha256": "b8ff6cfad7c63cf8c3b26d8d86de895eca4868df9235b8efac9be7eb93cb291d"
     },
     {
       "path": "config/extraction_categories.json",

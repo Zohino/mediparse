@@ -15,7 +15,7 @@
       "pydantic": "2.14.0"
     },
     "source": {
-      "commit": "9a6a1ca06937dfe2096c82b4b0e4802c3bdb2822",
+      "commit": "ff0f5d1150efb184a16ccc88d57b4986ddce410f",
       "dirty": false
     }
   },
