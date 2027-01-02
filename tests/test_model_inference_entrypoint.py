@@ -354,10 +354,6 @@ def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
     """Živá lemmatizace reprodukuje predikce tréninku na skutečných lemmatech."""
     trained = train_model(tmp_path / "training", lemmatized=True)
     assert infer_model(trained, tmp_path / "inference") is ExitCode.OK
-    manifest = InferenceManifest.model_validate_json(
-        (tmp_path / "inference/inference.manifest.json").read_bytes()
-    )
-    assert "spacy" in manifest.environment.packages
 
 
 def test_lemmatized_inference_refuses_replaced_lemma_file(
@@ -513,7 +509,6 @@ def test_inference_writes_manifest_bound_to_training(
         {"ufal.morphodita", "spacy", "en-core-web-sm"} if lemmatized else set()
     )
     assert manifest.environment.packages.keys() == expected_packages
-    assert ("spacy" in manifest.environment.packages) is lemmatized
     assert manifest.lemmas_sha256 == (
         hashlib.sha256(trained.lemmas.read_bytes()).hexdigest() if lemmatized else None
     )
