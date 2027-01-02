@@ -396,6 +396,9 @@ stage_fold_summary <- function(trials) {
 
 stage_collapse_table <- function(trials, trivial) {
   cells <- merge(trials, trivial, by = c("fold", "diagnosis"))
+  if (nrow(cells) != nrow(trials)) {
+    stop("Predikce nepokrývají všechna měření ladění stupně.", call. = FALSE)
+  }
   if (any(cells$max_f1 < cells$trivial - 1e-9)) {
     stop("F1 pod triviálním modelem", call. = FALSE)
   }

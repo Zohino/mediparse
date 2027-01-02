@@ -479,6 +479,8 @@ testthat::test_that("Kolaps zahrnuje mez, rozlišuje sítě a odmítá F1 pod tr
     reprezentace = c("a", "b"), pokusy = c(1L, 2L), sítě = c("1 z 2", "2 z 4"),
     měření = c("3 z 4", "4 z 8"), přísně = c("0 z 4", "4 z 8"),
     rozsah = c("0,500–0,700", "0,400–0,900")))
+  testthat::expect_error(stage_collapse_table(trials, trivial[trivial$fold != 1, ]),
+    "Predikce nepokrývají všechna měření ladění stupně.", fixed = TRUE)
   trials$max_f1[1] <- 0.20
   testthat::expect_error(stage_collapse_table(trials, trivial), "F1 pod triviálním modelem")
 })
