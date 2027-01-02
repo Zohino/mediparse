@@ -7,8 +7,8 @@ from mediparse.entrypoints.pareto_table import ParetoTablePaths, main
 raise SystemExit(
     main(
         paths=ParetoTablePaths.of(
-            snakemake.input,
-            snakemake.output,
+            dict(snakemake.input.items()),
+            dict(snakemake.output.items()),
             rows=dict(snakemake.params.rows),
             refinements={
                 row: Path(path) for row, path in snakemake.params.refinements.items()
