@@ -1270,34 +1270,54 @@ def test_lemmatized_training_accepts_same_refinement_data(
     assert _manifest(paths).lemmas_sha256 == digest
 
 
-@pytest.mark.parametrize("case", ["en-dictionary", "cs-lemmas", "cs-original"])
+def _dictionary_refinement(paths: TrainingPaths) -> dict[str, object]:
+    normalization = load_text_normalization(paths.corpus.candidates, variants=True)
+    return {
+        "text_preprocessing": dict.fromkeys(("word", "char"), "dictionary"),
+        "text_normalization": dict.fromkeys(
+            ("word", "char"), normalization.model_dump(mode="json")
+        ),
+    }
+
+
+def _lemma_refinement(paths: TrainingPaths) -> dict[str, object]:
+    return {
+        "lemmas_sha256": hashlib.sha256(paths.corpus.lemmas.read_bytes()).hexdigest()
+    }
+
+
+@pytest.mark.parametrize(
+    ("language", "changes", "field"),
+    [
+        (Language.EN, _dictionary_refinement, "text_preprocessing"),
+        (Language.CS, _lemma_refinement, "lemmas_sha256"),
+    ],
+)
 def test_training_refuses_refinement_of_other_text_form(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture, case: str
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    language: Language,
+    changes: Callable[[TrainingPaths], dict[str, object]],
+    field: str,
 ) -> None:
-    """Trénink kontroluje podobu doladění a původní češtinu čte bez lemmat."""
-    language = Language.EN if case == "en-dictionary" else Language.CS
+    """Doladění jiné podoby se odmítne s označením rozdílného pole."""
     paths = training_inputs(
         tmp_path, language=language, text_form=TextForm.ORIGINAL, refinement_data="same"
     )
     body = json.loads(paths.refinement.read_bytes())
-    if case == "en-dictionary":
-        body["text_preprocessing"] = {"word": "dictionary", "char": "dictionary"}
-        normalization = load_text_normalization(paths.corpus.candidates, variants=True)
-        body["text_normalization"] = {
-            name: normalization.model_dump(mode="json")
-            for name in body["text_preprocessing"]
-        }
-    elif case == "cs-lemmas":
-        body["lemmas_sha256"] = hashlib.sha256(
-            paths.corpus.lemmas.read_bytes()
-        ).hexdigest()
-    paths.refinement.write_text(json.dumps(body), encoding="utf-8")
-    if case == "cs-original":
-        assert _run(paths) is ExitCode.OK
-        assert _manifest(paths).input.lemmatized is False
-        assert _manifest(paths).lemmas_sha256 is None
-    else:
-        assert _run(paths) is ExitCode.REFUSED
-        assert (
-            "text_preprocessing" if case == "en-dictionary" else "lemmas_sha256"
-        ) in caplog.text
+    paths.refinement.write_text(json.dumps(body | changes(paths)), encoding="utf-8")
+    assert _run(paths) is ExitCode.REFUSED
+    assert field in caplog.text
+
+
+def test_original_czech_training_uses_no_lemmas(tmp_path: Path) -> None:
+    """Původní čeština používá odpovídající doladění a nenese otisk lemmat."""
+    paths = training_inputs(
+        tmp_path,
+        language=Language.CS,
+        text_form=TextForm.ORIGINAL,
+        refinement_data="same",
+    )
+    assert _run(paths) is ExitCode.OK
+    assert _manifest(paths).input.lemmatized is False
+    assert _manifest(paths).lemmas_sha256 is None

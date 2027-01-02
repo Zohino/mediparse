@@ -350,36 +350,41 @@ def test_inference_main_forwards_cuda_environment(
     assert execute.call_args.kwargs["revision"] is fixed_revision
 
 
-@pytest.mark.parametrize("case", ["matching", "tampered", "artificial"])
-def test_lemmatized_inference_matches_training(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    caplog: pytest.LogCaptureFixture,
-    case: str,
-) -> None:
-    """Živá lemmatizace souhlasí s tréninkem a odmítne cizí i umělá lemmata."""
-    with monkeypatch.context() as patch:
-        if case == "artificial":
-            patch.setattr(
-                SpacyLemmatizer,
-                "lemmatize",
-                lambda _self, text: (
-                    "positivelemma" if "diabetes" in text else "negativelemma"
-                ),
-            )
-        trained = train_model(tmp_path / "training", lemmatized=True)
-    if case == "tampered":
-        shutil.copyfile(trained.notes, trained.lemmas)
-    assert infer_model(trained, tmp_path / "inference") is (
-        ExitCode.OK if case == "matching" else ExitCode.REFUSED
+def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
+    """Živá lemmatizace reprodukuje predikce tréninku na skutečných lemmatech."""
+    trained = train_model(tmp_path / "training", lemmatized=True)
+    assert infer_model(trained, tmp_path / "inference") is ExitCode.OK
+    manifest = InferenceManifest.model_validate_json(
+        (tmp_path / "inference/inference.manifest.json").read_bytes()
     )
-    if case == "matching":
-        manifest = InferenceManifest.model_validate_json(
-            (tmp_path / "inference/inference.manifest.json").read_bytes()
+    assert "spacy" in manifest.environment.packages
+
+
+def test_lemmatized_inference_refuses_replaced_lemma_file(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Povrchový text místo lemmat se odmítne podle otisku vstupu."""
+    trained = train_model(tmp_path / "training", lemmatized=True)
+    shutil.copyfile(trained.notes, trained.lemmas)
+    assert infer_model(trained, tmp_path / "inference") is ExitCode.REFUSED
+    assert "lemmas_sha256" in caplog.text
+
+
+def test_lemmatized_inference_refuses_artificial_lemmas(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Umělá lemmata s platným otiskem odhalí až nesoulad živých predikcí."""
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            SpacyLemmatizer,
+            "lemmatize",
+            lambda _self, text: (
+                "positivelemma" if "diabetes" in text else "negativelemma"
+            ),
         )
-        assert "spacy" in manifest.environment.packages
-    elif case == "artificial":
-        assert "Nesoulad" in caplog.text
+        trained = train_model(tmp_path / "training", lemmatized=True)
+    assert infer_model(trained, tmp_path / "inference") is ExitCode.REFUSED
+    assert "Nesoulad" in caplog.text
 
 
 type TamperedInput = tuple[Path, Path, str | None]
