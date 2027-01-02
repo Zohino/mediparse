@@ -1,7 +1,7 @@
 ```{r}
 #| label: tbl-defaults
 #| tbl-cap: "Výchozí pokusy: macro-MaxF1 ± SD přes foldy, konvergence všech fitů a čas."
-export_table(stage_defaults_table(summary),
+export_table(stage_defaults_table(summary, selection),
   col.names = c("Reprezentace", "Rodina", "Macro-MaxF1 ± SD", "Konvergence", "Minuty"), align = "llrcr")
 ```
 

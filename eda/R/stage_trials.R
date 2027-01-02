@@ -268,9 +268,9 @@ stage_representation_table <- function(summary) {
     pokusy = unname(vapply(rows$representation, function(name) sum(summary$representation == name), integer(1))))
 }
 
-stage_defaults_table <- function(summary) {
+stage_defaults_table <- function(summary, selection) {
   rows <- summary[summary$default, ]
-  data.frame(reprezentace = rows$representation, rodina = unname(FAMILY_LABELS[rows$family]),
+  data.frame(reprezentace = rows$representation, rodina = stage_candidate_labels(rows[[selection$column]], selection),
     macro = stage_macro_text(rows),
     konvergence = ifelse(rows$converged, "ano", "ne"), minuty = metric_text(rows$seconds / 60))
 }

@@ -403,7 +403,7 @@ testthat::test_that("Jedna rodina vybírá dva nejlepší encodery po větvích"
     branch = c("mmbert/transformer", "mmbert/transformer", "xlmr/transformer", "mdeberta/transformer"),
     value = c(0.90, 0.85, 0.70, 0.88), sd = 0,
     representation = c("mmbert", "mmbert", "xlmr", "mdeberta"),
-    default = c(TRUE, FALSE, TRUE, TRUE))
+    default = c(TRUE, FALSE, TRUE, TRUE), converged = TRUE, seconds = 60)
   for (indices in list(1:4, 4:1)) {
     selection <- stage_selection(summary[indices, ], list(best_trial = 0))
     testthat::expect_equal(selection$winner$trial, 0L)
@@ -416,6 +416,7 @@ testthat::test_that("Jedna rodina vybírá dva nejlepší encodery po větvích"
   }
   selection <- stage_selection(summary, list(best_trial = 0))
   testthat::expect_equal(selection$column, "branch")
+  testthat::expect_equal(stage_defaults_table(summary, selection)$rodina, c("mmbert", "xlmr", "mdeberta"))
   phi <- data.frame(family = "transformer", trial = c(3, 2), phi = 0.6, defined = 10, cells = 10)
   testthat::expect_equal(stage_phi_table(phi, selection)$rodina, c("mdeberta", "xlmr"))
   testthat::expect_equal(stage_phi_table(phi, selection)$rozhoduje, c("ano", "ne"))
