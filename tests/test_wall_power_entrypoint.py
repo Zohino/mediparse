@@ -23,7 +23,11 @@ from tests.support import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
+
+    from mediparse.application.wall_power import Pause, PowerMeter
+    from mediparse.domain.representation import Device
 
 
 SHORT_PLAN = PowerPlan(
@@ -55,6 +59,31 @@ def _paths(tmp_path: Path) -> wall_power.WallPowerPaths:
     )
 
 
+def _run(  # ruff: ignore[too-many-arguments]
+    paths: wall_power.WallPowerPaths,
+    *,
+    device: Device = "cpu",
+    row: str = "row",
+    fold: int = 0,
+    threads: int = 6,
+    meter: PowerMeter | None = None,
+    pause: Pause | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> ExitCode:
+    return wall_power.run(
+        paths=paths,
+        device=device,
+        row=row,
+        fold=fold,
+        threads=threads,
+        meter=meter or Mock(),
+        pause=pause or Mock(),
+        environ=environ or {},
+        revision=fixed_revision,
+        plan=SHORT_PLAN,
+    )
+
+
 def test_writes_synthetic_measurement(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -64,17 +93,12 @@ def test_writes_synthetic_measurement(
     pause = Mock()
     require_device = Mock(side_effect=AssertionError("CPU nevyžaduje CUDA"))
     monkeypatch.setattr(wall_power, "require_device", require_device)
-    code = wall_power.run(
+    code = _run(
+        paths,
         environ={"CUDA_VISIBLE_DEVICES": ""},
-        paths=paths,
-        device="cpu",
-        row="row",
-        fold=0,
         threads=12,
-        revision=fixed_revision,
         meter=meter,
         pause=pause,
-        plan=SHORT_PLAN,
     )
     assert code is ExitCode.OK
     assert paths.out == tmp_path / "results/wall_power/row-fold-0-cpu.json"
@@ -157,21 +181,7 @@ def test_cuda_device_is_passed_to_model(
     monkeypatch.setattr(wall_power, "require_device", require)
     monkeypatch.setattr(wall_power, "BranchModelDirectory", source)
     monkeypatch.setattr(wall_power, "WallPowerRun", step)
-    assert (
-        wall_power.run(
-            environ={},
-            paths=paths,
-            device="cuda",
-            row="row",
-            fold=0,
-            threads=6,
-            revision=fixed_revision,
-            meter=Mock(),
-            pause=Mock(),
-            plan=SHORT_PLAN,
-        )
-        is ExitCode.OK
-    )
+    assert _run(paths, device="cuda") is ExitCode.OK
     require.assert_called_once_with("cuda")
     source.assert_called_once_with(paths.model, device="cuda")
     assert step.call_args.kwargs["device"] == "cuda"
@@ -192,21 +202,7 @@ def test_wrong_fold_identity_is_refused(
     """Cizí řádek či fold se odmítne před odečty a zápisem výsledku."""
     paths = _paths(tmp_path)
     meter = Mock()
-    assert (
-        wall_power.run(
-            environ={},
-            paths=paths,
-            device="cpu",
-            row=row,
-            fold=fold,
-            threads=6,
-            revision=fixed_revision,
-            meter=meter,
-            pause=Mock(),
-            plan=SHORT_PLAN,
-        )
-        is ExitCode.REFUSED
-    )
+    assert _run(paths, row=row, fold=fold, meter=meter) is ExitCode.REFUSED
     assert field in caplog.text
     meter.read.assert_not_called()
     assert not paths.out.exists()
@@ -223,21 +219,7 @@ def test_cpu_winner_refuses_cuda(
     monkeypatch.setattr(wall_power, "row_device", selected)
     monkeypatch.setattr(wall_power, "require_device", Mock())
     monkeypatch.setattr(wall_power, "WallPowerRun", step)
-    assert (
-        wall_power.run(
-            environ={},
-            paths=paths,
-            device="cuda",
-            row="row",
-            fold=0,
-            threads=6,
-            revision=fixed_revision,
-            meter=meter,
-            pause=Mock(),
-            plan=SHORT_PLAN,
-        )
-        is ExitCode.REFUSED
-    )
+    assert _run(paths, device="cuda", meter=meter) is ExitCode.REFUSED
     selected.assert_called_once_with(
         "config/matrix.json", "row", "config/training.json"
     )
@@ -259,21 +241,7 @@ def test_network_cpu_measurement_is_allowed(
     selected, step = Mock(), Mock()
     monkeypatch.setattr(wall_power, "row_device", selected)
     monkeypatch.setattr(wall_power, "WallPowerRun", step)
-    assert (
-        wall_power.run(
-            environ={},
-            paths=paths,
-            device="cpu",
-            row="row",
-            fold=0,
-            threads=6,
-            revision=fixed_revision,
-            meter=Mock(),
-            pause=Mock(),
-            plan=SHORT_PLAN,
-        )
-        is ExitCode.OK
-    )
+    assert _run(paths) is ExitCode.OK
     selected.assert_not_called()
     assert step.call_args.kwargs["device"] == "cpu"
 
@@ -292,20 +260,6 @@ def test_lemmatized_training_is_refused(
     )
     paths.training_manifest.write_text(training.model_dump_json(), encoding="utf-8")
     meter = Mock()
-    assert (
-        wall_power.run(
-            environ={},
-            paths=paths,
-            device="cpu",
-            row="row",
-            fold=0,
-            threads=6,
-            revision=fixed_revision,
-            meter=meter,
-            pause=Mock(),
-            plan=SHORT_PLAN,
-        )
-        is ExitCode.REFUSED
-    )
+    assert _run(paths, meter=meter) is ExitCode.REFUSED
     assert "lemmas_sha256" in caplog.text
     meter.read.assert_not_called()
