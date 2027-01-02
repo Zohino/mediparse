@@ -220,7 +220,7 @@ stage_space_table <- function(config, winner, second) {
 # D41 b. 10 vyžaduje posouzení hran; pásmo zachytí i spojité návrhy TPE poblíž meze.
 STAGE_BOUNDARY_SHARE <- 0.05
 
-stage_component_boundary <- function(component, params, family) {
+stage_component_boundary <- function(component, params, label) {
   name <- component_name(component)
   is_evaluated <- function(param) param$kind %in% c("int", "float") &&
     !(param$kind == "int" && param$high - param$low == 1)
@@ -229,14 +229,16 @@ stage_component_boundary <- function(component, params, family) {
     scale <- if (isTRUE(param$log)) log else identity
     position <- (scale(value) - scale(param$low)) / (scale(param$high) - scale(param$low))
     if (position > STAGE_BOUNDARY_SHARE && position < 1 - STAGE_BOUNDARY_SHARE) return(NULL)
-    data.frame(rodina = unname(FAMILY_LABELS[family]), složka = name, parametr = param$name,
+    data.frame(rodina = label, složka = name, parametr = param$name,
       hodnota = space_value_text(value), rozsah = space_range_text(param),
       mez = if (position <= STAGE_BOUNDARY_SHARE) "dolní" else "horní")
   })
   do.call(rbind, rows)
 }
 
-stage_boundary_params <- function(config, rows) {
+stage_boundary_params <- function(config, selection) {
+  rows <- rbind(selection$winner, selection$second)
+  labels <- stage_candidate_labels(rows[[selection$column]], selection)
   boundary <- data.frame(rodina = character(), složka = character(), parametr = character(),
     hodnota = character(), rozsah = character(), mez = character())
   candidates <- lapply(seq_len(nrow(rows)), function(i) {
@@ -244,7 +246,7 @@ stage_boundary_params <- function(config, rows) {
     active <- strsplit(rows$branch[i], "/", fixed = TRUE)[[1]]
     components <- Filter(function(component) component_name(component) %in% active,
       c(config$representations, config$families))
-    do.call(rbind, lapply(components, stage_component_boundary, params = params, family = rows$family[i]))
+    do.call(rbind, lapply(components, stage_component_boundary, params = params, label = labels[i]))
   })
   do.call(rbind, c(list(boundary), candidates))
 }
@@ -254,7 +256,7 @@ stage_boundary_text <- function(boundary) {
   paste0("Parametry kandidátů u meze prostoru: ", paste(sprintf("%s: %s.%s = %s (%s, %s mez)",
     boundary$rodina, boundary$složka, boundary$parametr, boundary$hodnota,
     boundary$rozsah, boundary$mez), collapse = "; "),
-    ". S39j4 před doladěním posoudí, zda lze příslušnou mez posunout (D41).")
+    ". Před doladěním se posoudí, zda lze příslušnou mez posunout (D41).")
 }
 
 stage_macro_text <- function(rows) paste(metric_text(rows$value), "±", metric_text(rows$sd))
@@ -300,21 +302,23 @@ stage_diagnosis_table <- function(trials, selection, candidates) {
 }
 
 stage_phi_table <- function(phi, selection) {
-  data.frame(rodina = unname(FAMILY_LABELS[phi$family]), pokus = phi$trial,
+  rows <- selection$candidate_best[match(phi$trial, selection$candidate_best$trial), ]
+  data.frame(rodina = stage_candidate_labels(rows[[selection$column]], selection), pokus = phi$trial,
     phi = metric_text(phi$phi), buňky = paste(phi$defined, "z", phi$cells),
     rozhoduje = ifelse(phi$trial == selection$second$trial, "ano", "ne"))
 }
 
-stage_history_plot <- function(summary, manifest) {
+stage_history_plot <- function(summary, manifest, selection) {
   summary <- summary[order(summary$trial), ]
   summary$best <- cummax(summary$value)
+  summary$candidate <- stage_candidate_labels(summary[[selection$column]], selection)
   ggplot2::ggplot(summary, ggplot2::aes(x = trial, y = value)) +
     ggplot2::geom_step(ggplot2::aes(y = best)) +
     ggplot2::geom_vline(xintercept = sum(summary$default) + manifest$random_startup_trials - 0.5,
       linetype = "dashed") +
-    ggplot2::geom_point(ggplot2::aes(colour = family, shape = family)) +
-    ggplot2::scale_colour_viridis_d(labels = FAMILY_LABELS) +
-    ggplot2::scale_shape_discrete(labels = FAMILY_LABELS) +
+    ggplot2::geom_point(ggplot2::aes(colour = candidate, shape = candidate)) +
+    ggplot2::scale_colour_viridis_d() +
+    ggplot2::scale_shape_discrete() +
     ggplot2::scale_y_continuous(labels = metric_text) +
     ggplot2::labs(x = "Číslo pokusu", y = "Macro-MaxF1", colour = "Rodina", shape = "Rodina") +
     theme_thesis()
@@ -322,7 +326,7 @@ stage_history_plot <- function(summary, manifest) {
 
 stage_selection_text <- function(selection) {
   sprintf(paste0("Kandidáty stupně jsou %s (%s, pokus %d) a %s (%s, pokus %d). ",
-    "Podle D41 se oba přepočítají na celé vývojové části a do doladění postoupí rodina s vyšším cílem (S39j4)."),
+    "Podle D41 se oba přepočítají na celé vývojové části a do doladění postoupí ten s vyšším cílem."),
     FAMILY_LABELS[selection$winner$family], selection$winner$representation,
     selection$winner$trial, FAMILY_LABELS[selection$second$family],
     selection$second$representation, selection$second$trial)
@@ -330,9 +334,9 @@ stage_selection_text <- function(selection) {
 
 stage_ensemble_text <- function(phi, selection) {
   needed <- stage_ensemble_needed(phi, selection$second)
-  if (is.na(needed)) return("Pro druhou rodinu není φ definováno; o tasku ensemblu nelze rozhodnout a výsledek patří do diskuse.")
-  if (needed) return("φ vítěze a druhé rodiny je pod 0,5; má vzniknout task ensemblu.")
-  "φ vítěze a druhé rodiny není pod 0,5; task ensemblu nevzniká, výsledek patří do diskuse."
+  if (is.na(needed)) return("Pro druhého kandidáta není φ definováno; o tasku ensemblu nelze rozhodnout a výsledek patří do diskuse.")
+  if (needed) return("φ vítěze a druhého kandidáta je pod 0,5; má vzniknout task ensemblu.")
+  "φ vítěze a druhého kandidáta není pod 0,5; task ensemblu nevzniká, výsledek patří do diskuse."
 }
 
 stage_lsa_cap_text <- function(trials, config) {
