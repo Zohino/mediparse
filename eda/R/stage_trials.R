@@ -318,7 +318,6 @@ stage_history_plot <- function(summary, manifest, selection) {
       linetype = "dashed") +
     ggplot2::geom_point(ggplot2::aes(colour = candidate, shape = candidate)) +
     ggplot2::scale_colour_viridis_d() +
-    ggplot2::scale_shape_discrete() +
     ggplot2::scale_y_continuous(labels = metric_text) +
     ggplot2::labs(x = "Číslo pokusu", y = "Macro-MaxF1", colour = "Rodina", shape = "Rodina") +
     theme_thesis()
