@@ -220,3 +220,13 @@ def test_text_form_distinguishes_matrix_axes() -> None:
             tuning_trials=20,
             rows=(dictionary, dictionary.model_copy(update={"id": "other"})),
         )
+
+
+def test_text_form_is_required() -> None:
+    """Jinak platný řádek musí podobu textu uvést výslovně."""
+    with pytest.raises(ValidationError, match="text_form"):
+        MatrixRow.model_validate({
+            "id": "en-classical",
+            "language": Language.EN,
+            "stage": "classical",
+        })
