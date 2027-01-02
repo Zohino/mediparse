@@ -143,6 +143,7 @@ def _use_case(  # ruff: ignore[too-many-arguments]
         ),
         thresholds=dict.fromkeys(Diagnosis, 0.3),
         verification=verification,
+        sampled_batch=False,
     )
     return use_case, classifier, sink
 
@@ -599,3 +600,8 @@ def test_lemmatization_is_inside_measured_calls() -> None:
     assert result.cold_start.first_call_seconds == pytest.approx(3.0, rel=0, abs=0)
     assert result.parameters == 42
     assert all(text.startswith("lemma:") for call in classifier.calls for text in call)
+    batch = classifier.calls[2]
+    assert set(batch) == {call[0] for call in classifier.calls[3:]}
+    classifier.calls.clear()
+    step.run()
+    assert classifier.calls[2] == batch

@@ -60,7 +60,7 @@ class ModelInference:
     measurement: CostMeasurement
     thresholds: Mapping[Diagnosis, float]
     verification: VerificationSample
-    sampled_batch: bool = False
+    sampled_batch: bool
 
     def run(self) -> InferenceResult:
         """Změří studený start, ověří vzorek a změří dávku i zahřátou inferenci.

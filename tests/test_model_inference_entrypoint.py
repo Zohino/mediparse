@@ -626,3 +626,22 @@ def test_inference_does_not_import_spacy() -> None:
         check=True,
     )
     assert result.stdout.strip() == "False"
+
+
+@pytest.mark.parametrize("lemmatized", [False, True])
+def test_text_form_selects_measured_batch(tmp_path: Path, *, lemmatized: bool) -> None:
+    """Lemmata měří dvě zprávy, původní text celý odložený fold."""
+    trained = train_model(tmp_path / "training", lemmatized=lemmatized)
+    held_out = len({
+        item.note_id for item in ParquetPredictionTable(trained.predictions).read()
+    })
+    assert held_out > 2
+    body = json.loads(REPOSITORY_MEASUREMENT_PROTOCOL.read_bytes())
+    body["latency"]["samples"] = 2
+    protocol = tmp_path / "protocol.json"
+    protocol.write_text(json.dumps(body), encoding="utf-8")
+    assert infer_model(trained, tmp_path, protocol=protocol) is ExitCode.OK
+    costs = InferenceCosts.model_validate_json(
+        (tmp_path / "inference.costs.json").read_bytes()
+    )
+    assert costs.batch.notes == (2 if lemmatized else held_out)
