@@ -145,7 +145,7 @@ check_stage_trials <- function(trials, manifest, config, candidates) {
 }
 
 stage_trial_summary <- function(trials) {
-  folds <- stats::aggregate(trials["max_f1"], trials[c("trial", "fold")], mean)
+  folds <- stage_fold_summary(trials)
   summary <- do.call(rbind, lapply(split(trials, trials$trial), function(group) {
     values <- folds$max_f1[folds$trial == group$trial[1]]
     if (any(abs(group$value - mean(values)) > 1e-9)) {
@@ -220,7 +220,7 @@ stage_space_table <- function(config, winner, second) {
 # D41 b. 10 vyžaduje posouzení hran; pásmo zachytí i spojité návrhy TPE poblíž meze.
 STAGE_BOUNDARY_SHARE <- 0.05
 
-stage_component_boundary <- function(component, params, family) {
+stage_component_boundary <- function(component, params, label) {
   name <- component_name(component)
   is_evaluated <- function(param) param$kind %in% c("int", "float") &&
     !(param$kind == "int" && param$high - param$low == 1)
@@ -229,14 +229,16 @@ stage_component_boundary <- function(component, params, family) {
     scale <- if (isTRUE(param$log)) log else identity
     position <- (scale(value) - scale(param$low)) / (scale(param$high) - scale(param$low))
     if (position > STAGE_BOUNDARY_SHARE && position < 1 - STAGE_BOUNDARY_SHARE) return(NULL)
-    data.frame(rodina = unname(FAMILY_LABELS[family]), složka = name, parametr = param$name,
+    data.frame(rodina = label, složka = name, parametr = param$name,
       hodnota = space_value_text(value), rozsah = space_range_text(param),
       mez = if (position <= STAGE_BOUNDARY_SHARE) "dolní" else "horní")
   })
   do.call(rbind, rows)
 }
 
-stage_boundary_params <- function(config, rows) {
+stage_boundary_params <- function(config, selection) {
+  rows <- rbind(selection$winner, selection$second)
+  labels <- stage_candidate_labels(rows[[selection$column]], selection)
   boundary <- data.frame(rodina = character(), složka = character(), parametr = character(),
     hodnota = character(), rozsah = character(), mez = character())
   candidates <- lapply(seq_len(nrow(rows)), function(i) {
@@ -244,7 +246,7 @@ stage_boundary_params <- function(config, rows) {
     active <- strsplit(rows$branch[i], "/", fixed = TRUE)[[1]]
     components <- Filter(function(component) component_name(component) %in% active,
       c(config$representations, config$families))
-    do.call(rbind, lapply(components, stage_component_boundary, params = params, family = rows$family[i]))
+    do.call(rbind, lapply(components, stage_component_boundary, params = params, label = labels[i]))
   })
   do.call(rbind, c(list(boundary), candidates))
 }
@@ -254,7 +256,7 @@ stage_boundary_text <- function(boundary) {
   paste0("Parametry kandidátů u meze prostoru: ", paste(sprintf("%s: %s.%s = %s (%s, %s mez)",
     boundary$rodina, boundary$složka, boundary$parametr, boundary$hodnota,
     boundary$rozsah, boundary$mez), collapse = "; "),
-    ". S39j4 před doladěním posoudí, zda lze příslušnou mez posunout (D41).")
+    ". Před doladěním se posoudí, zda lze příslušnou mez posunout (D41).")
 }
 
 stage_macro_text <- function(rows) paste(metric_text(rows$value), "±", metric_text(rows$sd))
@@ -266,9 +268,9 @@ stage_representation_table <- function(summary) {
     pokusy = unname(vapply(rows$representation, function(name) sum(summary$representation == name), integer(1))))
 }
 
-stage_defaults_table <- function(summary) {
+stage_defaults_table <- function(summary, selection) {
   rows <- summary[summary$default, ]
-  data.frame(reprezentace = rows$representation, rodina = unname(FAMILY_LABELS[rows$family]),
+  data.frame(reprezentace = rows$representation, rodina = stage_candidate_labels(rows[[selection$column]], selection),
     macro = stage_macro_text(rows),
     konvergence = ifelse(rows$converged, "ano", "ne"), minuty = metric_text(rows$seconds / 60))
 }
@@ -300,21 +302,22 @@ stage_diagnosis_table <- function(trials, selection, candidates) {
 }
 
 stage_phi_table <- function(phi, selection) {
-  data.frame(rodina = unname(FAMILY_LABELS[phi$family]), pokus = phi$trial,
+  rows <- selection$candidate_best[match(phi$trial, selection$candidate_best$trial), ]
+  data.frame(rodina = stage_candidate_labels(rows[[selection$column]], selection), pokus = phi$trial,
     phi = metric_text(phi$phi), buňky = paste(phi$defined, "z", phi$cells),
     rozhoduje = ifelse(phi$trial == selection$second$trial, "ano", "ne"))
 }
 
-stage_history_plot <- function(summary, manifest) {
+stage_history_plot <- function(summary, manifest, selection) {
   summary <- summary[order(summary$trial), ]
   summary$best <- cummax(summary$value)
+  summary$candidate <- stage_candidate_labels(summary[[selection$column]], selection)
   ggplot2::ggplot(summary, ggplot2::aes(x = trial, y = value)) +
     ggplot2::geom_step(ggplot2::aes(y = best)) +
     ggplot2::geom_vline(xintercept = sum(summary$default) + manifest$random_startup_trials - 0.5,
       linetype = "dashed") +
-    ggplot2::geom_point(ggplot2::aes(colour = family, shape = family)) +
-    ggplot2::scale_colour_viridis_d(labels = FAMILY_LABELS) +
-    ggplot2::scale_shape_discrete(labels = FAMILY_LABELS) +
+    ggplot2::geom_point(ggplot2::aes(colour = candidate, shape = candidate)) +
+    ggplot2::scale_colour_viridis_d() +
     ggplot2::scale_y_continuous(labels = metric_text) +
     ggplot2::labs(x = "Číslo pokusu", y = "Macro-MaxF1", colour = "Rodina", shape = "Rodina") +
     theme_thesis()
@@ -322,7 +325,7 @@ stage_history_plot <- function(summary, manifest) {
 
 stage_selection_text <- function(selection) {
   sprintf(paste0("Kandidáty stupně jsou %s (%s, pokus %d) a %s (%s, pokus %d). ",
-    "Podle D41 se oba přepočítají na celé vývojové části a do doladění postoupí rodina s vyšším cílem (S39j4)."),
+    "Podle D41 se oba přepočítají na celé vývojové části a do doladění postoupí ten s vyšším cílem."),
     FAMILY_LABELS[selection$winner$family], selection$winner$representation,
     selection$winner$trial, FAMILY_LABELS[selection$second$family],
     selection$second$representation, selection$second$trial)
@@ -330,9 +333,9 @@ stage_selection_text <- function(selection) {
 
 stage_ensemble_text <- function(phi, selection) {
   needed <- stage_ensemble_needed(phi, selection$second)
-  if (is.na(needed)) return("Pro druhou rodinu není φ definováno; o tasku ensemblu nelze rozhodnout a výsledek patří do diskuse.")
-  if (needed) return("φ vítěze a druhé rodiny je pod 0,5; má vzniknout task ensemblu.")
-  "φ vítěze a druhé rodiny není pod 0,5; task ensemblu nevzniká, výsledek patří do diskuse."
+  if (is.na(needed)) return("Pro druhého kandidáta není φ definováno; o tasku ensemblu nelze rozhodnout a výsledek patří do diskuse.")
+  if (needed) return("φ vítěze a druhého kandidáta je pod 0,5; má vzniknout task ensemblu.")
+  "φ vítěze a druhého kandidáta není pod 0,5; task ensemblu nevzniká, výsledek patří do diskuse."
 }
 
 stage_lsa_cap_text <- function(trials, config) {
@@ -373,4 +376,67 @@ stage_provenance_table <- function(manifest) {
     unlist(manifest$environment$packages)
   )
   provenance_table(as.list(items))
+}
+
+# Odstup měření od triviálního F1 má v předkole stupně 4 mezi 0,14 a 0,23 prázdné místo;
+# přísnější mez ukazuje citlivost počtů.
+STAGE_COLLAPSE_MARGIN <- 0.15
+STAGE_COLLAPSE_STRICT_MARGIN <- 0.05
+
+stage_trivial_f1 <- function(con, source) {
+  DBI::dbGetQuery(con, sprintf("
+    SELECT fold, diagnosis,
+      2.0 * count(*) FILTER (WHERE label) / (count(*) + count(*) FILTER (WHERE label)) AS trivial
+    FROM %s GROUP BY fold, diagnosis ORDER BY fold, diagnosis
+  ", source))
+}
+
+stage_fold_summary <- function(trials) {
+  stats::aggregate(trials["max_f1"], trials[c("trial", "fold", "representation")], mean)
+}
+
+stage_collapse_table <- function(trials, trivial) {
+  cells <- merge(trials, trivial, by = c("fold", "diagnosis"))
+  if (nrow(cells) != nrow(trials)) {
+    stop("Predikce nepokrývají všechna měření ladění stupně.", call. = FALSE)
+  }
+  # Nejnižší práh označí vše, max-F1 proto pod triviální model klesnout nemůže;
+  # menší hodnota znamená jiné predikce.
+  if (any(cells$max_f1 < cells$trivial - 1e-9)) {
+    stop("F1 pod triviálním modelem", call. = FALSE)
+  }
+  cells$collapsed <- cells$max_f1 <= cells$trivial + STAGE_COLLAPSE_MARGIN + 1e-9
+  cells$strict <- cells$max_f1 <= cells$trivial + STAGE_COLLAPSE_STRICT_MARGIN + 1e-9
+  folds <- stage_fold_summary(trials)
+  do.call(rbind, lapply(sort(unique(cells$representation)), function(name) {
+    group <- cells[cells$representation == name, ]
+    networks <- stats::aggregate(group["collapsed"], group[c("trial", "fold")], all)
+    values <- folds$max_f1[folds$representation == name]
+    data.frame(reprezentace = name, pokusy = length(unique(group$trial)),
+      sítě = paste(sum(networks$collapsed), "z", nrow(networks)),
+      měření = paste(sum(group$collapsed), "z", nrow(group)),
+      přísně = paste(sum(group$strict), "z", nrow(group)),
+      rozsah = paste(metric_text(range(values)), collapse = "–"))
+  }))
+}
+
+stage_dominance_text <- function(trials, selection) {
+  folds <- stage_fold_summary(trials)
+  winner <- selection$winner$representation
+  dominant <- vapply(split(folds, folds$fold), function(group) {
+    min(group$max_f1[group$representation == winner]) >
+      max(group$max_f1[group$representation != winner])
+  }, logical(1))
+  sprintf("V %d z %d foldů je i nejhorší pokus %s lepší než nejlepší pokus ostatních encoderů.",
+    sum(dominant), length(dominant), winner)
+}
+
+stage_fold_plot <- function(trials, trivial) {
+  ggplot2::ggplot(stage_fold_summary(trials), ggplot2::aes(x = trial, y = max_f1)) +
+    ggplot2::geom_hline(yintercept = mean(trivial$trivial), linetype = "dashed") +
+    ggplot2::geom_point() +
+    ggplot2::facet_grid(cols = ggplot2::vars(representation), scales = "free_x", space = "free_x") +
+    ggplot2::scale_y_continuous(labels = metric_text) +
+    ggplot2::labs(x = "Číslo pokusu", y = "Foldové macro-MaxF1") +
+    theme_thesis()
 }

@@ -314,6 +314,8 @@ testthat::test_that("Provenance vypíše předzpracování po reprezentacích", 
 })
 
 testthat::test_that("B3 meze respektují škálu, práh a aktivní složky", {
+  boundary_for <- function(rows) stage_boundary_params(config,
+    list(winner = rows[1, ], second = rows[-1, ], column = "family"))
   config <- jsonlite::fromJSON('{
     "representations":[{"name":"w","space":{"params":[]}}],
     "families":[{"family":"fasttext","space":{"params":[
@@ -327,7 +329,7 @@ testthat::test_that("B3 meze respektují škálu, práh a aktivní složky", {
   rows <- data.frame(family = c("fasttext", "multirescnn"), branch = c("w/fasttext", "w/multirescnn"),
     params = c('{"fasttext.lr":4.8,"fasttext.epoch":100,"fasttext.word_ngrams":2}',
       '{"multirescnn.dropout":0.02,"multirescnn.filter_maps":50}'))
-  boundary <- stage_boundary_params(config, rows)
+  boundary <- boundary_for(rows)
   testthat::expect_equal(boundary, data.frame(rodina = c("fastText", "fastText", "MultiResCNN"),
     složka = c("fasttext", "fasttext", "multirescnn"), parametr = c("lr", "epoch", "dropout"),
     hodnota = c("4,8", "100", "0,02"), rozsah = c("0,01–5 (log)", "5–100 (log)", "0–0,5"),
@@ -338,11 +340,11 @@ testthat::test_that("B3 meze respektují škálu, práh a aktivní složky", {
   }
   rows$params <- c('{"fasttext.lr":1.0,"fasttext.epoch":50,"fasttext.word_ngrams":1}',
     '{"multirescnn.dropout":0.03,"multirescnn.filter_maps":50}')
-  testthat::expect_equal(nrow(stage_boundary_params(config, rows)), 0L)
-  testthat::expect_match(stage_boundary_text(stage_boundary_params(config, rows)), "žádný")
+  testthat::expect_equal(nrow(boundary_for(rows)), 0L)
+  testthat::expect_match(stage_boundary_text(boundary_for(rows)), "žádný")
   for (value in c(0.025, 0.475)) {
     rows$params[2] <- sprintf('{"multirescnn.dropout":%s,"multirescnn.filter_maps":50}', value)
-    testthat::expect_equal(stage_boundary_params(config, rows)$mez, if (value == 0.025) "dolní" else "horní")
+    testthat::expect_equal(boundary_for(rows)$mez, if (value == 0.025) "dolní" else "horní")
   }
   config <- jsonlite::fromJSON('{
     "representations":[{"name":"word2vec","space":{"params":[
@@ -354,7 +356,7 @@ testthat::test_that("B3 meze respektují škálu, práh a aktivní složky", {
   }', simplifyVector = FALSE)
   rows <- data.frame(family = "logreg", branch = "word2vec/logreg",
     params = '{"word2vec.window":10,"logreg.C":1}')
-  testthat::expect_equal(stage_boundary_params(config, rows), data.frame(rodina = "Logistická regrese",
+  testthat::expect_equal(boundary_for(rows), data.frame(rodina = "Logistická regrese",
     složka = "word2vec", parametr = "window", hodnota = "10", rozsah = "2–10", mez = "horní"))
 })
 
@@ -367,11 +369,12 @@ testthat::test_that("B4 reprezentace řadí cíl a shody rozhodne číslo pokusu
   testthat::expect_equal(stage_representation_table(summary)$pokusy, c(3L, 1L))
 })
 
-testthat::test_that("B5 kandidáti postupují podle D41 do S39j4", {
+testthat::test_that("B5 kandidáti postupují podle D41 do doladění", {
   selection <- list(winner = data.frame(family = "fasttext", representation = "word-tokens", trial = 7, value = 0.8123),
     second = data.frame(family = "multirescnn", representation = "word-tokens", trial = 3))
   text <- stage_selection_text(selection)
-  for (value in c("fastText (word-tokens, pokus 7)", "MultiResCNN (word-tokens, pokus 3)", "D41", "S39j4")) {
+  for (value in c("fastText (word-tokens, pokus 7)", "MultiResCNN (word-tokens, pokus 3)", "D41",
+    "Podle D41 se oba přepočítají na celé vývojové části a do doladění postoupí ten s vyšším cílem.")) {
     testthat::expect_match(text, value, fixed = TRUE)
   }
   testthat::expect_false(grepl("každém foldu", text, fixed = TRUE))
@@ -400,7 +403,7 @@ testthat::test_that("Jedna rodina vybírá dva nejlepší encodery po větvích"
     branch = c("mmbert/transformer", "mmbert/transformer", "xlmr/transformer", "mdeberta/transformer"),
     value = c(0.90, 0.85, 0.70, 0.88), sd = 0,
     representation = c("mmbert", "mmbert", "xlmr", "mdeberta"),
-    default = c(TRUE, FALSE, TRUE, TRUE))
+    default = c(TRUE, FALSE, TRUE, TRUE), converged = TRUE, seconds = 60)
   for (indices in list(1:4, 4:1)) {
     selection <- stage_selection(summary[indices, ], list(best_trial = 0))
     testthat::expect_equal(selection$winner$trial, 0L)
@@ -413,6 +416,16 @@ testthat::test_that("Jedna rodina vybírá dva nejlepší encodery po větvích"
   }
   selection <- stage_selection(summary, list(best_trial = 0))
   testthat::expect_equal(selection$column, "branch")
+  testthat::expect_equal(stage_defaults_table(summary, selection)$rodina, c("mmbert", "xlmr", "mdeberta"))
+  phi <- data.frame(family = "transformer", trial = c(3, 2), phi = 0.6, defined = 10, cells = 10)
+  testthat::expect_equal(stage_phi_table(phi, selection)$rodina, c("mdeberta", "xlmr"))
+  testthat::expect_equal(stage_phi_table(phi, selection)$rozhoduje, c("ano", "ne"))
+  config <- list(families = list(list(family = "transformer", space = list(params = list(
+    list(name = "lr", kind = "float", log = TRUE, low = 1e-5, high = 1e-4))))))
+  selection$winner$params <- selection$second$params <- '{"transformer.lr":0.00001}'
+  boundary <- stage_boundary_params(config, selection)
+  testthat::expect_equal(boundary$rodina, c("mmbert", "mdeberta"))
+  testthat::expect_equal(boundary$mez, c("dolní", "dolní"))
   families <- stage_family_table(selection, summary)
   testthat::expect_equal(families$rodina, c("mmbert", "mdeberta", "xlmr"))
   testthat::expect_equal(families$pokusy, c(2L, 1L, 1L))
@@ -441,4 +454,46 @@ testthat::test_that("Výchozí pokusy mohou dokončit až po nevýchozím pokusu
   duplicate$default[duplicate$trial == 2] <- TRUE
   testthat::expect_error(check(duplicate), "není úplná nebo konzistentní")
   testthat::expect_error(check(rows[rows$trial != 2, ]), "není úplná nebo konzistentní")
+})
+
+testthat::test_that("Triviální F1 vychází z prevalence diagnózy ve foldu", {
+  con <- stage_test_con()
+  predictions <- data.frame(fold = rep(0:1, each = 8), diagnosis = rep(rep(c("x", "y"), each = 4), 2),
+    label = c(TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE,
+      TRUE, TRUE, TRUE, FALSE, TRUE, FALSE, FALSE, FALSE))
+  DBI::dbWriteTable(con, "predictions", predictions)
+  trivial <- stage_trivial_f1(con, "predictions")
+  testthat::expect_equal(trivial$diagnosis, c("x", "y", "x", "y"))
+  testthat::expect_equal(trivial$trivial, c(0.4, 2 / 3, 6 / 7, 0.4))
+})
+
+testthat::test_that("Kolaps zahrnuje mez, rozlišuje sítě a odmítá F1 pod triviálním", {
+  trivial <- data.frame(fold = c(0, 0, 1, 1), diagnosis = c("x", "y", "x", "y"),
+    trivial = c(0.25, 0.5, 0.5, 0.25))
+  trials <- data.frame(trial = 0, representation = "a", fold = trivial$fold,
+    diagnosis = trivial$diagnosis, max_f1 = c(0.40, 0.60, 0.60, 0.80))
+  trials <- rbind(trials, data.frame(trial = rep(1:2, each = 4), representation = "b",
+    fold = rep(trivial$fold, 2), diagnosis = rep(trivial$diagnosis, 2),
+    max_f1 = c(0.28, 0.52, 0.52, 0.28, rep(0.90, 4))))
+  testthat::expect_equal(stage_collapse_table(trials, trivial), data.frame(
+    reprezentace = c("a", "b"), pokusy = c(1L, 2L), sítě = c("1 z 2", "2 z 4"),
+    měření = c("3 z 4", "4 z 8"), přísně = c("0 z 4", "4 z 8"),
+    rozsah = c("0,500–0,700", "0,400–0,900")))
+  testthat::expect_error(stage_collapse_table(trials, trivial[trivial$fold != 1, ]),
+    "Predikce nepokrývají všechna měření ladění stupně.", fixed = TRUE)
+  trials$max_f1[1] <- 0.20
+  testthat::expect_error(stage_collapse_table(trials, trivial), "F1 pod triviálním modelem")
+})
+
+testthat::test_that("Dominance vyžaduje ostře vyšší skóre ve foldu", {
+  trials <- data.frame(trial = c(0, 0, 1, 1), fold = c(0, 1, 0, 1),
+    representation = c("a", "a", "b", "b"), max_f1 = c(0.8, 0.8, 0.7, 0.8))
+  selection <- list(winner = data.frame(representation = "a"))
+  testthat::expect_equal(stage_dominance_text(trials, selection),
+    "V 1 z 2 foldů je i nejhorší pokus a lepší než nejlepší pokus ostatních encoderů.")
+  trials <- data.frame(trial = rep(0:3, 3), fold = rep(0:2, each = 4),
+    representation = rep(c("a", "b", "a", "b"), 3),
+    max_f1 = c(0.8, 0.7, 0.9, 0.85, 0.8, 0.7, 0.9, 0.75, 0.8, 0.7, 0.9, 0.8))
+  testthat::expect_equal(stage_dominance_text(trials, selection),
+    "V 1 z 3 foldů je i nejhorší pokus a lepší než nejlepší pokus ostatních encoderů.")
 })

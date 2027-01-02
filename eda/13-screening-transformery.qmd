@@ -1,0 +1,87 @@
+---
+title: "Ladění stupně transformerů"
+abstract: |
+  Sešit vyhodnocuje společné ladění encoderu a hyperparametrů na vývojové části pacientů podle D40, D41 a D45. Nejlepší dva encodery jsou kandidáty pro doladění; korelace chyb rozhoduje o tasku ensemblu. Stabilita tréninku se popisuje proti triviálnímu modelu. Held-out test se nepoužívá.
+---
+
+```{r}
+#| include: false
+stage <- "transformers"
+```
+
+{{< include _partials/stage-setup.qmd >}}
+
+# Úvod
+
+Sešit vybírá dva kandidátní encodery předkola pro doladění podle D40, D41 a D45. Společně ladí encoder a hyperparametry (CASH) [@Thornton2013] na podvzorku vývojových pacientů. Held-out test do výběru nevstupuje.
+
+# Data a metody
+
+## Kandidáti
+
+Kandidáty jsou vícejazyčné předtrénované encodery mmBERT [@Marone2025], XLM-R [@Conneau2020] a mDeBERTa [@He2023]. Na úloze se doučuje celý encoder s lineární klasifikační hlavou; zmražení embeddingů je součástí prostoru ladění.
+
+## Protokol
+
+Zpráva se beze ztrát dělí na okna `r paste(unique(manifest$encoders$window), collapse = " nebo ")` tokenů. Logity oken se spojí maximem nebo průměrem podle laděného parametru. Epochu vybírá nejnižší chyba na oddělené části celých pacientů tréninku foldu. Stupeň má jedinou rodinu, kandidáty jsou proto encodery (D45) a slovo rodina v tabulkách a textu znamená encoder.
+
+```{r}
+#| label: tbl-transformer
+#| tbl-cap: "Technické podmínky doučování transformerů mimo prostor ladění."
+export_table(provenance_table(lapply(config$transformer, space_value_text)),
+  col.names = c("Položka", "Hodnota"), align = "ll")
+```
+
+{{< include _partials/stage-methods.qmd >}}
+
+# Výsledky
+
+{{< include _partials/stage-results.qmd >}}
+
+## Stabilita tréninku
+
+Mosbach a kol. [@Mosbach2021] označují za neúspěšný běh takový, jehož přesnost nepřevyšuje konstantní model majoritní třídy. Pro F1 zde používáme obdobu: triviální model, který označí všechny zprávy jako pozitivní. Při podílu pozitivních zpráv $p$ má přesnost $p$, úplnost 1 a
+
+$$
+F1_{\mathrm{triviální}} = \frac{2p}{1+p}.
+$$
+
+Triviální F1 se počítá zvlášť pro každý fold a diagnózu z validačních labelů. Měření (pokus × fold × diagnóza) označujeme za zkolabované, pokud jeho max-F1 převyšuje triviální F1 nejvýš o `r space_value_text(STAGE_COLLAPSE_MARGIN)`. Celá síť (pokus × fold) je zkolabovaná, pokud to platí pro všech pět diagnóz. Hranice byla zvolena po pohledu na data, slouží jen k popisu a výběr kandidátů neovlivňuje. Tabulka uvádí také počet měření při přísnější hranici `r space_value_text(STAGE_COLLAPSE_STRICT_MARGIN)`.
+
+Sloupec Konvergence v tabulce výchozích pokusů znamená jen konečnou chybu na zastavovací části, a kolaps proto neukáže.
+
+```{r}
+#| label: tbl-collapse
+#| tbl-cap: "Kolaps tréninku po encoderech: počet pokusů, zkolabované sítě a měření, měření při přísnější hranici a rozsah foldových macro-MaxF1."
+trivial <- stage_trivial_f1(con, prediction_source)
+export_table(stage_collapse_table(trials, trivial),
+  col.names = c("Reprezentace", "Pokusy", "Sítě",
+    paste0("Měření (", space_value_text(STAGE_COLLAPSE_MARGIN), ")"),
+    paste0("Měření (", space_value_text(STAGE_COLLAPSE_STRICT_MARGIN), ")"), "Rozsah"), align = "lrllll")
+```
+
+```{r}
+#| label: fig-folds
+#| fig-cap: "Foldová macro-MaxF1 všech pokusů podle encoderu; každý bod je jeden pokus v jednom foldu. Čárkovaná čára je průměr triviálních F1 přes foldy a diagnózy."
+#| fig-width: 6.5
+#| fig-height: 3.5
+export_figure(stage_fold_plot(trials, trivial), height_cm = 9)
+```
+
+`r stage_dominance_text(trials, selection)`
+
+# Shrnutí a rozhodnutí
+
+`r stage_selection_text(selection)`
+
+`r stage_ensemble_text(phi, selection)`
+
+# Omezení a ohrožení validity
+
+{{< include _partials/stage-limits.qmd >}}
+
+Skóre větve s kolapsy není odhad schopnosti encoderu. Trénink neomezoval normu gradientu a příčina kolapsu není doložená; její ověření musí předcházet doladění vítěze. Kolaps XLM-R ukázal už pilot, tehdy se zmraženými embeddingy a rychlostí učení 3e-5 (D44). Nejlepší pokus slabší větve je nejlepší z mála pokusů.
+
+Trénink využívá GPU v bfloat16 a není bitově deterministický. Epochu vybírá `r dua_decimal(100 / config$transformer$stopping_parts)` % pacientů tréninku foldu. Delší okno 8192 tokenů u mmBERT pilot nepodpořil: na jednom foldu dosáhlo 0,862 proti 0,891 u okna 512 (D44), a jako další větev proto zahrnuto není.
+
+{{< include _partials/appendix.qmd >}}

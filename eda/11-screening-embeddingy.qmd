@@ -1,7 +1,7 @@
 ---
 title: "Ladění stupně předtrénovaných embeddingů"
 abstract: |
-  Sešit vyhodnocuje společné ladění reprezentace, rodiny a hyperparametrů na vývojové části pacientů podle D40 a D41. Nejlepší a druhá rodina jsou kandidáty pro S39j4; korelace chyb rozhoduje o tasku ensemblu. Held-out test se nepoužívá.
+  Sešit vyhodnocuje společné ladění reprezentace, rodiny a hyperparametrů na vývojové části pacientů podle D40 a D41. Nejlepší a druhá rodina jsou kandidáty pro doladění; korelace chyb rozhoduje o tasku ensemblu. Held-out test se nepoužívá.
 ---
 
 ```{r}
@@ -13,7 +13,7 @@ stage <- "embeddings"
 
 # Úvod
 
-Sešit vybírá dvě kandidátní rodiny předkola pro S39j4 podle D40 a D41. Společně ladí reprezentaci, rodinu a hyperparametry (CASH) [@Thornton2013] na podvzorku vývojových pacientů. Held-out test do výběru nevstupuje.
+Sešit vybírá dvě kandidátní rodiny předkola pro doladění podle D40 a D41. Společně ladí reprezentaci, rodinu a hyperparametry (CASH) [@Thornton2013] na podvzorku vývojových pacientů. Held-out test do výběru nevstupuje.
 
 # Data a metody
 
