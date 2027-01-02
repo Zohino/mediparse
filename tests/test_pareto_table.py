@@ -758,6 +758,7 @@ def write_pareto_inputs(root: Path) -> ParetoTablePaths:
     return ParetoTablePaths(
         experiment=experiment,
         results=root,
+        refinements={"smoketest": root / "refinement/classical_manifest.json"},
         rows={"smoketest": "classical"},
         cpu_rows=frozenset(),
         folds=(0, 1),

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Annotated, Final, Self, assert_never
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, model_validator
 
 from mediparse.domain.inputs import InvalidInputError
-from mediparse.domain.model_input import ModelInput
+from mediparse.domain.model_input import TextForm
 from mediparse.domain.representation import (
     ClassifierFamily,
     Device,
@@ -30,7 +30,6 @@ if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
     from mediparse.domain.diagnosis import Diagnosis
-    from mediparse.domain.language import Language
     from mediparse.domain.model_input import TextPreprocessing
     from mediparse.domain.split import SplitConfig
     from mediparse.domain.tuning import MaxF1
@@ -262,21 +261,29 @@ class StageTuningConfig(BaseModel):
         network = self.branch_network(branch)
         return devices + ((network.device,) if network is not None else ())
 
-    def for_language(self, language: Language) -> Self:
-        """Přizpůsobí předzpracování reprezentací jazyku hlavního řádku.
+    def for_text_form(self, text_form: TextForm) -> Self:
+        """Přizpůsobí předzpracování reprezentací podobě textu.
 
         Returns:
-            Znovu validovaný config s úrovněmi daného jazyka.
+            Znovu validovaný config s úrovněmi dané podoby.
+
+        Raises:
+            InvalidInputError: Slovníková podoba nemá žádný přepis.
         """
+        if text_form is TextForm.DICTIONARY and not any(
+            rep.text_preprocessing.normalizes for rep in self.representations
+        ):
+            msg = "Slovníková podoba vyžaduje normalizaci alespoň jedné reprezentace. Zvolte podobu original."
+            raise InvalidInputError(msg)
         return type(self).model_validate(
             self.model_dump()
             | {
                 "representations": tuple(
                     rep.model_dump()
                     | {
-                        "text_preprocessing": ModelInput.main(
-                            language, rep.text_preprocessing
-                        ).text_preprocessing,
+                        "text_preprocessing": text_form.preprocessing(
+                            rep.text_preprocessing
+                        ),
                     }
                     for rep in self.representations
                 ),

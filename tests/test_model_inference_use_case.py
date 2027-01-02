@@ -13,6 +13,7 @@ from unittest.mock import Mock
 import pytest
 
 from mediparse.application.cost_measurement import CostMeasurement
+from mediparse.application.lemmatized_model import LemmatizedModel
 from mediparse.application.model_inference import InferenceResult, ModelInference
 from mediparse.domain.costs import GpuMeasurement, LatencyPlan
 from mediparse.domain.diagnosis import Diagnosis
@@ -142,6 +143,7 @@ def _use_case(  # ruff: ignore[too-many-arguments]
         ),
         thresholds=dict.fromkeys(Diagnosis, 0.3),
         verification=verification,
+        sampled_batch=False,
     )
     return use_case, classifier, sink
 
@@ -558,3 +560,48 @@ def test_borderline_label_is_refused_for_double_precision() -> None:
     with pytest.raises(ModelMismatchError):
         use_case.run()
     assert sink.written == []
+
+
+def test_lemmatization_is_inside_measured_calls() -> None:
+    """Pět zpráv stojí 5 x (2 + 1) sekund včetně živé lemmatizace."""
+    elapsed = [0.0]
+
+    def lemmatize(text: str) -> str:
+        elapsed[0] += 2.0
+        return f"lemma:{text}"
+
+    use_case, classifier, _ = _use_case(
+        notes=TWENTY_NOTES,
+        items=tuple(prediction(note.note_id, score=1.5) for note in TWENTY_NOTES),
+        answer=(ANSWER[0],) * 20,
+        plan=LatencyPlan(warmup=0, samples=5, seed=0),
+    )
+    classify = classifier.classify
+
+    def timed_classify(
+        texts: Sequence[str],
+    ) -> tuple[Mapping[Diagnosis, Classification], ...]:
+        elapsed[0] += len(texts)
+        return classify(texts)
+
+    classifier.classify = Mock(side_effect=timed_classify)
+    step = replace(
+        use_case,
+        model=LemmatizedModel(
+            use_case.model, Mock(load=Mock(return_value=Mock(lemmatize=lemmatize)))
+        ),
+        sampled_batch=True,
+        measurement=replace(use_case.measurement, clock=Mock(now=lambda: elapsed[0])),
+    )
+    result = step.run()
+    assert result.batch.notes == 5
+    assert result.batch.seconds == pytest.approx(15.0, rel=0, abs=0)
+    assert result.latency.p50_seconds == pytest.approx(3.0, rel=0, abs=0)
+    assert result.cold_start.first_call_seconds == pytest.approx(3.0, rel=0, abs=0)
+    assert result.parameters == 42
+    assert all(text.startswith("lemma:") for call in classifier.calls for text in call)
+    batch = classifier.calls[2]
+    assert set(batch) == {call[0] for call in classifier.calls[3:]}
+    classifier.calls.clear()
+    step.run()
+    assert classifier.calls[2] == batch

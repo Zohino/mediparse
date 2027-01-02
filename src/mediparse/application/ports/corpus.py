@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from mediparse.domain.diagnosis import Diagnosis
     from mediparse.domain.icd import RawCode
     from mediparse.domain.input_note import InputNote
+    from mediparse.domain.language import Language
     from mediparse.domain.model_mentions import NoteMentions
 
 
@@ -89,3 +90,17 @@ class NoteMentionsSource(Protocol):
 
     def read(self) -> Iterator[NoteMentions]:
         """Vrátí nálezy každé zprávy."""
+
+
+class LemmatizerSource(Protocol):
+    """Zdroj modelu lemmatizátoru pro načtení do paměti."""
+
+    def load(self) -> Lemmatizer:
+        """Načte model lemmatizátoru do paměti."""
+
+
+class Lemmatizers(Protocol):
+    """Import knihovny a ověření dostupnosti modelu."""
+
+    def prepare(self, language: Language) -> LemmatizerSource:
+        """Připraví zdroj lemmatizátoru požadovaného jazyka."""

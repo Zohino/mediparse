@@ -14,6 +14,7 @@ from mediparse.domain.model_input import TextPreprocessing
 from mediparse.entrypoints import model_inference, model_training
 from mediparse.entrypoints.exit_code import ExitCode
 from mediparse.infrastructure.note_table import ParquetNoteTable
+from mediparse.infrastructure.spacy_lemmatizer import SpacyLemmatizer
 from mediparse.infrastructure.windows_energy import WindowsPackageEnergy
 from tests.model_support import (
     SEPARABLE_VOCABULARY,
@@ -94,15 +95,11 @@ def train_model(  # ruff: ignore[too-many-arguments]
         ablation=ablation,
     )
     corpus = ParquetNoteTable(paths.corpus.cohort).read()
-    ParquetNoteTable(paths.corpus.lemmas).write(
-        replace(
-            note,
-            text="positivelemma"
-            if note.has_label(Diagnosis.DIABETES)
-            else "negativelemma",
+    if lemmatized:
+        lemmatizer = SpacyLemmatizer.load()
+        ParquetNoteTable(paths.corpus.lemmas).write(
+            replace(note, text=lemmatizer.lemmatize(note.text)) for note in corpus
         )
-        for note in corpus
-    )
     candidates = root / "candidates.json"
     shutil.copy(REPOSITORY_DIAGNOSIS_CANDIDATES, candidates)
     paths = replace(paths, corpus=replace(paths.corpus, candidates=candidates))

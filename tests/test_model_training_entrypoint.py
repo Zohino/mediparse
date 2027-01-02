@@ -29,7 +29,7 @@ from mediparse.domain.environment import GpuDevice
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation
-from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.model_input import TextForm, TextPreprocessing
 from mediparse.domain.run_manifest import RunManifest
 from mediparse.domain.split import held_out_patients
 from mediparse.entrypoints import model_inference, model_training
@@ -1268,3 +1268,56 @@ def test_lemmatized_training_accepts_same_refinement_data(
     assert refinement["lemmas_sha256"] == (digest if language is Language.CS else None)
     assert _run(paths) is ExitCode.OK
     assert _manifest(paths).lemmas_sha256 == digest
+
+
+def _dictionary_refinement(paths: TrainingPaths) -> dict[str, object]:
+    normalization = load_text_normalization(paths.corpus.candidates, variants=True)
+    return {
+        "text_preprocessing": dict.fromkeys(("word", "char"), "dictionary"),
+        "text_normalization": dict.fromkeys(
+            ("word", "char"), normalization.model_dump(mode="json")
+        ),
+    }
+
+
+def _lemma_refinement(paths: TrainingPaths) -> dict[str, object]:
+    return {
+        "lemmas_sha256": hashlib.sha256(paths.corpus.lemmas.read_bytes()).hexdigest()
+    }
+
+
+@pytest.mark.parametrize(
+    ("language", "changes", "field"),
+    [
+        (Language.EN, _dictionary_refinement, "text_preprocessing"),
+        (Language.CS, _lemma_refinement, "lemmas_sha256"),
+    ],
+)
+def test_training_refuses_refinement_of_other_text_form(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    language: Language,
+    changes: Callable[[TrainingPaths], dict[str, object]],
+    field: str,
+) -> None:
+    """Doladění jiné podoby se odmítne s označením rozdílného pole."""
+    paths = training_inputs(
+        tmp_path, language=language, text_form=TextForm.ORIGINAL, refinement_data="same"
+    )
+    body = json.loads(paths.refinement.read_bytes())
+    paths.refinement.write_text(json.dumps(body | changes(paths)), encoding="utf-8")
+    assert _run(paths) is ExitCode.REFUSED
+    assert field in caplog.text
+
+
+def test_original_czech_training_uses_no_lemmas(tmp_path: Path) -> None:
+    """Původní čeština používá odpovídající doladění a nenese otisk lemmat."""
+    paths = training_inputs(
+        tmp_path,
+        language=Language.CS,
+        text_form=TextForm.ORIGINAL,
+        refinement_data="same",
+    )
+    assert _run(paths) is ExitCode.OK
+    assert _manifest(paths).input.lemmatized is False
+    assert _manifest(paths).lemmas_sha256 is None

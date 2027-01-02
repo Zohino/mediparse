@@ -403,13 +403,46 @@ class StageRefinementManifest(BaseModel):
         return self
 
 
-def ensure_refinement_lineage(
+def best_refinement(manifests: Mapping[RowId, StageRefinementManifest]) -> RowId:
+    """Vybere nejlepší skóre doladění za stejných podmínek, při remíze první řádek.
+
+    Returns:
+        Identita vítězného řádku v pořadí matice.
+
+    Raises:
+        InvalidInputError: Podmínky doladění některého řádku se liší.
+    """
+    first = next(iter(manifests.values()))
+    # Otisk refinement.json se neporovnává: soubor sdílejí všechny stupně a změna
+    # mezí jiného stupně by odmítla platná doladění. Meze téhož stupně se mezi
+    # podobami měnit nesmí; manifest takovou změnu nepozná.
+    fields = (
+        "language",
+        "dataset_sha256",
+        "split_sha256",
+        "stage_config_sha256",
+        "stage_results_sha256",
+        "seed",
+        "folds",
+        "tuning_trials",
+        "random_startup_trials",
+    )
+    expected = {field: getattr(first, field) for field in fields}
+    for row_id, manifest in manifests.items():
+        ensure_lineage(
+            manifest, expected, subject=f"Doladění řádku {row_id} nemá stejné podmínky"
+        )
+    return max(manifests, key=lambda row_id: manifests[row_id].best_macro_f1)
+
+
+def ensure_refinement_lineage(  # ruff: ignore[too-many-arguments]
     manifest: StageRefinementManifest,
     *,
     language: Language,
     stage_config_sha256: str,
     tuning_trials: int,
     data: Mapping[str, str | None] | None,
+    text_preprocessing: Mapping[str, TextPreprocessing],
 ) -> None:
     """Ověří původ parametrů před tréninkem evaluačního foldu.
 
@@ -421,6 +454,7 @@ def ensure_refinement_lineage(
         "stage_config_sha256": stage_config_sha256,
         "tuning_trials": tuning_trials,
         "diagnostic_strip": None,
+        "text_preprocessing": text_preprocessing,
     }
     if data is not None:
         expected.update(data)

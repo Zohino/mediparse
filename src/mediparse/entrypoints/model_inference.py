@@ -24,6 +24,10 @@ from mediparse.infrastructure.file_digest import (
     LoadedFile,
 )
 from mediparse.infrastructure.json_file import JsonModelFile
+from mediparse.infrastructure.lemmatizers import (
+    LEMMATIZER_PACKAGES,
+    InstalledLemmatizers,
+)
 from mediparse.infrastructure.measurement_protocol_file import load_measurement_protocol
 from mediparse.infrastructure.measurement_threads import ProcessThreads
 from mediparse.infrastructure.nvml_gpu import MonitoredHardware
@@ -134,7 +138,8 @@ def run(  # ruff: ignore[too-many-arguments]
         protocol=LoadedFile(paths.protocol, load_measurement_protocol),
         manifest=JsonModelFile(paths.manifest),
         inference_file=FileArtifact(paths.inference),
-        environment=TrainedModelEnvironment(revision),
+        environment=TrainedModelEnvironment(revision, LEMMATIZER_PACKAGES),
+        lemmatizers=InstalledLemmatizers(Path.cwd()),
         predictions_file=FileArtifact(paths.predictions),
         tables=FileInputTables(paths.cohort, paths.lemmas, paths.lexicon),
         predictions=ParquetPredictionTable(paths.predictions),

@@ -93,9 +93,11 @@ class ModelTrainingRun[C: ScoringModel]:
         matrix = self.matrix.read()
         refinement = self.refinement.read()
         stage = self.stage.read()
-        config = stage.value.with_network_device(settings.value.network_device)
-        branch = config.fixed_branch(refinement.value.best_params)
         row = matrix.value.row(self.row_id)
+        config = stage.value.for_text_form(row.text_form).with_network_device(
+            settings.value.network_device
+        )
+        branch = config.fixed_branch(refinement.value.best_params)
         training = TrainingConfig.for_row(
             row,
             fold=self.fold,
@@ -125,6 +127,7 @@ class ModelTrainingRun[C: ScoringModel]:
             language=row.language,
             stage_config_sha256=stage.sha256,
             tuning_trials=matrix.value.tuning_trials,
+            text_preprocessing=config.text_preprocessing,
             data=data,
         )
         step = ModelTraining(

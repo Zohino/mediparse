@@ -11,6 +11,7 @@ from typing import cast
 import pytest
 
 from mediparse.entrypoints.workflow_code import normalization_rows
+from mediparse.infrastructure.morphodita_model import CZECH_TAGGER
 from mediparse.synthetic.infrastructure.synthetic_tables import SYNTHETIC_MIMIC_TABLES
 from tests.support import MATRIX_ROWS, REPOSITORY
 from tests.workflow_support import dry_run, planned_jobs
@@ -99,6 +100,10 @@ def test_mimic_training_resources(tmp_path: Path) -> None:
     assert {job["row"] for job in cpu} == {"en-networks"}
     assert {job["fold"] for job in cpu} == set(range(5))
     assert all(job["threads"] == 40 for job in cpu)
+    assert all(
+        str(CZECH_TAGGER.path) not in cast("list[str]", job["input"])
+        for job in [*inferences, *cpu]
+    )
     assert len(inferences) == 30
     assert all(job["threads"] == 40 for job in inferences)
     evaluations = [job for job in jobs if job["rule"] == "evaluate_model"]
@@ -514,10 +519,15 @@ def test_czech_row_reads_czech_corpus(tmp_path: Path, mode: str) -> None:
     matrix = tmp_path / "config/matrix.json"
     body = json.loads(matrix.read_bytes())
     for stage in ("classical", "networks"):
-        body["rows"].append({"id": f"cs-{stage}", "language": "cs", "stage": stage})
+        body["rows"].append({
+            "id": f"cs-{stage}",
+            "language": "cs",
+            "stage": stage,
+            "text_form": "lemmas",
+        })
         manifest = json.loads((refinements / f"{stage}_manifest.json").read_bytes())
         manifest["language"] = "cs"
-        output = refinements / f"cs/{stage}_manifest.json"
+        output = refinements / f"cs-lemmas/{stage}_manifest.json"
         output.parent.mkdir(exist_ok=True)
         output.write_text(json.dumps(manifest), encoding="utf-8")
     matrix.write_text(json.dumps(body), encoding="utf-8")
@@ -545,9 +555,9 @@ def test_czech_row_reads_czech_corpus(tmp_path: Path, mode: str) -> None:
         "train_model": corpus_inputs
         | {
             f"{resources}/splits.parquet",
-            "results/refinement/cs/classical_manifest.json",
+            "results/refinement/cs-lemmas/classical_manifest.json",
         },
-        "infer_model": corpus_inputs,
+        "infer_model": corpus_inputs | {str(CZECH_TAGGER.path)},
         "evaluate_model": {f"{resources}/cohort-cs.parquet"},
     }
     for rule, required in required_by_rule.items():

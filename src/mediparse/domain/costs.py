@@ -121,7 +121,9 @@ class InferenceCosts(BaseModel):
     size: ModelSize
     cold_start: ColdStart
     latency: Latency
-    batch: BatchThroughput
+    batch: BatchThroughput = Field(
+        description="Dávka celého foldu; u lemmatizovaného řádku vzorek zpráv pro latenci."
+    )
     hardware: Hardware
     gpu: GpuMeasurement
 

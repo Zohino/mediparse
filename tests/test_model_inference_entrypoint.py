@@ -6,6 +6,8 @@ import hashlib
 import json
 import logging
 import shutil
+import subprocess
+import sys
 from contextlib import contextmanager
 from dataclasses import replace
 from threading import Event
@@ -30,6 +32,7 @@ from mediparse.infrastructure.machine_hardware import machine_hardware
 from mediparse.infrastructure.note_table import ParquetNoteTable
 from mediparse.infrastructure.prediction_table import ParquetPredictionTable
 from mediparse.infrastructure.section_lexicon_config import load_section_lexicon
+from mediparse.infrastructure.spacy_lemmatizer import SpacyLemmatizer
 from tests.inference_support import Trained, infer_model, train_model
 from tests.model_support import ACRONYM_VOCABULARY
 from tests.support import (
@@ -348,11 +351,36 @@ def test_inference_main_forwards_cuda_environment(
 
 
 def test_lemmatized_inference_matches_training(tmp_path: Path) -> None:
-    """Inference reprodukuje lemmatizovaný trénink a odmítne záměnu za povrchový text."""
+    """Živá lemmatizace reprodukuje predikce tréninku na skutečných lemmatech."""
     trained = train_model(tmp_path / "training", lemmatized=True)
     assert infer_model(trained, tmp_path / "inference") is ExitCode.OK
+
+
+def test_lemmatized_inference_refuses_replaced_lemma_file(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Povrchový text místo lemmat se odmítne podle otisku vstupu."""
+    trained = train_model(tmp_path / "training", lemmatized=True)
     shutil.copyfile(trained.notes, trained.lemmas)
     assert infer_model(trained, tmp_path / "inference") is ExitCode.REFUSED
+    assert "lemmas_sha256" in caplog.text
+
+
+def test_lemmatized_inference_refuses_artificial_lemmas(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Umělá lemmata s platným otiskem odhalí až nesoulad živých predikcí."""
+    with monkeypatch.context() as patch:
+        patch.setattr(
+            SpacyLemmatizer,
+            "lemmatize",
+            lambda _self, text: (
+                "positivelemma" if "diabetes" in text else "negativelemma"
+            ),
+        )
+        trained = train_model(tmp_path / "training", lemmatized=True)
+    assert infer_model(trained, tmp_path / "inference") is ExitCode.REFUSED
+    assert "Nesoulad" in caplog.text
 
 
 type TamperedInput = tuple[Path, Path, str | None]
@@ -474,10 +502,13 @@ def test_inference_writes_manifest_bound_to_training(
         if item.is_file()
     )
     assert manifest.model_files_sha256 == hashlib.sha256(listing.encode()).hexdigest()
-    assert (
-        manifest.environment.packages.keys()
-        == json.loads(trained.manifest.read_bytes())["environment"]["packages"].keys()
+    training_packages = set(
+        json.loads(trained.manifest.read_bytes())["environment"]["packages"]
     )
+    expected_packages = training_packages | (
+        {"ufal.morphodita", "spacy", "en-core-web-sm"} if lemmatized else set()
+    )
+    assert manifest.environment.packages.keys() == expected_packages
     assert manifest.lemmas_sha256 == (
         hashlib.sha256(trained.lemmas.read_bytes()).hexdigest() if lemmatized else None
     )
@@ -579,3 +610,38 @@ def test_cuda_device_is_passed_to_model(
         (tmp_path / "inference.costs.json").read_text(encoding="utf-8")
     )
     assert costs.device == "cuda"
+
+
+def test_inference_does_not_import_spacy() -> None:
+    """Čerstvý import entrypointu nepotřebuje knihovnu spaCy."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import sys; import mediparse.entrypoints.model_inference; print('spacy' in sys.modules)",
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    assert result.stdout.strip() == "False"
+
+
+@pytest.mark.parametrize("lemmatized", [False, True])
+def test_text_form_selects_measured_batch(tmp_path: Path, *, lemmatized: bool) -> None:
+    """Lemmata měří dvě zprávy, původní text celý odložený fold."""
+    trained = train_model(tmp_path / "training", lemmatized=lemmatized)
+    held_out = len({
+        item.note_id for item in ParquetPredictionTable(trained.predictions).read()
+    })
+    assert held_out > 2
+    body = json.loads(REPOSITORY_MEASUREMENT_PROTOCOL.read_bytes())
+    body["latency"]["samples"] = 2
+    protocol = tmp_path / "protocol.json"
+    protocol.write_text(json.dumps(body), encoding="utf-8")
+    assert infer_model(trained, tmp_path, protocol=protocol) is ExitCode.OK
+    costs = InferenceCosts.model_validate_json(
+        (tmp_path / "inference.costs.json").read_bytes()
+    )
+    assert costs.batch.notes == (2 if lemmatized else held_out)

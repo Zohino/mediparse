@@ -17,6 +17,7 @@ from unittest.mock import Mock
 import pytest
 
 from mediparse.domain.language import Language
+from mediparse.domain.model_input import TextForm
 from mediparse.entrypoints import (
     assertion_evaluation,
     calibration_table,
@@ -329,6 +330,7 @@ def _steps(root: Path, environ: Mapping[str, str]) -> dict[str, partial[ExitCode
             stage_refinement.run,
             paths=stage_refinement.StageRefinementPaths(
                 language=Language.EN,
+                text_form=TextForm.DICTIONARY,
                 corpus=repository_corpus(notes, split),
                 config=root / "missing.json",
                 stage_results=root / "missing-results",

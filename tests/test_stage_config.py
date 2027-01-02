@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
 from pydantic import ValidationError
 
 from mediparse.domain import stage_tuning as stage_domain
-from mediparse.domain.model_input import TextPreprocessing
+from mediparse.domain.inputs import InvalidInputError
+from mediparse.domain.model_input import TextForm, TextPreprocessing
 from mediparse.domain.representation import (
     EncoderSpec,
     TfidfRepresentation,
@@ -22,6 +24,7 @@ from mediparse.domain.stage_tuning import (
     StageTuningConfig,
     best_trial,
 )
+from mediparse.infrastructure.stage_config import load_stage_config
 from tests.hf_encoder_support import SPEC
 from tests.stage_support import (
     network_stage_config,
@@ -547,3 +550,11 @@ def test_transformer_block_without_family() -> None:
                 "transformer"
             ]
         )
+
+
+def test_transformer_rejects_dictionary_text_form() -> None:
+    """Stupeň bez normalizace nesmí předstírat slovníkovou podobu."""
+    config = load_stage_config(Path("config/stage_transformers.json"))
+    with pytest.raises(InvalidInputError, match="Slovníková podoba"):
+        config.for_text_form(TextForm.DICTIONARY)
+    assert config.for_text_form(TextForm.ORIGINAL) == config

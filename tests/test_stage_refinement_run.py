@@ -14,6 +14,7 @@ from mediparse.application.stage_tuning_run import StageTuningRun
 from mediparse.domain.digest import Loaded
 from mediparse.domain.inputs import InvalidInputError
 from mediparse.domain.language import Language
+from mediparse.domain.model_input import TextForm
 from mediparse.domain.run_manifest import DiagnosticStrip
 from mediparse.domain.stage_refinement import Bounds, RefinementConfig, RefinementInputs
 from mediparse.domain.stage_tuning import StageTuningConfig
@@ -108,6 +109,7 @@ def test_refinement_preserves_port_values_and_logs_summary(
     manifests: list[StageRefinementManifest] = []
     StageRefinementRun(
         language=Language.EN,
+        text_form=TextForm.DICTIONARY,
         inputs=Mock(read=Mock(return_value=inputs)),
         services=services,
         manifest=Mock(write=manifests.append),
@@ -140,6 +142,7 @@ def test_invalid_widened_config_reports_refinement_source() -> None:
     with pytest.raises(InvalidInputError) as error:
         StageRefinementRun(
             language=Language.EN,
+            text_form=TextForm.DICTIONARY,
             inputs=Mock(read=Mock(return_value=inputs)),
             services=services,
             manifest=manifest,
@@ -153,29 +156,6 @@ def test_invalid_widened_config_reports_refinement_source() -> None:
     manifest.write.assert_not_called()
 
 
-def test_czech_refinement_scores_without_dictionary() -> None:
-    """Předkolo drží anglické normalizace, scorer dostane české bez slovníku."""
-    inputs = screening_inputs()
-    services, workspace = run_services()
-    corpus = cast("Mock", services.corpora.load).return_value
-    table = corpus.table
-    table.read_patients.side_effect = lambda subjects: tuple(
-        replace(note, language=Language.CS)
-        for note in notes()
-        if note.subject_id in subjects
-    )
-    StageRefinementRun(
-        language=Language.CS,
-        inputs=Mock(read=Mock(return_value=inputs)),
-        services=services,
-        manifest=Mock(),
-    ).run()
-    assert workspace.scorer.call_args.args[2] == {"test": None, "r1": None}
-    cast("Mock", services.corpora.load).assert_called_once_with(
-        language=Language.CS, lemmatized=True, strip_diagnostic_sections=False
-    )
-
-
 def test_czech_refinement_refuses_english_notes() -> None:
     """České doladění odmítne anglickou tabulku bez zápisu manifestu."""
     inputs = screening_inputs()
@@ -184,8 +164,76 @@ def test_czech_refinement_refuses_english_notes() -> None:
     with pytest.raises(InvalidInputError, match="požadovaný jazyk korpusu je cs"):
         StageRefinementRun(
             language=Language.CS,
+            text_form=TextForm.LEMMAS,
             inputs=Mock(read=Mock(return_value=inputs)),
             services=services,
             manifest=manifest,
         ).run()
     manifest.write.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("language", "text_form"),
+    [
+        (Language.EN, TextForm.ORIGINAL),
+        (Language.CS, TextForm.ORIGINAL),
+        (Language.CS, TextForm.LEMMAS),
+        (Language.CS, TextForm.DICTIONARY),
+    ],
+)
+def test_text_form_selects_corpus_and_normalization(
+    language: Language, text_form: TextForm
+) -> None:
+    """Podoba vybírá korpus a přepisy; neplatná se odmítne před čtením."""
+    inputs = Mock(read=Mock(return_value=screening_inputs()))
+    services, workspace = run_services()
+    cast("Mock", services.corpora.load).return_value.table.read_patients.side_effect = (
+        lambda subjects: tuple(
+            replace(note, language=language)
+            for note in notes()
+            if note.subject_id in subjects
+        )
+    )
+    manifest = Mock()
+    step = StageRefinementRun(
+        language=language,
+        text_form=text_form,
+        inputs=inputs,
+        services=services,
+        manifest=manifest,
+    )
+    if text_form is TextForm.DICTIONARY:
+        with pytest.raises(InvalidInputError, match="lemmas, original"):
+            step.run()
+        inputs.read.assert_not_called()
+        manifest.write.assert_not_called()
+        return
+    step.run()
+    cast("Mock", services.corpora.load).assert_called_once_with(
+        language=language,
+        lemmatized=text_form is TextForm.LEMMAS,
+        strip_diagnostic_sections=False,
+    )
+    assert workspace.scorer.call_args.args[2] == {"test": None, "r1": None}
+
+
+def test_dictionary_without_normalization_is_refused_before_corpus() -> None:
+    """Nevhodná podoba poradí original před čtením korpusu a neobviní meze."""
+    inputs = screening_inputs()
+    inputs = replace(
+        inputs,
+        stage=replace(
+            inputs.stage, value=inputs.stage.value.for_text_form(TextForm.ORIGINAL)
+        ),
+    )
+    services, _ = run_services()
+    with pytest.raises(InvalidInputError, match="original") as error:
+        StageRefinementRun(
+            language=Language.EN,
+            text_form=TextForm.DICTIONARY,
+            inputs=Mock(read=Mock(return_value=inputs)),
+            services=services,
+            manifest=Mock(),
+        ).run()
+    assert "Config doladění" not in str(error.value)
+    cast("Mock", services.corpora.load).assert_not_called()
