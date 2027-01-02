@@ -378,6 +378,7 @@ stage_provenance_table <- function(manifest) {
   )
   provenance_table(as.list(items))
 }
+
 STAGE_COLLAPSE_MARGIN <- 0.15
 STAGE_COLLAPSE_STRICT_MARGIN <- 0.05
 

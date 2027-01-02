@@ -314,6 +314,8 @@ testthat::test_that("Provenance vypíše předzpracování po reprezentacích", 
 })
 
 testthat::test_that("B3 meze respektují škálu, práh a aktivní složky", {
+  boundary_for <- function(rows) stage_boundary_params(config,
+    list(winner = rows[1, ], second = rows[-1, ], column = "family"))
   config <- jsonlite::fromJSON('{
     "representations":[{"name":"w","space":{"params":[]}}],
     "families":[{"family":"fasttext","space":{"params":[
@@ -327,7 +329,7 @@ testthat::test_that("B3 meze respektují škálu, práh a aktivní složky", {
   rows <- data.frame(family = c("fasttext", "multirescnn"), branch = c("w/fasttext", "w/multirescnn"),
     params = c('{"fasttext.lr":4.8,"fasttext.epoch":100,"fasttext.word_ngrams":2}',
       '{"multirescnn.dropout":0.02,"multirescnn.filter_maps":50}'))
-  boundary <- stage_boundary_params(config, list(winner = rows, second = rows[FALSE, ], column = "family"))
+  boundary <- boundary_for(rows)
   testthat::expect_equal(boundary, data.frame(rodina = c("fastText", "fastText", "MultiResCNN"),
     složka = c("fasttext", "fasttext", "multirescnn"), parametr = c("lr", "epoch", "dropout"),
     hodnota = c("4,8", "100", "0,02"), rozsah = c("0,01–5 (log)", "5–100 (log)", "0–0,5"),
@@ -338,11 +340,11 @@ testthat::test_that("B3 meze respektují škálu, práh a aktivní složky", {
   }
   rows$params <- c('{"fasttext.lr":1.0,"fasttext.epoch":50,"fasttext.word_ngrams":1}',
     '{"multirescnn.dropout":0.03,"multirescnn.filter_maps":50}')
-  testthat::expect_equal(nrow(stage_boundary_params(config, list(winner = rows, second = rows[FALSE, ], column = "family"))), 0L)
-  testthat::expect_match(stage_boundary_text(stage_boundary_params(config, list(winner = rows, second = rows[FALSE, ], column = "family"))), "žádný")
+  testthat::expect_equal(nrow(boundary_for(rows)), 0L)
+  testthat::expect_match(stage_boundary_text(boundary_for(rows)), "žádný")
   for (value in c(0.025, 0.475)) {
     rows$params[2] <- sprintf('{"multirescnn.dropout":%s,"multirescnn.filter_maps":50}', value)
-    testthat::expect_equal(stage_boundary_params(config, list(winner = rows, second = rows[FALSE, ], column = "family"))$mez, if (value == 0.025) "dolní" else "horní")
+    testthat::expect_equal(boundary_for(rows)$mez, if (value == 0.025) "dolní" else "horní")
   }
   config <- jsonlite::fromJSON('{
     "representations":[{"name":"word2vec","space":{"params":[
@@ -354,7 +356,7 @@ testthat::test_that("B3 meze respektují škálu, práh a aktivní složky", {
   }', simplifyVector = FALSE)
   rows <- data.frame(family = "logreg", branch = "word2vec/logreg",
     params = '{"word2vec.window":10,"logreg.C":1}')
-  testthat::expect_equal(stage_boundary_params(config, list(winner = rows, second = rows[FALSE, ], column = "family")), data.frame(rodina = "Logistická regrese",
+  testthat::expect_equal(boundary_for(rows), data.frame(rodina = "Logistická regrese",
     složka = "word2vec", parametr = "window", hodnota = "10", rozsah = "2–10", mez = "horní"))
 })
 
@@ -371,7 +373,8 @@ testthat::test_that("B5 kandidáti postupují podle D41 do doladění", {
   selection <- list(winner = data.frame(family = "fasttext", representation = "word-tokens", trial = 7, value = 0.8123),
     second = data.frame(family = "multirescnn", representation = "word-tokens", trial = 3))
   text <- stage_selection_text(selection)
-  for (value in c("fastText (word-tokens, pokus 7)", "MultiResCNN (word-tokens, pokus 3)", "Podle D41 se oba přepočítají na celé vývojové části a do doladění postoupí ten s vyšším cílem.")) {
+  for (value in c("fastText (word-tokens, pokus 7)", "MultiResCNN (word-tokens, pokus 3)", "D41",
+    "Podle D41 se oba přepočítají na celé vývojové části a do doladění postoupí ten s vyšším cílem.")) {
     testthat::expect_match(text, value, fixed = TRUE)
   }
   testthat::expect_false(grepl("každém foldu", text, fixed = TRUE))
