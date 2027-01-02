@@ -379,6 +379,8 @@ stage_provenance_table <- function(manifest) {
   provenance_table(as.list(items))
 }
 
+# Odstup měření od triviálního F1 má v předkole stupně 4 mezi 0,14 a 0,23 prázdné místo;
+# přísnější mez ukazuje citlivost počtů.
 STAGE_COLLAPSE_MARGIN <- 0.15
 STAGE_COLLAPSE_STRICT_MARGIN <- 0.05
 
@@ -399,6 +401,8 @@ stage_collapse_table <- function(trials, trivial) {
   if (nrow(cells) != nrow(trials)) {
     stop("Predikce nepokrývají všechna měření ladění stupně.", call. = FALSE)
   }
+  # Nejnižší práh označí vše, max-F1 proto pod triviální model klesnout nemůže;
+  # menší hodnota znamená jiné predikce.
   if (any(cells$max_f1 < cells$trivial - 1e-9)) {
     stop("F1 pod triviálním modelem", call. = FALSE)
   }
