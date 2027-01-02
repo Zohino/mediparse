@@ -26,6 +26,7 @@ from mediparse.domain.run_manifest import (
     InferenceManifest,
     RefinementCandidate,
     RunManifest,
+    best_refinement,
     ensure_lineage,
     ensure_refinement_lineage,
     ensure_row_folds,
@@ -746,3 +747,59 @@ def test_inference_manifest_requires_agreement_field(field: str) -> None:
     del fields[field]
     with pytest.raises(ValidationError, match=rf"\n{field}\n\s+Field required"):
         InferenceManifest.model_validate(fields)
+
+
+@pytest.mark.parametrize(
+    ("scores", "expected"),
+    [
+        ({"a": 0.80, "b": 0.85}, "b"),
+        ({"a": 0.85, "b": 0.80}, "a"),
+        ({"a": 0.80, "b": 0.80}, "a"),
+        ({"a": 0.80}, "a"),
+    ],
+)
+def test_best_refinement(scores: dict[str, float], expected: str) -> None:
+    """Ruční porovnání skóre vybírá vyšší a při shodě první řádek."""
+    assert (
+        best_refinement({
+            row: refinement_manifest(best_macro_f1=score)
+            for row, score in scores.items()
+        })
+        == expected
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("language", Language.CS),
+        ("dataset_sha256", "0" * 64),
+        ("split_sha256", "0" * 64),
+        ("stage_config_sha256", "0" * 64),
+        ("stage_results_sha256", "0" * 64),
+        ("seed", 1),
+        ("folds", 3),
+        ("tuning_trials", 7),
+        ("random_startup_trials", 2),
+    ],
+)
+def test_best_refinement_refuses_different_conditions(
+    field: str, value: object
+) -> None:
+    """Každé pole podmínek se ověřuje a chyba jmenuje řádek i pole."""
+    first = refinement_manifest()
+    with pytest.raises(InvalidInputError, match=f"řádku b.*{field}"):
+        best_refinement({"a": first, "b": first.model_copy(update={field: value})})
+
+
+def test_best_refinement_allows_changed_config_and_matrix() -> None:
+    """Rozšíření jiného stupně a přidání řádku podmínky doladění nemění."""
+    first = refinement_manifest()
+    other = first.model_copy(
+        update={
+            "refinement_config_sha256": "0" * 64,
+            "matrix_sha256": "1" * 64,
+            "best_macro_f1": 0.85,
+        }
+    )
+    assert best_refinement({"a": first, "b": other}) == "b"

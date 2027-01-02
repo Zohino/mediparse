@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from itertools import product
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import mediparse
 from mediparse.domain.language import Language
 from mediparse.domain.matrix import Ablation
+from mediparse.domain.run_manifest import best_refinement
 from mediparse.entrypoints.stage_paths import (
     experiment_row_paths,
     refinement_manifest_path,
@@ -101,7 +101,20 @@ def compared_rows(matrix: str) -> list[str]:
     Returns:
         Identity řádků bez ablace.
     """
-    return [row.id for row in _english(matrix) if row.ablation is None]
+    groups: dict[str, list[str]] = {}
+    for row in _english(matrix):
+        if row.ablation is None:
+            groups.setdefault(row.stage, []).append(row.id)
+    selected = {
+        best_refinement({
+            row_id: load_stage_refinement_manifest(
+                Path(row_stage_inputs(matrix, row_id)["refinement"])
+            )
+            for row_id in group
+        })
+        for group in groups.values()
+    }
+    return [row.id for row in _english(matrix) if row.id in selected]
 
 
 def experiment_folds(split: str) -> list[int]:
@@ -239,13 +252,16 @@ def normalization_rows(matrix: str) -> list[str]:
         Řádky NONORM, NOVARIANTS a hlavní řádek každého dotčeného stupně.
     """
     rows = _english(matrix)
-    stages = [row.stage for row in rows if row.ablation is Ablation.NOVARIANTS]
-    by_axis = {(row.stage, row.ablation): row.id for row in rows}
+    axes = [
+        (row.stage, row.text_form)
+        for row in rows
+        if row.ablation is Ablation.NOVARIANTS
+    ]
+    by_axis = {(row.stage, row.text_form, row.ablation): row.id for row in rows}
     return [
-        by_axis[stage, ablation]
-        for stage, ablation in product(
-            stages, (Ablation.NONORM, Ablation.NOVARIANTS, None)
-        )
+        by_axis[stage, text_form, ablation]
+        for stage, text_form in axes
+        for ablation in (Ablation.NONORM, Ablation.NOVARIANTS, None)
     ]
 
 
@@ -255,6 +271,21 @@ def error_analysis_rows(matrix: str) -> list[str]:
     Returns:
         Hlavní řádky v pořadí matice, potom řádky NOVARIANTS.
     """
-    return compared_rows(matrix) + [
-        row.id for row in _english(matrix) if row.ablation is Ablation.NOVARIANTS
+    rows = _english(matrix)
+    variants = [row for row in rows if row.ablation is Ablation.NOVARIANTS]
+    references = [
+        row.id
+        for row in rows
+        if row.ablation is None
+        and any(
+            (row.stage, row.text_form) == (variant.stage, variant.text_form)
+            for variant in variants
+        )
     ]
+    return list(
+        dict.fromkeys([
+            *compared_rows(matrix),
+            *references,
+            *(row.id for row in variants),
+        ])
+    )

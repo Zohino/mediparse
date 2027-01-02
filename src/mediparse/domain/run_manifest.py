@@ -403,6 +403,36 @@ class StageRefinementManifest(BaseModel):
         return self
 
 
+def best_refinement(manifests: Mapping[RowId, StageRefinementManifest]) -> RowId:
+    """Vybere nejlepší skóre doladění za shodných podmínek, při shodě první řádek.
+
+    Returns:
+        Identita vítězného řádku v pořadí matice.
+
+    Raises:
+        InvalidInputError: Podmínky doladění některého řádku se liší.
+    """
+    first = next(iter(manifests.values()))
+    # Config doladění rozšířil jen meze word2vec; jeho otisk by odmítl platná starší doladění.
+    fields = (
+        "language",
+        "dataset_sha256",
+        "split_sha256",
+        "stage_config_sha256",
+        "stage_results_sha256",
+        "seed",
+        "folds",
+        "tuning_trials",
+        "random_startup_trials",
+    )
+    expected = {field: getattr(first, field) for field in fields}
+    for row_id, manifest in manifests.items():
+        ensure_lineage(
+            manifest, expected, subject=f"Doladění řádku {row_id} nemá stejné podmínky"
+        )
+    return max(manifests, key=lambda row_id: manifests[row_id].best_macro_f1)
+
+
 def ensure_refinement_lineage(  # ruff: ignore[too-many-arguments]
     manifest: StageRefinementManifest,
     *,
