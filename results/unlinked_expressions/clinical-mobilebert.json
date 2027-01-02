@@ -3,7 +3,7 @@
   "expressions_sha256": "91036131c3f29ae691316e0f50e2fde6dc8438a2f4228f87d6a8b795a5b49ab5",
   "mentions_sha256": "4183b92fd8bf0732ba68a93828d6be435dc714cb9c69ff4c2c5c8ace9331149d",
   "cohort_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
-  "slots_manifest_sha256": "8a1ab950945407d22dd8454b507e43db3dcbd0869b5cc25a41cfc0add1110ba4",
+  "slots_manifest_sha256": "d9806e1f5350c4d6e5c0e7252c878f078f4c5d81357bf77211a61b504dfe2555",
   "configs_sha256": {
     "terms": "ddc91d3f3e70135d6a300966a2f218903180f312927bbe71d51e0f4926464f43",
     "candidates": "bba484ea704d8663c60f1dfaf0ee610bf943f880c4d445aa8d80fe567158b981"
@@ -15,7 +15,7 @@
       "pydantic": "2.14.0"
     },
     "source": {
-      "commit": "4ac6b92ffc612d0aabc24d23f1463050f65ca847",
+      "commit": "ff0f5d1150efb184a16ccc88d57b4986ddce410f",
       "dirty": false
     }
   },

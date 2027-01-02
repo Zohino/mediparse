@@ -12,44 +12,44 @@
   "sentence_batch": 32,
   "single_note_sentence_batch": 32,
   "cold_start": {
-    "load_seconds": 0.6625200851121917,
-    "first_call_seconds": 1.9824161030119285,
+    "load_seconds": 0.5701960690785199,
+    "first_call_seconds": 1.9987684859661385,
     "gpu": {
-      "seconds": 2.6546273790299892,
+      "seconds": 2.5794637019280344,
       "devices": [
         {
           "device": {
             "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
             "memory_total_bytes": 6439305216
           },
-          "energy_joules": 39.897,
-          "memory_used_start_bytes": 557416448,
-          "memory_used_peak_bytes": 557416448
+          "energy_joules": 37.128,
+          "memory_used_start_bytes": 231735296,
+          "memory_used_peak_bytes": 231735296
         }
       ]
     }
   },
   "latency": {
     "samples": 1000,
-    "p50_seconds": 1.6926985430764034,
-    "p95_seconds": 4.018515834002756
+    "p50_seconds": 1.687066240934655,
+    "p95_seconds": 4.037335642031394
   },
   "batch": {
     "notes": 1000,
-    "seconds": 956.2541763359914,
-    "cpu_package_joules": 37439.17986699566
+    "seconds": 935.8873358969577,
+    "cpu_package_joules": 36687.142404001206
   },
   "gpu": {
-    "seconds": 959.2777695410186,
+    "seconds": 939.4153166169999,
     "devices": [
       {
         "device": {
           "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
           "memory_total_bytes": 6439305216
         },
-        "energy_joules": 703.032,
-        "memory_used_start_bytes": 557416448,
-        "memory_used_peak_bytes": 557416448
+        "energy_joules": 162.405,
+        "memory_used_start_bytes": 231735296,
+        "memory_used_peak_bytes": 231735296
       }
     ]
   },
@@ -77,7 +77,7 @@
       "snakemake": "9.27.2"
     },
     "source": {
-      "commit": "985223ab2c13246c5ed494faf49a4d48d9256f4f",
+      "commit": "ff0f5d1150efb184a16ccc88d57b4986ddce410f",
       "dirty": false
     }
   },
@@ -91,6 +91,6 @@
     "assertion": "3c3734ba81cc75ec3d88ac3578eed8488f317280d3696d58875663b47b0cd606"
   },
   "protocol_sha256": "5aee8115c0765e1b7b26e705a338a9900f157de19b755b920b56b5508523d42f",
-  "slots_manifest_sha256": "8a1ab950945407d22dd8454b507e43db3dcbd0869b5cc25a41cfc0add1110ba4",
+  "slots_manifest_sha256": "d9806e1f5350c4d6e5c0e7252c878f078f4c5d81357bf77211a61b504dfe2555",
   "mentions_manifest_sha256": "0348c231323bbaf2e5d36dbf245c73895558fb33ff719594589f11ae57304187"
 }

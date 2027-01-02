@@ -2,27 +2,27 @@
   "inputs": [
     {
       "path": "results/extraction_costs/costs.parquet",
-      "sha256": "886954691c7c93cc9ce8e30bfb9655c4d0bfdd3a6e3308632d00e687f3e9c006"
+      "sha256": "63573c5fc1f1663772ef43ad7894f19d56deb1c16f1aedcf136b6abd8cbc4ed1"
     },
     {
       "path": "results/extraction_costs/rules-cpu.json",
-      "sha256": "a0644f21ffaf6c104746de4eb6b4b4786c1e0404f3c04f46f63be46ef6913cca"
+      "sha256": "107c35aaa713863dbbd687c8d57e8b0d948c19d42b096d544788d4af6e948db2"
     },
     {
       "path": "results/extraction_costs/stanza-i2b2-cuda.json",
-      "sha256": "2d1e967bb6b1aaaf5b7a7fa5e905c4f303b5b2d8e20c76f021bf1985086391c7"
+      "sha256": "7956025ff888b703e7cb30f516a29dffa923b33a256e32b9732e06aaf004eac8"
     },
     {
       "path": "results/extraction_costs/stanza-i2b2-cpu.json",
-      "sha256": "8ec3c375d5db2e20fc39da5558bbcbf5e58f21b7da05c7d3a93f14208248c4e7"
+      "sha256": "64d6ff7c806c1ce7c00bce93a53b239f9a973ab752c42d57b3929d7b26cd92e7"
     },
     {
       "path": "results/extraction_costs/clinical-mobilebert-cuda.json",
-      "sha256": "fc84ac0e83b3baf53c56a4d63d01a7ea7d4327e655e2598087b0b051da7f3a1f"
+      "sha256": "f9758f22734c6c160e6ac741f2ad86abf0753430a8e9037f464e7bd3ae9faeaf"
     },
     {
       "path": "results/extraction_costs/clinical-mobilebert-cpu.json",
-      "sha256": "d3741b58c64a9b0e1cb7a6910d586d5b34a5ba41d391c821758ae0390359be51"
+      "sha256": "1c1d23c6796b7e31adf76e96ab05e7bf512d3dece40bb4b476d4720409fc8e9d"
     }
   ],
   "evaluation_manifests": []

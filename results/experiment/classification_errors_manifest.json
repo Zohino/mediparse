@@ -8,13 +8,13 @@
     "assertion": "3c3734ba81cc75ec3d88ac3578eed8488f317280d3696d58875663b47b0cd606"
   },
   "evaluation_manifests": {
-    "en-classical": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064",
-    "en-embeddings": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff",
-    "en-networks": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b",
-    "en-classical-novariants": "7b69f7cef1a7eb73c42bb665f0b52aa8a0eb75a0b26b5bac5edb1ee699471450"
+    "en-classical": "f4fba0ffee087b861e364e2839e7d1842f222d7b4d564a5230cd88030e684b5a",
+    "en-embeddings": "9a7b1fcd8bd36b66669ae4be5172f5abb580d655e1c0dfae86af416c389161ee",
+    "en-networks": "53c719a6b32744499f5270872960942527645b621f63f475b39bf45c60947904",
+    "en-classical-novariants": "33b9ddf5e49e8edc2ef6d2d350134310a21fc082a8f194032b358bf2c8f5941f"
   },
-  "mentions_sha256": "f3afa24b7bb2501af1c656716ba0aaa834b670eac4b8d841518585b17267b8b8",
-  "variants_sha256": "7b8a82f3b335c9a64d2d4dc525790c3c41b1e282982c6f0761c19f2ce402ad8b",
+  "mentions_sha256": "7c241c0e9cd8c6225aaac314c01df201f28ce19ce1a49aba8cf30d1d0f24d56a",
+  "variants_sha256": "379b9810866fde15d6fa8ef09e8dad320ae13c29fcc6fdb2ad59eafe87e9c00d",
   "examples_sha256": "5b956f96485835e5766c20dbccc3014e26f424fd935c01e07d96e4834310896a",
   "environment": {
     "packages": {
@@ -24,7 +24,7 @@
       "snakemake": "9.27.0"
     },
     "source": {
-      "commit": "af0b88c1f0cf7f3d36c7a9e9a59be1b16e257710",
+      "commit": "ff0f5d1150efb184a16ccc88d57b4986ddce410f",
       "dirty": false
     }
   }

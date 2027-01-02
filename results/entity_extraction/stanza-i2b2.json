@@ -1,5 +1,5 @@
 {
-  "slots_sha256": "03ec222f085c221b40f13b0fd0650fe6e3df573749746e83ca63f4886f004dd3",
+  "slots_sha256": "6fb0b0002d174f121448ee8ac439a718cd3be2aba6eb3caefe5fcbfbda571d38",
   "cohort_sha256": "39f8d71d8cc13af7ea7a596936463de411304257570229908505febe2d6426bb",
   "configs_sha256": {
     "terms": "ddc91d3f3e70135d6a300966a2f218903180f312927bbe71d51e0f4926464f43",
@@ -11,12 +11,12 @@
   },
   "environment": {
     "packages": {
-      "python": "3.13.18",
-      "pyarrow": "26.0.1",
-      "pydantic": "2.14.3"
+      "python": "3.13.16",
+      "pyarrow": "26.0.0",
+      "pydantic": "2.14.0"
     },
     "source": {
-      "commit": "5196adc0079100473ee560634799958eacb33c44",
+      "commit": "ff0f5d1150efb184a16ccc88d57b4986ddce410f",
       "dirty": false
     }
   },

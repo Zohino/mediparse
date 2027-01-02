@@ -2,33 +2,33 @@
   "inputs": [
     {
       "path": "results/experiment/pareto.parquet",
-      "sha256": "11bb84cb644b502703a998dab11185c73e0ad2397f8fe9acd3d784119a3883b5"
+      "sha256": "c2b3d15e0fdef134a3139ea82271a196fd86d1bac5e0d435a659acefe65637e2"
     }
   ],
   "evaluation_manifests": [
     {
       "path": "results/experiment/en-classical/evaluation_manifest.json",
-      "sha256": "601b1ae7fb3d86d45af0bf7a72f5d160dbe03af289dda0e2b6dc6d900d842064"
+      "sha256": "f4fba0ffee087b861e364e2839e7d1842f222d7b4d564a5230cd88030e684b5a"
     },
     {
       "path": "results/experiment/en-classical-strip/evaluation_manifest.json",
-      "sha256": "44e76024c37890db0459b21e8e018630251db2b399dfd6e869143a4e3860bfb3"
+      "sha256": "d1889a414648f2335ac9d83d09d52aed3fae65d7795637522e0de1b151e30d6d"
     },
     {
       "path": "results/experiment/en-classical-nonorm/evaluation_manifest.json",
-      "sha256": "bf5af42badd43da576ec6ec02e17ef5329dc446d3683392396523cf48f7ad16a"
+      "sha256": "94e89503dd97583f16a8a043ce5c9a0ed78b8d740418d67ba5dba0f42b9beb07"
     },
     {
       "path": "results/experiment/en-classical-novariants/evaluation_manifest.json",
-      "sha256": "7b69f7cef1a7eb73c42bb665f0b52aa8a0eb75a0b26b5bac5edb1ee699471450"
+      "sha256": "33b9ddf5e49e8edc2ef6d2d350134310a21fc082a8f194032b358bf2c8f5941f"
     },
     {
       "path": "results/experiment/en-embeddings/evaluation_manifest.json",
-      "sha256": "0008386302e22016730a477edeed2ea4bafdca7ec48c4fc84ea26a905e9c6bff"
+      "sha256": "9a7b1fcd8bd36b66669ae4be5172f5abb580d655e1c0dfae86af416c389161ee"
     },
     {
       "path": "results/experiment/en-networks/evaluation_manifest.json",
-      "sha256": "1878a2861f07f5341234177ab94336dbeab887ec847546266fb354bbbb906b8b"
+      "sha256": "53c719a6b32744499f5270872960942527645b621f63f475b39bf45c60947904"
     }
   ]
 }
